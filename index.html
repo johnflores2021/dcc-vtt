@@ -9896,8 +9896,11 @@ function badge() {
   let el = document.getElementById('netBadge');
   if (!el) { el = document.createElement('div'); el.id = 'netBadge'; el.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:9999;padding:5px 10px;border-radius:8px;font:600 12px Inter,sans-serif;background:#1c1b2bE6;border:1px solid #37355a;color:#ece9f5;pointer-events:none'; document.body.appendChild(el); }
   const s = NET.status; el.style.borderColor = s === 'on' ? '#22c55e' : s === 'error' ? '#f87171' : '#37355a';
-  el.textContent = s === 'on' ? `🌐 Online · room ${NET.code}` : s === 'connecting' ? `🌐 Joining room ${NET.code}…` : s === 'error' ? `⚠ ${NET.err}` : '';
+  const narrow = innerWidth < 600; // on phones the badge stays small so it doesn't cover the deck's buttons
+  el.textContent = s === 'on' ? (narrow ? `🌐 ${NET.code}` : `🌐 Online · room ${NET.code}`) : s === 'connecting' ? `🌐 Joining room ${NET.code}…` : s === 'error' ? `⚠ ${NET.err}` : '';
   el.style.display = el.textContent ? '' : 'none';
+  el.style.maxWidth = narrow ? 'calc(100vw - 20px)' : '';
+  document.body.style.paddingBottom = el.textContent && IS_DECK ? '44px' : ''; // room to scroll the last row clear of the badge
 }
 
 const urlRoom = (new URLSearchParams(location.search).get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
