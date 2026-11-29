@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0046</title>
+<title>DCC VTT — Combat Core v.0047</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&display=swap">
 <style>
   :root{
@@ -1387,10 +1387,15 @@ function lightLitCells() { // squares lit by placed light sources (light can't p
   }
   lightMemo = { key, set }; return set;
 }
+let litMemo = { key: '', set: null }; // v.0047: explore sight is reused until something it depends on changes (it's asked for several times per change)
 function litCells() { // what the crawlers can see: their own light radius, plus lit squares, never through walls
-  const r = num(state.fog && state.fog.radius, 4), walls = sightWalls(), lit = lightLitCells(), set = new Set(), { cols, rows } = gridDims(), VIEW = 40;
+  const r = num(state.fog && state.fog.radius, 4), { cols, rows } = gridDims(), VIEW = 40;
   const viewers = exploringParty() && state.party.set ? [{ x: state.party.x + .5, y: state.party.y + .5, s: .5, h: elevAt(state.party.x, state.party.y) }]
     : state.tokens.filter(t => t.kind === 'crawler' && !t.dead).map(t => ({ x: t.x + t.size / 2, y: t.y + t.size / 2, s: t.size / 2, h: elevOf(t) }));
+  const key = JSON.stringify([state.mode, exploringParty(), viewers, state.walls, state.lights, state.fog && state.fog.elev, r, cols, rows]);
+  if (litMemo.key === key) return litMemo.set;
+  const walls = sightWalls(), lit = lightLitCells(), set = new Set();
+  litMemo = { key, set };
   for (const v of viewers) {
     const R = lit.size ? VIEW : r + v.s;
     for (let y = Math.max(0, Math.floor(v.y - R)); y <= Math.min(rows - 1, Math.ceil(v.y + R)); y++) for (let x = Math.max(0, Math.floor(v.x - R)); x <= Math.min(cols - 1, Math.ceil(v.x + R)); x++) {
@@ -2003,8 +2008,9 @@ function undo() {
 }
 function commit() {
   tidy(); save(); broadcast({ t: 'state', state }); if (!IS_PLAYER) hoodAutosave();
-  if (sceneSwitched) { sceneSwitched = false; saveMap(); broadcast({ t: 'map', img: mapImage }); renderBoard(); fitView(); }
-  renderBoard(); renderSide();
+  const switched = sceneSwitched; // v.0047: one board render per commit (a scene switch used to render twice)
+  if (switched) { sceneSwitched = false; saveMap(); broadcast({ t: 'map', img: mapImage }); }
+  renderBoard(); if (switched) fitView(); renderSide();
 }
 
 /* ---------- Persistence ---------- */
@@ -9631,15 +9637,16 @@ wrap.addEventListener('pointermove', e => {
   if (boardMode) { if (boardMode.dragging && Math.hypot(e.clientX - boardMode.startX, e.clientY - boardMode.startY) > 6) boardMode.movedOnce = true; const b = toBoard(e), m = state.map; boardMode.hover = { x: (b.x - m.offX) / m.cell, y: (b.y - m.offY) / m.cell }; if (!boardMode.dragging || Math.hypot(e.clientX - boardMode.startX, e.clientY - boardMode.startY) > 6) renderBoard(); return; }
   if (drag && drag.partyTok) {
     const b = toBoard(e), m = state.map;
+    const first = !drag.moved; // v.0047: the TV keeps the token at its start square until the drop, so only the first move needs sending
     state.party.x = (b.x - drag.dx - m.offX) / m.cell; state.party.y = (b.y - drag.dy - m.offY) / m.cell; drag.moved = true;
-    renderBoard(); broadcast({ t: 'state', state }); return;
+    renderBoard(); if (first) broadcast({ t: 'state', state }); return;
   }
   if (drag) {
     const t = tok(drag.id); if (!t) return;
-    const b = toBoard(e), m = state.map;
+    const b = toBoard(e), m = state.map, first = !drag.moved;
     t.x = (b.x - drag.dx - m.offX) / m.cell; t.y = (b.y - drag.dy - m.offY) / m.cell; drag.moved = true;
     (drag.party || []).forEach(p => { const o = tok(p.id); if (o) { o.x = t.x + p.ox; o.y = t.y + p.oy; } });
-    renderBoard(); broadcast({ t: 'state', state });
+    renderBoard(); if (first) broadcast({ t: 'state', state });
   } else if (pan) { view.tx = pan.tx + (e.clientX - pan.x); view.ty = pan.ty + (e.clientY - pan.y); applyView(); }
 });
 function endPointer(e) {
@@ -9765,7 +9772,7 @@ $('#panel').addEventListener('input', e => {
 window.addEventListener('resize', () => { if (IS_PLAYER) fitView(); });
 
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0046';
+const APP_VERSION = 'v.0047';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
