@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0049</title>
+<title>DCC VTT — Combat Core v.0050</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&display=swap">
 <style>
   :root{
@@ -9914,14 +9914,15 @@ function applyDebuffSave(r) {
 revealRoll = (orig => function () { const res = orig(); applyDebuffSave(state.roll); return res; })(revealRoll);
 
 /* ---------- v.0049: Dodge (p. 190) and Anti-Piercing (p. 95) ---------- */
-const dodgeBuff = t => { const r = t && t.kind === 'crawler' ? rankOf(t, 'Dodge') : 0; return r >= 15 ? 6 : r >= 10 ? 4 : r >= 5 ? 2 : r >= 1 ? 1 : 0; }; // each upgrade adds to the last
+const dodgeBuff = t => { const r = t && t.kind === 'crawler' ? rankOf(t, 'Dodge') : 0; return r >= 10 ? 2 : r >= 1 ? 1 : 0; }; // v.0050 (table ruling): the bonus is +1 from Rank 1, +2 from Rank 10; upgrades don't add up
 gearMod = (orig => function (t, k) { return orig(t, k) + (k === 'evade' ? dodgeBuff(t) : 0); })(gearMod);
 const isAntiPiercing = i => !!(i && (i.antiPiercing || /anti-?piercing/i.test(`${i.name} ${i.notes}`)));
 function apDR(t) { // the DR that still counts against Armor-Piercing damage
   if (!t) return 0;
   if (t.kind !== 'crawler') return t.antiPiercing ? drOf(t) : 0;
-  if ((t.buffs || []).some(b => /anti-?piercing/i.test(b.name))) return drOf(t);
-  return equippedItems(t).filter(isAntiPiercing).reduce((a, i) => a + num((i.mods || {}).dr), 0);
+  // v.0050 (table ruling, p. 225): one Anti-Piercing piece or Buff makes all worn armor DR count
+  if ((t.buffs || []).some(b => /anti-?piercing/i.test(b.name)) || equippedItems(t).some(isAntiPiercing)) return gearDR(t);
+  return 0;
 }
 
 /* ---------- v.0049: Mending: every full hour outside combat heals 1 HB slot and 5 Mana (p. 95) ---------- */
@@ -9942,7 +9943,7 @@ function mendTime(sec) {
 startCombat = (orig => function (s) { state.time.mendSec = 0; return orig(s); })(startCombat); // only calm, unbroken hours count
 
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0049';
+const APP_VERSION = 'v.0050';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
