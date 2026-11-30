@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0047</title>
+<title>DCC VTT — Combat Core v.0048</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&display=swap">
 <style>
   :root{
@@ -1318,10 +1318,10 @@ function rollCrawlerDamage() { // Critical Hit doubles base dice (not the Rank d
 function splitDmg(expr) { const m = /^(.*?)([+-]\d+)?$/.exec(String(expr).replace(/\s+/g, '')); return { dice: m[1] || '', flat: num(m[2]) }; }
 function celebrate(title, lines, color) { state.celebrate = { id: uid(), t: Date.now(), title, lines, color }; }
 function clockHours() { return num(state.time && state.time.elapsed) / 3600; } // game hours passed (cooldowns)
-const UNIT_SEC = { rounds: 6, minutes: 60, hours: 3600, days: 86400 };
+const UNIT_SEC = { rounds: 10, minutes: 60, hours: 3600, days: 108000 }; // v.0048: a round is 10 seconds and a dungeon day is 30 hours (p. 63)
 const clockSec = () => num(state.clock.value) * (UNIT_SEC[state.clock.unit] || 3600);
 function fmtDur(sec) {
-  sec = Math.max(0, Math.round(sec)); const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60), x = sec % 60, p = [];
+  sec = Math.max(0, Math.round(sec)); const d = Math.floor(sec / 108000), h = Math.floor(sec % 108000 / 3600) /* v.0048: 30-hour dungeon days */, m = Math.floor(sec % 3600 / 60), x = sec % 60, p = [];
   if (d) p.push(d + 'd'); if (h) p.push(h + 'h'); if (m && !d) p.push(m + 'm'); if (x && !d && !h) p.push(x + 's');
   return p.join(' ') || '0m';
 }
@@ -1883,12 +1883,18 @@ function compactDice(expr) {
   }
   return order.map(k => `${dice[k]}d${k}`).join('+') + (flat ? (flat > 0 ? '+' : '') + flat : '');
 }
-function crawlerAttacks(t) { // weapon Skills need the weapon in hand; a held weapon without the Skill is used untrained (p. 58)
+function crawlerAttacks(t, noSwap) { // weapon Skills need the weapon in hand; a held weapon without the Skill is used untrained (p. 58)
   if (t.kind !== 'crawler') return t.attacks;
   const sk = effectiveSkills(t), out = [];
   for (const s of sk) { if (!skillUsable(t, s.name)) continue; const a = skillAttack(t, s); if (!a) continue; const w = weaponFor(t, s.name); if (w) a.itemId = w.id; if (s.from) a.from = s.from; out.push(a); }
   for (const i of heldItems(t)) if (i.skill && !sk.some(s => low(s.name) === low(i.skill))) { const a = untrainedAttack(t, i.skill); if (a) out.push({ ...a, name: `${a.name} (untrained)`, itemId: i.id }); }
-  return [...out, ...t.attacks];
+  /* v.0048: a weapon on the Hotlist can be swapped into hand for free as part of the Attack (p. 64, 98) */
+  const swaps = [];
+  if (!noSwap && t.equip) { const held = new Set(heldItems(t).map(i => i.id));
+    for (const h of t.hotbar || []) { const w = h && h.type === 'item' && itemOf(t, h.ref); if (!w || w.slot !== 'hand' || w.broken || held.has(w.id) || !(w.skill || w.shield)) continue;
+      const c2 = JSON.parse(JSON.stringify(t)); equipItem(c2, w.id);
+      crawlerAttacks(c2, true).filter(a => a.itemId === w.id && !out.some(o => o.name === a.name && o.itemId === w.id)).forEach(a => swaps.push({ ...a, name: `${a.name} (swap to ${w.name})`, swapId: w.id })); } }
+  return [...out, ...t.attacks, ...swaps];
 }
 const rankLabel = a => a.rankDie ? ` (+${num(a.rankDice, 1) > 1 ? a.rankDice + '× ' : ''}${a.rankDie} Rank)` : '';
 function untrainedAttack(t, name) { // Rank 0: no Ranks, no Rank die, rolled with Disadvantage (p. 58)
@@ -1973,7 +1979,24 @@ function equipItem(t, id) {
   if (SLOT_LABEL[it.slot]) { if (e[it.slot]) unequip(t, e[it.slot]); e[it.slot] = id; return `${t.name} equips ${it.name}.`; }
   return `${it.name} can't be equipped.`;
 }
-function useHotbar(t, i) { // Use a Hotlist Item / Cast a Spell = 1 Action (p. 64, 85)
+/* ---------- v.0048: gear changes in combat (Retrieve p. 86; table ruling R3: no armor swapping in combat) ---------- */
+function gearChangeOK(t, id, equipping) { // called by the GM sheet before equip/unequip; charges the Action when it applies
+  if (!state.combat.active || !t || t.kind !== 'crawler') return true;
+  const it = itemOf(t, id); if (!it) return true;
+  if (it.slot !== 'hand') { toast(`No swapping worn gear during combat (table ruling). ${it.name} stays as it is.`); return false; }
+  if (!equipping) return true; // letting go of a held item is free
+  if (t.actions < 1) { toast(`${t.name} has no Actions left to Retrieve ${it.name}.`); return false; }
+  t.actions--; log(`${t.name} ${(t.hotbar || []).some(h => h && h.type === 'item' && h.ref === id) ? 'takes' : 'Retrieves'} ${it.name} into a hand (1 Action).`); return true;
+}
+function hotlistSwap(t, id) { // the held weapon takes the new weapon's Hotlist slot (p. 64)
+  const before = heldItems(t).map(i => i.id), slot = (t.hotbar || []).findIndex(h => h && h.type === 'item' && h.ref === id), w = itemOf(t, id);
+  equipItem(t, id);
+  const gone = before.filter(x => !heldItems(t).some(i => i.id === x));
+  if (slot >= 0 && gone.length && !t.hotbar.some(h => h && h.type === 'item' && h.ref === gone[0])) t.hotbar[slot] = { type: 'item', ref: gone[0] };
+  log(`${t.name} swaps to ${w ? w.name : 'a Hotlist weapon'} as part of the Attack (free).`);
+}
+function useHotbar(t, i) {
+ // Use a Hotlist Item / Cast a Spell = 1 Action (p. 64, 85)
   const h = t.hotbar[i]; if (!h) return false;
   if (state.combat.active) { if (t.actions < 1) { toast(`${t.name} has no Actions left.`); return false; } }
   if (h.type === 'spell') {
@@ -1986,6 +2009,7 @@ function useHotbar(t, i) { // Use a Hotlist Item / Cast a Spell = 1 Action (p. 6
     const it = itemOf(t, h.ref); if (!it) { t.hotbar[i] = null; return; }
     if (state.combat.active) t.actions--;
     if (it.consumable) { it.qty = num(it.qty, 1) - 1; log(`${t.name} uses ${it.name}.`); if (it.qty <= 0) { t.inventory = t.inventory.filter(x => x.id !== it.id); unequip(t, it.id); t.hotbar = t.hotbar.map(x => x && x.ref === it.id ? null : x); } }
+    else if (it.slot === 'hand') { const was = heldItems(t).map(x => x.id); equipItem(t, it.id); const gone = was.filter(x => !heldItems(t).some(y => y.id === x)); if (gone.length && !t.hotbar.some(x => x && x.type === 'item' && x.ref === gone[0])) t.hotbar[i] = { type: 'item', ref: gone[0] }; log(`${t.name} takes ${it.name} from the Hotlist into a hand${state.combat.active ? ' (1 Action; attacking with it swaps for free)' : ''}.`); } // v.0048: actually puts it in hand
     else log(`${t.name} readies ${it.name}.`);
   }
 }
@@ -2047,6 +2071,7 @@ function playerState() {
     hb: Math.round(100 * t.hb / Math.max(1, t.hbSlots)), hbSlots: 100, debuffs: t.debuffs, /* mob HB sent as a percentage only */ dead: t.dead, dying: t.dying, petName: t.petName, petIcon: t.petIcon, attacks: [], looted: t.looted, buffs: t.buffs,
     swarm: t.swarm, unitSlots: num(t.swarm, 1) > 1 ? 100 / num(t.swarm, 1) : undefined, dodgeAt: t.dodgeAt, dodgeFrom: t.dodgeFrom, dodgeSide: t.dodgeSide, dot: t.dot });
   delete s.clueOffers;
+  s.tokens.forEach(t => { if (t.inventory) t.inventory = t.inventory.map(i => i.lootBox ? { ...i, lootBox: { tier: i.lootBox.tier } } : i); }); // v.0048: a sealed loot box shows its tier only; the contents stay on the GM side until it's opened
   s.vfxq = (s.vfxq || []).filter(e => !e.hide); s.zones = (s.zones || []).filter(z => !z.hide);
   if (state.fog && state.fog.on) {
     const lit = litCells(), ex = new Set(state.fog.explored);
@@ -2542,7 +2567,7 @@ function combatTab() {
   <div class="sec"><h3>Log</h3><div class="log">${state.log.map(l => `<div>${esc(l)}</div>`).join('') || '<div class="muted">Nothing yet.</div>'}</div></div>
   <div class="sec"><h3>Dungeon floor collapse clock</h3>
     <div class="row"><input type="number" min="0" step="any" value="${Math.round(num(state.clock.value) * 100) / 100}" data-f="clock:value">
-      <select data-f="clock:unit">${['rounds', 'minutes', 'hours', 'days'].map(u => `<option ${state.clock.unit === u ? 'selected' : ''}>${u}</option>`).join('')}</select>
+      <select data-f="clock:unit">${['rounds', 'minutes', 'hours', 'days'].map(u => `<option value="${u}" ${state.clock.unit === u ? 'selected' : ''}>${u === 'days' ? 'days (30 h)' : u}</option>`).join('')}</select>
       <button class="sm" data-act="clockAdj" data-id="-1">−1</button><button class="sm" data-act="clockAdj" data-id="1">+1</button></div>
     <div class="row"><input class="grow" placeholder="Note shown to players (optional)" value="${esc(state.clock.note)}" data-f="clock:note"></div>
     <div class="muted small">A dungeon day is 30 hours.</div>
@@ -3352,6 +3377,7 @@ function act(name, id, el) {
       if (cost > num(c.mp)) return toast(`${c.name} needs ${cost} Mana for ${spellName} (has ${c.mp}).`);
       if (state.combat.active && c.actions < 1) return toast(`${c.name} has no Actions left.`);
       return mutate(() => { state.sel.target = b.id; if (state.combat.active) c.actions--;
+        if (k.swapId) hotlistSwap(c, k.swapId); // v.0048: the free weapon swap is part of this Attack
         if (cost) { c.mp -= cost; log(`${c.name} spends ${cost} Mana on ${spellName}.`); }
         const err = startRoll({ crawlerId: c.id, label: `${k.name} vs ${b.name}`, kind: 'attack', dc: evadeOf(b), mod: num(k.hit), modText: [`+${num(k.hit)} to hit`, ...notes].join(' · '), modes, ctx: { mana: cost, targetId: b.id, attack: { ...k }, surprise: sur.kind ? { kind: sur.kind, rank: sur.rank } : null } });
         if (err) { toast(err); return false; } });
@@ -3378,8 +3404,8 @@ function act(name, id, el) {
     case 'hbUse': { const t = tok(sUI.id), h = t && t.hotbar[num(id)]; if (h && h.type === 'skill') return useSkillSlot(t, h.ref); return mutate(() => { if (!t) return false; return useHotbar(t, num(id)); }); }
     case 'hbPick': sUI.pick = num(id) < 0 ? null : num(id); renderSide(); { const sel = document.querySelector(`#panel [data-hbpick="${num(id)}"]`); if (sel) sel.focus(); } return;
     case 'hbClear': return mutate(() => { const t = tok(sUI.id); if (!t) return false; t.hotbar[num(id)] = null; });
-    case 'equip': return mutate(() => { const t = tok(sUI.id); if (!t) return false; log(equipItem(t, id)); });
-    case 'unequip': return mutate(() => { const t = tok(sUI.id); if (!t) return false; unequip(t, id); });
+    case 'equip': return mutate(() => { const t = tok(sUI.id); if (!t || !gearChangeOK(t, id, true)) return false; log(equipItem(t, id)); });
+    case 'unequip': return mutate(() => { const t = tok(sUI.id); if (!t || !gearChangeOK(t, id, false)) return false; unequip(t, id); });
     case 'invDel': return mutate(() => { const t = tok(sUI.id); if (!t) return false; unequip(t, id); t.inventory = t.inventory.filter(i => i.id !== id); t.hotbar = t.hotbar.map(x => x && x.type === 'item' && x.ref === id ? null : x); });
     case 'invAdd': {
       const t = tok(sUI.id), name = $('#niName').value.trim(); if (!t || !name) return toast('Give the item a name.');
@@ -3446,7 +3472,12 @@ function act(name, id, el) {
       if (cv.onReveal === 'combat' && !state.combat.active) { startCombat(false); celebrate('FIGHT!', ['Round 1 · Mobs act first'], '#f4b940'); }
       else if (cv.onReveal === 'surprise' && !state.combat.active) { startCombat(true); celebrate('SURPRISE ROUND!', ['Each crawler gets 1 free Action'], '#44c7e8'); }
       log('Battlefield revealed.'); });
-    case 'invRepair': return mutate(() => { const t = tok(sUI.id), it = t && itemOf(t, id); if (!it) return false; it.broken = false; log(`${t.name}'s ${it.name} is repaired.`); });
+    case 'invRepair': { const t = tok(sUI.id), it = t && itemOf(t, id); if (!it) return; // v.0048: Repair is an Unopposed check that takes 2 hours, 1 hour at Rank 10 (p. 197)
+      if (state.combat.active) return toast('Repair takes hours. Do it after combat.');
+      const rk = skillRank(t, 'Repair');
+      if (rk < 5 && confirm(`Does ${it.name} have moving parts? Repairing those needs Repair Rank 5 (${t.name} has Rank ${rk}).\n\nOK = yes, it has moving parts · Cancel = no`)) return toast(`${t.name} can't Repair moving parts yet.`);
+      return mutate(() => { const dc = 10 + 2 * F(), hrs = rk >= 10 ? 1 : 2, r = craftRoll(t, 'Repair', dc, 0); passTime(hrs * 3600, `${t.name} repairs ${it.name}`);
+        if (r.ok) it.broken = false; log(`${t.name} tries to Repair ${it.name}: ${r.text} → ${r.ok ? 'repaired' : 'still broken'} (${hrs} h).`); toast(r.ok ? `${it.name} is repaired.` : `Repair failed (${r.tot} vs DC ${dc}).`); }); }
     case 'itOpen': sUI.open = sUI.open === 'I' + id ? null : 'I' + id; return renderSide();
     case 'itGrant': return mutate(() => { const t = tok(sUI.id), it = t && itemOf(t, id), kind = el.dataset.k, sel = $(`#gr_${kind}_${id}`), rk = $(`#grr_${kind}_${id}`); if (!it || !sel || !sel.value) return false;
       const list = kind === 'spell' ? it.grantSpells : it.grantSkills; if (list.some(g => low(g.name) === low(sel.value))) return false; list.push({ name: sel.value, rank: Math.max(1, num(rk && rk.value, 1)) }); });
@@ -4646,7 +4677,7 @@ const LOOT_TIERS = {
     pool: [() => potion('Healing Potion', 'Heals 5 Health Bar slots.'), () => potion('Mana Potion', 'Full Mana restore.'), () => it('Bandages', { consumable: true, qty: dN(1, 6), notes: 'Spend an Action to remove the Blood Trail Debuff.' }),
       () => it('Torches', { consumable: true, qty: 10, notes: 'Bright light 20 ft, dim light 20 ft more. Burns about an hour.' }), () => it('Stick of Basic Dynamite', { consumable: true, notes: '1d6 Bludgeoning, 0ft Blast radius +5ft Splash.' }),
       () => it('Rope (50 feet)'), () => potion('Spell Scroll (weak Spell)', 'One shot, no Mana casting.'), () => it('Magic Tome', { consumable: true, notes: 'Learn a new, weak Spell.' }),
-      () => it('Canoe and paddle (Staff)'), () => it('Bicycle'), () => it('Hang glider')] },
+      () => it('Canoe and paddle (Staff)'), () => it('Bicycle'), () => it('Hang glider'), /* v.0048: the +1 DR armor piece is one Bronze option, not a sure thing (p. 216) */ () => { const k = Math.floor(Math.random() * 5); return { name: `Random ${['Helmet', 'Chest Plate', 'Arm Guards', 'Shin Guards', 'Boots'][k]}`, slot: ['head', 'torso', 'arms', 'legs', 'feet'][k], mods: { dr: 1 }, notes: 'A random piece of armor with +1 Damage Resistance.' }; }] },
   silver: { label: 'Silver', icon: '⬜', color: '#cbd5e1', rolls: 1, goldTxt: '1d10 × 100', gold: () => dN(1, 10) * 100, skillX: () => 1, statX: () => 2,
     pool: [() => potion('Good Healing Potion', 'Heals 6 Health Bar slots.'), () => potion('Heal Pet Potion', 'Heals a pet 5 Health Bar slots.'), () => potion('Poison Antidote', 'Cures Poisoned.', 2),
       () => it('Crawler Biscuits', { consumable: true, qty: 100 }), () => it('Stick of Good Goblin Dynamite', { consumable: true, notes: '2d6 Bludgeoning, 5ft Blast radius +5ft Splash.' }),
@@ -4700,8 +4731,7 @@ function magicItem(tierKey, crawler) { // Tables 38–42
 function rollLootBox(tierKey, crawler) {
   const T = LOOT_TIERS[tierKey], items = [];
   if (T.rolls) items.push(magicItem(tierKey, crawler));
-  else items.push({ name: `Random ${pick(['Helmet', 'Chest Plate', 'Arm Guards', 'Shin Guards', 'Boots'])}`, slot: pick(['head', 'torso', 'arms', 'legs', 'feet']), mods: { dr: 1 }, notes: 'A random piece of armor with +1 Damage Resistance.' });
-  const n = 1 + dN(1, 2) - 1, used = new Set();
+  const n = dN(1, 2) + (T.rolls ? 0 : 1), used = new Set(); // v.0048: a Bronze box rolls one extra pool item in place of the magic roll
   for (let i = 0; i < n; i++) { let g, tries = 0; do { g = pick(T.pool); tries++; } while (used.has(g) && tries < 9); used.add(g); items.push(g()); }
   if (tierKey === 'silver' && Math.random() < .35) { const s = pick(STATS5); items.push({ name: `Silver Ring of +2 ${STAT_NAMES[s]}`, slot: 'accessory', accType: 'ring', mods: { [s]: 2 } }); }
   if (tierKey === 'gold' && Math.random() < .35) { const s = pick(STATS5); items.push({ name: `Golden Ring of +3 ${STAT_NAMES[s]}`, slot: 'accessory', accType: 'ring', mods: { [s]: 3 } }); }
@@ -4756,7 +4786,8 @@ function lootAct(name, id) {
       const n = dead.reduce((a, x) => a + Math.max(1, num(x.swarm, 1)), 0), junk = dN(1, 6) * n, gx = MOB_GOLD[Math.min(5, F())], g = gx ? (rollExpr(gx) || { total: 0 }).total * n : 0;
       mutate(() => { dead.forEach(t => { t.looted = true; }); who.junk = num(who.junk) + junk; who.gold = num(who.gold) + g;
         const maps = [];
-        dead.forEach(t => { if (t.tier === 'Neighborhood') maps.push(it('Neighborhood Map', { notes: `From ${t.name}. Grinding 5+ hours gives +1 hour (p. 215).` })); if (t.tier === 'Borough') maps.push(it('Borough Field Guide', { notes: `From ${t.name}. Grinding 5+ hours gives +2 hours (p. 216).` })); });
+        dead.forEach(t => { if (t.tier === 'Neighborhood') maps.push(it('Neighborhood Map', { notes: `From ${t.name}. Grinding 5+ hours gives +1 hour (p. 215).` })); if (t.tier === 'Borough') maps.push(it('Borough Field Guide', { notes: `From ${t.name}. Grinding 5+ hours gives +2 hours (p. 216).` })); /* v.0048: every Boss drops a map (p. 215); the book only defines the grinding bonus for the first two tiers */ if (isBoss(t) && !['Neighborhood', 'Borough'].includes(t.tier)) maps.push(it(`${t.tier} Map`, { notes: `From ${t.name}. A ${t.tier} Boss map; the GM sets what it shows (p. 215).` })); });
+
         maps.forEach(m => who.inventory.push(normItem({ id: uid(), ...m })));
         log(`${who.name} loots ${n} bod${n > 1 ? 'ies' : 'y'}: ${junk} Misc. Junk${g ? `, ${g} gold` : ''}${maps.length ? `, ${maps.map(m => m.name).join(', ')}` : ''}.`); });
       renderTool(); return true; }
@@ -4859,11 +4890,30 @@ function craftRoll(t, skillName, dc, bonus) { // d20 + Rank + Stat Mod (+ table 
   return { nat: r.kept, tot, ok: r.kept !== 1 && tot >= dc, crit: r.kept === 1, miss: Math.max(0, dc - tot), text: `d20 ${r.kept}${rank ? ` + Rank ${rank}` : ' (untrained, Disadvantage)'} + ${sk.toUpperCase()} ${statMod(st(t, sk))}${bonus ? ` + table ${bonus}` : ''}${pen ? ` ${pen}` : ''} = ${tot} vs DC ${dc}` };
 }
 const salvage = m => m >= 10 ? 'nothing left to salvage' : m >= 3 ? 'half the raw materials salvaged' : 'all raw materials salvaged';
+/* ---------- v.0048: crafting Rank caps and one enchantment per property (p. 184, 186, 199, 223) ---------- */
+const skillRank = (t, n) => { const s = (effectiveSkills(t) || []).find(x => low(x.name) === low(n)); return s ? num(s.rank) : 0; };
+function enchCap(t, skill) { // highest enchantment bonus this crawler can make with this skill; 0 = none
+  const r = t ? skillRank(t, skill) : 0;
+  if (skill === 'Smithing') return { max: r >= 10 ? 10 : r >= 5 ? 5 : 0, why: 'Smithing makes no bonuses below Rank 5 (Rank 5: up to +5, Rank 10: up to +10)' };
+  if (skill === 'Alchemy') return { max: r >= 5 ? 10 : r >= 1 ? 5 : 0, why: 'Alchemy needs Rank 1 (up to +5; Rank 5: up to +10)' };
+  if (skill === 'Calligraphy') return { max: r >= 10 ? 10 : 0, why: 'Calligraphy writes scrolls from Rank 10 (scroll Rank can\'t pass the Spell\'s Rank)' };
+  return { max: r >= 1 ? 10 : 0, why: `Magic crafting needs at least Rank 1 in ${skill}` };
+}
+function enchProp(C) { return C.ench === 'stat' ? 'stat:' + C.stat : C.ench === 'dr' ? 'dr' : C.ench === 'skill' || C.ench === 'passive' ? 'skill:' + low(C.skillName) : 'other:' + low((C.other || '').trim()); }
+function hasEnchProp(i, prop) { // the same property can't be added twice (p. 223); loot bonuses count too
+  if ((i.ench || []).includes(prop)) return true;
+  const [k, v] = prop.split(':');
+  if (k === 'stat') return num((i.mods || {})[v]) !== 0;
+  if (k === 'dr') return num((i.mods || {}).dr) !== 0;
+  if (k === 'skill') return (i.grantSkills || []).some(g => low(g.name) === v);
+  return false;
+}
 function craftHTML() {
   const C = toolUI.craft, crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead);
   if (!crew.some(t => t.id === C.who)) C.who = crew[0] ? crew[0].id : '';
   const t = tok(C.who), sz = ITEM_SIZES[num(C.size)] || ITEM_SIZES[0], et = ENCH_TYPES.find(x => x[0] === C.ench) || ENCH_TYPES[0], items = t ? t.inventory.filter(i => !i.lootBox) : [];
   const dcEnch = 10 + num(C.bonus, 1) * et[2], dcU = 10 + 2 * F(), ci = items.find(i => i.id === C.item), enchN = ci ? num(ci.enchants) : 0;
+  const cap = enchCap(t, C.cskill || 'Smithing'), dup = !!ci && hasEnchProp(ci, enchProp(C)), capBad = num(C.bonus, 1) > cap.max; // v.0048
   const mode = [['common', '🧺 Common item'], ['uncommon', '🔨 Uncommon item'], ['enchant', '✨ Enchant']];
   return `<div class="g-k">🛠️ GM TOOLS</div><h2 class="g-t">Crafting &amp; Enchanting</h2><div class="g-tag">Book p. 221–226 · out of combat</div>
     <div class="row"><select data-mf="craft.who">${crew.map(c => `<option value="${c.id}" ${c.id === C.who ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
@@ -4879,12 +4929,12 @@ function craftHTML() {
     : `${F() < 4 ? '<div class="flag small" style="margin:6px 0">Enchanting is a Fourth Floor (and beyond) thing in the book. You can still use it here.</div>' : ''}
       <div class="row"><select class="grow" data-mf="craft.item"><option value="">Pick an item…</option>${items.map(i => `<option value="${i.id}" ${C.item === i.id ? 'selected' : ''}>${esc(i.name)}${num(i.enchants) ? ` · ${i.enchants} ench.` : ''}</option>`).join('')}</select></div>
       <div class="row"><select data-mf="craft.ench">${ENCH_TYPES.map(([k, n, m]) => `<option value="${k}" ${C.ench === k ? 'selected' : ''}>${n} (DC 10 + Bonus×${m})</option>`).join('')}</select>
-        <label>Bonus</label><select data-mf="craft.bonus">${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option ${num(C.bonus, 1) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+        <label>Bonus</label><select data-mf="craft.bonus">${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option ${num(C.bonus, 1) === n ? 'selected' : ''} ${n > cap.max ? 'disabled' : ''}>${n}</option>`).join('')}</select></div>
       <div class="row">${C.ench === 'stat' ? `<select data-mf="craft.stat">${STATS5.map(k => `<option value="${k}" ${C.stat === k ? 'selected' : ''}>${STAT_NAMES[k]}</option>`).join('')}</select>`
         : C.ench === 'skill' || C.ench === 'passive' ? `<select data-mf="craft.skillName"><option value="">Pick a Skill…</option>${CATALOG.skills.filter(d => C.ench === 'passive' ? d.passive : !d.passive).map(d => `<option ${C.skillName === d.n ? 'selected' : ''}>${esc(d.n)}</option>`).join('')}</select>`
         : C.ench === 'other' ? `<input class="grow" data-mf="craft.other" placeholder="e.g. AS: target gains Woozy" value="${esc(C.other || '')}">` : ''}
         <label>Crafting skill</label><select data-mf="craft.cskill">${CRAFT_SKILLS.map(n => `<option ${C.cskill === n ? 'selected' : ''}>${n}</option>`).join('')}</select><label>Table tier</label><input type="number" min="1" max="10" data-mf="craft.table" value="${num(C.table, 1)}"></div>
-      <div class="row"><span class="muted small grow">DC ${dcEnch} · ${num(C.bonus, 1)} hour${num(C.bonus, 1) > 1 ? 's' : ''}${enchN >= 3 ? ` · <b class="bad">${enchN} enchantments already: 1d10, on 5 or less it breaks for good</b>` : ''}</span><button class="pri" data-act="craftEnchant" ${t && ci ? '' : 'disabled'}>🎲 Enchant</button></div>`}
+      <div class="row"><span class="muted small grow">DC ${dcEnch} · ${num(C.bonus, 1)} hour${num(C.bonus, 1) > 1 ? 's' : ''}${enchN >= 3 ? ` · <b class="bad">${enchN} enchantments already: 1d10, on 5 or less it breaks for good</b>` : ''}</span></div>${cap.max === 0 || capBad ? `<div class="flag small" style="margin:4px 0">${esc(cap.why)}. ${t ? esc(t.name) : ''} has ${esc(C.cskill || 'Smithing')} Rank ${t ? skillRank(t, C.cskill || 'Smithing') : 0}${cap.max ? `, so the bonus can be at most +${cap.max}` : ''}.</div>` : ''}${dup ? `<div class="flag small" style="margin:4px 0">${esc(ci.name)} already has this property. An item can't get the same enchantment twice (p. 223).</div>` : ''}<div class="row"><span class="grow"></span><button class="pri" data-act="craftEnchant" ${t && ci && !dup && !capBad ? '' : 'disabled'}>🎲 Enchant</button></div>`}
     ${C.last ? `<div class="rolls">${C.last.map(esc).join('<br>')}</div>` : ''}`;
 }
 function craftAct(name, id) {
@@ -4902,6 +4952,7 @@ function craftAct(name, id) {
       C.last = [r.text, r.ok ? `✔ Success! ${n} added (${hrs} h passed).` : `✘ Failed by ${r.miss}: ${salvage(r.miss)} (${hrs} h passed).`]; renderTool(); return true; }
     case 'craftEnchant': { const i = t && t.inventory.find(x => x.id === C.item); if (!i) return true; const et = ENCH_TYPES.find(x => x[0] === C.ench), b = num(C.bonus, 1), dc = 10 + b * et[2], lines = [];
       if ((C.ench === 'skill' || C.ench === 'passive') && !C.skillName) return toast('Pick a Skill first.'), true;
+      { const cap = enchCap(t, C.cskill || 'Smithing'); if (b > cap.max) return toast(`${cap.why}.`), true; if (hasEnchProp(i, enchProp(C))) return toast(`${i.name} already has that property (p. 223).`), true; } // v.0048
       mutate(() => {
         if (num(i.enchants) >= 3) { const d = dN(1, 10); lines.push(`Over-enchanting: d10 ${d}`); if (d <= 5) { t.inventory = t.inventory.filter(x => x !== i); lines.push(`💥 ${i.name} breaks for good.`); log(`${i.name} shatters from over-enchanting.`); return; } }
         const r = craftRoll(t, C.cskill || 'Smithing', dc, num(C.table, 1)); lines.push(r.text); passTime(b * 3600, `${t.name} enchants ${i.name}`);
@@ -4912,6 +4963,7 @@ function craftAct(name, id) {
           else if (C.ench === 'dr') i.mods.dr = num(i.mods.dr) + b;
           else if (C.ench === 'skill' || C.ench === 'passive') i.grantSkills.push({ name: C.skillName, rank: b });
           else i.notes = `${i.notes ? i.notes + ' ' : ''}Enchant +${b}: ${C.other || 'special effect'}.`;
+          if (enchProp(C) !== 'other:') i.ench = [...(i.ench || []), enchProp(C)];
           i.enchants = num(i.enchants) + 1; lines.push(`✔ ${i.name} enchanted (${i.enchants} enchantment${i.enchants > 1 ? 's' : ''}).`); }
         log(`${t.name} enchants ${i.name}: ${lines.join(' · ')}`);
       });
@@ -5179,11 +5231,11 @@ function deckClick(e) {
   if (k === 'claim') { try { sessionStorage.setItem(DECK_KEY, b.dataset.id); } catch (x) {} deckTab = 'combat'; return renderDeck(); }
   if (k === 'unclaim') { try { sessionStorage.removeItem(DECK_KEY); } catch (x) {} return renderDeck(); }
   if (k === 'tab') { deckTab = b.dataset.id; return renderDeck(); }
-  if (k === 'lock') return playerRequest('lock', claim);
-  if (k === 'openBox') return playerRequest('openBox', claim, { itemId: b.dataset.id });
-  if (k === 'ping') return playerRequest('ping', claim, { text: b.dataset.text });
-  if (k === 'rx') return playerRequest('rx', claim, { a: b.dataset.a, P: rxParams(b) });
-  if (k === 'say') { const i = $('#deckMsg'); if (i && i.value.trim()) { playerRequest('ping', claim, { text: i.value.trim() }); i.value = ''; } }
+  if (k === 'lock') return deckSend('lock', {});
+  if (k === 'openBox') return deckSend('openBox', { itemId: b.dataset.id });
+  if (k === 'ping') return deckSend('ping', { text: b.dataset.text });
+  if (k === 'rx') return deckSend('rx', { a: b.dataset.a, P: rxParams(b) });
+  if (k === 'say') { const i = $('#deckMsg'); if (i && i.value.trim()) { deckSend('ping', { text: i.value.trim() }); i.value = ''; } }
 }
 
 /* ---------- Tooltips: hover any skill, spell, debuff, buff, item, stat or mob attack ---------- */
@@ -7665,7 +7717,7 @@ if (IS_DECK) document.addEventListener('click', ev => {
   const cv = ev.target; if (!cv || cv.id !== 'deckMap' || state.mode !== 'explore' || state.combat.active) return;
   const r = cv.getBoundingClientRect(), v = cv._view || { x0: 0, y0: 0, ...gridDims() };
   const x = v.x0 + Math.floor((ev.clientX - r.left) / r.width * v.cols), y = v.y0 + Math.floor((ev.clientY - r.top) / r.height * v.rows);
-  playerRequest('partyMove', deckClaim(), { x, y });
+  deckSend('partyMove', { x, y });
 });
 
 function encAct(name, id) {
@@ -9747,7 +9799,7 @@ $('#panel').addEventListener('change', e => {
   if (el.dataset.artpick) { const t = tok(el.dataset.artpick); if (t) mutate(() => { t.art = el.value; }); return; }
   if (el.id === 'importFile') return importFile(el.files[0]);
   if (el.dataset.sui) { sUI[el.dataset.sui] = el.value; if (el.dataset.sui === 'id') { sUI.open = null; } return renderSide(); }
-  if (el.dataset.equip) { const t = tok(sUI.id); if (t && el.value) mutate(() => log(equipItem(t, el.value))); return; }
+  if (el.dataset.equip) { const t = tok(sUI.id); if (t && el.value) mutate(() => { if (!gearChangeOK(t, el.value, true)) { renderSide(); return false; } log(equipItem(t, el.value)); }); return; }
   if (el.dataset.decl) { const d = state.decls.find(x => x.id === el.dataset.decl); if (d) mutate(() => setDeclAttack(d, num(el.value, -1))); return; }
   if (el.dataset.decltgt) { const d = state.decls.find(x => x.id === el.dataset.decltgt); if (d) mutate(() => { d.targetId = el.value || null; }); return; }
   if (el.dataset.ck) { ck[el.dataset.ck] = el.type === 'number' ? num(el.value) : el.value; return renderSide(); }
@@ -9771,8 +9823,17 @@ $('#panel').addEventListener('input', e => {
 });
 window.addEventListener('resize', () => { if (IS_PLAYER) fitView(); });
 
+/* ---------- v.0048: every deck request must come from the deck that claimed that crawler ---------- */
+handleRequest = (orig => function (m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.kind === 'claim' || m.kind === 'unclaim') return orig(m);
+  const t = tok(m.crawlerId), cl = t && (state.claims || {})[t.id];
+  if (!t || t.kind !== 'crawler' || !cl || !m.dev || cl.dev !== m.dev) return; // unclaimed, or another deck's crawler: ignore it
+  return orig(m);
+})(handleRequest);
+
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0047';
+const APP_VERSION = 'v.0048';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
