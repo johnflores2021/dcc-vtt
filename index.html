@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0048</title>
+<title>DCC VTT — Combat Core v.0049</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&display=swap">
 <style>
   :root{
@@ -1057,8 +1057,17 @@ function applyDamage(t, amount, opts = {}) {
   }
   let d = Math.max(0, Math.floor(num(amount) * (opts.mult || 1)));
   const steps = [`${d}`];
-  if (!opts.ap && !opts.debuff) { const dr = drOf(t) + num(opts.drBonus); if (dr) { d = Math.max(0, d - dr); steps.push(`−${dr} DR = ${d}`); } }
-  if (type && listOf(t.immune).includes(type)) { d = 0; steps.push('Immune = 0'); }
+  if (!opts.debuff) { // v.0049: Armor-Piercing only gets through armor without Anti-Piercing (p. 95)
+    const dr = (opts.ap ? apDR(t) : drOf(t)) + (opts.ap ? 0 : num(opts.drBonus));
+    if (dr) { d = Math.max(0, d - dr); steps.push(`−${dr} ${opts.ap ? 'Anti-Piercing DR' : 'DR'} = ${d}`); } else if (opts.ap) steps.push('Armor-Piercing (no DR)'); }
+  const types = String(opts.type || '').split(/\s*(?:\/|,|&|\+|\band\b)\s*/i).map(x => x.trim().toLowerCase()).filter(Boolean);
+  if (types.length > 1) { // v.0049: mixed damage splits evenly; each part checks its own Immunity / Resistance / Vulnerability (p. 93–94)
+    const base = Math.floor(d / types.length); let rem = d - base * types.length, sum = 0; const parts = [];
+    for (const ty of types) { let p = base + (rem-- > 0 ? 1 : 0), tag = '';
+      if (listOf(t.immune).includes(ty)) { p = 0; tag = ' immune'; } else { if (listOf(t.resist).includes(ty)) { p = Math.floor(p / 2); tag += ' ½'; } if (listOf(t.vuln).includes(ty)) { p *= 2; tag += ' ×2'; } }
+      sum += p; parts.push(`${p} ${ty}${tag}`); }
+    d = sum; steps.push(`split ${parts.join(' + ')} = ${d}`);
+  } else if (type && listOf(t.immune).includes(type)) { d = 0; steps.push('Immune = 0'); }
   else {
     if (type && listOf(t.resist).includes(type)) { d = Math.floor(d / 2); steps.push(`½ Resist = ${d}`); }
     if (type && listOf(t.vuln).includes(type)) { d = d * 2; steps.push(`×2 Vulnerable = ${d}`); }
@@ -1122,7 +1131,8 @@ function cleanUp() { // Step 5 (p. 86, 96–97)
       if (def && def.dmg) for (let i = 0; i < (d.stacks || 1); i++) {
         const r = rollExpr(def.dmg); if (!r) continue;
         const willDrop = t.kind === 'crawler' && t.dying == null && t.hb > 0 && t.hb - Math.floor(r.total / slotValue(t)) <= 0;
-        log(`${d.name} on ${t.name}: ${def.dmg} = ${r.total} (${r.detail}).` + (willDrop ? ` ⚠ Would drop to 0%: ${t.name} gets a Con Stat Check vs ${10 + F()} first. On Success, undo with +slots and remove ${d.name}.` : ''));
+        log(`${d.name} on ${t.name}: ${def.dmg} = ${r.total} (${r.detail}).`);
+        if (willDrop) { debuffSave(t, d.name, r.total, def.type || ''); break; } // v.0049: free Con Stat Check first (p. 97, 227)
         log(applyDamage(t, r.total, { type: def.type || '', debuff: true }));
       }
       if (d.rounds != null) { d.rounds--; if (d.rounds <= 0) { t.debuffs = t.debuffs.filter(x => x !== d); log(`${t.name}: ${d.name} ends.`); } }
@@ -1238,7 +1248,7 @@ function evadeAll(c) {
   if (!inc.length) { toast(`Nothing left for ${c.name} to Evade.`); return false; }
   if (c.dead || c.dying != null) { toast(`${c.name} can't act.`); return false; }
   const already = Object.values(state.evades).some(e => e.crawlerId === c.id && !e.free);
-  const needsAction = !already && inc.some(x => (tok(x.d.mobId) || {}).edge !== 'dis');
+  const needsAction = !already && inc.some(x => (tok(x.d.mobId) || {}).edge !== 'dis') && rankOf(c, 'Dodge') < 15; // v.0049: Dodge Rank 15 Evades without spending an Action (p. 190)
   inc.forEach(x => { const e = state.evades[`${x.d.id}:${c.id}`]; if (e && e.tauntFree) x.retaunt = true; });
   if (state.combat.active && needsAction && c.actions < 1) { toast(`${c.name} has no Actions left to Evade.`); return false; }
   if (state.combat.active && needsAction) c.actions--;
@@ -1246,7 +1256,7 @@ function evadeAll(c) {
   const mod = (woozy ? 0 : statMod(st(c, 'dex'))) + gearMod(c, 'evade') + fx.pen + tacticsBonus(c, 'evade'), mode = combineModes([fx.dis ? 'dis' : 'normal', c.advNext === 'evade' ? 'adv' : 'normal']);
   if (c.advNext === 'evade') delete c.advNext;
   const items = inc.map(({ d, zone }) => {
-    const m = tok(d.mobId), a = m.attacks[d.atkIdx], dc = atkDC(m, a), r = throwD20(mode);
+    const m = tok(d.mobId), a = m.attacks[d.atkIdx], dc = atkDC(m, a), r = throwD20(rankOf(c, 'Dodge') >= 10 && (num(a.range, 5) > 5 || /spell/i.test(String(a.kind || a.name || ''))) ? combineModes([mode, 'adv']) : mode); // v.0049: Dodge Rank 10 = Advantage vs Spells and Ranged Attacks
     const rec = { tier: tierOf(r.kept, r.kept + mod, dc), total: r.kept + mod, dc, nat: r.kept, dice: r.dice, mod, crawlerId: c.id, rerolled: false,
       free: m.edge === 'dis', declId: d.id, label: `${m.name}: ${a.name}${zone !== 'single' ? (zone === 'splash' ? ' (splash)' : zone === 'swarm' ? ' (swarm)' : ' (area)') : ''}` };
     if (inc.find(x => x.d === d && x.retaunt)) rec.rerolledTaunt = rec.tauntFree = true;
@@ -1326,8 +1336,9 @@ function fmtDur(sec) {
   return p.join(' ') || '0m';
 }
 const fmtCollapse = () => num(state.clock.value) > 0 ? fmtDur(clockSec()) : '—';
-function passTime(sec, why) { // time moves the collapse clock down too
+function passTime(sec, why, opts = {}) { // time moves the collapse clock down too
   state.time.elapsed = num(state.time.elapsed) + sec;
+  if (!state.combat.active && opts.mend !== false) mendTime(sec); // v.0049: Mending (p. 95)
   if (num(state.clock.value) > 0) state.clock.value = Math.round(Math.max(0, clockSec() - sec) / (UNIT_SEC[state.clock.unit] || 3600) * 10000) / 10000;
   if (why) log(`${why} (+${fmtDur(sec)}).`);
 }
@@ -1423,7 +1434,7 @@ function rest(kind) { // p. 93–96: short 2 h, long 8 h, full day 30 h — only
     if (t.dying != null && t.hb > 0) t.dying = null;
   }
   const label = kind === 'short' ? 'Short rest' : kind === 'long' ? 'Long rest' : 'Full day of rest';
-  passTime(hrs * 3600, `${label} in the saferoom: ${who.map(t => t.name).join(', ')}`);
+  passTime(hrs * 3600, `${label} in the saferoom: ${who.map(t => t.name).join(', ')}`, { mend: false }); // v.0049: a rest heals by its own rule, so no Mending on top
   celebrate(label.toUpperCase(), [`+${hrs} hours · ${who.map(t => t.name).join(' · ')}`, kind === 'short' ? '+5 Health Bar slots · half Mana back' : 'Full Health Bar and Mana'], '#44c7e8');
 }
 function renderFog() {
@@ -4862,7 +4873,7 @@ function advAct(name, id) {
         for (let h = 6; h <= hrs; h++) { const r = dN(1, 20), tot = r + endR + statMod(st(t, 'con')) + (debuffEffects(t).pen || 0);
           if (tot < dc) { credit--; lines.push(`Hour ${h}: Endurance ${tot} vs ${dc} → not productive, Fatigued`); log(addDebuff(t, 'Fatigued')); } else lines.push(`Hour ${h}: Endurance ${tot} vs ${dc} → productive`); }
         if (hrs >= 5) credit += A.map === 'nmap' ? 1 : A.map === 'guide' ? 2 : 0;
-        passTime(hrs * 3600, `${t.name} grinds for ${hrs} hour${hrs > 1 ? 's' : ''}`);
+        passTime(hrs * 3600, `${t.name} grinds for ${hrs} hour${hrs > 1 ? 's' : ''}`, { mend: false });
         t.grind = t.grind || {}; let pool = credit;
         for (const s of t.skills) { const want = Math.min(pool, num((A.alloc || {})[s.name])); if (!want) continue; pool -= want;
           const r = num(s.rank, 1), prev = num(t.grind[s.name]), have = prev + want;
@@ -9832,8 +9843,106 @@ handleRequest = (orig => function (m) {
   return orig(m);
 })(handleRequest);
 
+/* ---------- v.0049: Debuffs that change what a crawler can do (Table 11, p. 97) ---------- */
+const hasDebuff = (t, n) => !!(t && t.debuffs && t.debuffs.some(d => d.name === n));
+function debuffBlock(t, kind) { // kind: 'attack' | 'move' | 'spell' | 'item' | 'evade' | 'other'
+  if (!t || t.kind !== 'crawler') return '';
+  if (hasDebuff(t, 'Paralyzed')) return `${t.name} is Paralyzed and can't take Actions.`;
+  if (kind === 'spell' && hasDebuff(t, 'Muted')) return `${t.name} is Muted and can't cast Spells.`;
+  if (state.combat.active && hasDebuff(t, 'Enraged') && !['attack', 'move'].includes(kind)) return `${t.name} is Enraged: Attack and Move Actions only.`;
+  return '';
+}
+addDebuff = (orig => function (t, name, opts = {}) {
+  if (t && t.kind === 'crawler' && state.combat.active && name === 'Shocked' && num(t.actions) > 0 && !t.dead) { t.actions--; return `${t.name} is Shocked and loses their next Action.`; }
+  const out = orig(t, name, opts);
+  if (t && state.combat.active && name === 'Paralyzed') t.actions = 0;
+  return out;
+})(addDebuff);
+resetActions = (orig => function () {
+  orig();
+  state.tokens.forEach(t => {
+    if (hasDebuff(t, 'Paralyzed')) t.actions = 0;
+    if (hasDebuff(t, 'Shocked')) { t.actions = Math.max(0, num(t.actions) - 1); t.debuffs = t.debuffs.filter(d => d.name !== 'Shocked'); log(`${t.name} is Shocked and loses an Action this round.`); }
+  });
+})(resetActions);
+useHotbar = (orig => function (t, i) { const h = t && t.hotbar[i]; const why = h && debuffBlock(t, h.type === 'spell' ? 'spell' : 'item'); if (why) { toast(why); return false; } return orig(t, i); })(useHotbar);
+toHotbar = (orig => function (t, entry) { const why = state.combat.active && debuffBlock(t, 'item'); if (why) { toast(why); return false; } return orig(t, entry); })(toHotbar);
+gearChangeOK = (orig => function (t, id, equipping) { const why = state.combat.active && equipping && debuffBlock(t, 'item'); if (why) { toast(why); return false; } return orig(t, id, equipping); })(gearChangeOK);
+attackBlocked = (orig => function (c, k) { const why = c && k && debuffBlock(c, /\(Spell\)$/.test(k.name || '') ? 'spell' : 'attack'); return why || orig(c, k); })(attackBlocked);
+// Roll-time Debuffs: Stunned (next Check), Queasy (next rolled Action), Staggered (next Action; an Attack at Disadvantage), Terrified and Sepsis (Attacks at Disadvantage)
+function rollDebuffs(t, kind) {
+  const dis = [], used = [];
+  if (hasDebuff(t, 'Stunned')) { dis.push('Stunned'); used.push('Stunned'); }
+  if (kind !== 'stat' && hasDebuff(t, 'Queasy')) { dis.push('Queasy'); used.push('Queasy'); }
+  if (kind !== 'stat' && hasDebuff(t, 'Staggered')) { if (kind === 'attack') dis.push('Staggered'); used.push('Staggered'); }
+  if (kind === 'attack' && hasDebuff(t, 'Sepsis')) dis.push('Sepsis (Staggered)');
+  if (kind === 'attack' && hasDebuff(t, 'Terrified')) dis.push('Terrified');
+  return { dis, used };
+}
+const useUpDebuffs = (t, used) => { if (!used.length) return; t.debuffs = t.debuffs.filter(d => !used.includes(d.name)); log(`${t.name}: ${used.join(', ')} ends.`); };
+startRoll = (orig => function (opts) {
+  const c = tok(opts && opts.crawlerId); if (!c || c.kind !== 'crawler') return orig(opts);
+  const fx = rollDebuffs(c, opts.kind);
+  const o = fx.dis.length ? { ...opts, modes: [...(opts.modes || []), 'dis'], modText: [opts.modText, `Disadvantage: ${fx.dis.join(', ')}`].filter(Boolean).join(' · ') } : opts;
+  const err = orig(o); if (!err) useUpDebuffs(c, fx.used); return err;
+})(startRoll);
+debuffEffects = (orig => function (t) { const r = orig(t); if (t && t._rollDis) r.dis = true; r.hints = r.hints.filter(h => h === 'Blinded'); return r; })(debuffEffects);
+evadeAll = (orig => function (c) {
+  const why = debuffBlock(c, 'evade'); if (why) { toast(why); return false; }
+  const fx = rollDebuffs(c, 'evade'); if (fx.dis.length) c._rollDis = true;
+  try { const r = orig(c); if (r !== false) { if (fx.dis.length) log(`${c.name} Evades with Disadvantage (${fx.dis.join(', ')}).`); useUpDebuffs(c, fx.used); } return r; } finally { delete c._rollDis; }
+})(evadeAll);
+applyDamage = (orig => function (t, amount, opts) { // Terrified ends once you take at least 1 HB slot of damage
+  const before = t && t.hb, out = orig(t, amount, opts);
+  if (t && hasDebuff(t, 'Terrified') && num(before) - num(t.hb) >= 1) { t.debuffs = t.debuffs.filter(d => d.name !== 'Terrified'); return out + ` ${t.name} is no longer Terrified.`; }
+  return out;
+})(applyDamage);
+
+/* ---------- v.0049: Con Stat Check before Debuff damage drops a crawler to 0% (p. 97, 227) ---------- */
+function debuffSave(t, name, dmg, type) {
+  const err = startRoll({ crawlerId: t.id, label: `Con Stat Check: shake off ${name}`, kind: 'stat', dc: 10 + F(), mod: statMod(st(t, 'con')), modText: `Con Mod ${statMod(st(t, 'con'))} · ${name} would drop ${t.name} to 0%`, ctx: { debuffSave: { name, dmg, type } } });
+  if (err) { log(applyDamage(t, dmg, { type, debuff: true })); return; }
+  log(`⚠ ${name} would drop ${t.name} to 0%. ${t.name} gets a free Con Stat Check (DC ${10 + F()}) first: on a Success the ${name} ends and the damage is avoided.`);
+  if (!IS_PLAYER) toast(`${t.name}: Con Stat Check before ${name} damage. Their deck can roll it.`);
+}
+function applyDebuffSave(r) {
+  if (!r || !r.revealed || !r.ctx || !r.ctx.debuffSave || r.ctx.saveDone) return;
+  const t = tok(r.crawlerId), s = r.ctx.debuffSave; r.ctx.saveDone = true; if (!t) return;
+  if (SUCCESS_TIERS.includes(r.tier)) { t.debuffs = t.debuffs.filter(d => d.name !== s.name); log(`${t.name} shakes off ${s.name}: no damage, and the Debuff ends.`); }
+  else log(`${t.name} fails the Con Stat Check. ${applyDamage(t, s.dmg, { type: s.type, debuff: true })}`);
+}
+revealRoll = (orig => function () { const res = orig(); applyDebuffSave(state.roll); return res; })(revealRoll);
+
+/* ---------- v.0049: Dodge (p. 190) and Anti-Piercing (p. 95) ---------- */
+const dodgeBuff = t => { const r = t && t.kind === 'crawler' ? rankOf(t, 'Dodge') : 0; return r >= 15 ? 6 : r >= 10 ? 4 : r >= 5 ? 2 : r >= 1 ? 1 : 0; }; // each upgrade adds to the last
+gearMod = (orig => function (t, k) { return orig(t, k) + (k === 'evade' ? dodgeBuff(t) : 0); })(gearMod);
+const isAntiPiercing = i => !!(i && (i.antiPiercing || /anti-?piercing/i.test(`${i.name} ${i.notes}`)));
+function apDR(t) { // the DR that still counts against Armor-Piercing damage
+  if (!t) return 0;
+  if (t.kind !== 'crawler') return t.antiPiercing ? drOf(t) : 0;
+  if ((t.buffs || []).some(b => /anti-?piercing/i.test(b.name))) return drOf(t);
+  return equippedItems(t).filter(isAntiPiercing).reduce((a, i) => a + num((i.mods || {}).dr), 0);
+}
+
+/* ---------- v.0049: Mending: every full hour outside combat heals 1 HB slot and 5 Mana (p. 95) ---------- */
+function mendTime(sec) {
+  state.time.mendSec = num(state.time.mendSec) + num(sec);
+  const h = Math.floor(state.time.mendSec / 3600); if (h < 1) return;
+  state.time.mendSec -= h * 3600;
+  const got = [];
+  for (const t of state.tokens) {
+    if (t.kind !== 'crawler' || t.dead || t.dying != null) continue;
+    const hb0 = t.hb, mp0 = num(t.mp);
+    if (t.hb < t.hbSlots && !hasDebuff(t, 'The Taint')) t.hb = Math.min(t.hbSlots, t.hb + h);
+    if (mp0 < mpMax(t)) t.mp = Math.min(mpMax(t), mp0 + 5 * h);
+    if (t.hb !== hb0 || t.mp !== mp0) got.push(`${t.name} ${t.hb !== hb0 ? `+${t.hb - hb0} HB` : ''}${t.hb !== hb0 && t.mp !== mp0 ? ', ' : ''}${t.mp !== mp0 ? `+${t.mp - mp0} MP` : ''}`);
+  }
+  if (got.length) log(`🩹 Mending (${h} h): ${got.join(' · ')}.`);
+}
+startCombat = (orig => function (s) { state.time.mendSec = 0; return orig(s); })(startCombat); // only calm, unbroken hours count
+
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0048';
+const APP_VERSION = 'v.0049';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
