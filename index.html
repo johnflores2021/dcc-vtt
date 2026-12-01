@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0066</title>
+<title>DCC VTT — Combat Core v.0067</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -11055,7 +11055,7 @@ function diceScene({ THREE, CANNON }, dice, color, run) {
   // the floor area the camera sees, so the dice bounce off the screen edges
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = (x, y) => { ray.setFromCamera(new THREE.Vector2(x, y), G.camera); const p = new THREE.Vector3(); ray.ray.intersectPlane(plane, p); return p; };
   const tl = hit(-1, 1), br = hit(1, -1), bl = hit(-1, -1), m = G.R * 1.1;
-  const X0 = (Math.max(tl.x, bl.x) + m) * .72, X1 = -X0, Zc = (tl.z + br.z) / 2, Zh = (br.z - tl.z) / 2 - m, Z0 = Zc - Zh * .62, Z1 = Zc + Zh * .62; // a tray in the middle of the screen
+  const X0 = (Math.max(tl.x, bl.x) + m) * .72, X1 = -X0, Zc = (tl.z + br.z) / 2, Zh = (br.z - tl.z) / 2 - m, tz = dice.length > 2 ? .88 : .62, Z0 = Zc - Zh * tz, Z1 = Zc + Zh * tz; // a tray in the middle of the screen (v.0067: deeper for 3+ dice)
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -60, 0) }); world.allowSleep = true;
   world.defaultContactMaterial.friction = .25; world.defaultContactMaterial.restitution = .42;
   const wall = (pos, axis, ang) => { const b = new CANNON.Body({ mass: 0, shape: new CANNON.Plane() }); b.position.set(...pos); b.quaternion.setFromAxisAngle(new CANNON.Vec3(...axis), ang); world.addBody(b); };
@@ -11064,16 +11064,25 @@ function diceScene({ THREE, CANNON }, dice, color, run) {
   const fromLeft = Math.random() < .5, hits = [], n = dice.length;
   const bodies = dice.map((d, i) => {
     const b = new CANNON.Body({ mass: 1, shape, linearDamping: .08, angularDamping: .12, sleepSpeedLimit: .25, sleepTimeLimit: .3 });
-    const zs = (Z1 - Z0) * .5 / Math.max(1, n), z = (Z0 + Z1) / 2 + (i - (n - 1) / 2) * Math.min(3, zs * 2) + (Math.random() - .5);
-    b.position.set(fromLeft ? X0 + 1.5 : X1 - 1.5, 5 + Math.random() * 2, z);
-    b.velocity.set((fromLeft ? 1 : -1) * (24 + Math.random() * 10), -2, (Math.random() - .5) * 12);
+    // v.0067: dice start further apart, enter one after another, and fan outward, so they don't end up in a clump
+    const lane = i - (n - 1) / 2, zs = (Z1 - Z0) * .8 / Math.max(1, n), z = (Z0 + Z1) / 2 + lane * Math.min(5.5, zs) + (Math.random() - .5);
+    b.position.set((fromLeft ? X0 + 1.5 : X1 - 1.5) + (fromLeft ? 1 : -1) * Math.abs(lane) * 1.8, 5 + Math.random() * 2, z);
+    b.velocity.set((fromLeft ? 1 : -1) * (24 + Math.random() * 10), -2, n > 1 ? lane * (n > 2 ? 7 : 5) + (Math.random() - .5) * 4 : (Math.random() - .5) * 12);
     b.angularVelocity.set((Math.random() - .5) * 30, (Math.random() - .5) * 30, (Math.random() - .5) * 30);
     b.quaternion.setFromEuler(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3);
     b.addEventListener('collide', e => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 2.5) hits.push({ f: frames.length, v }); });
     world.addBody(b); return b;
   });
   const frames = []; // simulate ahead of time: positions and turns for every frame until the dice settle
-  for (let s = 0; s < 420; s++) { world.step(1 / 60); frames.push(bodies.map(b => [b.position.x, b.position.y, b.position.z, b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w]));
+  const apart = () => { // v.0067: dice that drift close get a soft sideways push, so they come to rest with room between them
+    for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) {
+      const A = bodies[a], B = bodies[b], dx = B.position.x - A.position.x, dz = B.position.z - A.position.z, d = Math.hypot(dx, dz) || .01, want = G.R * 3.6;
+      if (d >= want) continue; const f = (want - d) * 22 / d;
+      A.applyForce(new CANNON.Vec3(-dx * f, 0, -dz * f)); B.applyForce(new CANNON.Vec3(dx * f, 0, dz * f));
+      if (A.sleepState === CANNON.Body.SLEEPING) A.wakeUp(); if (B.sleepState === CANNON.Body.SLEEPING) B.wakeUp();
+    }
+  };
+  for (let s = 0; s < 420; s++) { if (n > 1) apart(); world.step(1 / 60); frames.push(bodies.map(b => [b.position.x, b.position.y, b.position.z, b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w]));
     if (s > 40 && bodies.every(b => b.sleepState === CANNON.Body.SLEEPING || b.velocity.lengthSquared() + b.angularVelocity.lengthSquared() < .02)) break; }
   // now paint the faces: the face that ended up on top gets the rolled number, the face underneath gets its d20 opposite (21 − n)
   dice.forEach((d, i) => {
@@ -11092,7 +11101,10 @@ function diceScene({ THREE, CANNON }, dice, color, run) {
   /* ---------- v.0066: suspense — full speed while the dice tumble, slow motion as they slow down, the camera leans in, the room dims ---------- */
   const drama = diceDrama(), rate = drama ? diceRates(frames, G.R) : null;
   const fin = frames[last], cx = fin.reduce((s, p) => s + p[0], 0) / fin.length, cz = fin.reduce((s, p) => s + p[2], 0) / fin.length;
-  const slowAt = rate ? Math.max(0, rate.findIndex(r => r < .75)) : last, cam0 = new THREE.Vector3(0, 30, 9), cam1 = new THREE.Vector3(cx * .55, 20.5, cz * .55 + 7), look = new THREE.Vector3();
+  // v.0067: one die gets the full lean-in; several dice get less, the more spread out they are, so they all stay comfortably in frame
+  const spread = Math.max(0, ...fin.map(p => Math.hypot(p[0] - cx, p[2] - cz))), lean = fin.length === 1 ? 1 : Math.max(.2, Math.min(.55, 1 - spread / 8));
+  const slowAt = rate ? Math.max(0, rate.findIndex(r => r < .75)) : last, cam0 = new THREE.Vector3(0, 30, 9), look = new THREE.Vector3();
+  const cam1 = cam0.clone().lerp(new THREE.Vector3(cx * .55, 20.5, cz * .55 + 7), lean);
   if (drama) diceDim(true);
   const roll = drama && sound ? diceDrumroll() : null;
   let simF = 0, prev = null;
@@ -11105,7 +11117,7 @@ function diceScene({ THREE, CANNON }, dice, color, run) {
     while (hi < hits.length && hits[hi].f <= f) { if (sound) diceClack(hits[hi].v); hi++; }
     if (drama) { // lean in on where the dice will stop, over the slow-motion stretch
       const k = f <= slowAt ? 0 : (f - slowAt) / Math.max(1, last - slowAt), e = k * k * (3 - 2 * k);
-      G.camera.position.lerpVectors(cam0, cam1, e); look.set(cx * e * .8, 0, cz * e * .8); G.camera.lookAt(look); G.camera.updateMatrixWorld();
+      G.camera.position.lerpVectors(cam0, cam1, e); look.set(cx * e * .8 * lean, 0, cz * e * .8 * lean); G.camera.lookAt(look); G.camera.updateMatrixWorld();
       if (roll) roll.level(f <= slowAt ? 0 : .25 + .75 * e);
     }
     G.renderer.render(G.scene, G.camera);
@@ -11389,7 +11401,7 @@ renderBoard = (orig => function (...a) {
 })(renderBoard);
 
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0066';
+const APP_VERSION = 'v.0067';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
