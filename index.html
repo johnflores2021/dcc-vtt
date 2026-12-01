@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0062</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&display=swap">
+<title>DCC VTT — Combat Core v.0063</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
     /* System AI HUD — dungeon stone, System gold, crawler cyan, mob crimson, spell violet */
@@ -756,6 +756,80 @@
   #tourLayer .tr-topics button{display:flex;align-items:center;gap:10px;text-align:left;padding:8px 10px}
   #tourLayer .tr-topics b{display:block}
   #tourLayer .tr-ic{font-size:20px}
+
+  /* ===== v.0063: System AI skin — holo HUD frames, display fonts, glowing HB segments (Toggles → System AI skin) ===== */
+  body.skinAI{
+    --disp2:Orbitron,"Bahnschrift",sans-serif; --ui2:Rajdhani,"Bahnschrift",var(--body);
+    --bk:rgba(245,158,11,.7); --bkC:rgba(34,211,238,.55);
+    --brk:linear-gradient(var(--bk),var(--bk)) left top/12px 1.5px no-repeat,linear-gradient(var(--bk),var(--bk)) left top/1.5px 12px no-repeat,
+      linear-gradient(var(--bk),var(--bk)) right top/12px 1.5px no-repeat,linear-gradient(var(--bk),var(--bk)) right top/1.5px 12px no-repeat,
+      linear-gradient(var(--bk),var(--bk)) left bottom/12px 1.5px no-repeat,linear-gradient(var(--bk),var(--bk)) left bottom/1.5px 12px no-repeat,
+      linear-gradient(var(--bk),var(--bk)) right bottom/12px 1.5px no-repeat,linear-gradient(var(--bk),var(--bk)) right bottom/1.5px 12px no-repeat;
+    --brkC:linear-gradient(var(--bkC),var(--bkC)) left top/9px 1.5px no-repeat,linear-gradient(var(--bkC),var(--bkC)) left top/1.5px 9px no-repeat,
+      linear-gradient(var(--bkC),var(--bkC)) right bottom/9px 1.5px no-repeat,linear-gradient(var(--bkC),var(--bkC)) right bottom/1.5px 9px no-repeat;
+  }
+  /* faint CRT scanlines over everything */
+  body.skinAI::after{content:"";position:fixed;inset:0;z-index:2147483000;pointer-events:none;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 50%,transparent 60%,rgba(0,0,0,.28))}
+  /* framed panels */
+  body.skinAI .sec{border-radius:4px;border-color:#1c2740;background:var(--brkC),linear-gradient(180deg,rgba(34,211,238,.045),rgba(34,211,238,0) 38px),#0b1019;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 6px 18px rgba(0,0,0,.25)}
+  body.skinAI .sec h3{font:800 11.5px var(--disp2);text-transform:uppercase;letter-spacing:.12em;color:#fbbf24;text-shadow:0 0 10px rgba(245,158,11,.35)}
+  body.skinAI .sec h3::before{content:"◈ ";color:#22d3ee;text-shadow:0 0 8px rgba(34,211,238,.6)}
+  body.skinAI .mt-bar,body.skinAI .tb-group,body.skinAI .tb-drop{border-radius:5px;border-color:#22304d;background:var(--brk),rgba(9,13,21,.95)}
+  body.skinAI #rollCard{border-radius:4px!important;background:var(--brk),linear-gradient(180deg,rgba(22,30,48,.97),rgba(9,13,21,.97));box-shadow:0 0 0 1px rgba(245,158,11,.45) inset,0 0 40px rgba(245,158,11,.12),0 14px 36px rgba(0,0,0,.65)}
+  body.skinAI #toast{border-radius:4px;background:var(--brkC),rgba(9,13,21,.96);border-color:rgba(34,211,238,.4);box-shadow:0 0 18px rgba(34,211,238,.15),0 8px 24px rgba(0,0,0,.5)}
+  body.skinAI #hud .sec{background:var(--brkC),linear-gradient(180deg,rgba(34,211,238,.05),rgba(9,13,21,.75) 40px)}
+  /* header: glowing title + scanning rule under the bar */
+  body.skinAI .tb-title{font:900 15px var(--disp2);letter-spacing:.08em;color:#fbbf24;text-shadow:0 0 12px rgba(245,158,11,.55),0 0 2px rgba(245,158,11,.8)}
+  body.skinAI .tb-logo{border-radius:6px;font-family:var(--disp2);box-shadow:0 0 18px rgba(245,158,11,.45),inset 0 0 0 1px rgba(255,255,255,.25)}
+  body.skinAI #topbar{background:linear-gradient(180deg,#0b101a,#080c13)}
+  body.skinAI #topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;pointer-events:none;
+    background:linear-gradient(90deg,transparent,rgba(245,158,11,.9) 45%,#fff 50%,rgba(34,211,238,.9) 55%,transparent) 0 0/40% 100% no-repeat,linear-gradient(90deg,rgba(245,158,11,.15),rgba(34,211,238,.25),rgba(245,158,11,.15));
+    animation:aiScan 7s linear infinite}
+  @keyframes aiScan{0%{background-position:-60% 0,0 0}100%{background-position:160% 0,0 0}}
+  body.skinAI .tb-k{font-family:var(--disp2);letter-spacing:.14em;text-shadow:0 0 8px rgba(34,211,238,.5)}
+  body.skinAI .tb-num,body.skinAI .tb-clock{text-shadow:0 0 8px currentColor}
+  /* display font on the big readouts */
+  body.skinAI .rc-tier,body.skinAI #celebBanner .ct,body.skinAI .mode-banner,body.skinAI #hud .clockVal,body.skinAI #phaseBar .pb-round{font-family:var(--disp2);letter-spacing:.06em}
+  body.skinAI .rc-tier{text-shadow:0 0 14px currentColor}
+  body.skinAI #hud .clockVal{text-shadow:0 0 16px rgba(245,158,11,.55)}
+  /* buttons and tabs */
+  body.skinAI #tabs button,body.skinAI .mt-btn,body.skinAI .tb-btn,body.skinAI .tb-pill{font-family:var(--ui2);font-weight:700;letter-spacing:.04em}
+  body.skinAI #tabs button{font-size:12.5px;text-transform:uppercase;border-radius:4px}
+  body.skinAI .mt-btn{font-size:13px;border-radius:5px} body.skinAI .tb-btn{font-size:13.5px;border-radius:6px} body.skinAI .tb-pill{font-size:12.5px;border-radius:5px}
+  body.skinAI button{transition:border-color .12s,background .12s,box-shadow .18s,transform .06s}
+  body.skinAI button:not(.pri):not(.on):not(.amber):hover:not(:disabled),body.skinAI .tb-btn:not(.amber):hover{border-color:rgba(34,211,238,.55);box-shadow:0 0 0 1px rgba(34,211,238,.2),0 0 14px rgba(34,211,238,.18)}
+  body.skinAI button.pri,body.skinAI .mt-btn.on,body.skinAI #tabs button.on,body.skinAI .tb-btn.amber{box-shadow:0 0 16px rgba(245,158,11,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+  body.skinAI button:active:not(:disabled){transform:translateY(1px)}
+  body.skinAI input:focus,body.skinAI select:focus,body.skinAI textarea:focus{outline:none;border-color:rgba(34,211,238,.7);box-shadow:0 0 0 1px rgba(34,211,238,.3),0 0 12px rgba(34,211,238,.2)}
+  /* Health Bar: glowing slanted segments, one per HB slot */
+  body.skinAI .pips{height:9px;gap:2px;padding:1px 3px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.07);border-radius:2px}
+  body.skinAI .pips i{transform:skewX(-20deg);background:rgba(255,255,255,.06);border-radius:0}
+  body.skinAI .pips.g i.on{background:linear-gradient(180deg,#86efac,#22a34a);box-shadow:0 0 6px rgba(74,222,128,.6)}
+  body.skinAI .pips.y i.on{background:linear-gradient(180deg,#fde68a,#d4a514);box-shadow:0 0 6px rgba(250,204,21,.6)}
+  body.skinAI .pips.r i.on{background:linear-gradient(180deg,#fda4af,#e11d48);box-shadow:0 0 7px rgba(244,63,94,.75);animation:aiLow 1.4s ease-in-out infinite}
+  @keyframes aiLow{50%{filter:brightness(1.5)}}
+  body.skinAI .bar{border-radius:1px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+  body.skinAI .bar b{box-shadow:0 0 8px currentColor;color:var(--mp)}
+  body.skinAI .bar.hp b{color:#f43f5e}
+  /* a token that just lost HB flashes red */
+  body.skinAI .token.hbHit{animation:aiHit .65s ease-out}
+  @keyframes aiHit{0%{filter:drop-shadow(0 0 0 #f43f5e) brightness(2.2) saturate(.3)}25%{filter:drop-shadow(0 0 14px #f43f5e) brightness(1.4)}100%{filter:drop-shadow(0 0 0 rgba(244,63,94,0))}}
+  body.skinAI .token .nm{border-radius:2px;border-color:rgba(255,255,255,.12);font-family:var(--ui2);font-size:11px;letter-spacing:.03em}
+  /* the board: drifting holo grid behind the map, vignette on top */
+  body.skinAI #wrap{background:radial-gradient(ellipse at 50% 45%,#0c1422,#05070b 75%)}
+  body.skinAI #wrap::before{content:"";position:absolute;inset:-48px;pointer-events:none;will-change:transform;
+    background:linear-gradient(rgba(34,211,238,.06) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(34,211,238,.06) 1px,transparent 1px) 0 0/48px 48px;
+    -webkit-mask:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 75%);mask:radial-gradient(ellipse at 50% 45%,#000 20%,transparent 75%);animation:aiGrid 9s linear infinite}
+  @keyframes aiGrid{to{transform:translate(48px,48px)}}
+  body.skinAI #wrap::after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;box-shadow:inset 0 0 90px rgba(0,0,0,.55),inset 0 0 0 1px rgba(34,211,238,.08)}
+  /* empty-board notice as a System message */
+  body.skinAI #hint:empty{display:none}
+  body.skinAI #hint{max-width:440px;padding:18px 26px 16px;color:#cbd5e1;font-size:14px;line-height:1.5;border:1px solid rgba(245,158,11,.25);
+    background:var(--brk),linear-gradient(180deg,rgba(245,158,11,.07),rgba(9,13,21,.9) 46px);box-shadow:0 0 40px rgba(245,158,11,.08);z-index:6;animation:aiHint 3.2s ease-in-out infinite}
+  body.skinAI #hint::before{content:"◈ SYSTEM MESSAGE";display:block;margin-bottom:8px;font:800 12px var(--disp2);letter-spacing:.2em;color:#fbbf24;text-shadow:0 0 10px rgba(245,158,11,.6)}
+  @keyframes aiHint{50%{box-shadow:0 0 56px rgba(245,158,11,.16)}}
+  body.skinAI ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#27334d,#1f3a52)}
 </style>
 </head>
 <body>
@@ -4333,7 +4407,7 @@ function renderTopbar() {
       ${tbMenu('toggles', '⚙️ Toggles', [
         tbItem('geomShow', '🧱 Show walls & lights', '', showGeom), tbItem('gridToggle', '# Grid', '', !!state.map.showGrid),
         tbItem('snapToggle', '🧲 Snap tokens to grid', '', !!state.map.snap), tbItem('fogToggle', '🌫️ Fog of war', '', !!state.fog.on),
-        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('diceToggle', '🎲 3D dice', '', !state.diceOff), tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
+        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('diceToggle', '🎲 3D dice', '', !state.diceOff), tbItem('skinToggle', '◈ System AI skin', '', !state.skinOff),tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
       <button class="tb-btn ${deckHidden ? '' : 'amber-o'}" data-act="toggleDeck" title="Show or hide the GM Deck">🛠️ GM Deck</button>
       <span class="grow"></span>${combatBtns}
       ${state.cover.on ? '<button class="tb-btn amber" data-act="coverReveal" title="Lift the cover on the TV">Reveal TV</button>' : '<button class="tb-btn" data-act="coverOn" title="Hide the board on the TV while you set up">Cover TV</button>'}
@@ -7693,6 +7767,7 @@ function polishAct(name, id) {
     case 'clueAdv': { const [oid, k] = id.split('|'); mutate(() => { state.clueOffers = (state.clueOffers || []).filter(x => x.id !== oid); state.tokens.filter(t => t.kind === 'crawler' && !t.dead).forEach(t => t.advNext = k); log(`🔎 Clue: every crawler gets Advantage on their next ${k === 'attack' ? 'Attack' : 'Evade'}.`); }); return true; }
     case 'ckHelp': ck.helpers = ck.helpers || []; ck.helpers = ck.helpers.includes(id) ? ck.helpers.filter(x => x !== id) : [...ck.helpers, id]; renderSide(); return true;
     case 'diceToggle': mutate(() => { state.diceOff = !state.diceOff; }); toast(state.diceOff ? '3D dice off: rolls show their numbers right away.' : '3D dice on: every d20 is thrown across the screen.'); renderChrome(); return true; // v.0059
+    case 'skinToggle': mutate(() => { state.skinOff = !state.skinOff; }); toast(state.skinOff ? 'System AI skin off: the plain look is back.' : 'System AI skin on.'); renderChrome(); return true; // v.0063
     case 'fxToggle': mutate(() => { state.fxOff = !state.fxOff; if (state.fxOff) skipAnims(); }); toast(state.fxOff ? 'Animations off: effects skipped, tokens move quickly.' : 'Animations on.'); return true;
     case 'fxSkip': skipAnims(); renderBoard(); return true;
     case 'minimapToggle': try { localStorage.setItem('dccvtt.minimap', minimapOn() ? '0' : '1'); } catch (e) {} renderMinimap(); renderChrome && renderChrome(); return true;
@@ -11059,8 +11134,25 @@ renderDeck = (orig => function (...a) { const r = orig(...a); try { diceWatch();
 /* ---------- v.0060: Inspect keeps the Swarm controls at the very bottom (rarely used; Attacks stay near the top) ---------- */
 inspectMob = (orig => function (m) { return orig(m) + swarmHTML(m); })(inspectMob);
 
+/* ---------- v.0063: System AI skin — body.skinAI on every screen (GM, TV, deck); tokens that lose HB flash red ---------- */
+const skinOn = () => !state.skinOff;
+const skinHit = { hb: {} };
+function skinApply() {
+  const on = skinOn(); document.body.classList.toggle('skinAI', on);
+  for (const t of state.tokens || []) {
+    const cur = num(t.hb), prev = skinHit.hb[t.id]; skinHit.hb[t.id] = cur;
+    if (prev == null || !(cur < prev) || !on || state.fxOff) continue;
+    const sel = `.token[data-id="${CSS.escape(t.id)}"]`, find = () => document.querySelector(sel) || (t.kind === 'crawler' ? document.querySelector('.token[data-party]') : null); // in Explore the crawlers ride the party token
+    const el = find(); if (!el) continue;
+    el.classList.remove('hbHit'); void el.offsetWidth; el.classList.add('hbHit');
+    setTimeout(() => { const e = find(); e && e.classList.remove('hbHit'); }, 700);
+  }
+}
+renderBoard = (orig => function (...a) { const r = orig(...a); try { skinApply(); } catch (e) { console.warn('skin', e); } return r; })(renderBoard);
+renderDeck = (orig => function (...a) { const r = orig(...a); try { skinApply(); } catch (e) { console.warn('skin', e); } return r; })(renderDeck);
+
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0062';
+const APP_VERSION = 'v.0063';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
