@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0063</title>
+<title>DCC VTT — Combat Core v.0065</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -812,9 +812,54 @@
   body.skinAI .bar{border-radius:1px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
   body.skinAI .bar b{box-shadow:0 0 8px currentColor;color:var(--mp)}
   body.skinAI .bar.hp b{color:#f43f5e}
-  /* a token that just lost HB flashes red */
-  body.skinAI .token.hbHit{animation:aiHit .65s ease-out}
-  @keyframes aiHit{0%{filter:drop-shadow(0 0 0 #f43f5e) brightness(2.2) saturate(.3)}25%{filter:drop-shadow(0 0 14px #f43f5e) brightness(1.4)}100%{filter:drop-shadow(0 0 0 rgba(244,63,94,0))}}
+  /* v.0064: a token that just lost HB flashes red and shakes; one that dies flares white (shards fly from #floatLayer) */
+  .token.hbHit{animation:aiHit .65s ease-out}
+  @keyframes aiHit{0%{filter:brightness(2.2) saturate(.3);translate:0 0}10%{translate:-5px 1px}20%{translate:5px -1px;filter:drop-shadow(0 0 14px #f43f5e) brightness(1.4)}30%{translate:-4px 0}42%{translate:3px 1px}56%{translate:-2px 0}70%{translate:1px 0}100%{translate:0 0;filter:drop-shadow(0 0 0 rgba(244,63,94,0))}}
+  .token.justDied{animation:aiDie .85s ease-out}
+  @keyframes aiDie{0%{filter:brightness(3.5) saturate(0);scale:1.3}35%{filter:brightness(1.6) saturate(.4);scale:.82}100%{scale:1}}
+  .shard{position:absolute;width:var(--s);height:calc(var(--s) * .5);background:var(--c);box-shadow:0 0 8px var(--c);pointer-events:none;z-index:6;
+    clip-path:polygon(0 50%,40% 0,100% 30%,70% 100%);transform:translate(-50%,-50%) rotate(var(--r));animation:shardFly 1s cubic-bezier(.12,.7,.3,1) forwards}
+  @keyframes shardFly{0%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(calc(var(--r) + 300deg)) scale(.4)}}
+  .deathRing{position:absolute;width:12px;height:12px;border-radius:50%;border:3px solid var(--c);box-shadow:0 0 18px var(--c),inset 0 0 12px var(--c);pointer-events:none;z-index:6;transform:translate(-50%,-50%);animation:ringOut .7s ease-out forwards}
+  @keyframes ringOut{to{width:var(--R);height:var(--R);opacity:0;border-width:1px}}
+  /* v.0065: TV broadcast overlay — LIVE badge + viewers, kill feed, "Now acting" lower-third */
+  #bcast{position:absolute;inset:0;pointer-events:none;z-index:7}
+  body.gm #bcast{display:none}
+  .bc-live{position:absolute;right:14px;top:74px;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 10px;background:rgba(9,13,21,.9);border:1px solid rgba(244,63,94,.55);border-radius:4px;
+    font:800 13px Orbitron,var(--hud);letter-spacing:.16em;color:#fecdd3;box-shadow:0 0 18px rgba(244,63,94,.25)}
+  .bc-live i{width:9px;height:9px;border-radius:50%;background:#f43f5e;box-shadow:0 0 10px #f43f5e;animation:bcBlink 1.4s infinite}
+  @keyframes bcBlink{50%{opacity:.25}}
+  .bc-v{font:700 13px var(--hud);letter-spacing:.02em;color:#e2e8f0;padding-left:9px;border-left:1px solid rgba(255,255,255,.15)}
+  .bc-v:empty{display:none}
+  .bc-pop{position:absolute;right:18px;top:104px;font:800 14px var(--hud);color:#4ade80;text-shadow:0 0 8px rgba(74,222,128,.6);animation:bcPop 1.6s ease-out forwards}
+  @keyframes bcPop{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}
+  .bc-feed{position:absolute;right:14px;top:128px;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+  .bc-feed div{font:700 14px Rajdhani,var(--hud);letter-spacing:.03em;padding:4px 11px;background:rgba(9,13,21,.88);border-right:3px solid #f43f5e;color:#e2e8f0;
+    box-shadow:0 6px 16px rgba(0,0,0,.4);animation:bcIn .35s ease-out,bcOut .6s ease-in 6.4s forwards}
+  .bc-feed div.gold{border-right-color:#fbbf24;color:#fde68a} .bc-feed div.cyan{border-right-color:#22d3ee} .bc-feed div.red{border-right-color:#ef4444;color:#fecaca}
+  @keyframes bcIn{from{opacity:0;transform:translateX(30px)}}
+  @keyframes bcOut{to{opacity:0;transform:translateX(30px)}}
+  .bc-third{position:absolute;left:18px;bottom:18px;display:flex;align-items:center;gap:12px;padding:8px 22px 8px 8px;min-width:270px;max-width:60%;
+    background:linear-gradient(90deg,rgba(9,13,21,.96),rgba(9,13,21,.82));border-left:4px solid var(--tc,#22d3ee);box-shadow:0 10px 30px rgba(0,0,0,.5),0 0 24px color-mix(in srgb,var(--tc,#22d3ee) 25%,transparent);
+    transform:translateX(calc(-100% - 30px));transition:transform .45s cubic-bezier(.2,.9,.3,1)}
+  .bc-third.on{transform:none}
+  .bc-third .p{flex:none;width:56px;height:56px;border-radius:50%;background-color:#0f172a;background-size:cover;background-position:center;border:2px solid var(--tc,#22d3ee);box-shadow:0 0 14px var(--tc,#22d3ee)}
+  .bc-third .k{font:800 10px Orbitron,var(--hud);letter-spacing:.26em;text-transform:uppercase;color:var(--tc,#22d3ee)}
+  .bc-third .n{font:900 20px Orbitron,var(--hud);letter-spacing:.04em;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bc-third .s{font:600 14px Rajdhani,var(--hud);color:#94a3b8} .bc-third .s b{color:#fda4af}
+  /* v.0064: celebration banners as System notifications; rewards get turning light rays */
+  body.skinAI #announce{border-radius:5px;background:var(--brk),linear-gradient(180deg,rgba(34,211,238,.07),rgba(9,13,21,.97) 44px),rgba(9,13,21,.97)}
+  body.skinAI #announce .an-k{font-family:var(--disp2);letter-spacing:.2em}
+  body.skinAI #announce .an-t{font-family:var(--disp2);font-size:17px;letter-spacing:.04em;color:#fbbf24;text-shadow:0 0 14px rgba(245,158,11,.45)}
+  #celebBanner .ck{display:none}
+  body.skinAI #celebBanner .ck{display:block;font:800 10px var(--disp2);letter-spacing:.24em;text-transform:uppercase;color:var(--cc,#fbbf24);opacity:.9;margin-bottom:5px}
+  body.skinAI #celebBanner .ct{font-family:var(--disp2);letter-spacing:.06em;text-shadow:0 0 18px var(--cc,#ffd166)}
+  body.skinAI #celebBanner.on .ct{animation:aiGlitch .6s steps(3) 1}
+  @keyframes aiGlitch{0%{text-shadow:-4px 0 #f43f5e,4px 0 #22d3ee;transform:translateX(-3px);opacity:.6}40%{text-shadow:4px 0 #f43f5e,-4px 0 #22d3ee;transform:translateX(3px)}100%{text-shadow:0 0 18px var(--cc,#ffd166);transform:none;opacity:1}}
+  #celebBanner.reward::after{content:"";position:absolute;left:50%;top:50%;width:560px;height:560px;margin:-280px 0 0 -280px;z-index:-2;pointer-events:none;
+    background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--cc,#ffd166) 40%,transparent) 0 7deg,transparent 7deg 20deg);
+    -webkit-mask:radial-gradient(circle,#000 12%,transparent 64%);mask:radial-gradient(circle,#000 12%,transparent 64%);animation:aiRays 10s linear forwards}
+  @keyframes aiRays{0%{transform:scale(.3) rotate(0);opacity:0}8%{transform:scale(1) rotate(10deg);opacity:1}100%{transform:scale(1) rotate(80deg);opacity:1}}
   body.skinAI .token .nm{border-radius:2px;border-color:rgba(255,255,255,.12);font-family:var(--ui2);font-size:11px;letter-spacing:.03em}
   /* the board: drifting holo grid behind the map, vignette on top */
   body.skinAI #wrap{background:radial-gradient(ellipse at 50% 45%,#0c1422,#05070b 75%)}
@@ -4407,7 +4452,7 @@ function renderTopbar() {
       ${tbMenu('toggles', '⚙️ Toggles', [
         tbItem('geomShow', '🧱 Show walls & lights', '', showGeom), tbItem('gridToggle', '# Grid', '', !!state.map.showGrid),
         tbItem('snapToggle', '🧲 Snap tokens to grid', '', !!state.map.snap), tbItem('fogToggle', '🌫️ Fog of war', '', !!state.fog.on),
-        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('diceToggle', '🎲 3D dice', '', !state.diceOff), tbItem('skinToggle', '◈ System AI skin', '', !state.skinOff),tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
+        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('diceToggle', '🎲 3D dice', '', !state.diceOff), tbItem('skinToggle', '◈ System AI skin', '', !state.skinOff), tbItem('tickToggle', '🔈 Button clicks', '', !state.tickOff), tbItem('bcastToggle', '📺 TV broadcast (LIVE, kill feed, Now acting)', '', !state.bcastOff), tbItem('camToggle', '🎥 TV camera follows the action', '', !state.camOff),tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
       <button class="tb-btn ${deckHidden ? '' : 'amber-o'}" data-act="toggleDeck" title="Show or hide the GM Deck">🛠️ GM Deck</button>
       <span class="grow"></span>${combatBtns}
       ${state.cover.on ? '<button class="tb-btn amber" data-act="coverReveal" title="Lift the cover on the TV">Reveal TV</button>' : '<button class="tb-btn" data-act="coverOn" title="Hide the board on the TV while you set up">Cover TV</button>'}
@@ -7767,6 +7812,9 @@ function polishAct(name, id) {
     case 'clueAdv': { const [oid, k] = id.split('|'); mutate(() => { state.clueOffers = (state.clueOffers || []).filter(x => x.id !== oid); state.tokens.filter(t => t.kind === 'crawler' && !t.dead).forEach(t => t.advNext = k); log(`🔎 Clue: every crawler gets Advantage on their next ${k === 'attack' ? 'Attack' : 'Evade'}.`); }); return true; }
     case 'ckHelp': ck.helpers = ck.helpers || []; ck.helpers = ck.helpers.includes(id) ? ck.helpers.filter(x => x !== id) : [...ck.helpers, id]; renderSide(); return true;
     case 'diceToggle': mutate(() => { state.diceOff = !state.diceOff; }); toast(state.diceOff ? '3D dice off: rolls show their numbers right away.' : '3D dice on: every d20 is thrown across the screen.'); renderChrome(); return true; // v.0059
+    case 'bcastToggle': mutate(() => { state.bcastOff = !state.bcastOff; }); toast(state.bcastOff ? 'TV broadcast overlay off.' : 'TV broadcast overlay on.'); renderChrome(); return true; // v.0065
+    case 'camToggle': mutate(() => { state.camOff = !state.camOff; }); toast(state.camOff ? 'TV camera stays on the whole map.' : 'TV camera follows whoever is acting.'); renderChrome(); return true; // v.0065
+    case 'tickToggle': mutate(() => { state.tickOff = !state.tickOff; }); toast(state.tickOff ? 'Button clicks off.' : 'Button clicks on (they follow Roll sounds too).'); renderChrome(); return true; // v.0064
     case 'skinToggle': mutate(() => { state.skinOff = !state.skinOff; }); toast(state.skinOff ? 'System AI skin off: the plain look is back.' : 'System AI skin on.'); renderChrome(); return true; // v.0063
     case 'fxToggle': mutate(() => { state.fxOff = !state.fxOff; if (state.fxOff) skipAnims(); }); toast(state.fxOff ? 'Animations off: effects skipped, tokens move quickly.' : 'Animations on.'); return true;
     case 'fxSkip': skipAnims(); renderBoard(); return true;
@@ -11137,22 +11185,157 @@ inspectMob = (orig => function (m) { return orig(m) + swarmHTML(m); })(inspectMo
 /* ---------- v.0063: System AI skin — body.skinAI on every screen (GM, TV, deck); tokens that lose HB flash red ---------- */
 const skinOn = () => !state.skinOff;
 const skinHit = { hb: {} };
-function skinApply() {
-  const on = skinOn(); document.body.classList.toggle('skinAI', on);
-  for (const t of state.tokens || []) {
-    const cur = num(t.hb), prev = skinHit.hb[t.id]; skinHit.hb[t.id] = cur;
-    if (prev == null || !(cur < prev) || !on || state.fxOff) continue;
-    const sel = `.token[data-id="${CSS.escape(t.id)}"]`, find = () => document.querySelector(sel) || (t.kind === 'crawler' ? document.querySelector('.token[data-party]') : null); // in Explore the crawlers ride the party token
-    const el = find(); if (!el) continue;
-    el.classList.remove('hbHit'); void el.offsetWidth; el.classList.add('hbHit');
-    setTimeout(() => { const e = find(); e && e.classList.remove('hbHit'); }, 700);
-  }
-}
+function skinApply() { document.body.classList.toggle('skinAI', skinOn()); try { juice(); } catch (e) { console.warn('juice', e); } } // v.0064: the hit flash moved to juice()
 renderBoard = (orig => function (...a) { const r = orig(...a); try { skinApply(); } catch (e) { console.warn('skin', e); } return r; })(renderBoard);
 renderDeck = (orig => function (...a) { const r = orig(...a); try { skinApply(); } catch (e) { console.warn('skin', e); } return r; })(renderDeck);
 
+/* ---------- v.0064: juicy feedback — hit shake, death shatter, System notifications, button clicks ---------- */
+// Everything here is read off state changes, so the GM screen, the TV and the decks all show it. Animations off (Toggles) skips it.
+const JUICE = { hb: {}, dead: {}, init: false, celeb: null };
+function juice() {
+  const fx = !state.fxOff, first = !JUICE.init; JUICE.init = true;
+  for (const t of state.tokens || []) {
+    const cur = num(t.hb), prev = JUICE.hb[t.id], wasDead = JUICE.dead[t.id];
+    JUICE.hb[t.id] = cur; JUICE.dead[t.id] = !!t.dead;
+    if (first || !fx) continue;
+    if (wasDead === false && t.dead) juiceDie(t); else if (prev != null && cur < prev) juiceHit(t);
+  }
+}
+function juiceEl(t) { // the token on the board (in Explore the crawlers ride the party token)
+  return document.querySelector(`.token[data-id="${CSS.escape(t.id)}"]`) || (t.kind === 'crawler' ? document.querySelector('.token[data-party]') : null);
+}
+function juiceClass(t, cls, ms) {
+  const el = juiceEl(t); if (!el) return null;
+  el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  setTimeout(() => { const e = juiceEl(t); e && e.classList.remove(cls); }, ms); return el;
+}
+function juiceHit(t) { juiceClass(t, 'hbHit', 700); }
+function juiceDie(t) { // the token flashes white and bursts into glowing shards
+  const el = juiceClass(t, 'justDied', 900); if (!el || el.dataset.party) return;
+  const box = $('#tokens'); if (!box) return;
+  let layer = $('#floatLayer'); if (!layer) { layer = document.createElement('div'); layer.id = 'floatLayer'; box.after(layer); }
+  const m = state.map, c = m.cell, sz = t.size || 1, lift = typeof hasElev === 'function' && hasElev() ? liftPx(elevOf(t), c) : 0;
+  const cx = m.offX + (t.x + sz / 2) * c, cy = m.offY + (t.y + sz / 2) * c - lift, col = t.kind === 'mob' ? '#f43f5e' : (t.color || '#22d3ee');
+  const frag = document.createDocumentFragment(), n = 14 + sz * 4;
+  const ring = document.createElement('div'); ring.className = 'deathRing'; ring.style.cssText = `left:${cx}px;top:${cy}px;--c:${col};--R:${c * sz * 2.4}px`; frag.appendChild(ring);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * .5, d = c * sz * (.7 + Math.random() * .9), s = c * (.12 + Math.random() * .14);
+    const sh = document.createElement('div'); sh.className = 'shard';
+    sh.style.cssText = `left:${cx}px;top:${cy}px;--c:${i % 3 ? col : '#fde68a'};--s:${s}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;--r:${Math.random() * 360}deg;animation-delay:${Math.random() * 60}ms`;
+    frag.appendChild(sh);
+  }
+  layer.appendChild(frag);
+  setTimeout(() => layer.querySelectorAll('.shard,.deathRing').forEach(e => e.remove()), 1300);
+}
+// Celebration banners read as System notifications; rewards (loot, levels, pets) get light rays behind them
+const JUICE_REWARD = /BOX|LEVEL UP|NEW PET|NEW CRAWLER|STAIRS|ACHIEVEMENT/i;
+renderCelebrate = (orig => function () {
+  orig(); const cb = state.celebrate, b = $('#celebBanner');
+  if (!cb || !b || cb.id === JUICE.celeb || !b.classList.contains('on')) return;
+  JUICE.celeb = cb.id;
+  if (!b.querySelector('.ck')) b.insertAdjacentHTML('afterbegin', '<div class="ck">◈ New System notification</div>');
+  b.classList.toggle('reward', JUICE_REWARD.test(cb.title || ''));
+})(renderCelebrate);
+// Fights and map switches announce themselves
+startCombat = (orig => function (surprise) {
+  const r = orig.apply(this, arguments);
+  celebrate(surprise ? 'SURPRISE ROUND!' : 'FIGHT!', [surprise ? 'Each crawler gets 1 free Action' : 'Round 1 · Mobs act first'], surprise ? '#44c7e8' : '#f4b940');
+  return r;
+})(startCombat);
+// A soft click on buttons (off when Roll sounds are off, or with Toggles → Button clicks)
+function uiTick() {
+  if (state.tickOff || sfxMode() === 'off' || (IS_PLAYER && !IS_DECK)) return;
+  const ac = sfxAudio(); if (!ac || ac.state !== 'running') return;
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle';
+  o.frequency.setValueAtTime(2300, t); o.frequency.exponentialRampToValueAtTime(950, t + .03);
+  g.gain.setValueAtTime(.045, t); g.gain.exponentialRampToValueAtTime(.0001, t + .05);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + .06);
+}
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button,summary.tb-btn'); if (b && !b.disabled) try { uiTick(); } catch (err) {} }, true);
+
+/* ---------- v.0065: the TV as a broadcast — LIVE viewer count, kill feed, "Now acting" lower-third, camera that follows the action ---------- */
+// TV window only (not the GM screen or the decks). The viewer count is flavor made up on the TV: it climbs on kills and big moments.
+const IS_TV = IS_PLAYER && !IS_DECK;
+const bcOn = () => !state.bcastOff, camOn = () => !state.camOff;
+const BC = { shown: 0, target: 0, key: null, cam: null, userT: 0, anim: 0, celeb: null };
+function bcEl() {
+  let el = $('#bcast'); if (el) return el;
+  el = document.createElement('div'); el.id = 'bcast';
+  el.innerHTML = '<div class="bc-live"><i></i>LIVE<span class="bc-v"></span></div><div class="bc-feed"></div><div class="bc-third"></div>';
+  $('#wrap').appendChild(el); return el;
+}
+const bcBase = () => 1.1e6 * Math.pow(Math.max(1, F()), 1.7) * (state.combat && state.combat.active ? 1.3 : 1);
+const bcFmt = n => n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : Math.round(n / 1e3) + 'K';
+function bcBump(f) { // a spike in viewers, shown as a green "+123K" under the counter
+  if (!BC.target) return; const add = BC.target * f; BC.target += add;
+  const p = document.createElement('div'); p.className = 'bc-pop'; p.textContent = '+' + bcFmt(add); bcEl().appendChild(p); setTimeout(() => p.remove(), 1700);
+}
+function bcFeed(text, cls = '') {
+  const feed = bcEl().querySelector('.bc-feed'), d = document.createElement('div'); d.className = cls; d.textContent = text;
+  feed.prepend(d); while (feed.children.length > 4) feed.lastChild.remove(); setTimeout(() => d.remove(), 7100);
+}
+function bcTick() {
+  if (!IS_TV) return; const el = bcEl(); el.style.display = bcOn() ? '' : 'none'; if (!bcOn()) return;
+  const base = bcBase(); if (!BC.target) BC.target = BC.shown = base;
+  BC.target += (base - BC.target) * .015 + BC.target * (Math.random() - .45) * .003; // slow drift back toward the floor's audience
+  BC.shown += (BC.target - BC.shown) * .3; el.querySelector('.bc-v').textContent = bcFmt(BC.shown) + ' watching';
+}
+if (IS_TV) setInterval(() => { try { bcTick(); } catch (e) {} }, 1000);
+juiceDie = (orig => function (t) {
+  orig(t); if (!IS_TV || !bcOn()) return;
+  if (t.kind === 'mob') { const boss = isBoss(t); bcFeed(`💀 ${t.name} ${boss ? 'is slain!' : 'eliminated'}`, boss ? 'gold' : ''); bcBump(boss ? .12 : .02 + Math.random() * .02); }
+  else { bcFeed(`☠ ${t.name} has died`, 'red'); bcBump(.08); }
+})(juiceDie);
+renderCelebrate = (orig => function () {
+  orig(); const cb = state.celebrate; if (!IS_TV || !bcOn() || !cb || cb.id === BC.celeb || Date.now() - cb.t > 8000) return;
+  BC.celeb = cb.id; bcFeed(`◈ ${cb.title}`, 'cyan'); bcBump(.01 + Math.random() * .01);
+})(renderCelebrate);
+// "Now acting": a lower-third for whoever the GM has selected in combat, with their target
+function bcThird() {
+  const c = state.combat || {}, a0 = c.active ? tok(state.sel.attacker) : null, a = a0 && !a0.dead ? a0 : null, tg = a ? tok(state.sel.target) : null; // a fallen actor leaves the screen
+  const key = a ? a.id + '|' + (tg ? tg.id : '') + '|' + a.name : null; if (key === BC.key) return a; BC.key = key;
+  const el = bcEl().querySelector('.bc-third');
+  if (!a || !bcOn()) { el.classList.remove('on'); return a; }
+  const sub = a.kind === 'mob' ? (isBoss(a) ? a.tier + ' Boss' : a.tier === 'elite' ? 'Elite' : 'Mob') : `Crawler · Level ${a.level}${a.race ? ' · ' + a.race : ''}${a.cls ? ' ' + a.cls : ''}`;
+  const art = artFor(a), col = a.kind === 'mob' ? '#f43f5e' : (a.color || '#22d3ee');
+  el.style.setProperty('--tc', col);
+  el.innerHTML = `<div class="p" style="${art ? `background-image:url(${art})` : `background:${esc(col)}`}"></div><div><div class="k">Now acting</div><div class="n">${esc(a.name)}</div>
+    <div class="s">${esc(sub)}${tg ? ` · <b>▸ ${esc(tg.name)}</b>` : ''}</div></div>`;
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); return a;
+}
+// The camera eases in on whoever is acting and back out to the whole map; touching the map pauses it for 20 s
+function camFitTo() {
+  const r = $('#wrap').getBoundingClientRect(), W = boardW(), H = boardH(); if (!W || !H || !r.width) return null;
+  const top = 96, s = Math.min(r.width / W, (r.height - top) / H) * 0.96;
+  return { s, tx: (r.width - W * s) / 2, ty: top + (r.height - top - H * s) / 2 };
+}
+function camTween(to) {
+  if (!to) return; const from = { s: view.s, tx: view.tx, ty: view.ty }, t0 = performance.now(), run = ++BC.anim, dur = 750;
+  const step = now => {
+    if (run !== BC.anim) return; const p = Math.min(1, (now - t0) / dur), e = p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    view.s = from.s + (to.s - from.s) * e; view.tx = from.tx + (to.tx - from.tx) * e; view.ty = from.ty + (to.ty - from.ty) * e; applyView();
+    if (p < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function camFollow(a) {
+  const key = a ? a.id : null; if (key === BC.cam) return; BC.cam = key;
+  if (!camOn() || state.fxOff || Date.now() - BC.userT < 20000) return;
+  const fit = camFitTo(); if (!fit) return;
+  if (!a) return camTween(fit);
+  const r = $('#wrap').getBoundingClientRect(), m = state.map, c = m.cell, sz = a.size || 1;
+  const s = Math.max(fit.s, Math.min(fit.s * 1.8, 130 / c)), cx = m.offX + (a.x + sz / 2) * c, cy = m.offY + (a.y + sz / 2) * c;
+  camTween({ s, tx: r.width / 2 - cx * s, ty: (r.height + 96) / 2 - cy * s });
+}
+if (IS_TV) ['wheel', 'pointerdown'].forEach(ev => $('#wrap').addEventListener(ev, e => { if (!e.target.closest('#bcast')) BC.userT = Date.now(); }, true));
+renderBoard = (orig => function (...a) {
+  const r = orig(...a); if (!IS_TV) return r;
+  try { bcTick(); camFollow(bcThird()); } catch (e) { console.warn('broadcast', e); }
+  return r;
+})(renderBoard);
+
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0063';
+const APP_VERSION = 'v.0065';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
