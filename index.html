@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0059</title>
+<title>DCC VTT — Combat Core v.0062</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&display=swap">
 <style>
   :root{
@@ -688,6 +688,11 @@
   @keyframes diceNat20{0%{filter:drop-shadow(0 0 0 #fde047)}30%{filter:drop-shadow(0 0 26px #fde047) brightness(1.35)}100%{filter:drop-shadow(0 0 6px #f59e0b)}}
   @keyframes diceNat1{0%,100%{filter:none;translate:0 0}20%{filter:drop-shadow(0 0 18px #ef4444);translate:-6px 0}40%{translate:6px 0}60%{translate:-4px 0}80%{translate:3px 0}}
   body.diceRolling .rc-dice,body.diceRolling .rc-tier,body.diceRolling .rc-dice ~ div,body.diceRolling .rxBox .rxH .muted{visibility:hidden}
+  /* v.0062: the number boxes stay as empty landing spots; each fills in with a pop when its die flies in */
+  body.diceRolling .rc-dice .die{visibility:visible}
+  body.diceRolling .rc-dice .die:not(.diceShown){color:transparent;text-shadow:none}
+  .die.diceArrive,.rc-total.diceArrive{animation:diceArrive .55s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes diceArrive{0%{transform:scale(1.55);box-shadow:0 0 0 2px #fde047,0 0 26px 8px rgba(251,191,36,.85);filter:brightness(1.6)}100%{transform:scale(1);filter:none}}
   #modal.on{display:flex}
   .mdl-card{position:relative;width:min(760px,92vw);max-height:86vh;overflow:auto;background:#0d111a;border:1px solid #27334d;border-radius:16px;padding:20px 24px;box-shadow:0 30px 80px rgba(0,0,0,.7)}
   .mdl-x{position:absolute;right:12px;top:12px;width:30px;height:30px;padding:0;border-radius:8px}
@@ -2682,8 +2687,7 @@ function inspectMob(m) {
           ${phase1 && d.moveTo ? `<button class="sm" data-act="declNoMove" data-id="${d.id}" title="Clear move">⊘ move</button>` : ''}${phase1 ? `<button class="sm warn" data-act="declDel" data-id="${d.id}">✕</button>` : ''}</div>${mobEnvHint(m, d, a)}`; }).join('') || '<div class="muted small">Nothing declared yet.</div>') + `</div>`;
   }
   // attacks with in-range targets
-  const pos = plannedPos(m), tg = validTargets(m);
-  h += swarmHTML(m);
+  const pos = plannedPos(m), tg = validTargets(m); // v.0060: the Swarm section moved to the bottom (see the end of the file)
   h += `<div class="sec"><h3>Attacks</h3>` + (m.attacks.map((a, i) => {
     const ar = atkArea(a), inR = tg.filter(t => distFt(pos, t) <= num(a.range, 5)), outN = tg.length - inR.length;
     return `<div class="atkCard"><div class="t"><b data-tip="matk:${m.id}|${i}">${esc(a.name)}</b><span class="muted small">DC ${atkDC(m, a)} (${num(a.hit) + edgeAdj(m)}+F${swarmHitBonus(m) ? ' +' + swarmHitBonus(m) + ' swarm' : ''}) · ${esc(swarmDmg(m, a))} ${esc(a.type)} · ${ar ? esc((ar.len ? ar.len + 'ft ' : '') + ar.shape + (ar.splash ? ` +${ar.splash}ft Splash` : '')) : num(a.range, 5) + ' ft'}</span></div>
@@ -10867,7 +10871,7 @@ function diceWatch() {
   if (!diceOn()) return;
   const c = tok(state.roll.crawlerId); diceThrow(diceFromRoll(state.roll), c && c.color);
 }
-function diceHold(on) { document.body.classList.toggle('diceRolling', !!on); clearTimeout(diceHold.t); if (on) diceHold.t = setTimeout(() => document.body.classList.remove('diceRolling'), 6000); }
+function diceHold(on) { document.body.classList.toggle('diceRolling', !!on); clearTimeout(diceHold.t); if (on) diceHold.t = setTimeout(() => document.body.classList.remove('diceRolling'), 12000); } // v.0062: throw + 3.9 s glow + the flight to the card
 async function diceThrow(dice, color) {
   const run = ++DICE.run; diceHold(true);
   const lib = await diceLoad(); if (run !== DICE.run) return;
@@ -10897,14 +10901,14 @@ function diceGfx(THREE) { // one renderer, camera, lights and d20 shape for the 
   const pos = geo.getAttribute('position'), uv = new Float32Array(pos.count * 2), U = [[.5, .93], [.07, .18], [.93, .18]];
   geo.clearGroups(); for (let f = 0; f < 20; f++) { geo.addGroup(f * 3, 3, f); for (let k = 0; k < 3; k++) { uv[(f * 3 + k) * 2] = U[k][0]; uv[(f * 3 + k) * 2 + 1] = U[k][1]; } }
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  const verts = [], faces = [], normals = [], idx = new Map();
+  const verts = [], faces = [], normals = [], ups = [], idx = new Map();
   for (let f = 0; f < 20; f++) {
     const tri = [0, 1, 2].map(k => { const i = f * 3 + k, x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), key = `${x.toFixed(4)},${y.toFixed(4)},${z.toFixed(4)}`;
       if (!idx.has(key)) { idx.set(key, verts.length); verts.push([x, y, z]); } return idx.get(key); });
     faces.push(tri);
-    const [a, b, c] = tri.map(i => new THREE.Vector3(...verts[i])); normals.push(b.clone().sub(a).cross(c.clone().sub(a)).normalize());
+    const [a, b, c] = tri.map(i => new THREE.Vector3(...verts[i])); normals.push(b.clone().sub(a).cross(c.clone().sub(a)).normalize()); ups.push(a.clone().sub(a.clone().add(b).add(c).multiplyScalar(1 / 3)).normalize()); // ups: toward the top of the number
   }
-  DICE.gfx = { cv, renderer, scene, camera, geo, verts, faces, normals, R, tex: {}, meshes: [] };
+  DICE.gfx = { cv, renderer, scene, camera, geo, verts, faces, normals, ups, R, tex: {}, meshes: [] };
   window.addEventListener('resize', () => { if (DICE.gfx) diceSize(); });
   return DICE.gfx;
 }
@@ -10954,7 +10958,7 @@ function diceScene({ THREE, CANNON }, dice, color, run) {
     const labels = G.normals.map((_, f) => f === top ? d.v : f === bot ? 21 - d.v : rest.pop());
     const style = !d.kept ? 'dim' : d.v === 20 ? 'crit' : 'std';
     const mats = labels.map(l => new THREE.MeshStandardMaterial({ map: diceTex(THREE, l, style), roughness: .38, metalness: .25, flatShading: true }));
-    const mesh = new THREE.Mesh(G.geo, mats); mesh.castShadow = true; mesh.userData.labels = labels; G.scene.add(mesh); G.meshes.push(mesh);
+    const mesh = new THREE.Mesh(G.geo, mats); mesh.castShadow = true; Object.assign(mesh.userData, { labels, top, style }); G.scene.add(mesh); G.meshes.push(mesh);
   });
   // play it back
   const cv = G.cv; cv.classList.remove('out'); cv.style.display = 'block';
@@ -10966,10 +10970,78 @@ function diceScene({ THREE, CANNON }, dice, color, run) {
     while (hi < hits.length && hits[hi].f <= f) { if (sound) diceClack(hits[hi].v); hi++; }
     G.renderer.render(G.scene, G.camera);
     if (f < last) return requestAnimationFrame(step);
-    if (!landed) { landed = true; diceHold(false); if (dice.some(d => d.kept && (d.v === 20 || d.v === 1))) diceLandFx(dice.some(d => d.kept && d.v === 20)); }
-    setTimeout(() => { if (run !== DICE.run) return; cv.classList.add('out'); setTimeout(() => { if (run === DICE.run) cv.style.display = 'none'; }, 450); }, 1300);
+    if (!landed) { landed = true; if (dice.some(d => d.kept && (d.v === 20 || d.v === 1))) diceLandFx(dice.some(d => d.kept && d.v === 20)); diceGlow(THREE, G, run); }
   };
   requestAnimationFrame(step);
+}
+const DICE_LINGER = 3900; // v.0061: landed dice stay this long (ms), with the rolled number glowing, then fade
+function diceGlow(THREE, G, run) { // the top face's number lights up and pulses, and a small light under it tints the board
+  const lit = G.meshes.map(mesh => {
+    const { top, style } = mesh.userData, mat = mesh.material[top], col = style === 'crit' ? 0xfde047 : style === 'dim' ? 0x9ca3af : 0xffb020, peak = style === 'dim' ? .35 : style === 'crit' ? 2.2 : 1.5;
+    mat.emissive = new THREE.Color(col); mat.emissiveMap = mat.map; mat.emissiveIntensity = 0; mat.needsUpdate = true;
+    const lamp = new THREE.PointLight(col, 0, G.R * 7, 2); lamp.position.copy(mesh.position).add(new THREE.Vector3(0, G.R * 1.6, 0)); G.scene.add(lamp);
+    return { mat, lamp, peak };
+  });
+  const t0 = performance.now();
+  const tick = now => {
+    if (run !== DICE.run) { lit.forEach(l => G.scene.remove(l.lamp)); return; }
+    const t = now - t0, rise = Math.min(1, Math.max(0, t) / 350), pulse = .8 + .2 * Math.sin(t / 260);
+    lit.forEach(l => { l.mat.emissiveIntensity = l.peak * rise * pulse; l.lamp.intensity = l.peak * 22 * rise * pulse; });
+    G.renderer.render(G.scene, G.camera);
+    if (t < DICE_LINGER) return requestAnimationFrame(tick);
+    lit.forEach(l => G.scene.remove(l.lamp));
+    if (!diceFly(THREE, G, run, lit)) diceFade(G, run);
+  };
+  requestAnimationFrame(tick);
+}
+function diceFade(G, run) { diceHold(false); G.cv.classList.add('out'); setTimeout(() => { if (run === DICE.run) G.cv.style.display = 'none'; }, 450); }
+/* ---------- v.0062: after the glow, each die glides into its number box on the roll card ---------- */
+// Die i flies to the i-th .die box in #rollCard (the same order diceFromRoll uses, Evade rows included). It shrinks to the box's size and
+// turns so its number faces the screen, upright. The card's numbers stay hidden until the dice arrive; then each box pops.
+const DICE_FLY = 700;
+function diceSlots() { // the visible number boxes on the roll card, or null when the card isn't on screen
+  const card = $('#rollCard'); if (!card || card.offsetParent === null || getComputedStyle(card).display === 'none') return null;
+  const els = [...card.querySelectorAll('.die')]; if (!els.length) return null;
+  const rects = els.map(e => e.getBoundingClientRect());
+  return rects.every(r => r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth) ? rects : null;
+}
+function diceFly(THREE, G, run, lit) {
+  const rects = diceSlots(); if (!rects || rects.length < G.meshes.length) return false;
+  const cam = G.camera, camPos = cam.getWorldPosition(new THREE.Vector3()), camUp = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion), half = Math.tan(cam.fov * Math.PI / 360);
+  const plan = G.meshes.map((mesh, i) => {
+    const r = rects[i], ndc = new THREE.Vector2((r.left + r.width / 2) / innerWidth * 2 - 1, -((r.top + r.height / 2) / innerHeight) * 2 + 1);
+    const ray = new THREE.Raycaster(); ray.setFromCamera(ndc, cam);
+    const dist = camPos.distanceTo(mesh.position) * .55, to = ray.ray.at(dist, new THREE.Vector3()); // halfway toward the camera, so it passes over everything
+    const scale = Math.max(.08, r.height * 1.25 * dist * half / (G.R * innerHeight)); // shrink to the box's height
+    const toCam = camPos.clone().sub(to).normalize(), { top } = mesh.userData;
+    const q1 = new THREE.Quaternion().setFromUnitVectors(G.normals[top], toCam); // number faces the screen…
+    const up = G.ups[top].clone().applyQuaternion(q1), flat = v => v.clone().sub(toCam.clone().multiplyScalar(v.dot(toCam))).normalize();
+    const u = flat(up), w = flat(camUp), ang = Math.atan2(u.clone().cross(w).dot(toCam), u.dot(w)); // …and stands upright
+    const q = new THREE.Quaternion().setFromAxisAngle(toCam, ang).multiply(q1);
+    return { mesh, from: mesh.position.clone(), to, q0: mesh.quaternion.clone(), q, scale, done: false };
+  });
+  const t0 = performance.now(), ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const fly = now => {
+    if (run !== DICE.run) return;
+    let left = 0;
+    plan.forEach((p, i) => {
+      if (p.done) return;
+      const t = Math.min(1, Math.max(0, now - t0 - i * 90) / DICE_FLY), e = ease(t); // the dice leave one after another
+      p.mesh.position.lerpVectors(p.from, p.to, e); p.mesh.position.y += Math.sin(Math.PI * e) * 2.5; // a small arc
+      p.mesh.quaternion.slerpQuaternions(p.q0, p.q, Math.min(1, e * 1.4)); p.mesh.scale.setScalar(1 + (p.scale - 1) * e);
+      if (t >= 1) { p.done = true; p.mesh.visible = false; diceArrive(i); } else left++;
+    });
+    G.renderer.render(G.scene, G.camera);
+    if (left) return requestAnimationFrame(fly);
+    diceHold(false); document.querySelectorAll('#rollCard .rc-total').forEach(el => { el.classList.remove('diceArrive'); void el.offsetWidth; el.classList.add('diceArrive'); });
+    setTimeout(() => { if (run === DICE.run) { G.cv.style.display = 'none'; G.meshes.forEach(m => { m.visible = true; m.scale.setScalar(1); }); } }, 60);
+  };
+  requestAnimationFrame(fly);
+  return true;
+}
+function diceArrive(i) { // the box the die landed in shows its number with a pop
+  const el = document.querySelectorAll('#rollCard .die')[i]; if (!el) return;
+  el.classList.add('diceShown'); el.classList.remove('diceArrive'); void el.offsetWidth; el.classList.add('diceArrive');
 }
 function diceLandFx(crit) { const cv = DICE.gfx && DICE.gfx.cv; if (!cv) return; cv.classList.remove('nat20', 'nat1'); void cv.offsetWidth; cv.classList.add(crit ? 'nat20' : 'nat1'); }
 function diceClack(v) { // a short wooden knock, louder for harder hits
@@ -10984,8 +11056,11 @@ function diceClack(v) { // a short wooden knock, louder for harder hits
 renderBoard = (orig => function (...a) { const r = orig(...a); try { diceWatch(); } catch (e) { console.warn('dice', e); } return r; })(renderBoard);
 renderDeck = (orig => function (...a) { const r = orig(...a); try { diceWatch(); } catch (e) { console.warn('dice', e); } return r; })(renderDeck);
 
+/* ---------- v.0060: Inspect keeps the Swarm controls at the very bottom (rarely used; Attacks stay near the top) ---------- */
+inspectMob = (orig => function (m) { return orig(m) + swarmHTML(m); })(inspectMob);
+
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0059';
+const APP_VERSION = 'v.0062';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
