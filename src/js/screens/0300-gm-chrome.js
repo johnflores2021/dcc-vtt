@@ -60,7 +60,7 @@ function renderTopbar() {
     <div class="tb-row tb-row2">
       <details class="tb-menu" data-menu="rolls"><summary class="tb-btn">📜 Log</summary><div class="tb-drop tb-log">${logs.length ? logs.map(l => `<div>${esc(l)}</div>`).join('') : '<div class="muted">Nothing yet.</div>'}</div></details>
       ${tbMenu('tools', '🧰 GM Tools', [
-        tbItem('wizOpen', '🧙 Crawler Creation Wizard'), tbItem('rcOpenSel', '🧬 Race, Class & Deity'), tbItem('mbOpen', '🛠️ Mob Builder'), tbItem('openTool', '🎁 Loot Box Generator', 'loot'), tbItem('imOpen', '🧰 Item Maker'), tbItem('openTool', '📈 Advancement & Grinding', 'adv'), tbItem('openTool', '🛠️ Crafting & Enchanting', 'craft'), tbItem('openTool', '🛒 Shops', 'shop'), tbItem('openTool', '🗺️ Campaign Deck', 'camp'), '<div class="tb-div"></div>',
+        tbItem('wizOpen', '🧙 Crawler Creation Wizard'), tbItem('enOpen', '✍️ Enter an existing crawler'), tbItem('rcOpenSel', '🧬 Race, Class & Deity'), tbItem('mbOpen', '🛠️ Mob Builder'), tbItem('openTool', '🎁 Loot Box Generator', 'loot'), tbItem('imOpen', '🧰 Item Maker'), tbItem('openTool', '📈 Advancement & Grinding', 'adv'), tbItem('openTool', '🛠️ Crafting & Enchanting', 'craft'), tbItem('openTool', '🛒 Shops', 'shop'), tbItem('openTool', '🗺️ Campaign Deck', 'camp'), '<div class="tb-div"></div>',
         tbItem('sfMenu', '💾 Campaign save file…'), tbItem('export', '💾 Save encounter (.json)'), tbItem('saveSetup', '🗺️ Save this map\'s setup'),
         state.cover.on ? tbItem('coverReveal', '👁️ Reveal the TV') : tbItem('coverOn', '🙈 Cover the TV'), tbItem('openPlayer', '📺 Open the TV window'), tbItem('openDeck', '🎭 Open a player deck'),
         tbItem('undo', '↶ Undo last change')])}

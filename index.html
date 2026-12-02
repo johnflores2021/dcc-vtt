@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0086</title>
+<title>DCC VTT — Combat Core v.0087</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -4499,7 +4499,7 @@ function renderTopbar() {
     <div class="tb-row tb-row2">
       <details class="tb-menu" data-menu="rolls"><summary class="tb-btn">📜 Log</summary><div class="tb-drop tb-log">${logs.length ? logs.map(l => `<div>${esc(l)}</div>`).join('') : '<div class="muted">Nothing yet.</div>'}</div></details>
       ${tbMenu('tools', '🧰 GM Tools', [
-        tbItem('wizOpen', '🧙 Crawler Creation Wizard'), tbItem('rcOpenSel', '🧬 Race, Class & Deity'), tbItem('mbOpen', '🛠️ Mob Builder'), tbItem('openTool', '🎁 Loot Box Generator', 'loot'), tbItem('imOpen', '🧰 Item Maker'), tbItem('openTool', '📈 Advancement & Grinding', 'adv'), tbItem('openTool', '🛠️ Crafting & Enchanting', 'craft'), tbItem('openTool', '🛒 Shops', 'shop'), tbItem('openTool', '🗺️ Campaign Deck', 'camp'), '<div class="tb-div"></div>',
+        tbItem('wizOpen', '🧙 Crawler Creation Wizard'), tbItem('enOpen', '✍️ Enter an existing crawler'), tbItem('rcOpenSel', '🧬 Race, Class & Deity'), tbItem('mbOpen', '🛠️ Mob Builder'), tbItem('openTool', '🎁 Loot Box Generator', 'loot'), tbItem('imOpen', '🧰 Item Maker'), tbItem('openTool', '📈 Advancement & Grinding', 'adv'), tbItem('openTool', '🛠️ Crafting & Enchanting', 'craft'), tbItem('openTool', '🛒 Shops', 'shop'), tbItem('openTool', '🗺️ Campaign Deck', 'camp'), '<div class="tb-div"></div>',
         tbItem('sfMenu', '💾 Campaign save file…'), tbItem('export', '💾 Save encounter (.json)'), tbItem('saveSetup', '🗺️ Save this map\'s setup'),
         state.cover.on ? tbItem('coverReveal', '👁️ Reveal the TV') : tbItem('coverOn', '🙈 Cover the TV'), tbItem('openPlayer', '📺 Open the TV window'), tbItem('openDeck', '🎭 Open a player deck'),
         tbItem('undo', '↶ Undo last change')])}
@@ -13101,7 +13101,7 @@ act = (orig => function (name, id, el) {
 })(act);
 
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0086';
+const APP_VERSION = 'v.0087';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
