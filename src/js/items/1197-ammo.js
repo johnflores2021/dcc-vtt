@@ -21,7 +21,7 @@ function ammoStack(c, kind) { // the stack it draws from: an exact name first ("
   const ok = i => i && i.slot === 'none' && num(i.qty, 1) > 0 && AMMO_RX[kind].test(i.name || '');
   return (c.inventory || []).find(i => ok(i) && low(i.name) === low(AMMO_NAME[kind])) || (c.inventory || []).find(ok) || null;
 }
-const ammoLeft = (c, kind) => (c.inventory || []).filter(i => i.slot === 'none' && AMMO_RX[kind].test(i.name || '')).reduce((a, i) => a + Math.max(0, num(i.qty, 1)), 0);
+const ammoLeft = (c, kind) => (c.inventory || []).filter(i => i.slot === 'none' && !i.ammo && AMMO_RX[kind].test(i.name || '')).reduce((a, i) => a + Math.max(0, num(i.qty, 1)), 0);
 const ammoOut = (c, kind) => `${c.name} is out of ${AMMO_NAME[kind]}: each ${kind} Attack needs one. Retrieve or buy more first.`;
 attackBlocked = (orig => function (c, k) {
   const kind = ammoKindFor(c, k); if (kind && !ammoStack(c, kind)) return ammoOut(c, kind);
@@ -35,7 +35,7 @@ startRoll = (orig => function (opts) {
   stack.qty = num(stack.qty, 1) - 1;
   if (stack.qty <= 0) { c.inventory = c.inventory.filter(i => i !== stack); c.hotbar = (c.hotbar || []).map(h => h && h.type === 'item' && h.ref === stack.id ? null : h); }
   const left = ammoLeft(c, kind);
-  log(`🏹 ${c.name} uses 1 ${AMMO_NAME[kind].replace(/s$/, '').toLowerCase()} (${left} left).`);
+  log(`🏹 ${c.name} ${stack.ammo ? `fires the ${stack.name}` : `uses 1 ${AMMO_NAME[kind].replace(/s$/, '').toLowerCase()}`} (${left} ${AMMO_NAME[kind].toLowerCase()} left).`);
   if (left <= 3) toast(left ? `🏹 ${c.name} has ${left} ${left === 1 ? AMMO_NAME[kind].replace(/s$/, '').toLowerCase() : AMMO_NAME[kind].toLowerCase()} left.` : `🏹 That was ${c.name}'s last ${AMMO_NAME[kind].replace(/s$/, '').toLowerCase()}.`);
   return err;
 })(startRoll);
