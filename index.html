@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0074</title>
+<title>DCC VTT — Combat Core v.0075</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -4489,7 +4489,7 @@ function renderTopbar() {
       ${tbMenu('toggles', '⚙️ Toggles', [
         tbItem('diceSize', `🎲 Dice size: ${Math.round(diceScaleOf() * 100)}%`), tbItem('geomShow', '🧱 Show walls & lights', '', showGeom), tbItem('gridToggle', '# Grid', '', !!state.map.showGrid),
         tbItem('snapToggle', '🧲 Snap tokens to grid', '', !!state.map.snap), tbItem('fogToggle', '🌫️ Fog of war', '', !!state.fog.on),
-        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('diceToggle', '🎲 3D dice', '', !state.diceOff), tbItem('suspenseToggle', '🎬 Dramatic dice (slow-motion finish)', '', !state.suspenseOff), tbItem('skinToggle', '◈ System AI skin', '', !state.skinOff), tbItem('tickToggle', '🔈 Button clicks', '', !state.tickOff), tbItem('bcastToggle', '📺 TV broadcast (LIVE, kill feed, Now acting)', '', !state.bcastOff), tbItem('camToggle', '🎥 TV camera follows the action', '', !state.camOff),tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
+        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('diceToggle', '🎲 3D dice (TV and decks)', '', !state.diceOff), tbItem('diceGMToggle', '🎲 Dice on my GM screen', '', !!state.diceGM), tbItem('suspenseToggle', '🎬 Dramatic dice (slow-motion finish)', '', !state.suspenseOff), tbItem('skinToggle', '◈ System AI skin', '', !state.skinOff), tbItem('tickToggle', '🔈 Button clicks', '', !state.tickOff), tbItem('bcastToggle', '📺 TV broadcast (LIVE, kill feed, Now acting)', '', !state.bcastOff), tbItem('camToggle', '🎥 TV camera follows the action', '', !state.camOff),tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
       <button class="tb-btn ${deckHidden ? '' : 'amber-o'}" data-act="toggleDeck" title="Show or hide the GM Deck">🛠️ GM Deck</button>
       <span class="grow"></span>${combatBtns}
       ${state.cover.on ? '<button class="tb-btn amber" data-act="coverReveal" title="Lift the cover on the TV">Reveal TV</button>' : '<button class="tb-btn" data-act="coverOn" title="Hide the board on the TV while you set up">Cover TV</button>'}
@@ -11013,7 +11013,7 @@ startCombat = (orig => function (s) { state.time.mendSec = 0; return orig(s); })
 // so the physics stays natural and the result never changes. three.js and cannon-es load from jsdelivr; if they can't load, the numbers flicker instead.
 const DICE_LIBS = { three: 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js', cannon: 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js' };
 const DICE = { lib: null, loading: null, failed: false, seen: null, gfx: null, run: 0 };
-const diceOn = () => !state.fxOff && !state.diceOff;
+const diceOn = () => !state.fxOff && !state.diceOff && (IS_PLAYER || !!state.diceGM); // v.0075: the GM screen skips the 3D dice unless turned on (Toggles → 🎲 Dice on my GM screen)
 function diceLoad() {
   if (DICE.lib || DICE.failed) return Promise.resolve(DICE.lib);
   return DICE.loading || (DICE.loading = Promise.all([import(DICE_LIBS.three), import(DICE_LIBS.cannon)])
@@ -11028,7 +11028,7 @@ function diceFromRoll(r) { // the d20s of the open roll: [{ v, kept }]
 const diceKey = r => { const ds = diceFromRoll(r); return ds.length ? `${r.id}|${ds.map(d => d.v).join(',')}` : ''; };
 function diceWatch() {
   const k = diceKey(state.roll);
-  if (DICE.seen === null) { DICE.seen = new Set(k ? [k] : []); diceLoad(); return; } // a roll already open when this screen loads isn't replayed
+  if (DICE.seen === null) { DICE.seen = new Set(k ? [k] : []); if (diceOn()) diceLoad(); return; } // v.0075: the 3D libraries only load on screens that show dice // a roll already open when this screen loads isn't replayed
   if (!k || DICE.seen.has(k)) return; DICE.seen.add(k);
   if (!diceOn()) return;
   const c = tok(state.roll.crawlerId); diceThrow(diceFromRoll(state.roll), c && c.color);
@@ -12033,8 +12033,14 @@ rollCardHTML = (orig => function (r, gm) {
 })(rollCardHTML);
 if (IS_DECK) $('#rollCard').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.stopPropagation(); }); // a tap on the buttons doesn't start a map pan
 
+/* ---------- v.0075: 3D dice can be skipped on the GM screen only (off by default); the TV and decks keep them ---------- */
+act = (orig => function (name, id, el) {
+  if (name === 'diceGMToggle') { mutate(() => { state.diceGM = !state.diceGM; }); toast(state.diceGM ? '🎲 Dice on your GM screen too.' : '🎲 No dice on your GM screen: rolls show their numbers right away. The TV and decks still roll them.'); return; }
+  return orig(name, id, el);
+})(act);
+
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0074';
+const APP_VERSION = 'v.0075';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
