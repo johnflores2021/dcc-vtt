@@ -1,11 +1,11 @@
 {
  "app": "dcc-vtt-crawlers",
  "v": 1,
- "savedAt": 1796251758977,
+ "savedAt": 1796251871666,
  "crawlers": [
   {
    "name": "Cody",
-   "savedAt": 1796249687987,
+   "savedAt": 1796251871653,
    "level": 10,
    "race": "Human",
    "cls": "",
@@ -80,7 +80,7 @@
     "race": "Human",
     "cls": "",
     "xp": 0,
-    "gold": 5004,
+    "gold": 181,
     "junk": 1,
     "statPts": 12,
     "grindLvl": 0,
@@ -192,27 +192,87 @@
     ],
     "inventory": [
      {
-      "slot": "hand",
+      "slot": "accessory",
       "qty": 1,
       "weight": 0,
       "hands": 1,
       "shield": false,
       "accType": "",
       "consumable": false,
-      "notes": "From a Gold loot box.",
-      "skill": "Longsword",
+      "notes": "Once per floor: cast Shield at Rank 5 (no Mana).",
+      "skill": "",
       "broken": false,
-      "id": "uglac9x",
-      "name": "Enchanted Longsword of the Self-Mutilating Goblin",
-      "mods": {
-       "cha": 4
+      "id": "4u4h09g",
+      "name": "Nipple Ring of Protection",
+      "mods": {},
+      "power": {
+       "fx": [
+        {
+         "k": "spell",
+         "spell": "Shield",
+         "rank": 5
+        }
+       ],
+       "max": 1,
+       "per": "floor",
+       "left": 1,
+       "at": 3
       },
-      "grantSkills": [
-       {
-        "name": "Longsword",
-        "rank": 3
-       }
-      ],
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "accessory",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "cape",
+      "consumable": false,
+      "notes": "",
+      "skill": "",
+      "broken": false,
+      "id": "4k3b4fr",
+      "name": "Wizard Cloak of Int",
+      "mods": {
+       "int": 2,
+       "str": 1
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 5,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Fully restores Mana.",
+      "skill": "",
+      "broken": false,
+      "id": "tkf7r3c",
+      "name": "Mana Potion",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 2,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Heals 5 Health Bar slots.",
+      "skill": "",
+      "broken": false,
+      "id": "zxtgnvd",
+      "name": "Healing Potion",
+      "mods": {},
+      "grantSkills": [],
       "grantSpells": []
      },
      {
@@ -223,11 +283,92 @@
       "shield": false,
       "accType": "",
       "consumable": true,
-      "notes": "Permanently gain +2 Ranks in a Skill.",
+      "notes": "+5 Max Mana for 30 hours.",
       "skill": "",
       "broken": false,
-      "id": "y5i5y98",
-      "name": "Potion of +2 Skill (Permanent)",
+      "id": "w5n84hw",
+      "name": "Mana Taco",
+      "mods": {},
+      "use": {
+       "kind": "fx",
+       "fx": [
+        {
+         "k": "buff",
+         "name": "Mana Taco",
+         "mods": {
+          "mp": 5
+         },
+         "hours": 30
+        }
+       ]
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Pure role-play: roll for how it hits. No game effect.",
+      "skill": "",
+      "broken": false,
+      "id": "nw3i2pv",
+      "name": "Fruitfolk Juice",
+      "mods": {},
+      "use": {
+       "kind": "fx",
+       "fx": [
+        {
+         "k": "random",
+         "rows": [
+          {
+           "text": "Everything tastes purple for an hour."
+          },
+          {
+           "text": "You become convinced the walls are judging you. Quietly."
+          },
+          {
+           "text": "You hum a song you have never heard. Everyone else hears it too."
+          },
+          {
+           "text": "Your hair floats like you are underwater."
+          },
+          {
+           "text": "You speak exclusively in compliments until your next rest."
+          },
+          {
+           "text": "A tiny fruit person waves at you from your palm. Only you can see it."
+          },
+          {
+           "text": "Sudden, intense love for the nearest piece of furniture."
+          },
+          {
+           "text": "You burp a small, harmless rainbow."
+          }
+         ]
+        }
+       ]
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "hand",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "",
+      "skill": "Longsword",
+      "broken": false,
+      "id": "l20vj00",
+      "name": "Sword",
       "mods": {},
       "grantSkills": [],
       "grantSpells": []
@@ -238,15 +379,43 @@
       "weight": 0,
       "hands": 1,
       "shield": false,
-      "accType": "ring",
+      "accType": "",
       "consumable": false,
-      "notes": "",
+      "notes": "+2 Deception.",
       "skill": "",
       "broken": false,
-      "id": "7jns1rj",
-      "name": "Golden Ring of +3 Constitution",
-      "mods": {
-       "con": 3
+      "id": "mgzbai6",
+      "name": "Tragus Clamp of the Beard-Faced Liar",
+      "mods": {},
+      "skillMods": {
+       "Deception": 2
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 14,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Bright light 20 ft. Burns about an hour.",
+      "skill": "",
+      "broken": false,
+      "id": "iy5j78p",
+      "name": "Torches",
+      "mods": {},
+      "use": {
+       "kind": "fx",
+       "fx": [
+        {
+         "k": "light",
+         "ft": 20,
+         "hours": 1
+        }
+       ]
       },
       "grantSkills": [],
       "grantSpells": []
@@ -259,9 +428,13 @@
      "legs": null,
      "feet": null,
      "handL": null,
-     "handR": "uglac9x",
+     "handR": "l20vj00",
      "gloves": null,
-     "acc": []
+     "acc": [
+      "4u4h09g",
+      "4k3b4fr",
+      "mgzbai6"
+     ]
     },
     "lastMove": {
      "ft": 10,
