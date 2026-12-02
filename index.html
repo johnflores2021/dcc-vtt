@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0072</title>
+<title>DCC VTT — Combat Core v.0074</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -905,6 +905,13 @@
   #doorMarks{position:absolute;left:0;top:0;pointer-events:none}
   .doorMk{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(13,17,26,.88);border:2px solid #c98a45;color:#fbbf24;cursor:pointer;pointer-events:auto;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.5);user-select:none}
   .doorMk:hover{border-color:#fbbf24} .doorMk.open{border-color:#34d399;color:#34d399;background:rgba(13,17,26,.6)} .doorMk.far{opacity:.55;cursor:default}
+
+  /* v.0074: the rolled number lifts off the die toward the screen, then slides into the roll card */
+  .diceNum{position:fixed;z-index:46;pointer-events:none;font:900 20px var(--hud);line-height:1;color:#fff;will-change:transform,opacity;white-space:nowrap;
+    text-shadow:0 0 1px #000,0 0 2px #000,0 2px 0 #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,0 0 16px rgba(255,176,32,.95),0 0 34px rgba(255,176,32,.55)}
+  .diceNum.crit{color:#fff7c2;text-shadow:0 0 2px #000,0 2px 0 #000,1px 1px 0 #000,-1px -1px 0 #000,0 0 18px #fde047,0 0 40px #f59e0b}
+  .diceNum.dim{color:#cbd5e1;opacity:.75;text-shadow:0 0 2px #000,0 2px 0 #000,1px 1px 0 #000,-1px -1px 0 #000}
+  #rollCard .rcBtns button{pointer-events:auto}
 </style>
 </head>
 <body>
@@ -2009,7 +2016,7 @@ function incomingFor(c) { // declarations aimed at crawler c (single target or c
     return d.targetId === c.id ? { d, zone: 'single' } : null;
   }).filter(Boolean);
 }
-const isLocked = c => !!state.locked[c.id] || autoLocked(c) || (incomingFor(c).length > 0 && incomingFor(c).every(x => state.evades[`${x.d.id}:${c.id}`]));
+let isLocked = c => !!state.locked[c.id] || autoLocked(c) || (incomingFor(c).length > 0 && incomingFor(c).every(x => state.evades[`${x.d.id}:${c.id}`]));
 function resolveDecl(d) { // Phase 3: move the real token, roll the attack's damage, queue per-target application
   const m = tok(d.mobId); if (!m || d.resolved) return false;
   if (d.moveTo) { m.x = d.moveTo.x; m.y = d.moveTo.y; log(`${m.name} moves.`); }
@@ -5438,7 +5445,7 @@ function deckHTML() {
     ${crew.length ? crew.map(c => { const a = artFor(c); return `<div class="claimRow">${a ? `<span class="dk-pic" style="width:40px;height:40px;background-image:url(${a});background-size:${artZoom(c)}%"></span>` : `<span class="dk-pic ini" style="width:40px;height:40px;background:${esc(c.color)}">${esc(initials(c.name))}</span>`}
       <div class="grow"><b>${esc(c.name)}</b> <span class="muted small">Lvl ${c.level} · ${esc(c.race || 'Human')}${c.dead ? ' · dead' : ''}</span></div><button class="pri" data-deck="claim" data-id="${c.id}">Claim</button></div>`; }).join('') : '<div class="muted">The GM hasn\'t added any crawlers yet.</div>'}</div>`;
   const c = state.combat, n = Math.max(1, t.hbSlots), am = actionsMax(t), safe = inSaferoom(t), a = artFor(t);
-  const incoming = c.active && c.step >= 1 ? incomingFor(t).map(x => { const m = tok(x.d.mobId); return `${m ? m.name : 'A mob'}${x.d.attackName ? ' (' + x.d.attackName + ')' : ''}`; }) : [];
+  const incoming = c.active && c.step >= 1 ? incomingFor(t).map(x => { const m = tok(x.d.mobId); return `${m ? m.name : x.d.unseen ? 'Something unseen' : 'A mob'}${x.d.attackName ? ' (' + x.d.attackName + ')' : ''}`; }) : [];
   const lockable = c.active && c.step === 1 && !t.dead && t.dying == null, locked = lockable && isLocked(t);
   const pips = Array.from({ length: Math.min(n, 40) }, (_, i) => `<i class="${i < t.hb ? 'on' : ''}" style="${i < t.hb ? `background:${HB_COLORS[hbBand(t.hb, n)]}` : ''}"></i>`).join('');
   const tabs = [['combat', '⚔️ Combat'], ['inspect', '🔍 Inspect'], ['skills', '🛠️ Skills'], ['spells', '🔮 Spells'], ['inv', '🎒 Inventory'], ['craft', '🔨 Workshop'], ...((state.shops || []).some(s => s.open) ? [['shop', '🛒 Shop']] : []), ['story', '📜 Story']]; // v.0053: Shop tab while a shop is open
@@ -11193,7 +11200,8 @@ function diceDrumroll() { // a low rumble that builds through the slow motion an
     };
   } catch (e) { return null; }
 }
-const DICE_LINGER = 3900; // v.0061: landed dice stay this long (ms), with the rolled number glowing, then fade
+const DICE_LINGER = 1300; // v.0074: a short glow, then the number lifts off the die (was 3900)
+const DICE_LINGER_OLD = 3900; // v.0061: landed dice stay this long (ms), with the rolled number glowing, then fade
 function diceGlow(THREE, G, run) { // the top face's number lights up and pulses, and a small light under it tints the board
   const lit = G.meshes.map(mesh => {
     const { top, style } = mesh.userData, mat = mesh.material[top], col = style === 'crit' ? 0xfde047 : style === 'dim' ? 0x9ca3af : 0xffb020, peak = style === 'dim' ? .35 : style === 'crit' ? 2.2 : 1.5;
@@ -11962,8 +11970,71 @@ handleRequest = (orig => function (m) {
   return orig(m);
 })(handleRequest);
 
+/* ---------- v.0073: decks get each crawler's incoming attacks from the GM app ----------
+   A deck used to work out "what's aimed at me" from the player view, which leaves out mobs nobody can see (fog, darkness)
+   and every mob's stats (a swarm's reach). It found nothing, auto-locked the crawler and hid the Evade button.
+   Now the GM app sends the list; a mob the players can't see shows as "Something unseen". */
+playerState = (orig => function () {
+  const s = orig(); s.incoming = {};
+  try { for (const c of state.tokens) if (c.kind === 'crawler' && !c.dead) {
+    const inc = incomingFor(c); if (!inc.length) continue;
+    s.incoming[c.id] = inc.map(({ d, zone }) => { const seen = s.tokens.some(t => t.id === d.mobId);
+      return { zone, d: { id: d.id, mobId: seen ? d.mobId : null, attackName: seen ? (d.attackName || ((tok(d.mobId) || {}).attacks || [])[d.atkIdx]?.name || '') : '', atkIdx: d.atkIdx, unseen: !seen } }; });
+  } } catch (e) {}
+  try { s.lockedIds = state.tokens.filter(c => c.kind === 'crawler' && isLocked(c)).map(c => c.id); } catch (e) {} // the deck can't see sealed Evades, so the GM app says who's locked in
+  return s;
+})(playerState);
+isLocked = (orig => c => IS_PLAYER && c && Array.isArray(state.lockedIds) ? state.lockedIds.includes(c.id) : orig(c))(isLocked);
+incomingFor = (orig => function (c) {
+  if (IS_PLAYER && state.incoming && c) return (state.incoming[c.id] || []).map(x => ({ zone: x.zone, d: x.d }));
+  return orig(c);
+})(incomingFor);
+
+/* ---------- v.0074: the rolled number floats off the die toward the screen, then slides into its box on the roll card; Reveal on the player's roll pop-up ---------- */
+const DICE_NUM_MS = 1150;
+diceFly = function (THREE, G, run) {
+  const slots = diceSlots(), cam = G.camera, out = [];
+  G.meshes.forEach((mesh, i) => {
+    const { top, labels, style } = mesh.userData, sc = mesh.scale.x || 1;
+    const face = G.normals[top].clone().applyQuaternion(mesh.quaternion).multiplyScalar(G.R * sc * .75).add(mesh.position), p = face.clone().project(cam);
+    const edge = mesh.position.clone().add(new THREE.Vector3(G.R * sc, 0, 0)).project(cam), c = mesh.position.clone().project(cam);
+    out.push({ i, x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight, rad: Math.max(8, Math.abs(edge.x - c.x) / 2 * innerWidth), n: labels[top], style });
+  });
+  if (!out.length) return false;
+  G.cv.classList.add('out'); // the dice fade as their numbers lift off
+  let left = out.length;
+  const finish = () => {
+    diceHold(false);
+    document.querySelectorAll('#rollCard .rc-total').forEach(el => { el.classList.remove('diceArrive'); void el.offsetWidth; el.classList.add('diceArrive'); });
+    setTimeout(() => { if (run === DICE.run) G.cv.style.display = 'none'; }, 80);
+  };
+  out.forEach((o, k) => {
+    const el = document.createElement('div'); el.className = 'diceNum ' + (o.style || 'std'); el.textContent = o.n;
+    const base = Math.max(16, o.rad * 1.3); el.style.left = o.x + 'px'; el.style.top = o.y + 'px'; el.style.fontSize = base + 'px';
+    document.body.appendChild(el);
+    const r = slots && slots[o.i], big = Math.min(5, Math.max(2.4, 64 / base)); // toward the screen: about 64 px tall at its closest
+    const tx = r ? r.left + r.width / 2 - o.x : 0, ty = r ? r.top + r.height / 2 - o.y : -innerHeight * .12;
+    const endS = r ? Math.max(.25, r.height * .7 / base) : big * .8;
+    const a = el.animate([
+      { transform: 'translate(-50%,-50%) scale(.6)', opacity: 0, easing: 'cubic-bezier(.2,1.5,.4,1)' },
+      { transform: `translate(-50%,-75%) scale(${big})`, opacity: 1, offset: .38 },
+      { transform: `translate(-50%,-75%) scale(${big})`, opacity: 1, offset: .52, easing: 'cubic-bezier(.65,0,.25,1)' },
+      { transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(${endS})`, opacity: r ? 1 : 0 }],
+      { duration: DICE_NUM_MS, delay: k * 120, fill: 'forwards' });
+    a.onfinish = () => { el.remove(); if (run !== DICE.run) return; diceArrive(o.i); if (--left === 0) finish(); };
+  });
+  return true;
+};
+// The player's own open roll: Reveal and the AI Favor reroll on the pop-up over the map, not only in the deck panel
+rollCardHTML = (orig => function (r, gm) {
+  const h = orig(r, gm); if (!IS_DECK || !r || r.batch || r.revealed || r.crawlerId !== deckClaim()) return h;
+  const t = tok(r.crawlerId); if (!t || t.dead) return h;
+  return h + `<div class="row rcBtns" style="justify-content:center;gap:8px;margin-top:10px"><button class="sm" data-deck="rx" data-a="rxFavor" data-id="${t.id}" ${t.favor > 0 && !r.rerolled && r.nat !== 1 ? '' : 'disabled'}>★ AI Favor reroll (${t.favor})</button><button class="pri" data-deck="rx" data-a="rxReveal" data-id="${t.id}">Reveal</button></div>`;
+})(rollCardHTML);
+if (IS_DECK) $('#rollCard').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.stopPropagation(); }); // a tap on the buttons doesn't start a map pan
+
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0072';
+const APP_VERSION = 'v.0074';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
