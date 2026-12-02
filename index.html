@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0076</title>
+<title>DCC VTT — Combat Core v.0077</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -2702,18 +2702,18 @@ function renderBoard() {
   svg.innerHTML = s;
   renderRollOverlay(); rollFlare(); setBanner(); renderPhaseBar(); renderCelebrate(); renderCover(); renderDarkness(); renderMoveLayers(); renderMinimap(); fxSync();
   if (state.fx && Date.now() - state.fx.t < 1200) { clearTimeout(renderBoard.fxT); renderBoard.fxT = setTimeout(renderBoard, 1250); }
-  $('#hint').textContent = state.tokens.length ? '' : (IS_PLAYER ? 'Waiting for the GM…' : 'Add crawlers in the Tokens tab, spawn mobs from the Bestiary. Upload a map in the Map tab.');
+  $('#hint').textContent = state.tokens.length ? '' : (IS_PLAYER ? 'Waiting for the GM…' : 'Add crawlers with GM Tools → Crawler Creation Wizard, spawn mobs from the Bestiary. Upload a map in the Map tab.');
   applyView();
 }
 
 /* ---------- GM side panel ---------- */
-const TABS = [['inspect', 'Inspect'], ['combat', 'Tools'], ['tokens', 'Tokens'], ['sheet', 'Sheet'], ['bestiary', 'Bestiary'], ['objects', 'Objects'], ['library', 'Library'], ['map', 'Map'], ['assets', 'Assets'], ['session', 'Session']];
+const TABS = [['inspect', 'Inspect'], ['combat', 'Tools'], ['sheet', 'Sheet'], ['bestiary', 'Bestiary'], ['objects', 'Objects'], ['traps', 'Traps'], ['library', 'Library'], ['map', 'Map'], ['assets', 'Assets'], ['session', 'Session']];
 function renderSide() {
   if (IS_PLAYER) return;
   const ae = document.activeElement, focusK = ae && ae.dataset ? ae.dataset.f : null;
   const scroll = $('#panel').scrollTop;
   $('#tabs').innerHTML = TABS.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-id="${k}">${n}</button>`).join('');
-  $('#panel').innerHTML = ({ inspect: inspectTab, combat: combatTab, tokens: tokensTab, sheet: sheetTab, bestiary: bestiaryTab, map: mapTab, assets: assetsTab, objects: objectsTab, library: libraryTab, session: sessionTab })[tab]();
+  $('#panel').innerHTML = ({ inspect: inspectTab, combat: combatTab, tokens: tokensTab, sheet: sheetTab, bestiary: bestiaryTab, map: mapTab, assets: assetsTab, objects: objectsTab, traps: objectsTab, library: libraryTab, session: sessionTab })[tab]();
   $('#panel').scrollTop = scroll;
   if (focusK) { const el = $(`#panel [data-f="${CSS.escape(focusK)}"]`); if (el) el.focus(); }
   if (tab === 'library' && ae && ae.id === 'libQ') { const i = $('#libQ'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
@@ -3041,7 +3041,7 @@ function targetingDetail() {
         <span class="${inR ? 'ok' : 'bad'} small">${inR ? 'in range' : 'out of range'}</span><span class="grow"></span>
         <button class="sm" data-act="rollEvade" data-id="${a.id}" data-k="${i}" ${state.roll && !state.roll.revealed ? 'disabled' : ''} title="${esc(b.name)} rolls an Evade Check (d20 + Dex Mod)">Evade roll</button>
         <button class="sm" data-act="rollAtk" data-id="${a.id}" data-k="${i}">Damage</button></div>${k.notes ? `<div class="muted small" style="margin:-4px 0 6px">${esc(k.notes)}</div>` : ''}`;
-    }).join('') || '<div class="muted small">This Mob has no attacks. Add them in the Tokens tab.</div>';
+    }).join('') || '<div class="muted small">This Mob has no attacks. Add them with the Edit button.</div>';
     h += `<div class="kv small"><span>Crawler DR</span><b>${drOf(b)}</b><span>Slot value</span><b>${slotValue(b)}</b></div>`;
   }
   if (a.kind === 'crawler' && b.kind === 'crawler') h += '<div class="muted small">Crawler vs crawler: friendly fire. Area attacks hit everyone in the area.</div>';
@@ -4546,7 +4546,7 @@ function renderDock() {
       ${pips}
       <div class="dk-pbot"><span>HB ${t.hb}/${n}</span>${mpMax(t) ? `<span class="mp">MP ${t.mp}/${mpMax(t)}</span>` : ''}${t.dead ? '<span class="bad">Dead</span>' : t.dying != null ? `<span class="bad">Dying ${t.dying}</span>` : ''}${!t.dead && inSaferoom(t) ? '<span class="safe">⛺ Saferoom</span>' : ''}${lootBoxesOf(t).length ? `<span class="gold" title="Unopened loot boxes">🎁 ${lootBoxesOf(t).length}</span>` : ''}${num(t.statPts) ? `<span class="gold" title="Stat points to spend in a saferoom">⬆ ${t.statPts}</span>` : ''}
         ${lockable ? `<button class="dk-lock ${isLocked(t) ? 'on' : ''}" data-act="lockToggle" data-id="${t.id}">${isLocked(t) ? '✓ Locked in' : 'Lock in'}</button>` : ''}</div></div>`;
-  }).join('') : '<span class="dk-empty">Add crawlers in the Tokens tab</span>';
+  }).join('') : '<span class="dk-empty">Add crawlers with the Crawler Creation Wizard</span>';
   setHTML(el, `<div class="dk-info">${info}</div>
     <div class="dk-row"><span class="dk-label hostile">👹 HOSTILES (${mobs.filter(t => !t.dead).length})</span><div class="dk-scroll">${hostile}</div></div>
     <div class="dk-row"><span class="dk-label party">🛡️ PARTY</span><div class="dk-scroll">${party}</div></div>`);
@@ -4677,7 +4677,7 @@ function inspTiles(t) { // the stat tiles and size picker at the top of Inspect
 const OBJECT_TEMPLATES = [
   { name: 'Spike Pit Trap', icon: '🕳️', color: '#ef4444', light: 0, cat: 'Trap', trap: { detect: 12, disarm: 13, hit: 12, dmg: '1d6+F', type: 'Piercing', debuff: 'Take Down', aoe: 5 }, notes: 'Concealed pit lined with sharpened stakes.' },
   { name: 'Poison Dart Slit', icon: '🎯', color: '#22c55e', light: 0, cat: 'Trap', trap: { detect: 13, disarm: 14, hit: 13, dmg: '1d4+F', type: 'Poison', debuff: 'Poisoned', aoe: 5 }, notes: 'Wall slits fire darts when a pressure plate is stepped on.' },
-  { name: 'Cinder Rune Trap', icon: '🔥', color: '#f97316', light: 10, cat: 'Trap', trap: { detect: 14, disarm: 15, hit: 14, dmg: '2d6+F', type: 'Fire', debuff: 'Burning', aoe: 10 }, notes: 'A glowing rune that bursts into flame when crossed.' },
+  { name: 'Cinder Rune Trap', icon: '🔥', color: '#f97316', light: 10, cat: 'Trap', trap: { detect: 14, disarm: 15, hit: 14, dmg: '2d6+F', type: 'Fire', debuff: 'Burned', aoe: 10, trig: 0 }, notes: 'A glowing rune that bursts into flame when crossed.' },
   { name: 'Collapsed Grave Pit', icon: '⚰️', color: '#a16207', light: 0, cat: 'Trap', trap: { detect: 11, disarm: 12, hit: 11, dmg: '1d6+F', type: 'Bludgeoning', debuff: '', aoe: 5 }, notes: 'Loose earth over an old grave gives way.' },
   { name: 'Stone Sarcophagus', icon: '🪦', color: '#94a3b8', light: 0, cat: 'Cover', notes: 'Half cover. Heavy lid (Str check to open).' },
   { name: 'Industrial Cable Reel', icon: '🧵', color: '#64748b', light: 0, cat: 'Cover', notes: 'Waist-high cover; can be rolled with a Str check.' },
@@ -4705,7 +4705,7 @@ function objectsHTML() { // map layer, under the fog
 }
 function trapDC(o, k) { return num(o.trap[k]) + F(); }
 function objectsTab() {
-  const o = objById(selObj), cu = objUI.custom, placing = boardMode && boardMode.kind === 'object';
+  const TR = tab === 'traps', o0 = objById(selObj), o = o0 && (!!(o0.trap && !o0.enc) === TR) ? o0 : null, cu = objUI.custom, placing = boardMode && boardMode.kind === 'object';
   let h = '';
   if (o) {
     const tr = o.trap, inArea = tr ? state.tokens.filter(t => !t.dead && (exploringParty() && t.kind === 'crawler' ? true : inScene(t) && Math.max(Math.abs(t.x + t.size / 2 - (o.x + .5)), Math.abs(t.y + t.size / 2 - (o.y + .5))) * 5 <= num(tr.aoe, 5) + 2.5)) : [];
@@ -4719,21 +4719,24 @@ function objectsTab() {
           <span>Evade DC</span><b>${trapDC(o, 'hit')} <span class="muted">(${tr.hit}+F)</span></b><span>Damage</span><b>${esc(tr.dmg)} ${esc(tr.type)}${tr.debuff ? ' + ' + esc(tr.debuff) : ''} · ${tr.aoe} ft</b></div>
         <div class="row"><button class="sm" data-act="trapCheck" data-id="detect" ${tr.armed && !tr.detected ? '' : 'disabled'}>🔍 Spot check</button><button class="sm" data-act="trapCheck" data-id="disarm" ${tr.armed ? '' : 'disabled'}>🛠️ Disarm check</button>
           <button class="sm" data-act="trapSet" data-id="detected">${tr.detected ? 'Mark unspotted' : 'Mark spotted'}</button><button class="sm" data-act="trapSet" data-id="armed">${tr.armed ? 'Mark disarmed' : 'Re-arm'}</button></div>
+        <div class="row small"><label>Triggers</label><select data-trapf="trig">${TRAP_TRIGS.map(([v, n]) => `<option value="${v}" ${num(tr.trig) === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+          <label><input type="checkbox" data-trapf="auto" ${tr.auto !== false ? 'checked' : ''}> Springs on its own</label><label><input type="checkbox" data-trapf="rearm" ${tr.rearm ? 'checked' : ''}> Resets after it fires</label></div>
         <div class="row"><button class="sm pri" data-act="trapFire" ${tr.armed ? '' : 'disabled'}>💥 Spring the trap</button><span class="muted small grow">Rolls ${esc(tr.dmg)} once. Each crawler in the area Evades vs DC ${trapDC(o, 'hit')}.</span></div>
         ${lastTrap && lastTrap.obj === o.id ? `<div class="trapHit"><div class="small"><b>${lastTrap.total} ${esc(tr.type)}</b> <span class="muted">(${esc(lastTrap.detail)})</span></div>
           ${inArea.length ? inArea.map(t => `<div class="row small"><span class="grow">${esc(t.name)}</span><button class="sm" data-act="trapDmg" data-id="${t.id}" data-k="full">Full</button><button class="sm" data-act="trapDmg" data-id="${t.id}" data-k="half">½</button>${tr.debuff ? `<button class="sm" data-act="trapDmg" data-id="${t.id}" data-k="debuff">+ ${esc(tr.debuff)}</button>` : ''}</div>`).join('') : '<div class="muted small">No one is standing in the area.</div>'}</div>` : ''}</div>` : ''}</div>`;
   }
-  h += `<div class="sec"><h3>Object library</h3><div class="muted small" style="margin-bottom:6px">Click one, then click the map to place it (keeps placing until Esc or right-click). Traps start hidden from players until someone spots them.</div>
-    <div class="objGrid">${OBJECT_TEMPLATES.map((tp, i) => `<button class="objCell ${placing && boardMode.tpl === i ? 'on' : ''}" data-act="objPlace" data-id="${i}"><span class="oi" style="--oc:${tp.color}">${tp.icon}</span><b>${esc(tp.name)}</b><i>${tp.trap ? 'Trap' : tp.cat}${tp.light ? ' · ' + tp.light + ' ft light' : ''}</i></button>`).join('')}</div></div>
+  if (TR) return h + trapsLibHTML(placing);
+  h += `<div class="sec"><h3>Object library</h3><div class="muted small" style="margin-bottom:6px">Click one, then click the map to place it (keeps placing until Esc or right-click). Traps are in the Traps tab.</div>
+    <div class="objGrid">${OBJECT_TEMPLATES.map((tp, i) => tp.trap ? '' : `<button class="objCell ${placing && boardMode.tpl === i ? 'on' : ''}" data-act="objPlace" data-id="${i}"><span class="oi" style="--oc:${tp.color}">${tp.icon}</span><b>${esc(tp.name)}</b><i>${tp.trap ? 'Trap' : tp.cat}${tp.light ? ' · ' + tp.light + ' ft light' : ''}</i></button>`).join('')}</div></div>
   <div class="sec"><h3>Make your own</h3>
     <div class="row"><input data-objc="icon" value="${esc(cu.icon)}" style="width:44px;text-align:center"><input class="grow" data-objc="name" placeholder="Name, e.g. Rusty Cage" value="${esc(cu.name)}"></div>
     <div class="row"><label>Light</label><select data-objc="light">${[0, 5, 10, 15, 20, 30].map(n => `<option value="${n}" ${num(cu.light) === n ? 'selected' : ''}>${n ? n + ' ft' : 'None'}</option>`).join('')}</select>
-      <label><input type="checkbox" data-objc="hidden" ${cu.hidden ? 'checked' : ''}> Hidden</label><label><input type="checkbox" data-objc="trap" ${cu.trap ? 'checked' : ''}> It's a trap</label></div>
-    ${cu.trap ? `<div class="row"><label>Spot</label><input type="number" data-objc="detect" value="${cu.detect}"><label>Disarm</label><input type="number" data-objc="disarm" value="${cu.disarm}"><label>Evade</label><input type="number" data-objc="hit" value="${cu.hit}"><span class="muted small">+F</span></div>
+      <label><input type="checkbox" data-objc="hidden" ${cu.hidden ? 'checked' : ''}> Hidden</label></div>
+    ${false ? `<div class="row"><label>Spot</label><input type="number" data-objc="detect" value="${cu.detect}"><label>Disarm</label><input type="number" data-objc="disarm" value="${cu.disarm}"><label>Evade</label><input type="number" data-objc="hit" value="${cu.hit}"><span class="muted small">+F</span></div>
       <div class="row"><input data-objc="dmg" value="${esc(cu.dmg)}" style="width:80px"><select data-objc="type">${typeOpts(cu.type)}</select><select data-objc="debuff"><option value="">No debuff</option>${Object.keys(DEBUFFS).map(n => `<option ${cu.debuff === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
         <select data-objc="aoe">${[5, 10, 15, 20].map(n => `<option value="${n}" ${num(cu.aoe) === n ? 'selected' : ''}>${n} ft</option>`).join('')}</select></div>` : ''}
     <div class="row"><input class="grow" data-objc="notes" placeholder="Notes for you" value="${esc(cu.notes)}"><button class="sm pri" data-act="objPlace" data-id="custom" ${cu.name.trim() ? '' : 'disabled'}>Place</button></div></div>
-  <div class="sec"><h3>On this map</h3>${(state.objects || []).length ? state.objects.map(x => `<div class="row small"><span class="grow">${esc(x.icon)} ${esc(x.name)}${x.hidden ? ' <span class="muted">· hidden</span>' : ''}${x.trap ? (x.trap.armed ? ' <span class="bad">· armed</span>' : ' <span class="ok">· disarmed</span>') : ''}</span><button class="sm" data-act="objSel" data-id="${x.id}">Select</button></div>`).join('') : '<div class="muted small">No objects yet.</div>'}</div>`;
+  <div class="sec"><h3>On this map</h3>${(state.objects || []).filter(x => !(x.trap && !x.enc)).length ? state.objects.filter(x => !(x.trap && !x.enc)).map(x => `<div class="row small"><span class="grow">${esc(x.icon)} ${esc(x.name)}${x.hidden ? ' <span class="muted">· hidden</span>' : ''}${x.trap ? (x.trap.armed ? ' <span class="bad">· armed</span>' : ' <span class="ok">· disarmed</span>') : ''}</span><button class="sm" data-act="objSel" data-id="${x.id}">Select</button></div>`).join('') : '<div class="muted small">No objects yet.</div>'}</div>`;
   return h;
 }
 function objAct(name, id, el) {
@@ -4778,7 +4781,7 @@ function objPointerDown(e) {
   const o = objById(el.dataset.obj); if (!o) return false;
   if (e.button === 2) { if (confirm(`Delete ${o.name}?`)) mutate(() => { state.objects = state.objects.filter(x => x !== o); syncObjLight(o); if (selObj === o.id) selObj = null; }); return true; }
   if (e.button !== 0) return false;
-  selObj = o.id; tab = 'objects'; objDrag = { id: o.id, snap: JSON.stringify(state), sx: o.x, sy: o.y, moved: false };
+  selObj = o.id; tab = o.trap && !o.enc ? 'traps' : 'objects'; objDrag = { id: o.id, snap: JSON.stringify(state), sx: o.x, sy: o.y, moved: false };
   wrap.setPointerCapture(e.pointerId); renderBoard(); renderSide(); return true;
 }
 function objPointerMove(e) {
@@ -7887,7 +7890,7 @@ function triggerEnc(o) {
   if (e.kind === 'Trap' && o.trap) o.trap.detected = true;
   log(`${icon} The party found: ${o.name} (${e.kind}).`);
   celebrate(`${icon} ${e.kind.toUpperCase()}`, [o.name !== e.kind ? o.name : ({ Event: 'Something is happening…', Trap: "It's a trap!", Combat: 'Hostiles ahead!', Puzzle: 'A puzzle blocks the way', Treasure: 'Treasure!', 'Safe Room': 'A saferoom: rest, craft, open boxes', Stairs: 'The stairs down!' })[e.kind]], color);
-  if (!IS_PLAYER) { selObj = o.id; tab = 'objects'; }
+  if (!IS_PLAYER) { selObj = o.id; tab = o.trap && !o.enc ? 'traps' : 'objects'; }
 }
 function partyArrive() { encAt(state.party.x, state.party.y).forEach(triggerEnc); }
 function partyMoveTo(x, y) { // a confirmed move: travel time, saferoom notes, encounters
@@ -10050,7 +10053,7 @@ $('#panel').addEventListener('change', e => {
   if (el.id === 'mapSetupFile') return loadMapSetup(el.files[0]);
   if (el.id === 'assetCat') { assetCat = el.value; assetShown = 60; return renderAssetResults(); }
   if (el.dataset.propf) return propField(el);
-  if (el.dataset.objc || el.dataset.objf) return objField(el);
+  if (el.dataset.objc || el.dataset.objf || el.dataset.objt || el.dataset.trapf) return objField(el);
   if (el.dataset.bfsel) { const t = tok(el.dataset.bfsel), n = el.value; if (t && n) mutate(() => log(addBuff(t, n))); return; }
   if (el.id === 'artFiles') return el.files.length && addArtFiles(el.files);
   if (el.dataset.artpick) { const t = tok(el.dataset.artpick); if (t) mutate(() => { t.art = el.value; }); return; }
@@ -10073,7 +10076,7 @@ $('#panel').addEventListener('input', e => {
   const el = e.target;
   if (el.id === 'assetQ') return assetSearch(el.value);
   if (el.id === 'libQ') { libUI.q = el.value; clearTimeout(libUI.t); libUI.t = setTimeout(renderSide, 200); return; }
-  if (el.dataset.objc && el.type !== 'checkbox' && el.tagName !== 'SELECT') return objField(el);
+  if ((el.dataset.objc || el.dataset.objt) && el.type !== 'checkbox' && el.tagName !== 'SELECT') return objField(el);
   if (el.dataset.sui === 'q') { sUI.q = el.value; clearTimeout(sUI.t); sUI.t = setTimeout(() => { renderSide(); const i = $('#panel [data-sui="q"]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 200); return; }
   if (el.dataset.bf !== 'q') return;
   bUI.q = el.value; clearTimeout(bUI.t); bUI.t = setTimeout(() => { renderSide(); const i = $('#panel [data-bf="q"]'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 200);
@@ -10750,7 +10753,7 @@ const GM_TOURS = [
     { sel: '#maptools', t: 'Walls, doors and lights', x: 'Walls block movement and sight; windows block movement only; sight lines block sight only; move lines block movement only. Doors open and close. Lights brighten dim or dark maps.' },
     { sel: '#maptools', t: 'Fog of war', x: 'Fog hides what the crawlers can\'t see. Sight sets how far each crawler\'s light reaches.' },
     { sel: '#panel', go: tourGM('bestiary'), t: 'Bestiary', x: 'Every Mob, Elite and Boss with its stats. Add one straight onto the board from here.' },
-    { sel: '#panel', go: tourGM('tokens'), t: 'Tokens', x: 'Everyone on the map: crawlers, mobs and NPCs. Hide a mob to keep it secret until it\'s spotted.' },
+    { sel: '#panel', go: tourGM('traps'), t: 'Traps', x: 'Place traps, set their trigger range, and see which are armed. Traps spring on their own when a crawler steps on one or comes within range.' },
     { sel: '#topbar details[data-menu="tools"] .tb-drop', go: tourMenu('tools'), t: 'Mob Builder and saving', x: '🛠️ Mob Builder makes custom mobs. 🗺️ Save this map\'s setup keeps walls, lights and tokens for next time.' }] },
   { k: 'crawlers', icon: '🧙', name: 'Crawlers', sub: 'Create crawlers and read their sheets', steps: [
     { sel: '#topbar details[data-menu="tools"] .tb-drop', go: tourMenu('tools'), t: 'Crawler Creation Wizard', x: 'Step by step: stats, race, class and starting gear. 🧬 Race, Class & Deity changes those later.' },
@@ -12113,8 +12116,121 @@ sessionTab = (orig => function () {
 })(sessionTab);
 playerState = (orig => function () { const s = orig(); delete s.crawlerReqs; return s; })(playerState);
 
+/* ---------- v.0077: Traps get their own tab, more traps, and spring on their own ----------
+   A trap fires when a crawler steps on it, walks across it, or comes within its trigger range. Its damage is rolled once;
+   every crawler in the area makes an Evade Check against the trap's Evade DC (hit + F), like a Mob's attack:
+   a 5 ft trap is a single-target hit (Evade = no damage), a bigger trap is an area (Evade = half);
+   Major Fail = +F and a Minor Injury, Critical Fail = double and a Major Injury; a failed Evade also takes the trap's Debuff.
+   One-shot traps disarm themselves after firing; "Resets after it fires" keeps them armed. Undo takes it all back. */
+const TRAP_TRIGS = [[0, 'When stepped on'], [5, 'Within 5 ft'], [10, 'Within 10 ft'], [15, 'Within 15 ft'], [20, 'Within 20 ft'], [30, 'Within 30 ft']];
+const trigName = v => (TRAP_TRIGS.find(([k]) => k === num(v)) || [0, 'When stepped on'])[1];
+OBJECT_TEMPLATES.forEach(t => { if (t.trap && t.trap.trig == null) t.trap.trig = 0; });
+OBJECT_TEMPLATES.push(
+  { name: 'Pressure Plate Arrows', icon: '🏹', color: '#ef4444', light: 0, cat: 'Trap', trap: { detect: 13, disarm: 13, hit: 13, dmg: '1d8+F', type: 'Piercing', debuff: '', aoe: 10, trig: 0 }, notes: 'A loose floor tile fires a volley from hidden wall slots.' },
+  { name: 'Bear Trap', icon: '🦷', color: '#94a3b8', light: 0, cat: 'Trap', trap: { detect: 11, disarm: 12, hit: 12, dmg: '1d10+F', type: 'Piercing', debuff: 'Held', aoe: 5, trig: 0 }, notes: 'Steel jaws under the debris. Held until pried loose (Str check).' },
+  { name: 'Swinging Blade', icon: '🪓', color: '#dc2626', light: 0, cat: 'Trap', trap: { detect: 14, disarm: 14, hit: 14, dmg: '2d6+F', type: 'Slashing', debuff: 'Blood Trail', aoe: 5, trig: 5, rearm: true }, notes: 'A tripwire drops a pendulum blade across the corridor. Swings again when re-tripped.' },
+  { name: 'Tesla Floor Panel', icon: '⚡', color: '#38bdf8', light: 10, cat: 'Trap', trap: { detect: 13, disarm: 15, hit: 13, dmg: '1d10+F', type: 'Electric', debuff: 'Shocked', aoe: 10, trig: 0, rearm: true }, notes: 'A humming metal grate. Recharges after each zap.' },
+  { name: 'Collapsing Ceiling', icon: '🪨', color: '#a8a29e', light: 0, cat: 'Trap', trap: { detect: 15, disarm: 16, hit: 15, dmg: '2d8+F', type: 'Bludgeoning', debuff: 'Take Down', aoe: 15, trig: 5 }, notes: 'Rigged supports give way and bury the area in rubble.' },
+  { name: 'Snare Net', icon: '🕸️', color: '#a3a3a3', light: 0, cat: 'Trap', trap: { detect: 12, disarm: 12, hit: 13, dmg: '1d4', type: 'Bludgeoning', debuff: 'Held', aoe: 10, trig: 0 }, notes: 'A weighted net drops from the ceiling.' },
+  { name: 'Acid Sprinkler', icon: '🧪', color: '#84cc16', light: 0, cat: 'Trap', trap: { detect: 14, disarm: 15, hit: 14, dmg: '1d8+F', type: 'Acid', debuff: 'Burned', aoe: 10, trig: 10 }, notes: 'A motion sensor sets off ceiling nozzles.' },
+  { name: 'Knockout Gas Vent', icon: '☁️', color: '#a78bfa', light: 0, cat: 'Trap', trap: { detect: 15, disarm: 15, hit: 14, dmg: '1d4+F', type: 'Poison', debuff: 'Woozy', aoe: 15, trig: 0 }, notes: 'A floor vent hisses out a sweet-smelling cloud.' },
+  { name: 'Flash-Bang Tripwire', icon: '💥', color: '#facc15', light: 0, cat: 'Trap', trap: { detect: 13, disarm: 14, hit: 14, dmg: '1d6+F', type: 'Sonic', debuff: 'Stunned', aoe: 15, trig: 5 }, notes: 'A tripwire sets off a grenade full of noise and light.' }
+);
+objUI.trapC = { name: '', icon: '⚠️', detect: 12, disarm: 13, hit: 12, dmg: '1d6+F', type: 'Piercing', debuff: '', aoe: 5, trig: 0, rearm: false, notes: '' };
+function trapsLibHTML(placing) {
+  const cu = objUI.trapC, traps = (state.objects || []).filter(x => x.trap && !x.enc);
+  return `<div class="sec"><h3>Trap library</h3><div class="muted small" style="margin-bottom:6px">Click one, then click the map to place it (keeps placing until Esc or right-click). Traps are hidden from players until spotted, and spring on their own when a crawler steps on one or comes within its trigger range.</div>
+    <div class="objGrid">${OBJECT_TEMPLATES.map((tp, i) => !tp.trap ? '' : `<button class="objCell ${placing && boardMode.tpl === i ? 'on' : ''}" data-act="objPlace" data-id="${i}" title="${esc(tp.notes || '')}"><span class="oi" style="--oc:${tp.color}">${tp.icon}</span><b>${esc(tp.name)}</b><i>${esc(tp.trap.dmg)} ${esc(tp.trap.type)}${tp.trap.debuff ? ' + ' + esc(tp.trap.debuff) : ''} · ${esc(trigName(tp.trap.trig))}</i></button>`).join('')}</div></div>
+  <div class="sec"><h3>Make your own trap</h3>
+    <div class="row"><input data-objt="icon" value="${esc(cu.icon)}" style="width:44px;text-align:center"><input class="grow" data-objt="name" placeholder="Name, e.g. Rigged Vending Machine" value="${esc(cu.name)}"></div>
+    <div class="row"><label>Spot</label><input type="number" data-objt="detect" value="${cu.detect}"><label>Disarm</label><input type="number" data-objt="disarm" value="${cu.disarm}"><label>Evade</label><input type="number" data-objt="hit" value="${cu.hit}"><span class="muted small">+F</span></div>
+    <div class="row"><input data-objt="dmg" value="${esc(cu.dmg)}" style="width:80px"><select data-objt="type">${typeOpts(cu.type)}</select><select data-objt="debuff"><option value="">No debuff</option>${Object.keys(DEBUFFS).map(n => `<option ${cu.debuff === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+    <div class="row"><label>Area</label><select data-objt="aoe">${[5, 10, 15, 20].map(n => `<option value="${n}" ${num(cu.aoe) === n ? 'selected' : ''}>${n} ft</option>`).join('')}</select>
+      <label>Triggers</label><select data-objt="trig">${TRAP_TRIGS.map(([v, n]) => `<option value="${v}" ${num(cu.trig) === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <label><input type="checkbox" data-objt="rearm" ${cu.rearm ? 'checked' : ''}> Resets</label></div>
+    <div class="row"><input class="grow" data-objt="notes" placeholder="Notes for you" value="${esc(cu.notes)}"><button class="sm pri" data-act="objPlace" data-id="customTrap" ${String(cu.name).trim() ? '' : 'disabled'}>Place</button></div></div>
+  <div class="sec"><h3>Traps on this map</h3>${traps.length ? traps.map(x => `<div class="row small"><span class="grow">${esc(x.icon)} ${esc(x.name)} <span class="muted">· ${esc(trigName(x.trap.trig))}</span>${x.trap.armed ? (x.trap.detected ? ' <span class="flag">· armed, spotted</span>' : ' <span class="bad">· armed, hidden</span>') : ' <span class="ok">· disarmed</span>'}</span><button class="sm" data-act="objSel" data-id="${x.id}">Select</button></div>`).join('') : '<div class="muted small">No traps yet.</div>'}</div>`;
+}
+objField = (orig => function (el) {
+  if (el.dataset.objt) { const k = el.dataset.objt; objUI.trapC[k] = el.type === 'checkbox' ? el.checked : el.value;
+    if (el.type === 'checkbox' || el.tagName === 'SELECT') renderSide(); else { const b = $('#panel [data-act="objPlace"][data-id="customTrap"]'); if (b) b.disabled = !String(objUI.trapC.name).trim(); } return true; }
+  if (el.dataset.trapf) { const o = objById(selObj); if (!o || !o.trap) return true; const k = el.dataset.trapf;
+    mutate(() => { o.trap[k] = el.type === 'checkbox' ? el.checked : num(el.value); delete o.trap.inside; }); return true; }
+  return orig(el);
+})(objField);
+objAct = (orig => function (name, id, el) {
+  if (name === 'objPlace' && id === 'customTrap') {
+    const c = objUI.trapC; if (!String(c.name).trim()) return true;
+    const tpl = { name: String(c.name).trim(), icon: c.icon || '⚠️', color: '#ef4444', light: 0, cat: 'Trap', notes: c.notes || '',
+      trap: { detect: num(c.detect), disarm: num(c.disarm), hit: num(c.hit), dmg: c.dmg, type: c.type, debuff: c.debuff, aoe: num(c.aoe, 5), trig: num(c.trig), rearm: !!c.rearm } };
+    wallAnchor = null; boardMode = { kind: 'object', tpl: 'customTrap', def: tpl }; setBanner(); renderBoard(); renderSide(); return true;
+  }
+  return orig(name, id, el);
+})(objAct);
+
+// ----- Auto-trigger: checked after every change, on the GM's app only -----
+let trapBusy = false; const trapLast = {}; // where each crawler stood at the last check, so walking across a trap counts too
+function trapCrew() {
+  const party = exploringParty() && state.party && state.party.set;
+  return state.tokens.filter(t => t.kind === 'crawler' && !t.dead && (party || inScene(t)))
+    .map(t => party ? { t, x: Math.round(state.party.x), y: Math.round(state.party.y), s: 1 } : { t, x: Math.round(t.x), y: Math.round(t.y), s: Math.max(1, num(t.size, 1)) });
+}
+const trapGap = (x, y, s, o) => Math.max(0, o.x - (x + s - 1), x - o.x, o.y - (y + s - 1), y - o.y); // squares between a footprint and the trap's square
+function trapPath(a, b) { // the squares a token passed through, start excluded
+  const out = [], n = Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y));
+  for (let i = 1; i <= n; i++) out.push({ x: Math.round(a.x + (b.x - a.x) * i / n), y: Math.round(a.y + (b.y - a.y) * i / n) });
+  return out.length ? out : [{ x: b.x, y: b.y }];
+}
+function trapsCheck() {
+  if (IS_PLAYER || trapBusy) return;
+  const crew = trapCrew(), seen = new Set(crew.map(p => p.t.id));
+  for (const o of state.objects || []) {
+    const tr = o.trap; if (!tr || o.enc || !tr.armed || tr.auto === false) continue;
+    const reach = Math.round(num(tr.trig) / 5), inNow = crew.filter(p => trapGap(p.x, p.y, p.s, o) <= reach).map(p => p.t.id);
+    if (tr.inside === undefined) { tr.inside = inNow; continue; } // placed or changed just now: whoever is already there doesn't set it off
+    const was = new Set(tr.inside), hit = [];
+    for (const p of crew) {
+      if (was.has(p.t.id)) continue; const last = trapLast[p.t.id];
+      const path = last && (last.x !== p.x || last.y !== p.y) ? trapPath(last, p) : [{ x: p.x, y: p.y }];
+      if (path.some(q => trapGap(q.x, q.y, p.s, o) <= reach)) hit.push(p.t);
+    }
+    tr.inside = inNow;
+    if (hit.length) { trapBusy = true; try { trapSpring(o, hit[0]); } catch (e) { console.warn('trap', e); } finally { trapBusy = false; } }
+  }
+  for (const p of crew) trapLast[p.t.id] = { x: p.x, y: p.y };
+  for (const k of Object.keys(trapLast)) if (!seen.has(k)) delete trapLast[k];
+}
+function trapSpring(o, who) {
+  const tr = o.trap, r = rollExpr(tr.dmg);
+  tr.detected = true; o.hidden = false; if (!tr.rearm) tr.armed = false;
+  if (!r) { log(`⚠️ ${who.name} sets off ${o.name}, but its damage dice couldn't be read.`); return; }
+  const dc = trapDC(o, 'hit'), area = num(tr.aoe, 5), zone = area <= 5 ? 'single' : 'full', party = exploringParty() && state.party && state.party.set;
+  const ctr = t => party ? { x: state.party.x + .5, y: state.party.y + .5 } : { x: t.x + t.size / 2, y: t.y + t.size / 2 };
+  const victims = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && (party || inScene(t)) && (t === who || Math.max(Math.abs(ctr(t).x - (o.x + .5)), Math.abs(ctr(t).y - (o.y + .5))) * 5 <= area + 2.5));
+  lastTrap = { obj: o.id, total: r.total, detail: r.detail };
+  log(`⚠️ ${who.name} sets off ${o.name}! ${tr.dmg} = ${r.total} ${tr.type} (${r.detail}). Evade DC ${dc}.`);
+  const lines = [];
+  for (const t of victims) {
+    const woozy = (t.debuffs || []).some(x => x.name === 'Woozy'), fx = debuffEffects(t);
+    const mod = (woozy ? 0 : statMod(st(t, 'dex'))) + gearMod(t, 'evade') + num(fx.pen), roll = throwD20(fx.dis ? 'dis' : 'normal');
+    const total = roll.kept + mod, tier = tierOf(roll.kept, total, dc), ok = SUCCESS_TIERS.includes(tier);
+    let mult = zone === 'single' ? (ok ? 0 : 1) : (ok ? .5 : 1), add = 0, injury = '';
+    if (tier === 'Major Fail') { add = F(); injury = 'Minor Injury'; }
+    if (tier === 'Critical Fail') { mult *= 2; injury = 'Major Injury'; }
+    const amount = mult ? Math.floor(r.total * mult) + add : 0;
+    log(`${t.name} Evades ${o.name}: d20 ${roll.dice.join('/')} ${mod >= 0 ? '+' : '−'}${Math.abs(mod)} = ${total} vs ${dc} → ${tier}${amount ? `, ${amount} damage` : ', no damage'}.`);
+    if (amount) log(applyDamage(t, amount, { type: tr.type, aoe: zone === 'full' }));
+    if (!ok && tr.debuff && DEBUFFS[tr.debuff]) log(addDebuff(t, tr.debuff));
+    if (injury && DEBUFFS[injury]) log(addDebuff(t, injury));
+    lines.push(`${t.name}: ${tier}${amount ? ` · ${amount} ${tr.type}` : ''}`);
+  }
+  celebrate("⚠️ IT'S A TRAP!", [`${who.name} sets off ${o.name}`, ...lines.slice(0, 4)], '#ef4444');
+  setTimeout(() => toast(`⚠️ ${who.name} set off ${o.name}. Undo (Ctrl+Z) takes it back.`), 0);
+}
+tidy = (orig => function () { orig(); try { trapsCheck(); } catch (e) { console.warn('traps', e); } })(tidy);
+
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0076';
+const APP_VERSION = 'v.0077';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
