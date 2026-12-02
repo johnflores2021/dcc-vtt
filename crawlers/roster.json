@@ -1,6 +1,145 @@
 {
  "app": "dcc-vtt-crawlers",
  "v": 1,
- "savedAt": 0,
- "crawlers": []
+ "savedAt": 1796249682847,
+ "crawlers": [
+  {
+   "name": "Donny",
+   "savedAt": 1796249682847,
+   "level": 6,
+   "race": "Human",
+   "cls": "",
+   "data": {
+    "kind": "crawler",
+    "name": "Donny",
+    "size": 1,
+    "sizeClass": 4,
+    "color": "#2f6fd6",
+    "hidden": false,
+    "level": 6,
+    "tier": "mob",
+    "type": "",
+    "str": 3,
+    "int": 2,
+    "con": 5,
+    "dex": 4,
+    "cha": 6,
+    "hbSlots": 10,
+    "hb": 10,
+    "slotOverride": 0,
+    "mp": 2,
+    "mpExtra": 0,
+    "dr": "",
+    "move": 20,
+    "moveText": "",
+    "evadeAdj": 0,
+    "surpriseAdj": 0,
+    "edge": "none",
+    "src": null,
+    "resist": "",
+    "vuln": "",
+    "immune": "",
+    "favor": 1,
+    "attacks": [],
+    "cd": {},
+    "debuffs": [],
+    "dead": false,
+    "notes": "",
+    "mindControlled": false,
+    "petName": "",
+    "petIcon": "🐾",
+    "race": "Human",
+    "cls": "",
+    "xp": 0,
+    "gold": 0,
+    "junk": 0,
+    "statPts": 0,
+    "grindLvl": 0,
+    "grind": {},
+    "skills": [
+     {
+      "name": "Unarmed Combat",
+      "rank": 3
+     },
+     {
+      "name": "Investigation",
+      "rank": 4
+     },
+     {
+      "name": "Bow",
+      "rank": 1
+     },
+     {
+      "name": "Negotiation",
+      "rank": 1
+     },
+     {
+      "name": "Streetwise",
+      "rank": 1
+     },
+     {
+      "name": "Fabricate",
+      "rank": 1
+     },
+     {
+      "name": "Good First Impression",
+      "rank": 1
+     },
+     {
+      "name": "Performance",
+      "rank": 1
+     },
+     {
+      "name": "Aiming",
+      "rank": 1
+     },
+     {
+      "name": "Tactics",
+      "rank": 1
+     },
+     {
+      "name": "Stealth",
+      "rank": 1
+     },
+     {
+      "name": "Goblin Explosives",
+      "rank": 1
+     },
+     {
+      "name": "Improvised Explosive Device",
+      "rank": 1
+     },
+     {
+      "name": "Detect Trap",
+      "rank": 1
+     }
+    ],
+    "spells": [],
+    "hotbar": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "inventory": [],
+    "equip": {
+     "head": null,
+     "torso": null,
+     "arms": null,
+     "legs": null,
+     "feet": null,
+     "handL": null,
+     "handR": null,
+     "gloves": null,
+     "acc": []
+    }
+   }
+  }
+ ]
 }
