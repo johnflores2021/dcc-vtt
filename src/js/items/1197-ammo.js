@@ -44,3 +44,9 @@ crawlerAttacks = (orig => function (t, noSwap) {
   const a = orig(t, noSwap); if (!t || t.kind !== 'crawler') return a;
   return a.map(k => { const kind = ammoKindFor(t, k); return kind ? { ...k, ammo: kind, ammoLeft: ammoLeft(t, kind) } : k; });
 })(crawlerAttacks);
+// plain ammo on the Hotlist (older crawlers have it there): using it would waste a round, so it just explains instead
+useHotbar = (orig => function (t, i) {
+  const h = t && t.hotbar && t.hotbar[i], it = h && h.type === 'item' ? itemOf(t, h.ref) : null;
+  if (it && !it.ammo && it.slot === 'none' && Object.values(AMMO_RX).some(rx => rx.test(it.name || ''))) { toast(`${it.name} are used automatically: one per Attack with the weapon.`); return false; }
+  return orig(t, i);
+})(useHotbar);

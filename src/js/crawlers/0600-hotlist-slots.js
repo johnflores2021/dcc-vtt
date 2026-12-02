@@ -1,18 +1,34 @@
-/* ----- Hotlist slots: click an empty slot to put a Skill or Spell on it; ✕ in the corner clears it ----- */
-function hotOptions(t) { // non-passive Skills and learned Spells that aren't on the Hotlist yet
+/* ----- Hotlist slots: click an empty slot to put a Skill, Spell or item on it (grouped: attacks, utility, Spells, consumables, weapons, gear, other); ✕ in the corner clears it ----- */
+function hotOptions(t) { // what can go on the Hotlist and isn't there yet, sorted into groups
   const on = (type, ref) => t.hotbar.some(x => x && x.type === type && low(x.ref) === low(ref));
   const sk = effectiveSkills(t).filter(s => { const d = skillDef(s.name); return !(d && d.passive) && !on('skill', s.name); });
   const sp = effectiveSpells(t).filter(s => !on('spell', s.name));
-  return { sk, sp };
+  const isAtk = s => { const d = skillDef(s.name); return d && d.kind === 'attack'; };
+  const plainAmmo = i => !i.ammo && i.slot === 'none' && typeof AMMO_RX !== 'undefined' && Object.values(AMMO_RX).some(rx => rx.test(i.name || '')); // fired automatically by the weapon
+  const items = (t.inventory || []).filter(i => !i.lootBox && !on('item', i.id) && !plainAmmo(i)), held = new Set(equippedIds(t));
+  const weap = i => i.slot === 'hand' && (i.skill || i.shield);
+  return { sk, sp, atk: sk.filter(isAtk), util: sk.filter(s => !isAtk(s)),
+    cons: items.filter(i => i.consumable || i.ammo || (i.use && i.use.kind)),
+    weap: items.filter(i => weap(i) && !i.consumable),
+    pow: items.filter(i => i.power && !i.consumable && !i.ammo && !weap(i)),
+    other: items.filter(i => !i.consumable && !i.ammo && !(i.use && i.use.kind) && !weap(i) && !i.power), held };
 }
 function hotSlotHTML(t, x, i) {
   if (!x) {
-    if (sUI.pick === i) { const { sk, sp } = hotOptions(t);
+    if (sUI.pick === i) { const o = hotOptions(t), n = o.atk.length + o.util.length + o.sp.length + o.cons.length + o.weap.length + o.pow.length + o.other.length;
+      const grp = (label, list, f) => list.length ? `<optgroup label="${label}">${list.map(f).join('')}</optgroup>` : '';
+      const skOpt = s => { const d = skillDef(s.name); return `<option value="skill|${esc(s.name)}">${esc(s.name)} R${s.rank}${s.from ? ' (item)' : ''}</option>`; };
+      const itOpt = i => `<option value="item|${esc(i.id)}">${esc(i.name)}${num(i.qty, 1) > 1 ? ` ×${i.qty}` : ''}${o.held.has(i.id) ? ' (equipped)' : ''}</option>`;
       return `<div class="hslot picking"><span class="k">${i + 1} · add</span><select data-hbpick="${i}" autofocus><option value="">Choose…</option>
-        ${sk.length ? `<optgroup label="Skills">${sk.map(s => { const d = skillDef(s.name); return `<option value="skill|${esc(s.name)}">${esc(s.name)} R${s.rank}${d && d.kind === 'attack' ? ' ⚔' : ''}</option>`; }).join('')}</optgroup>` : ''}
-        ${sp.length ? `<optgroup label="Spells${state.combat.active ? ' (1 Action to ready in combat)' : ''}">${sp.map(s => { const d = spellDef(s.name); return `<option value="spell|${esc(s.name)}">${esc(s.name)} R${s.rank}${d && d.mana ? ' · ' + d.mana + ' MP' : ''}</option>`; }).join('')}</optgroup>` : ''}
-        ${!sk.length && !sp.length ? '<option disabled>Nothing left to add</option>' : ''}</select><button class="sm" data-act="hbPick" data-id="-1">Cancel</button></div>`; }
-    return `<button class="hslot empty" data-act="hbPick" data-id="${i}" title="Put a Skill or Spell here"><span class="k">${i + 1}</span><span class="plus">＋</span></button>`;
+        ${grp('⚔️ Attack Skills', o.atk, skOpt)}
+        ${grp('🛠️ Utility Skills', o.util, skOpt)}
+        ${grp(`✨ Spells${state.combat.active ? ' (1 Action to ready in combat)' : ''}`, o.sp, s => { const d = spellDef(s.name); return `<option value="spell|${esc(s.name)}">${esc(s.name)} R${s.rank}${d && d.mana ? ' · ' + d.mana + ' MP' : ''}</option>`; })}
+        ${grp('🧪 Consumables & special arrows', o.cons, itOpt)}
+        ${grp('🗡️ Weapons (swap into hand)', o.weap, itOpt)}
+        ${grp('⚡ Gear with powers', o.pow, itOpt)}
+        ${grp('🎒 Other items', o.other, itOpt)}
+        ${!n ? '<option disabled>Nothing left to add</option>' : ''}</select><button class="sm" data-act="hbPick" data-id="-1">Cancel</button></div>`; }
+    return `<button class="hslot empty" data-act="hbPick" data-id="${i}" title="Put a Skill, Spell or item here"><span class="k">${i + 1}</span><span class="plus">＋</span></button>`;
   }
   let name = x.ref, kind = '', tipk = '';
   if (x.type === 'spell') { const d = spellDef(x.ref); kind = `Spell${d && d.mana ? ' ' + d.mana + ' MP' : ''}`; tipk = 'p:' + x.ref; }
