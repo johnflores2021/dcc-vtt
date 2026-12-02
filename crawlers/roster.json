@@ -1,7 +1,7 @@
 {
  "app": "dcc-vtt-crawlers",
  "v": 1,
- "savedAt": 1796249687988,
+ "savedAt": 1796251758977,
  "crawlers": [
   {
    "name": "Cody",
@@ -289,7 +289,7 @@
   },
   {
    "name": "Donny",
-   "savedAt": 1796249682847,
+   "savedAt": 1796251758912,
    "level": 6,
    "race": "Human",
    "cls": "",
@@ -335,7 +335,7 @@
     "race": "Human",
     "cls": "",
     "xp": 0,
-    "gold": 0,
+    "gold": 1290,
     "junk": 0,
     "statPts": 0,
     "grindLvl": 0,
@@ -411,18 +411,393 @@
      null,
      null
     ],
-    "inventory": [],
+    "inventory": [
+     {
+      "slot": "hand",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "On a hit, two of the target's Stats swap for 1 hour.",
+      "skill": "Club",
+      "broken": false,
+      "id": "2izy0es",
+      "name": "Club of the Randomizer",
+      "mods": {},
+      "onHit": [
+       {
+        "k": "statSwap",
+        "hours": 1
+       }
+      ],
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "hand",
+      "qty": 1,
+      "weight": 0,
+      "hands": 2,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "Modifier — Payload Rigging: can fire modified arrows rigged with explosives, or any object, without taking any negative modifiers.",
+      "skill": "Bow",
+      "broken": false,
+      "id": "1l6icjk",
+      "name": "Plain Ole Bow of Dex and Casual Arson",
+      "mods": {
+       "dex": 2,
+       "int": 1
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "accessory",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "cape",
+      "consumable": false,
+      "notes": "Every 30 hours: Misty Step to a party member and add 2d6 to a roll.",
+      "skill": "",
+      "broken": false,
+      "id": "5fhkyi6",
+      "name": "Enchanted Cloak of the Freeman",
+      "mods": {},
+      "power": {
+       "fx": [
+        {
+         "k": "note",
+         "text": "Misty Step to a party member (move the token next to them) and add 2d6 to a roll",
+         "dice": "2d6"
+        }
+       ],
+       "max": 1,
+       "per": "cooldown",
+       "cdHours": 30,
+       "left": 1
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "torso",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "",
+      "skill": "",
+      "broken": false,
+      "id": "wffbzm3",
+      "name": "Chest Armor",
+      "mods": {
+       "dr": 1
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "accessory",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "+1 Tactics. Every 5 hours: cast Puddle Jumper at Rank 5 (no Mana).",
+      "skill": "",
+      "broken": false,
+      "id": "rsc62kl",
+      "name": "Tactical Eye Patch",
+      "mods": {},
+      "skillMods": {
+       "Tactics": 1
+      },
+      "power": {
+       "fx": [
+        {
+         "k": "spell",
+         "spell": "Puddle Jumper",
+         "rank": 5
+        }
+       ],
+       "max": 1,
+       "per": "cooldown",
+       "cdHours": 5,
+       "left": 1
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "gloves",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "+2 Improvised Explosive Device. Takes only half damage from his own explosives (GM applies).",
+      "skill": "",
+      "broken": false,
+      "id": "au1vm9i",
+      "name": "Gloves of the Bomb Tech",
+      "mods": {},
+      "skillMods": {
+       "Improvised Explosive Device": 2
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 19,
+      "weight": 1,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Bow ammunition: each Bow Attack uses one.",
+      "skill": "",
+      "broken": false,
+      "id": "r44zwgp",
+      "name": "Arrows",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "Special arrow: on an Amazing Success or better, the target also gains the Queasy Debuff. 🏹 Nock it to fire it on the next shot.",
+      "skill": "",
+      "broken": false,
+      "id": "4dfteno",
+      "name": "Arrow of Woozy",
+      "mods": {},
+      "ammo": {
+       "kind": "Bow",
+       "debuffs": [
+        "Queasy"
+       ],
+       "minTier": "Amazing Success"
+      },
+      "power": {
+       "fx": [
+        {
+         "k": "nock"
+        }
+       ],
+       "max": 0,
+       "per": "unlimited",
+       "left": 0
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "Special arrow with a stick of Good Goblin Dynamite: on a hit it explodes for 2d6 Bludgeoning (5ft Blast radius +5ft Splash). 🏹 Nock it to fire it on the next shot.",
+      "skill": "",
+      "broken": false,
+      "id": "4r0h0a8",
+      "name": "Good Goblin Dynamite Arrow",
+      "mods": {},
+      "ammo": {
+       "kind": "Bow",
+       "explode": {
+        "dice": "2d6",
+        "type": "Bludgeoning",
+        "area": "5ft Blast radius +5ft Splash"
+       }
+      },
+      "power": {
+       "fx": [
+        {
+         "k": "nock"
+        }
+       ],
+       "max": 0,
+       "per": "unlimited",
+       "left": 0
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "2d6 Bludgeoning, 5ft Blast radius +5ft Splash (Good Goblin Dynamite stats: change if his is a different grade).",
+      "skill": "",
+      "broken": false,
+      "id": "w6pv8jx",
+      "name": "Goblin Dynamite",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 4,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "Volatile component for crafting explosives (Workshop).",
+      "skill": "",
+      "broken": false,
+      "id": "1blvdez",
+      "name": "Explosive Material",
+      "mods": {},
+      "tags": [
+       "volatile"
+      ],
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 2,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Heals 5 Health Bar slots.",
+      "skill": "",
+      "broken": false,
+      "id": "herje8x",
+      "name": "Healing Potion",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Fully restores Mana.",
+      "skill": "",
+      "broken": false,
+      "id": "jaimdkx",
+      "name": "Mana Potion",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Spend an Action to remove the Blood Trail Debuff.",
+      "skill": "",
+      "broken": false,
+      "id": "t095b49",
+      "name": "Bandage",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Food.",
+      "skill": "",
+      "broken": false,
+      "id": "8iqpnel",
+      "name": "Dried Fruit",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Food.",
+      "skill": "",
+      "broken": false,
+      "id": "yi4xejz",
+      "name": "Tortilla",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "",
+      "skill": "",
+      "broken": false,
+      "id": "bngo6x1",
+      "name": "Rope (50 ft)",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     }
+    ],
     "equip": {
      "head": null,
-     "torso": null,
+     "torso": "wffbzm3",
      "arms": null,
      "legs": null,
      "feet": null,
-     "handL": null,
-     "handR": null,
-     "gloves": null,
-     "acc": []
-    }
+     "handL": "2H",
+     "handR": "1l6icjk",
+     "gloves": "au1vm9i",
+     "acc": [
+      "5fhkyi6",
+      "rsc62kl"
+     ]
+    },
+    "buffs": []
    }
   }
  ]
