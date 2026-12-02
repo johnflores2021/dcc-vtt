@@ -8,7 +8,7 @@ const STEP_INFO = [
   ['Act', 'Crawlers take their actions.'],
   ['Clean Up', 'Debuffs tick down and effects end.']];
 let deckHidden = false;
-const QUICK = { // exploration quick actions → a ready-made check in the Tools tab
+const QUICK = { // exploration quick actions → a ready-made check in the Skill / Stat Check panel
   search: { label: 'Search', stat: 'int', skills: ['perception', 'search', 'observation', 'awareness'] },
   interact: { label: 'Interact', stat: 'dex', skills: ['tinkering', 'lockpicking', 'mechanics', 'sleight'] },
   sneak: { label: 'Sneak', stat: 'dex', skills: ['stealth', 'sneak', 'hide'] },

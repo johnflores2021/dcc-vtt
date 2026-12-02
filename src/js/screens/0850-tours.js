@@ -33,7 +33,7 @@ const GM_TOURS = [
   { k: 'explore', icon: '🔦', name: 'Exploration', sub: 'Checks, time and saferooms', steps: [
     { sel: '#topbar .tb-slider', t: 'Explore mode', x: 'Free movement and role-play. No rounds and no Actions to count.' },
     { sel: ['#dock', '#topbar [data-act="toggleDeck"]'], t: 'Quick checks', x: 'Select a crawler, then press Search, Interact, Sneak, Parley or Lore to set up that check in the Tools tab.' },
-    { sel: '#panel', go: tourGM('combat'), t: 'Tools tab', x: 'Set the DC and roll. The crawler\'s deck gets the roll card to reveal or reroll with AI Favor.' },
+    { sel: '#panel', go: tourGM('combat'), t: 'Skill / Stat Check', x: 'Set the DC and roll. The crawler\'s deck gets the roll card to reveal or reroll with AI Favor.' },
     { sel: '#topbar .tb-clock', t: 'Time', x: 'Time always rounds up to whole rounds. The collapse clock counts down; rest only in a saferoom.' }] },
   { k: 'combat', icon: '⚔️', name: 'Combat', sub: 'The five steps of a round', steps: [
     { sel: ['#topbar [data-act="startCombat"]', '#topbar [data-act="nextStep"]', '#topbar .tb-slider'], t: 'Starting a fight', x: 'Switch to Battle, then ⚔️ Start combat (or Surprise round). Round "S" is the setup before round 1.' },
@@ -43,7 +43,7 @@ const GM_TOURS = [
     { sel: '#topbar .tb-mid', t: '4 · Act', x: 'Crawlers spend their Actions: attack, cast, move, use Hotlist items. Crawlers can go in any order or together.' },
     { sel: '#topbar .tb-mid', t: '5 · Clean Up', x: 'Debuffs tick down and effects end. Then on to the next round.' },
     { sel: ['#topbar [data-act="nextStep"]', '#topbar .tb-row2'], t: 'Next, undo, reset, end', x: 'The gold button runs the next step. ↶ undoes, ⟲ restarts the round from step 1, End finishes the fight.' },
-    { sel: '#panel', go: tourGM('combat'), t: 'Tools tab', x: 'Declare mob attacks, set up checks and roll. Rolls show up for the GM and on the crawler\'s deck.' }] },
+    { sel: '#panel', go: tourGM('combat'), t: 'Skill / Stat Check', x: 'Set up checks and roll. Rolls show up for the GM and on the crawler\'s deck.' }] },
   { k: 'loot', icon: '🎒', name: 'Inventory, loot and shops', sub: 'Bags, loot boxes, piles and shops', steps: [
     { sel: '#panel', go: tourGM('sheet'), t: 'Inventories', x: 'Each crawler\'s bag is on their Sheet. Players manage their own from the deck; only you and they see the full bag. Misc. Junk requests wait here for your OK.' },
     { sel: '#topbar details[data-menu="tools"] .tb-drop', go: tourMenu('tools'), t: 'Loot boxes and shops', x: '🎁 Loot Box Generator rolls boxes by tier. 🛒 Shops lets you stock and open a shop; open shops appear on player decks.' },

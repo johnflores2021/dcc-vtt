@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0087</title>
+<title>DCC VTT — Combat Core v.0088</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -2765,13 +2765,13 @@ function renderBoard() {
 }
 
 /* ---------- GM side panel ---------- */
-const TABS = [['inspect', 'Inspect'], ['combat', 'Tools'], ['sheet', 'Sheet'], ['bestiary', 'Bestiary'], ['objects', 'Objects'], ['traps', 'Traps'], ['library', 'Library'], ['map', 'Map'], ['assets', 'Assets'], ['session', 'Session']];
+const TABS = [['inspect', 'Inspect'], ['crawlers', 'Crawlers'], ['sheet', 'Sheet'], ['bestiary', 'Bestiary'], ['objects', 'Objects'], ['traps', 'Traps'], ['library', 'Library'], ['map', 'Map'], ['assets', 'Assets'], ['session', 'Session']];
 function renderSide() {
   if (IS_PLAYER) return;
   const ae = document.activeElement, focusK = ae && ae.dataset ? ae.dataset.f : null;
   const tabsH = TABS.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-id="${k}">${n}</button>`).join('');
   if (tabsH !== renderSide.tabsH) { $('#tabs').innerHTML = tabsH; renderSide.tabsH = tabsH; }
-  const panelH = ({ inspect: inspectTab, combat: combatTab, tokens: tokensTab, sheet: sheetTab, bestiary: bestiaryTab, map: mapTab, assets: assetsTab, objects: objectsTab, traps: objectsTab, library: libraryTab, session: sessionTab })[tab]();
+  const panelH = ({ inspect: inspectTab, crawlers: crawlersTab, combat: checkTab, tokens: tokensTab, sheet: sheetTab, bestiary: bestiaryTab, map: mapTab, assets: assetsTab, objects: objectsTab, traps: objectsTab, library: libraryTab, session: sessionTab })[tab]();
   // v.0086: a commit that doesn't change the panel leaves it alone (no rebuild, no forced layout). Typing or picking in the panel
   // always rebuilds once, so a rejected change still snaps back to the real value.
   if (panelH === renderSide.panelH && !renderSide.dirty && $('#panel').firstChild) { if (tab === 'assets') renderAssetResults(); return; }
@@ -2787,57 +2787,6 @@ function renderSide() {
 ['input', 'change'].forEach(ev => document.addEventListener(ev, e => { if (e.target && e.target.closest && e.target.closest('#panel')) renderSide.dirty = true; }, true));
 const typeOpts = sel => `<option value="">(untyped)</option>` + DAMAGE_TYPES.map(d => `<option ${sel === d ? 'selected' : ''}>${d}</option>`).join('');
 
-function combatTab() {
-  const c = state.combat;
-  const opts = sel => `<option value="">—</option>` + state.tokens.map(t => `<option value="${t.id}" ${sel === t.id ? 'selected' : ''}>${esc(t.name)}${t.dead ? ' (dead)' : ''}</option>`).join('');
-  const roundBlock = !c.active ? `
-      <div class="row"><button class="pri" data-act="startCombat">Start combat</button><button data-act="startSurprise">Start with surprise round</button></div>
-      <div class="muted small">Mobs act first unless the crawlers surprised them. A surprise round gives each crawler 1 free Action.</div>` : `
-      <div class="row"><span class="big">${c.round === 0 ? 'Surprise round' : 'Round ' + c.round}</span><span class="grow"></span>
-        <button class="pri" data-act="nextStep">${c.round === 0 ? 'Begin round 1 ▸' : c.step === 4 ? 'Next round ▸' : 'Next step ▸'}</button></div>
-      ${c.round === 0 ? '<div class="muted small">Crawlers spend their free Action now.</div>' :
-        `<div class="steps">${STEPS.map(([n], i) => `<div class="${i === c.step ? 'on' : ''}">${i + 1}. ${n}</div>`).join('')}</div>
-         <div class="muted small" style="margin-bottom:6px">${STEPS[c.step][1]}</div>`}
-      <div class="row"><button class="warn sm" data-act="resetRound">Reset combat round</button><button class="sm" data-act="undo">Undo (${undoStack.length})</button>
-        <span class="grow"></span><button class="sm" data-act="endCombat">End combat</button></div>`;
-  const actRows = state.tokens.map(t => `<div class="arow"><span class="dot" style="background:${esc(t.color)}"></span>
-      <span class="grow">${esc(t.name)} ${t.dead ? '<span class="bad">dead</span>' : t.dying != null ? `<span class="bad">Dying ${t.dying}</span>` : ''}</span>
-      ${t.kind === 'mob' && t.tier === 'mob' ? '<span class="muted small">Move+Act</span>' : ''}
-      ${actionDots(t)}<button class="sm" data-act="actAdj" data-id="${t.id}" data-d="-1" title="Spend an Action">−</button><button class="sm" data-act="actAdj" data-id="${t.id}" data-d="1">+</button>
-      ${t.kind === 'crawler' ? `<button class="sm" data-act="favorAction" data-id="${t.id}" ${t.favor < 1 || t.favorUsed ? 'disabled' : ''} title="Spend AI Favor: +1 non-Attack Action (once per round)">★${t.favor}</button>` : ''}
-    </div>`).join('');
-  return `
-  ${rollSection()}
-  <div class="sec"><h3>Floor</h3>
-    <div class="row"><label>Floor (F)</label><input type="number" min="1" data-f="floor" value="${state.floor}">
-      <span class="muted small">Unopposed DC ${10 + F() * 2} · Stat Check DC ${10 + F()}</span></div>
-  </div>
-  <div class="sec"><h3>Actions</h3>${actRows || '<div class="muted">No tokens yet.</div>'}
-    <div class="muted small">Crawlers: 2 Actions (each can include a free 10 ft Step). Mobs: Move + 1 Action. Elites/Bosses: 1 Action per crawler.</div></div>
-  <div class="sec" style="display:none"><h3>Targeting</h3>
-    <div class="row"><label style="width:58px">Attacker</label><select class="grow" data-f="sel:attacker">${opts(state.sel.attacker)}</select></div>
-    <div class="row"><label style="width:58px">Target</label><select class="grow" data-f="sel:target">${opts(state.sel.target)}</select></div>
-    <div class="row"><label style="width:58px">Ring</label>
-      <select data-f="sel:ring">${[['off', 'Off'], ['5', '5 ft (melee)'], ['10', '10 ft (Reach / Step)'], ['move', 'Move'], ['custom', 'Custom']].map(([v, n]) => `<option value="${v}" ${state.sel.ring === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
-      ${state.sel.ring === 'custom' ? `<input type="number" min="0" step="5" data-f="sel:ringFt" value="${state.sel.ringFt}"> ft` : ''}</div>
-    ${targetingDetail()}
-  </div>
-  ${checkSection()}
-  ${zonesHTML()}
-  <div class="sec"><h3>Dice</h3>
-    <div class="row"><input id="diceExpr" class="grow" placeholder="e.g. 3d6+4 or 1d10+F"><button data-act="rollFree">Roll</button></div>
-    ${rollBox()}
-  </div>
-  <div class="sec"><h3>Log</h3><div class="log">${state.log.map(l => `<div>${esc(l)}</div>`).join('') || '<div class="muted">Nothing yet.</div>'}</div></div>
-  <div class="sec"><h3>Dungeon floor collapse clock</h3>
-    <div class="row"><input type="number" min="0" step="any" value="${Math.round(num(state.clock.value) * 100) / 100}" data-f="clock:value">
-      <select data-f="clock:unit">${['rounds', 'minutes', 'hours', 'days'].map(u => `<option value="${u}" ${state.clock.unit === u ? 'selected' : ''}>${u === 'days' ? 'days (30 h)' : u}</option>`).join('')}</select>
-      <button class="sm" data-act="clockAdj" data-id="-1">−1</button><button class="sm" data-act="clockAdj" data-id="1">+1</button></div>
-    <div class="row"><input class="grow" placeholder="Note shown to players (optional)" value="${esc(state.clock.note)}" data-f="clock:note"></div>
-    <div class="muted small">A dungeon day is 30 hours.</div>
-  </div>
-  <div class="muted small">Click a token = attacker · Shift-click / right-click = target · Double-click = edit · <span class="kbd">Arrows</span> move attacker · <span class="kbd">Ctrl+Z</span> undo · <span class="kbd">F</span> fit</div>`;
-}
 
 const ck = { who: '', label: 'Perception', stat: 'int', rank: 0, dcType: 'unopp', opp: 0, dc: 15, mode: 'normal', untrained: false };
 function inspectTab() {
@@ -4447,7 +4396,7 @@ const STEP_INFO = [
   ['Act', 'Crawlers take their actions.'],
   ['Clean Up', 'Debuffs tick down and effects end.']];
 let deckHidden = false;
-const QUICK = { // exploration quick actions → a ready-made check in the Tools tab
+const QUICK = { // exploration quick actions → a ready-made check in the Skill / Stat Check panel
   search: { label: 'Search', stat: 'int', skills: ['perception', 'search', 'observation', 'awareness'] },
   interact: { label: 'Interact', stat: 'dex', skills: ['tinkering', 'lockpicking', 'mechanics', 'sleight'] },
   sneak: { label: 'Sneak', stat: 'dex', skills: ['stealth', 'sneak', 'hide'] },
@@ -10781,7 +10730,7 @@ const GM_TOURS = [
   { k: 'explore', icon: '🔦', name: 'Exploration', sub: 'Checks, time and saferooms', steps: [
     { sel: '#topbar .tb-slider', t: 'Explore mode', x: 'Free movement and role-play. No rounds and no Actions to count.' },
     { sel: ['#dock', '#topbar [data-act="toggleDeck"]'], t: 'Quick checks', x: 'Select a crawler, then press Search, Interact, Sneak, Parley or Lore to set up that check in the Tools tab.' },
-    { sel: '#panel', go: tourGM('combat'), t: 'Tools tab', x: 'Set the DC and roll. The crawler\'s deck gets the roll card to reveal or reroll with AI Favor.' },
+    { sel: '#panel', go: tourGM('combat'), t: 'Skill / Stat Check', x: 'Set the DC and roll. The crawler\'s deck gets the roll card to reveal or reroll with AI Favor.' },
     { sel: '#topbar .tb-clock', t: 'Time', x: 'Time always rounds up to whole rounds. The collapse clock counts down; rest only in a saferoom.' }] },
   { k: 'combat', icon: '⚔️', name: 'Combat', sub: 'The five steps of a round', steps: [
     { sel: ['#topbar [data-act="startCombat"]', '#topbar [data-act="nextStep"]', '#topbar .tb-slider'], t: 'Starting a fight', x: 'Switch to Battle, then ⚔️ Start combat (or Surprise round). Round "S" is the setup before round 1.' },
@@ -10791,7 +10740,7 @@ const GM_TOURS = [
     { sel: '#topbar .tb-mid', t: '4 · Act', x: 'Crawlers spend their Actions: attack, cast, move, use Hotlist items. Crawlers can go in any order or together.' },
     { sel: '#topbar .tb-mid', t: '5 · Clean Up', x: 'Debuffs tick down and effects end. Then on to the next round.' },
     { sel: ['#topbar [data-act="nextStep"]', '#topbar .tb-row2'], t: 'Next, undo, reset, end', x: 'The gold button runs the next step. ↶ undoes, ⟲ restarts the round from step 1, End finishes the fight.' },
-    { sel: '#panel', go: tourGM('combat'), t: 'Tools tab', x: 'Declare mob attacks, set up checks and roll. Rolls show up for the GM and on the crawler\'s deck.' }] },
+    { sel: '#panel', go: tourGM('combat'), t: 'Skill / Stat Check', x: 'Set up checks and roll. Rolls show up for the GM and on the crawler\'s deck.' }] },
   { k: 'loot', icon: '🎒', name: 'Inventory, loot and shops', sub: 'Bags, loot boxes, piles and shops', steps: [
     { sel: '#panel', go: tourGM('sheet'), t: 'Inventories', x: 'Each crawler\'s bag is on their Sheet. Players manage their own from the deck; only you and they see the full bag. Misc. Junk requests wait here for your OK.' },
     { sel: '#topbar details[data-menu="tools"] .tb-drop', go: tourMenu('tools'), t: 'Loot boxes and shops', x: '🎁 Loot Box Generator rolls boxes by tier. 🛒 Shops lets you stock and open a shop; open shops appear on player decks.' },
@@ -12523,14 +12472,14 @@ function sneakDeckHTML(t) {
 }
 deckHTML = (orig => function () { const h = orig(), t = tok(deckClaim()); if (!t || deckTab !== 'combat') return h; const box = sneakDeckHTML(t); return box && h.includes('<div class="deckMapBox">') ? h.replace('<div class="deckMapBox">', box + '<div class="deckMapBox">') : h; })(deckHTML);
 if (IS_DECK) document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-dksneak]'); if (!b || b.disabled) return; dkSend('deckSneak', {}); });
-// GM: a Stealth box on the Tools tab while no fight is running
-combatTab = (orig => function () {
-  const h = orig(); if (state.combat.active || state.combat.paused) return h;
-  const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t)), dc = sneakDC(); if (!crew.length || dc == null) return h;
-  return h + `<div class="sec"><h3>🥷 Stealth and surprise</h3><div class="muted small" style="margin-bottom:6px">Int-Opposed Stealth vs the Mobs' Surprise (DC ${dc}). Unnoticed crawlers get the surprise round when one of them attacks or you start combat. A failure on the battle map starts combat, Mobs first.</div>
+// GM: a Stealth box (on the Crawlers tab) while no fight is running
+function sneakGMHTML() {
+  if (state.combat.active || state.combat.paused) return '';
+  const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t)), dc = sneakDC(); if (!crew.length || dc == null) return '';
+  return `<div class="sec"><h3>🥷 Stealth and surprise</h3><div class="muted small" style="margin-bottom:6px">Int-Opposed Stealth vs the Mobs' Surprise (DC ${dc}). Unnoticed crawlers get the surprise round when one of them attacks or you start combat. A failure on the battle map starts combat, Mobs first.</div>
     ${crew.map(t => { const seen = sneakSeenBy(t); return `<div class="row small"><span class="grow"><b>${esc(t.name)}</b> <span class="muted">Stealth ${rankOf(t, 'Stealth') ? 'R' + rankOf(t, 'Stealth') : 'untrained'}</span>${t.sneak ? ' <span class="ok">🥷 unnoticed</span>' : seen.length ? ` <span class="bad">seen by ${esc(seen[0].name)}${seen.length > 1 ? ` +${seen.length - 1}` : ''}</span>` : ''}</span>
       ${t.sneak ? `<button class="sm" data-act="sneakEnd" data-id="${t.id}">Reveal</button>` : `<button class="sm ${seen.length ? '' : 'pri'}" data-act="sneak" data-id="${t.id}" ${seen.length ? 'data-force="1" title="They\'re in sight of a Mob; roll anyway (GM call)"' : ''}>${seen.length ? 'Sneak anyway' : 'Sneak'}</button>`}</div>`; }).join('')}</div>`;
-})(combatTab);
+}
 // 🥷 on unnoticed crawlers' tokens (every screen)
 renderBoard = (orig => function (...a) { const r = orig(...a); try { document.querySelectorAll('#tokens .token').forEach(el => { const t = tok(el.dataset.id); el.classList.toggle('sneaking', !!(t && t.sneak)); }); } catch (e) {} return r; })(renderBoard);
 
@@ -13100,8 +13049,85 @@ act = (orig => function (name, id, el) {
   return orig(name, id, el);
 })(act);
 
+/* ---------- v.0088: 🛡️ Crawlers tab (replaces the Tools tab) — every crawler in the game, plus saved crawlers ----------
+   Create: Wizard, manual entry or random. Each crawler: Sheet, Edit, Save, Download, Remove.
+   Saved crawlers live in this browser (key dccvtt.core.v2.roster, so the Campaign save file carries them) and can be downloaded
+   as a .json file and loaded back here or on another PC. Loading a crawler whose name is already in the game replaces that
+   crawler's sheet in place (same token, same deck claim); otherwise it joins the game at the middle of the view.
+   The old Tools tab's Skill / Stat Check panel is still opened by the features that set a check up (tab key 'combat'). */
+const ROSTER_KEY = 'dccvtt.core.v2.roster';
+const CR_SKIP = ['id', 'x', 'y', 'actions', 'favorUsed', 'sneak', 'dodgeAt', 'dodgeFrom', 'dodgeSide', 'advVs', 'dying', 'stagDone'];
+function rosterRead() { try { const r = JSON.parse(localStorage.getItem(ROSTER_KEY) || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; } }
+function rosterWrite(r) { try { localStorage.setItem(ROSTER_KEY, JSON.stringify(r)); return true; } catch (e) { toast("This browser is out of room for saved crawlers. Download them to files instead."); return false; } }
+function crawlerCopy(t) { const c = JSON.parse(JSON.stringify(t)); CR_SKIP.forEach(k => delete c[k]); return c; }
+function crawlerFile(list) { return list.length === 1 ? { app: 'dcc-vtt-crawler', v: 1, savedAt: Date.now(), version: APP_VERSION, crawler: list[0] } : { app: 'dcc-vtt-crawlers', v: 1, savedAt: Date.now(), version: APP_VERSION, crawlers: list }; }
+function crawlerDownload(list, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(crawlerFile(list), null, 1)], { type: 'application/json' }));
+  a.download = `${String(name).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_') || 'crawler'}.dcc-crawler.json`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function rosterSave(t) { // store (or update, by name) a copy of this crawler
+  const r = rosterRead(), c = crawlerCopy(t), i = r.findIndex(x => low(x.name) === low(t.name)), e = { name: t.name, savedAt: Date.now(), level: t.level, race: t.race, cls: t.cls, data: c };
+  if (i >= 0) r[i] = e; else r.push(e);
+  return rosterWrite(r) ? (i >= 0 ? 'updated' : 'saved') : '';
+}
+function crawlerFromCopy(data) { const t = normalize({ exploreScale: 2, tokens: [{ ...data, kind: 'crawler' }] }).tokens[0]; t.id = uid(); return t; }
+function crawlerLoad(data) { // returns the token now in the game
+  const fresh = crawlerFromCopy(data), same = state.tokens.find(t => t.kind === 'crawler' && low(t.name) === low(fresh.name));
+  if (same) { const keep = { id: same.id, x: same.x, y: same.y, actions: same.actions }; Object.keys(same).forEach(k => delete same[k]); Object.assign(same, fresh, keep); syncSpellAttacks(same); log(`Loaded the saved copy of ${same.name}.`); return same; }
+  const p = viewCenterCell(); Object.assign(fresh, { x: p.x, y: p.y, actions: state.combat.active ? actionsMax(fresh) : 0 });
+  state.tokens.push(fresh); syncSpellAttacks(fresh); log(`${fresh.name} joins the game (loaded from saved crawlers).`); return fresh;
+}
+const crWhen = t => t ? new Date(t).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+function crawlerRowHTML(t) {
+  const art = artFor(t), sub = [`Lvl ${t.level}`, t.race, t.cls].filter(Boolean).join(' · ');
+  const hb = `${t.hb}/${t.hbSlots} HB`, mp = mpMax(t) ? ` · ${t.mp}/${mpMax(t)} MP` : '';
+  return `<div class="crRow ${t.dead ? 'dead' : ''}"><span class="crPic" style="${art ? `background-image:url(${art})` : `background:${esc(t.color)}`}"></span>
+    <span class="grow"><b>${esc(t.name)}</b>${t.dead ? ' <span class="bad">dead</span>' : t.dying != null ? ` <span class="bad">Dying ${t.dying}</span>` : ''}<br><span class="muted small">${esc(sub)} · ${hb}${mp} · 🪙 ${num(t.gold).toLocaleString()}</span></span>
+    <span class="crBtns"><button class="sm" data-act="openSheet" data-id="${t.id}" title="Open the Sheet tab">Sheet</button><button class="sm" data-act="enOpen" data-id="${t.id}" title="Edit Level, stats, Skills, Spells and inventory">✍️ Edit</button><button class="sm" data-act="crSave" data-id="${t.id}" title="Save a copy to Saved crawlers (in this browser)">💾 Save</button><button class="sm" data-act="crFile" data-id="${t.id}" title="Download as a file">⬇</button><button class="sm warn" data-act="del" data-id="${t.id}" title="Remove from the game (Undo brings it back)">✕</button></span></div>`;
+}
+function crawlersTab() {
+  const crew = state.tokens.filter(t => t.kind === 'crawler'), r = rosterRead(), inGame = new Set(crew.map(t => low(t.name)));
+  return `<div class="row" style="margin-bottom:8px"><button class="pri" data-act="wizOpen" title="Build a crawler step by step (book Chapter 3)">🧙 New (Wizard)</button><button data-act="enOpen" title="Type in a crawler you already have">✍️ Enter manually</button><button data-act="openTool" data-id="rand" title="Roll a random crawler at any Level">🎲 Random</button></div>
+  <div class="sec"><h3>In the game (${crew.length})</h3>${crew.map(crawlerRowHTML).join('') || '<div class="muted small">No crawlers yet. Create one above or load a saved one below.</div>'}
+    ${crew.length ? `<div class="row" style="margin-top:6px"><span class="grow"></span><button class="sm" data-act="crSaveAll">💾 Save all</button><button class="sm" data-act="crFileAll">⬇ Download all</button></div>` : ''}</div>
+  <div class="sec"><h3>Saved crawlers (${r.length})</h3>
+    ${r.map((e, i) => `<div class="crRow"><span class="crPic" style="${(() => { const a = artFor({ kind: 'crawler', name: e.name, art: e.data && e.data.art }); return a ? `background-image:url(${a})` : 'background:#334'; })()}"></span>
+      <span class="grow"><b>${esc(e.name)}</b><br><span class="muted small">${esc([`Lvl ${e.level}`, e.race, e.cls].filter(Boolean).join(' · '))} · saved ${esc(crWhen(e.savedAt))}</span></span>
+      <span class="crBtns"><button class="sm ${inGame.has(low(e.name)) ? '' : 'pri'}" data-act="crLoad" data-id="${i}" title="${inGame.has(low(e.name)) ? 'Replace the in-game sheet with this saved copy' : 'Add to the game'}">${inGame.has(low(e.name)) ? '↺ Load over' : '➕ Load'}</button><button class="sm" data-act="crRosterFile" data-id="${i}" title="Download as a file">⬇</button><button class="sm warn" data-act="crRosterDel" data-id="${i}" title="Delete this saved copy">✕</button></span></div>`).join('') || '<div class="muted small">Nothing saved yet. 💾 Save keeps a copy here; the Campaign save file includes these.</div>'}
+    <div class="row" style="margin-top:6px"><button class="sm" data-act="crOpenFile">📂 Load from file…</button><span class="muted small">A .dcc-crawler.json file goes into Saved crawlers.</span></div></div>
+  ${sneakGMHTML()}`;
+}
+function checkTab() { return `<div class="row" style="margin-bottom:6px"><button class="sm" data-act="tab" data-id="crawlers">← Crawlers</button></div>${checkSection()}`; }
+act = (orig => function (name, id, el) {
+  switch (name) {
+    case 'crSave': { const t = tok(id); if (!t) return; const how = rosterSave(t); if (how) toast(`💾 ${t.name} ${how} in Saved crawlers.`); renderSide.panelH = null; renderSide(); return; }
+    case 'crSaveAll': { const crew = state.tokens.filter(t => t.kind === 'crawler'); let n = 0; crew.forEach(t => { if (rosterSave(t)) n++; }); toast(`💾 Saved ${n} crawler${n === 1 ? '' : 's'}.`); renderSide.panelH = null; renderSide(); return; }
+    case 'crFile': { const t = tok(id); if (t) crawlerDownload([crawlerCopy(t)], t.name); return; }
+    case 'crFileAll': { const crew = state.tokens.filter(t => t.kind === 'crawler'); if (crew.length) crawlerDownload(crew.map(crawlerCopy), 'crawlers'); return; }
+    case 'crRosterFile': { const e = rosterRead()[num(id)]; if (e) crawlerDownload([e.data], e.name); return; }
+    case 'crRosterDel': { const r = rosterRead(), e = r[num(id)]; if (!e || !confirm(`Delete the saved copy of ${e.name}? (Crawlers in the game aren't touched.)`)) return; r.splice(num(id), 1); rosterWrite(r); renderSide.panelH = null; renderSide(); return; }
+    case 'crLoad': { const e = rosterRead()[num(id)]; if (!e) return; const same = state.tokens.find(t => t.kind === 'crawler' && low(t.name) === low(e.name));
+      if (same && !confirm(`Replace ${same.name}'s sheet in the game with the copy saved ${crWhen(e.savedAt)}? (Undo can bring the current one back.)`)) return;
+      let t; mutate(() => { t = crawlerLoad(e.data); state.sel.attacker = t.id; }); toast(`${t.name} ${same ? 'reloaded' : 'is in the game'}.`); return; }
+    case 'crOpenFile': { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.multiple = true;
+      i.onchange = async () => { let n = 0; for (const f of i.files || []) { try { const o = JSON.parse(await f.text()), list = o && o.app === 'dcc-vtt-crawler' ? [o.crawler] : o && o.app === 'dcc-vtt-crawlers' ? o.crawlers : null;
+          if (!list) { toast(`${f.name} isn't a crawler file.`); continue; } for (const c of list) if (c && c.name) { const r = rosterRead(), k = r.findIndex(x => low(x.name) === low(c.name)), e = { name: c.name, savedAt: num(o.savedAt, Date.now()), level: c.level, race: c.race, cls: c.cls, data: c }; if (k >= 0) r[k] = e; else r.push(e); if (rosterWrite(r)) n++; } }
+        catch (x) { toast(`${f.name} couldn't be read.`); } }
+        if (n) toast(`📂 ${n} crawler${n === 1 ? '' : 's'} added to Saved crawlers. Press ➕ Load to bring one into the game.`); renderSide.panelH = null; renderSide(); };
+      i.click(); return; }
+  }
+  return orig(name, id, el);
+})(act);
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .crRow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #ffffff14}
+  .crRow.dead{opacity:.55}
+  .crPic{width:34px;height:34px;border-radius:50%;flex:none;background-size:cover;background-position:center;border:2px solid #ffffff30}
+  .crBtns{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end;max-width:58%}
+</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0087';
+const APP_VERSION = 'v.0088';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

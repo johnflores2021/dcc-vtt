@@ -1,11 +1,11 @@
 /* ---------- GM side panel ---------- */
-const TABS = [['inspect', 'Inspect'], ['combat', 'Tools'], ['sheet', 'Sheet'], ['bestiary', 'Bestiary'], ['objects', 'Objects'], ['traps', 'Traps'], ['library', 'Library'], ['map', 'Map'], ['assets', 'Assets'], ['session', 'Session']];
+const TABS = [['inspect', 'Inspect'], ['crawlers', 'Crawlers'], ['sheet', 'Sheet'], ['bestiary', 'Bestiary'], ['objects', 'Objects'], ['traps', 'Traps'], ['library', 'Library'], ['map', 'Map'], ['assets', 'Assets'], ['session', 'Session']];
 function renderSide() {
   if (IS_PLAYER) return;
   const ae = document.activeElement, focusK = ae && ae.dataset ? ae.dataset.f : null;
   const tabsH = TABS.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-id="${k}">${n}</button>`).join('');
   if (tabsH !== renderSide.tabsH) { $('#tabs').innerHTML = tabsH; renderSide.tabsH = tabsH; }
-  const panelH = ({ inspect: inspectTab, combat: combatTab, tokens: tokensTab, sheet: sheetTab, bestiary: bestiaryTab, map: mapTab, assets: assetsTab, objects: objectsTab, traps: objectsTab, library: libraryTab, session: sessionTab })[tab]();
+  const panelH = ({ inspect: inspectTab, crawlers: crawlersTab, combat: checkTab, tokens: tokensTab, sheet: sheetTab, bestiary: bestiaryTab, map: mapTab, assets: assetsTab, objects: objectsTab, traps: objectsTab, library: libraryTab, session: sessionTab })[tab]();
   // v.0086: a commit that doesn't change the panel leaves it alone (no rebuild, no forced layout). Typing or picking in the panel
   // always rebuilds once, so a rejected change still snaps back to the real value.
   if (panelH === renderSide.panelH && !renderSide.dirty && $('#panel').firstChild) { if (tab === 'assets') renderAssetResults(); return; }
@@ -21,57 +21,6 @@ function renderSide() {
 ['input', 'change'].forEach(ev => document.addEventListener(ev, e => { if (e.target && e.target.closest && e.target.closest('#panel')) renderSide.dirty = true; }, true));
 const typeOpts = sel => `<option value="">(untyped)</option>` + DAMAGE_TYPES.map(d => `<option ${sel === d ? 'selected' : ''}>${d}</option>`).join('');
 
-function combatTab() {
-  const c = state.combat;
-  const opts = sel => `<option value="">—</option>` + state.tokens.map(t => `<option value="${t.id}" ${sel === t.id ? 'selected' : ''}>${esc(t.name)}${t.dead ? ' (dead)' : ''}</option>`).join('');
-  const roundBlock = !c.active ? `
-      <div class="row"><button class="pri" data-act="startCombat">Start combat</button><button data-act="startSurprise">Start with surprise round</button></div>
-      <div class="muted small">Mobs act first unless the crawlers surprised them. A surprise round gives each crawler 1 free Action.</div>` : `
-      <div class="row"><span class="big">${c.round === 0 ? 'Surprise round' : 'Round ' + c.round}</span><span class="grow"></span>
-        <button class="pri" data-act="nextStep">${c.round === 0 ? 'Begin round 1 ▸' : c.step === 4 ? 'Next round ▸' : 'Next step ▸'}</button></div>
-      ${c.round === 0 ? '<div class="muted small">Crawlers spend their free Action now.</div>' :
-        `<div class="steps">${STEPS.map(([n], i) => `<div class="${i === c.step ? 'on' : ''}">${i + 1}. ${n}</div>`).join('')}</div>
-         <div class="muted small" style="margin-bottom:6px">${STEPS[c.step][1]}</div>`}
-      <div class="row"><button class="warn sm" data-act="resetRound">Reset combat round</button><button class="sm" data-act="undo">Undo (${undoStack.length})</button>
-        <span class="grow"></span><button class="sm" data-act="endCombat">End combat</button></div>`;
-  const actRows = state.tokens.map(t => `<div class="arow"><span class="dot" style="background:${esc(t.color)}"></span>
-      <span class="grow">${esc(t.name)} ${t.dead ? '<span class="bad">dead</span>' : t.dying != null ? `<span class="bad">Dying ${t.dying}</span>` : ''}</span>
-      ${t.kind === 'mob' && t.tier === 'mob' ? '<span class="muted small">Move+Act</span>' : ''}
-      ${actionDots(t)}<button class="sm" data-act="actAdj" data-id="${t.id}" data-d="-1" title="Spend an Action">−</button><button class="sm" data-act="actAdj" data-id="${t.id}" data-d="1">+</button>
-      ${t.kind === 'crawler' ? `<button class="sm" data-act="favorAction" data-id="${t.id}" ${t.favor < 1 || t.favorUsed ? 'disabled' : ''} title="Spend AI Favor: +1 non-Attack Action (once per round)">★${t.favor}</button>` : ''}
-    </div>`).join('');
-  return `
-  ${rollSection()}
-  <div class="sec"><h3>Floor</h3>
-    <div class="row"><label>Floor (F)</label><input type="number" min="1" data-f="floor" value="${state.floor}">
-      <span class="muted small">Unopposed DC ${10 + F() * 2} · Stat Check DC ${10 + F()}</span></div>
-  </div>
-  <div class="sec"><h3>Actions</h3>${actRows || '<div class="muted">No tokens yet.</div>'}
-    <div class="muted small">Crawlers: 2 Actions (each can include a free 10 ft Step). Mobs: Move + 1 Action. Elites/Bosses: 1 Action per crawler.</div></div>
-  <div class="sec" style="display:none"><h3>Targeting</h3>
-    <div class="row"><label style="width:58px">Attacker</label><select class="grow" data-f="sel:attacker">${opts(state.sel.attacker)}</select></div>
-    <div class="row"><label style="width:58px">Target</label><select class="grow" data-f="sel:target">${opts(state.sel.target)}</select></div>
-    <div class="row"><label style="width:58px">Ring</label>
-      <select data-f="sel:ring">${[['off', 'Off'], ['5', '5 ft (melee)'], ['10', '10 ft (Reach / Step)'], ['move', 'Move'], ['custom', 'Custom']].map(([v, n]) => `<option value="${v}" ${state.sel.ring === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
-      ${state.sel.ring === 'custom' ? `<input type="number" min="0" step="5" data-f="sel:ringFt" value="${state.sel.ringFt}"> ft` : ''}</div>
-    ${targetingDetail()}
-  </div>
-  ${checkSection()}
-  ${zonesHTML()}
-  <div class="sec"><h3>Dice</h3>
-    <div class="row"><input id="diceExpr" class="grow" placeholder="e.g. 3d6+4 or 1d10+F"><button data-act="rollFree">Roll</button></div>
-    ${rollBox()}
-  </div>
-  <div class="sec"><h3>Log</h3><div class="log">${state.log.map(l => `<div>${esc(l)}</div>`).join('') || '<div class="muted">Nothing yet.</div>'}</div></div>
-  <div class="sec"><h3>Dungeon floor collapse clock</h3>
-    <div class="row"><input type="number" min="0" step="any" value="${Math.round(num(state.clock.value) * 100) / 100}" data-f="clock:value">
-      <select data-f="clock:unit">${['rounds', 'minutes', 'hours', 'days'].map(u => `<option value="${u}" ${state.clock.unit === u ? 'selected' : ''}>${u === 'days' ? 'days (30 h)' : u}</option>`).join('')}</select>
-      <button class="sm" data-act="clockAdj" data-id="-1">−1</button><button class="sm" data-act="clockAdj" data-id="1">+1</button></div>
-    <div class="row"><input class="grow" placeholder="Note shown to players (optional)" value="${esc(state.clock.note)}" data-f="clock:note"></div>
-    <div class="muted small">A dungeon day is 30 hours.</div>
-  </div>
-  <div class="muted small">Click a token = attacker · Shift-click / right-click = target · Double-click = edit · <span class="kbd">Arrows</span> move attacker · <span class="kbd">Ctrl+Z</span> undo · <span class="kbd">F</span> fit</div>`;
-}
 
 const ck = { who: '', label: 'Perception', stat: 'int', rank: 0, dcType: 'unopp', opp: 0, dc: 15, mode: 'normal', untrained: false };
 function inspectTab() {

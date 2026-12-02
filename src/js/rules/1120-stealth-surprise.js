@@ -71,14 +71,14 @@ function sneakDeckHTML(t) {
 }
 deckHTML = (orig => function () { const h = orig(), t = tok(deckClaim()); if (!t || deckTab !== 'combat') return h; const box = sneakDeckHTML(t); return box && h.includes('<div class="deckMapBox">') ? h.replace('<div class="deckMapBox">', box + '<div class="deckMapBox">') : h; })(deckHTML);
 if (IS_DECK) document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-dksneak]'); if (!b || b.disabled) return; dkSend('deckSneak', {}); });
-// GM: a Stealth box on the Tools tab while no fight is running
-combatTab = (orig => function () {
-  const h = orig(); if (state.combat.active || state.combat.paused) return h;
-  const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t)), dc = sneakDC(); if (!crew.length || dc == null) return h;
-  return h + `<div class="sec"><h3>🥷 Stealth and surprise</h3><div class="muted small" style="margin-bottom:6px">Int-Opposed Stealth vs the Mobs' Surprise (DC ${dc}). Unnoticed crawlers get the surprise round when one of them attacks or you start combat. A failure on the battle map starts combat, Mobs first.</div>
+// GM: a Stealth box (on the Crawlers tab) while no fight is running
+function sneakGMHTML() {
+  if (state.combat.active || state.combat.paused) return '';
+  const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t)), dc = sneakDC(); if (!crew.length || dc == null) return '';
+  return `<div class="sec"><h3>🥷 Stealth and surprise</h3><div class="muted small" style="margin-bottom:6px">Int-Opposed Stealth vs the Mobs' Surprise (DC ${dc}). Unnoticed crawlers get the surprise round when one of them attacks or you start combat. A failure on the battle map starts combat, Mobs first.</div>
     ${crew.map(t => { const seen = sneakSeenBy(t); return `<div class="row small"><span class="grow"><b>${esc(t.name)}</b> <span class="muted">Stealth ${rankOf(t, 'Stealth') ? 'R' + rankOf(t, 'Stealth') : 'untrained'}</span>${t.sneak ? ' <span class="ok">🥷 unnoticed</span>' : seen.length ? ` <span class="bad">seen by ${esc(seen[0].name)}${seen.length > 1 ? ` +${seen.length - 1}` : ''}</span>` : ''}</span>
       ${t.sneak ? `<button class="sm" data-act="sneakEnd" data-id="${t.id}">Reveal</button>` : `<button class="sm ${seen.length ? '' : 'pri'}" data-act="sneak" data-id="${t.id}" ${seen.length ? 'data-force="1" title="They\'re in sight of a Mob; roll anyway (GM call)"' : ''}>${seen.length ? 'Sneak anyway' : 'Sneak'}</button>`}</div>`; }).join('')}</div>`;
-})(combatTab);
+}
 // 🥷 on unnoticed crawlers' tokens (every screen)
 renderBoard = (orig => function (...a) { const r = orig(...a); try { document.querySelectorAll('#tokens .token').forEach(el => { const t = tok(el.dataset.id); el.classList.toggle('sneaking', !!(t && t.sneak)); }); } catch (e) {} return r; })(renderBoard);
 
