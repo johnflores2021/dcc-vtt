@@ -4,7 +4,7 @@ markSkill = (orig => function (c, label) {
   const l = low(String(label).replace(/\s*\(spell\)\s*$/i, '').trim()), sp = (c.spells || []).find(x => l === low(x.name) || l.startsWith(low(x.name) + ' '));
   if (sp) sp.mark = true;
 })(markSkill);
-useHotbar = (orig => function (t, i) { const h = t && t.hotbar && t.hotbar[i], r = orig(t, i); if (r !== false && h && h.type === 'spell') markSkill(t, h.ref); return r; })(useHotbar);
+useHotbar = (orig => function (t, i) { const h = t && t.hotbar && t.hotbar[i], r = orig(t, i); if (r !== false && h && h.type === 'spell' && !h.item && (t.spells || []).some(s => low(s.name) === low(h.ref))) markSkill(t, h.ref); return r; })(useHotbar);
 advChecks = function (which) { // Skill Advancement Checks: d20 ≥ Rank → +1 Rank, max 15 — for marked Skills and Spells
   const out = [];
   for (const t of state.tokens.filter(x => x.kind === 'crawler' && !x.dead)) for (const [list, tag] of [[t.skills || [], ''], [t.spells || [], ' (Spell)']]) for (const s of list) {

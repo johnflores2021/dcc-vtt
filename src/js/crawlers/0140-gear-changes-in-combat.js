@@ -19,7 +19,7 @@ function useHotbar(t, i) {
   const h = t.hotbar[i]; if (!h) return false;
   if (state.combat.active) { if (t.actions < 1) { toast(`${t.name} has no Actions left.`); return false; } }
   if (h.type === 'spell') {
-    const sp = effectiveSpells(t).find(x => x.name === h.ref), d = spellDef(h.ref); if (!sp) { toast('Spell not learned (or its item isn\'t equipped).'); return false; }
+    const sp = effectiveSpells(t).find(x => x.name === h.ref && (h.item ? x.itemId === h.item : !x.viaItem)) || (!h.item ? effectiveSpells(t).find(x => x.name === h.ref) : null), d = spellDef(h.ref); if (!sp) { toast('Spell not learned (or its item isn\'t equipped).'); return false; }
     const cost = parseInt(d && d.mana, 10) || 0;
     if (cost > t.mp) { toast(`${t.name} needs ${cost} Mana (has ${t.mp}).`); return false; }
     t.mp -= cost; if (state.combat.active) t.actions--;
