@@ -1,0 +1,2150 @@
+{
+ "races": [
+  {
+   "n": "Amazonian",
+   "earth": 1,
+   "pg": 129,
+   "size": 4,
+   "pre": "At least one Strength- or Dexterity-based Skill at Rank 5+",
+   "s": {
+    "str": 6,
+    "dex": 3
+   },
+   "k": {
+    "Bow": 2,
+    "Endurance": 2,
+    "Pugilism": 2
+   },
+   "dr": 2,
+   "f": [
+    "Each floor, a coupon for one free training at a Weapon Training Guild"
+   ]
+  },
+  {
+   "n": "Arachnid",
+   "earth": 1,
+   "pg": 129,
+   "size": 4,
+   "s": {
+    "dex": 5
+   },
+   "p": {
+    "Web": 3
+   },
+   "k": {
+    "Climbing": 2,
+    "Perception": 2,
+    "Performance": 2
+   },
+   "f": [
+    "Web costs half the normal Mana",
+    "Performance specialty: stringed instrument",
+    "Innate Climb Move equal to normal Move, no Checks (unless under duress)"
+   ]
+  },
+  {
+   "n": "Cat",
+   "earth": 1,
+   "pg": 130,
+   "size": 2,
+   "animal": 1,
+   "pre": "Already a Cat",
+   "s": {
+    "dex": 4,
+    "con": 2,
+    "cha": 1,
+    "str": -3
+   },
+   "k": {
+    "Cat-Like Reflexes": 3,
+    "Slice": 2
+   },
+   "dv": 1,
+   "f": [
+    "Can see in total darkness",
+    "Advantage on Cat-like Reflexes Skill Checks",
+    "Nine Lives: take half damage from the first 9 attacks each day",
+    "Vulnerability: double damage from Dogs and Beasts",
+    "Toxoplasma G.: once per day, allies get Rank 5 Catcher (and the +5 DR Upgrade) for one round to protect only you; those who do gain 1 AI Favor",
+    "Dealing with felines other than Cat Girls/Boys: Charisma-based Skill Checks at Disadvantage"
+   ]
+  },
+  {
+   "n": "Cat Girl/Cat Boy",
+   "earth": 1,
+   "pg": 130,
+   "size": 4,
+   "s": {
+    "dex": 3,
+    "cha": 3,
+    "con": -2
+   },
+   "k": {
+    "Cat-Like Reflexes": 2,
+    "Good First Impression": 2,
+    "Light On Your Feet": 2,
+    "Slice": 2
+   },
+   "f": [
+    "Slice Attacks may add Cha Mod to damage instead of Str"
+   ]
+  },
+  {
+   "n": "Changbi Demon",
+   "earth": 1,
+   "pg": 130,
+   "size": 4,
+   "s": {
+    "dex": 5,
+    "str": 3,
+    "con": 3,
+    "cha": -2
+   },
+   "k": {
+    "Ambush": 3,
+    "Creepy Chains": 3
+   },
+   "f": [
+    "Creepy Chains: any chain is a weapon (Club Weapon Skill, 10 ft range); lengthen or shorten a chain by 50% once per scene",
+    "A foe touching you with bare skin (e.g. Hand-to-Hand) takes 1d4+F Acid",
+    "No need to breathe",
+    "Vulnerable to Holy damage",
+    "Cannot worship a deity"
+   ],
+   "nodeity": 1
+  },
+  {
+   "n": "Changeling",
+   "earth": 1,
+   "pg": 131,
+   "size": 5,
+   "s": {
+    "cha": 3,
+    "int": 2
+   },
+   "k": {
+    "Ambush": 2,
+    "Deception": 2,
+    "Escape Artist": 1
+   },
+   "f": [
+    "Advantage on Deception Skill Checks when no talking is needed",
+    "Free access to organizations and producers by impersonating crawlers and celebrities (only those relevant to the current form)",
+    "Shapeshifting: touch a member of another Race to add it to your library; as an Action, Unopposed Deception Check to become it (gain its bonuses other than Stats and Skills)",
+    "While shapeshifted, the change shows on World Dungeon systems (HUDs, mini-maps)",
+    "Can't touch mimic-type creatures"
+   ]
+  },
+  {
+   "n": "Crocodilian",
+   "earth": 1,
+   "pg": 131,
+   "size": 5,
+   "s": {
+    "str": 4,
+    "con": 3
+   },
+   "k": {
+    "Pugilism": 2,
+    "Powerful Strike": 2
+   },
+   "dr": 3,
+   "f": [
+    "Advantage on Intimidate Checks when physically menacing someone in person",
+    "+3 DR is a Buff",
+    "+1 Buff to all Skill Checks for 1 hour after a full meal",
+    "While Fatigued, Charisma-based Checks at Disadvantage"
+   ]
+  },
+  {
+   "n": "Doppelgänger",
+   "earth": 1,
+   "pg": 132,
+   "size": null,
+   "s": {
+    "con": 4,
+    "str": 3
+   },
+   "k": {
+    "Deception": 1,
+    "Endurance": 1
+   },
+   "dr": 2,
+   "f": [
+    "Size unchanged, but changes when shifting",
+    "Max lift uses Constitution instead of Strength",
+    "Advantage on Escape Artist Checks; can make them while Held or watched",
+    "Once per scene, as an Action, incorporate a held weapon for extra damage equal to Con Mod (can't be disarmed)",
+    "Shape-Changing: as an Action, any shape of comparable mass (mark off 1 Health Bar slot per change); a specific person or object takes an Unopposed Deception Check"
+   ]
+  },
+  {
+   "n": "Dwarf, Classic",
+   "earth": 1,
+   "pg": 132,
+   "size": 4,
+   "s": {
+    "con": 4,
+    "int": 2,
+    "cha": -2
+   },
+   "k": {
+    "Endurance": 2
+   },
+   "dv": 1,
+   "c": [
+    "+3 in two different crafting Skills"
+   ],
+   "f": [
+    "Can see in total darkness",
+    "All crafting Skills can be raised to Rank 20",
+    "Dealing with elves or fairies: Charisma-based Checks at Disadvantage"
+   ]
+  },
+  {
+   "n": "Dwarf, Fathom",
+   "earth": 1,
+   "pg": 133,
+   "size": 4,
+   "s": {
+    "con": 3,
+    "str": 2
+   },
+   "k": {
+    "Engineering": 3,
+    "Dumpster Diving": 2,
+    "Salvage": 2
+   },
+   "f": [
+    "Advantage on d20 Checks when earth, rocks and dirt are involved",
+    "15 ft Cone of light from a head lizard (easily replaced)"
+   ]
+  },
+  {
+   "n": "Elf, High",
+   "earth": 1,
+   "pg": 133,
+   "size": 4,
+   "s": {
+    "int": 4,
+    "dex": 4,
+    "cha": 4
+   },
+   "k": {
+    "Intimidate": 2,
+    "Lore": 1
+   },
+   "f": [
+    "Intimidation may use Cha Mod",
+    "Recover Mana twice as fast in a natural environment",
+    "Add 1d4 to Evade Checks",
+    "Dealing with Dwarves, Rat-Kin, or anyone smelly or dirty: Charisma-based Checks at Disadvantage",
+    "Two different Charisma-based Skills can be raised to Rank 20"
+   ]
+  },
+  {
+   "n": "Elf, City",
+   "earth": 1,
+   "pg": 134,
+   "size": 4,
+   "k": {
+    "Good First Impression": 3,
+    "Negotiation": 2,
+    "Streetwise": 2
+   },
+   "c": [
+    "+6 split as you please between Intelligence, Dexterity and Charisma"
+   ],
+   "f": [
+    "Once per floor during a Long Rest, reassign the split points",
+    "First Charisma-based Check in a new settlement at Advantage; Amazing Success or better makes a permanent contact"
+   ]
+  },
+  {
+   "n": "Elf, Night",
+   "earth": 1,
+   "pg": 134,
+   "size": 4,
+   "s": {
+    "int": 3,
+    "dex": 3
+   },
+   "k": {
+    "Acute Ears": 3,
+    "Hide In Shadows": 3
+   },
+   "dv": 1,
+   "f": [
+    "Can see in total darkness",
+    "Advantage on Hide in Shadows at night",
+    "Once per day, a living thing's shadow uses Taunt at Rank = Floor (no Stat Mod) to pull attacks from you",
+    "Hide in Shadows and one crafting Skill can be raised to Rank 20"
+   ]
+  },
+  {
+   "n": "Frost Maiden",
+   "earth": 1,
+   "pg": 134,
+   "size": 3,
+   "s": {
+    "cha": 2,
+    "int": 2,
+    "dex": 2
+   },
+   "k": {
+    "Persuasion": 2
+   },
+   "f": [
+    "Immune to mental infirmity",
+    "Melee attacks deal +1d4 Ice damage",
+    "Advantage on Int and Con Stat Checks",
+    "Your Game Guide becomes your Manager",
+    "Flight for up to 1 minute per scene"
+   ]
+  },
+  {
+   "n": "Human",
+   "earth": 1,
+   "pg": 135,
+   "size": 4,
+   "s": {
+    "str": 2,
+    "int": 2,
+    "con": 2,
+    "dex": 2,
+    "cha": 2
+   },
+   "f": [
+    "End of each floor: one Skill Advancement Check with Advantage (Skill Rank 9 or less)",
+    "Gain 1 AI Favor each time you level up",
+    "When you take damage, spend 1 AI Favor to gain DR equal to your Con (as often as you have Favor)",
+    "Once per day, an untrained non-Passive Utility Skill Check rolls as Rank 2",
+    "Once per floor, spend an Action to remove any single Debuff, even Injuries"
+   ]
+  },
+  {
+   "n": "Igneous",
+   "earth": 1,
+   "pg": 135,
+   "size": 5,
+   "s": {
+    "con": 6,
+    "str": 4,
+    "int": -2,
+    "cha": -2
+   },
+   "k": {
+    "Endurance": 1
+   },
+   "dr": 3,
+   "f": [
+    "+3 DR is a Buff",
+    "Once per day, double your Move for 20 seconds",
+    "As an Action, Con Stat Check: on Success 1d8+F Fire, 5 ft Burst",
+    "No Survival Checks in harsh heat; can breathe underwater",
+    "Immune to Fire, vulnerable to Ice",
+    "Can burrow",
+    "Lose 1 Health Bar slot each time you access your Inventory (not Hotlist)",
+    "Disadvantage on Checks to conceal your presence or nature"
+   ]
+  },
+  {
+   "n": "Lajabless",
+   "earth": 1,
+   "pg": 136,
+   "size": 4,
+   "c": [
+    "+2 in two Spells",
+    "+3 in one Weapon Skill"
+   ],
+   "f": [
+    "+5 Intelligence by day, +5 Strength by night (set by hand)",
+    "Advantage with Ambush and Intimidation",
+    "Day: Strength halved, Spells cost half Mana",
+    "Night: Strength doubled, Spells cost double Mana"
+   ]
+  },
+  {
+   "n": "Obsidian Butterfly",
+   "earth": 1,
+   "pg": 136,
+   "size": 4,
+   "pre": "Rank 5+ with any Edged Weapon",
+   "s": {
+    "dex": 3,
+    "int": 2,
+    "con": -4
+   },
+   "k": {
+    "Intimidate": 2,
+    "Slice": 2
+   },
+   "c": [
+    "+2 in a Spell"
+   ],
+   "f": [
+    "Four wings reach 15 ft and deliver touch or melee-range Spells",
+    "May use Cha Mod instead of Con Mod for the Health Bar",
+    "Sixth Floor: Stronger Wings (flight 2 min/scene, +20 ft Move flying) or Ferocious Visage (Advantage on Skills to inspire fear or respect)",
+    "Add 1d4 to Evade Checks"
+   ]
+  },
+  {
+   "n": "Primal",
+   "earth": 1,
+   "pg": 137,
+   "size": null,
+   "s": {
+    "str": -1,
+    "int": -1,
+    "con": -1,
+    "dex": -1,
+    "cha": -1
+   },
+   "f": [
+    "Apply your current Race's benefits too, but list your Race as Primal",
+    "All Skills can be raised to Rank 20 (Hard Mode)"
+   ]
+  },
+  {
+   "n": "Rat Hooligan",
+   "earth": 1,
+   "pg": 137,
+   "size": 3,
+   "s": {
+    "dex": 2,
+    "con": 1
+   },
+   "k": {
+    "Escape Plan": 2,
+    "Stealth": 2,
+    "Bite": 1,
+    "Survival": 1
+   },
+   "f": [
+    "Advantage on Checks to resist hunger and thirst",
+    "Can talk with common house rats for minimal information in buildings",
+    "May add Dex Mod to Bite damage instead of Str"
+   ]
+  },
+  {
+   "n": "Sasquatch",
+   "earth": 1,
+   "pg": 138,
+   "size": 5,
+   "pre": "Rank 5+ in Smush",
+   "s": {
+    "str": 6,
+    "con": 6,
+    "dex": 2,
+    "int": -3,
+    "cha": -1
+   },
+   "k": {
+    "Foot Soldier": 3,
+    "Smush": 3
+   },
+   "f": [
+    "Smush can be raised to Rank 20"
+   ]
+  },
+  {
+   "n": "Tetrakai",
+   "earth": 1,
+   "pg": 138,
+   "size": 4,
+   "s": {
+    "dex": 6,
+    "cha": -2
+   },
+   "k": {
+    "Pugilism": 2,
+    "Wrasslin’": 2
+   },
+   "c": [
+    "+1 in all Edged Weapon Skills"
+   ],
+   "f": [
+    "Four Arms: the Hands slot holds four items (or two two-handed weapons)"
+   ]
+  },
+  {
+   "n": "Tigran",
+   "earth": 1,
+   "pg": 138,
+   "size": 4,
+   "s": {
+    "dex": 3,
+    "str": 2,
+    "cha": -4
+   },
+   "k": {
+    "Ambush": 2,
+    "Cat-Like Reflexes": 2,
+    "Slice": 2
+   },
+   "dr": 1,
+   "mv": 10,
+   "dv": 1,
+   "f": [
+    "Can see in total darkness",
+    "+1 DR is a Buff",
+    "Surprise Action melee attacks deal ×2 total damage",
+    "Disadvantage on Dex-based Skills needing fine manipulation"
+   ]
+  },
+  {
+   "n": "Bune",
+   "pg": 139,
+   "size": 4,
+   "pre": "3+ Popularity",
+   "s": {
+    "int": 3,
+    "dex": 2,
+    "con": -2
+   },
+   "k": {
+    "Determine Value": 3,
+    "Fabricate": 3,
+    "Negotiation": 3
+   },
+   "f": [
+    "At Level 50: +2 Dexterity and wings that fly up to 500 ft per scene",
+    "+1 Popularity per Critical Hit in combat"
+   ]
+  },
+  {
+   "n": "Caprid",
+   "pg": 139,
+   "size": 5,
+   "s": {
+    "int": 3,
+    "cha": 3,
+    "str": -2
+   },
+   "k": {
+    "Find Crawler": 3,
+    "Investigation": 3,
+    "Leadership": 3
+   },
+   "f": [
+    "Find Crawler and Persuasion can be raised to Rank 20",
+    "+1 Popularity per Critical Hit on a Charisma Skill Check or a Spell Skill Check outside combat"
+   ]
+  },
+  {
+   "n": "Grulke",
+   "pg": 139,
+   "size": 4,
+   "pre": "Rank 5+ in Jumping or Light on Your Feet",
+   "s": {
+    "dex": 3,
+    "str": 2,
+    "cha": -2
+   },
+   "k": {
+    "Zone Of Control": 2
+   },
+   "c": [
+    "+3 in Jumping or Light on Your Feet",
+    "+2 in a Reach Weapon Skill"
+   ],
+   "atk": {
+    "name": "Tongue Lashing",
+    "hit": "F+Dex",
+    "dmg": "1d8+Str",
+    "type": "Bludgeoning",
+    "range": 30
+   },
+   "f": [
+    "Tongue Lashing: ranged attack, Rank = Floor + Dex to hit, 1d8+Str Bludgeoning, 30 ft; +1d8 at Rank 5, 10 and 15",
+    "+2 DR breastplate (Torso) with the Grulke Battalion crest",
+    "Troll-type enemies have Advantage on Wrasslin' against you (and lick you)",
+    "+1 Popularity when licked by a troll or on an Amazing+ Attack against one",
+    "+1 Popularity per Critical Hit on a larger foe"
+   ]
+  },
+  {
+   "n": "Hobgoblin",
+   "pg": 140,
+   "size": 4,
+   "pre": "Rank 5+ in Explosives Handling and any Trap-based Skill",
+   "s": {
+    "dex": 1,
+    "cha": -5
+   },
+   "k": {
+    "Regeneration": 1
+   },
+   "c": [
+    "+3 in all Trap- and Explosive-based Skills"
+   ],
+   "f": [
+    "Charisma is capped at 10",
+    "Free access to all Hobgoblin Sapper Workshops",
+    "End of each floor: one Explosive or Trap Skill Advancement Check with Advantage",
+    "All explosives and trap-making Skills can be raised to Rank 20",
+    "+1 Popularity when you kill an enemy with a trap or explosive (once per scene)"
+   ]
+  },
+  {
+   "n": "Pocket Kuma",
+   "pg": 140,
+   "size": 2,
+   "animal": 1,
+   "s": {
+    "dex": 5,
+    "cha": 5,
+    "str": -4,
+    "con": -4
+   },
+   "k": {
+    "Bite": 2,
+    "Dodge": 2,
+    "Slice": 2,
+    "Ambush": 1
+   },
+   "dv": 1,
+   "f": [
+    "Strength is capped at 10",
+    "Advantage on all Charisma-based Checks",
+    "Can see in total darkness",
+    "Take no damage from falling",
+    "Light on Your Feet can be raised to Rank 20",
+    "Half damage with Strength-based melee weapons",
+    "Vulnerable to Bludgeoning",
+    "+1 Popularity when acting in a Surprise Round or on a Critical Fail Evade"
+   ]
+  },
+  {
+   "n": "Pterolykos",
+   "pg": 141,
+   "size": 4,
+   "s": {
+    "cha": 4,
+    "dex": 2
+   },
+   "k": {
+    "Bite": 3,
+    "Performance": 3,
+    "Tracking": 3,
+    "Diplomacy": 1
+   },
+   "f": [
+    "Wings: flight up to 50 seconds per scene",
+    "Disadvantage on Checks to conceal emotion or presence (Deception, Stealth)",
+    "+1 Popularity per Critical Hit on a Charisma Skill Check"
+   ]
+  },
+  {
+   "n": "Skyfowl",
+   "pg": 141,
+   "size": 4,
+   "s": {
+    "dex": 3,
+    "cha": 3,
+    "str": -1,
+    "con": -1
+   },
+   "k": {
+    "Slice": 2
+   },
+   "c": [
+    "+2 in all Charisma-based Skills"
+   ],
+   "f": [
+    "Advantage on Perception for things 10+ ft away",
+    "Flight up to 3 minutes per scene (Cleric-based Classes: only 10-second hops)",
+    "+1 Popularity per Critical Hit on Leadership, Perception, Persuasion or Taunt"
+   ]
+  }
+ ],
+ "classes": [
+  {
+   "n": "Boring Ol' Arcanist",
+   "t": "Arcanist",
+   "pg": 142,
+   "s": {
+    "int": 3,
+    "dex": 2
+   },
+   "k": {
+    "Arcane": 5,
+    "Salvage": 3
+   },
+   "c": [
+    "+2 in a crafting Skill",
+    "+1 in a crafting Skill"
+   ],
+   "f": [
+    "Tier 1 Arcanist table",
+    "Arcane and one crafting Skill can be raised to Rank 20"
+   ]
+  },
+  {
+   "n": "Alchemist",
+   "t": "Arcanist",
+   "pg": 142,
+   "s": {
+    "con": 3,
+    "int": 3
+   },
+   "k": {
+    "Alchemy": 5,
+    "Infusion": 3
+   },
+   "f": [
+    "Immunity to Poison",
+    "Tier 1 Alchemy table",
+    "End of each floor: +1 to Alchemy and Infusion Skill Advancement Checks",
+    "Alchemy can be raised to Rank 20"
+   ]
+  },
+  {
+   "n": "Douchy Wizard School Wand-Maker",
+   "t": "Arcanist",
+   "earth": 1,
+   "pg": 143,
+   "s": {
+    "int": 5,
+    "str": 1,
+    "dex": 1,
+    "cha": -2
+   },
+   "k": {
+    "Arcane": 5,
+    "Lore": 2,
+    "Negotiation": 2,
+    "Salvage": 2
+   },
+   "f": [
+    "Tier 1 crafting table of your choice",
+    "Arcane can be raised to Rank 20",
+    "Makes wands, staves (and wand-shaped toys)",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Infernocrafter",
+   "t": "Arcanist",
+   "pg": 143,
+   "s": {
+    "str": 3,
+    "con": 3,
+    "dex": 1
+   },
+   "k": {
+    "Arcane": 5,
+    "Smithing": 3
+   },
+   "f": [
+    "Resistance to Fire damage",
+    "Tier 1 Arcanist table",
+    "Tier 1 Smithing table",
+    "Arcane can be raised to Rank 20"
+   ]
+  },
+  {
+   "n": "Prison Tattoo Artist",
+   "t": "Arcanist",
+   "earth": 1,
+   "pg": 143,
+   "s": {
+    "con": 3,
+    "dex": 3,
+    "int": 2
+   },
+   "k": {
+    "Tattoo Artistry": 5,
+    "Calligraphy": 3,
+    "Dagger": 2
+   },
+   "f": [
+    "Tier 1 Tattoo chair (table)",
+    "Tattoo Artistry can be raised to Rank 20",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Boring Ol' Barbarian",
+   "t": "Barbarian",
+   "pg": 144,
+   "s": {
+    "str": 6,
+    "con": 5
+   },
+   "k": {
+    "Endurance": 2,
+    "Intimidate": 1
+   },
+   "dr": 2,
+   "c": [
+    "+3 in a Weapon Skill"
+   ],
+   "f": [
+    "Rage (Benefit): melee attacks deal +1 damage per Health Bar slot you have lost",
+    "+2 DR is a Buff"
+   ]
+  },
+  {
+   "n": "Gladiator",
+   "t": "Barbarian, Bard",
+   "pg": 144,
+   "s": {
+    "str": 3,
+    "con": 3,
+    "cha": 3
+   },
+   "k": {
+    "Performance": 2,
+    "Intimidate": 2,
+    "Attack Of Opportunity": 1
+   },
+   "dr": 1,
+   "c": [
+    "+2 in a Weapon Skill"
+   ],
+   "f": [
+    "Rage (Benefit): melee attacks deal +1 damage per Health Bar slot you have lost",
+    "+1 DR is a Buff",
+    "Once per combat, after a kill: Unopposed Performance Check; Amazing+ = +1 Popularity",
+    "One Weapon Skill can be raised to Rank 20"
+   ]
+  },
+  {
+   "n": "Harii",
+   "t": "Barbarian, Rogue",
+   "earth": 1,
+   "pg": 144,
+   "s": {
+    "str": 1,
+    "dex": 1,
+    "int": 1
+   },
+   "k": {
+    "Ambush": 4,
+    "Stealth": 4
+   },
+   "dr": 1,
+   "dv": 1,
+   "c": [
+    "+2 in a Weapon Skill"
+   ],
+   "f": [
+    "Rage (Benefit): melee attacks deal +1 damage per Health Bar slot you have lost",
+    "+1 DR is a Buff",
+    "Can see in total darkness",
+    "Access to the Desperado Club",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Feral Cat Berserker",
+   "t": "Barbarian",
+   "earth": 1,
+   "pg": 144,
+   "pre": "Cat-based Races only (Cat, Cat Girl/Boy, Tigran)",
+   "s": {
+    "dex": 2,
+    "str": 2,
+    "cha": 2
+   },
+   "k": {
+    "Slice": 3,
+    "Unarmed Combat": 3,
+    "Dodge": 2,
+    "Ambush": 1
+   },
+   "dr": 1,
+   "dv": 1,
+   "f": [
+    "Rage (Benefit): melee attacks deal +1 damage per Health Bar slot you have lost",
+    "+1 DR is a Buff",
+    "Can see in total darkness",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Shieldmaiden",
+   "t": "Barbarian, Fighter",
+   "earth": 1,
+   "pg": 145,
+   "pre": "Female crawlers only",
+   "s": {
+    "str": 3,
+    "dex": 3,
+    "cha": 3,
+    "int": -2
+   },
+   "k": {
+    "Shield Block": 5
+   },
+   "dr": 1,
+   "c": [
+    "+2 in one Weapon Skill"
+   ],
+   "f": [
+    "Rage (Benefit): melee attacks deal +1 damage per Health Bar slot you have lost",
+    "+1 DR is a Buff",
+    "One Weapon Skill can be raised to Rank 20",
+    "Add Str Mod a second time to melee damage against males",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Boring Ol' Bard",
+   "t": "Bard",
+   "pg": 145,
+   "s": {
+    "cha": 3
+   },
+   "k": {
+    "Performance": 3,
+    "Diplomacy": 2,
+    "Good First Impression": 1,
+    "Lore": 1
+   },
+   "c": [
+    "+1 in a Weapon Skill",
+    "+2 in a Spell"
+   ],
+   "f": [
+    "Access to all membership-based clubs",
+    "Membership in the Dungeon Book of the Floor Club (all Spells)",
+    "Free room at all saferooms",
+    "May gain access to a Patron",
+    "Spells not \"Favored: Bard\" cost +1 Mana"
+   ]
+  },
+  {
+   "n": "Artist Alley Mogul",
+   "t": "Bard, Merchant",
+   "earth": 1,
+   "pg": 145,
+   "s": {
+    "dex": 5,
+    "cha": 5
+   },
+   "k": {
+    "Dodge": 2,
+    "Negotiation": 2,
+    "Pathfinder": 2
+   },
+   "p": {
+    "Shield": 2
+   },
+   "f": [
+    "25% discount at all stores, +15% on money earned from sales",
+    "10% interest on all coins upon descent to the next floor",
+    "Dodge can be raised to Rank 20",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Former Child Actor",
+   "t": "Bard",
+   "earth": 1,
+   "pg": 146,
+   "pre": "Popularity 3+ and the Cut! achievement",
+   "s": {
+    "cha": 10
+   },
+   "k": {
+    "Character Actor": 3,
+    "Cockroach": 2
+   },
+   "f": [
+    "Character Actor rises in Rank only on descent to the next floor",
+    "+1 to Skill Advancement Checks for Charisma-based Skills",
+    "Immunity to Poison and all diseases",
+    "The Manager Benefit",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "NecroBard",
+   "t": "Bard, Necromancer",
+   "pg": 146,
+   "s": {
+    "int": 3,
+    "con": 3,
+    "cha": 3,
+    "str": -2
+   },
+   "k": {
+    "Performance": 4
+   },
+   "p": {
+    "Turn Undead": 3,
+    "Panty Dropper": 3
+   },
+   "f": [
+    "Access to all membership-based clubs",
+    "Free room at all saferooms",
+    "Spells not \"Favored: Bard\" (and not Necrotic) cost +1 Mana"
+   ]
+  },
+  {
+   "n": "Poet Laureate",
+   "t": "Bard",
+   "earth": 1,
+   "pg": 146,
+   "s": {
+    "int": 3,
+    "cha": 2
+   },
+   "k": {
+    "Performance": 5
+   },
+   "p": {
+    "Earworm": 2,
+    "Heal Others": 2,
+    "Shield": 2
+   },
+   "f": [
+    "Performance specialty: the written word",
+    "Access to all membership-based clubs",
+    "Spells not \"Favored: Bard\" cost +1 Mana",
+    "Performance can be raised to Rank 20",
+    "You must choose a Patron (the GM offers at least two)",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Professional Roadie",
+   "t": "Bard, Rogue",
+   "earth": 1,
+   "pg": 146,
+   "k": {
+    "Performance": 4,
+    "Negotiation": 3,
+    "Iron Stomach": 1,
+    "Repair": 1
+   },
+   "c": [
+    "+8 split between Strength, Constitution and Charisma"
+   ],
+   "f": [
+    "Performance specialty: guitar",
+    "Advantage on Checks against Poison or anything giving Shit-Faced",
+    "At the start of each combat, you may declare all your damage Sonic",
+    "Advantage on Repair Skill Checks",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Spellbinder",
+   "t": "Bard",
+   "pg": 147,
+   "s": {
+    "cha": 2,
+    "int": 2
+   },
+   "k": {
+    "Good First Impression": 2,
+    "Lore": 2,
+    "Performance": 2
+   },
+   "p": {
+    "Hot Stuff Aura": 2,
+    "Panty Dropper": 2
+   },
+   "f": [
+    "Add Cha Mod a second time to Cha Skill Checks in a potentially hostile situation",
+    "Access to the Spellbook of the Floor club (\"Favored: Bard\" Spells only)",
+    "Once per day, draw everyone's attention for a round, preventing them from attacking (not Bosses)"
+   ]
+  },
+  {
+   "n": "Boring Ol' Cleric",
+   "t": "Cleric",
+   "pg": 148,
+   "s": {
+    "cha": 4,
+    "int": 3
+   },
+   "k": {
+    "Religion": 3
+   },
+   "p": {
+    "Heal Others": 2,
+    "Shield": 2,
+    "Turn Undead": 2
+   },
+   "c": [
+    "+2 in a Weapon Skill"
+   ],
+   "deity": 1,
+   "vanq": 1,
+   "f": [
+    "Access to the Spell Book of the Level club (\"Favored: Cleric\" Spells only)",
+    "Access to Club Vanquisher",
+    "Must worship a deity",
+    "Can't choose this Class with Desperado Club access"
+   ]
+  },
+  {
+   "n": "Black Inquisitor General",
+   "t": "Cleric, Mage, Paladin",
+   "pg": 148,
+   "s": {
+    "str": 3,
+    "int": 3,
+    "cha": 1,
+    "con": -2
+   },
+   "k": {
+    "Find Trap": 3,
+    "Trap Engineer": 2,
+    "Religion": 1
+   },
+   "dv": 1,
+   "deity": 1,
+   "c": [
+    "+3 in a Weapon Skill",
+    "+2 in a Spell"
+   ],
+   "f": [
+    "Can see in total darkness",
+    "Must worship a deity",
+    "Access to all membership-based clubs"
+   ]
+  },
+  {
+   "n": "Santero",
+   "t": "Cleric",
+   "earth": 1,
+   "pg": 148,
+   "s": {
+    "str": 3,
+    "cha": 3,
+    "con": 2,
+    "int": -2
+   },
+   "k": {
+    "Religion": 2,
+    "Endurance": 1
+   },
+   "p": {
+    "Heal Others": 2,
+    "Shield": 2,
+    "Soul Collector": 2
+   },
+   "c": [
+    "+2 in a Weapon Skill"
+   ],
+   "deity": 1,
+   "vanq": 1,
+   "f": [
+    "Access to the Dungeon Book of the Floor club (\"Favored: Cleric\" Spells only)",
+    "Access to Club Vanquisher",
+    "Must worship a deity",
+    "Can't choose this Class with Desperado Club access",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Boring Ol' Druid",
+   "t": "Druid",
+   "pg": 148,
+   "s": {
+    "int": 2,
+    "con": 2,
+    "dex": 2
+   },
+   "k": {
+    "Survival": 2
+   },
+   "p": {
+    "Nature’s Breath": 3
+   },
+   "c": [
+    "+3 in a Spell",
+    "+2 in a Spell"
+   ],
+   "f": [
+    "Mana recovers twice as fast in a natural environment",
+    "Access to the Dungeon Book of the Floor club (\"Favored: Druid\" Spells only)"
+   ]
+  },
+  {
+   "n": "Herbalist",
+   "t": "Arcanist, Druid",
+   "earth": 1,
+   "pg": 149,
+   "s": {
+    "con": 2,
+    "int": 2
+   },
+   "k": {
+    "Alchemy": 2,
+    "Cooking": 2,
+    "First Aid": 2,
+    "Survival": 2
+   },
+   "p": {
+    "Nature’s Breath": 2,
+    "Dirt Clod": 2
+   },
+   "f": [
+    "Mana recovers twice as fast in a natural environment",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Lifebringer",
+   "t": "Druid",
+   "pg": 149,
+   "s": {
+    "con": 2,
+    "int": 1
+   },
+   "k": {
+    "First Aid": 2,
+    "Pathfinder": 2,
+    "Regeneration": 2,
+    "Survival": 2
+   },
+   "p": {
+    "Nature’s Breath": 2
+   },
+   "c": [
+    "+1 Rank in all Spells with the Heal keyword"
+   ],
+   "f": [
+    "Once per day, grant Regeneration at your Skill Rank to all party members within 30 ft for 10 minutes"
+   ]
+  },
+  {
+   "n": "Physicker",
+   "t": "Druid",
+   "pg": 149,
+   "s": {
+    "con": 3,
+    "int": 3
+   },
+   "p": {
+    "Nature’s Breath": 3,
+    "Oakhide": 3,
+    "Rootfoot": 2,
+    "Solsplash": 2
+   },
+   "f": [
+    "Double Mana regeneration when outdoors",
+    "Once per day, grant +1 DR to your party for 1 scene"
+   ]
+  },
+  {
+   "n": "Shepherd",
+   "t": "Druid",
+   "earth": 1,
+   "pg": 150,
+   "s": {
+    "int": 2,
+    "cha": 2,
+    "con": 2
+   },
+   "k": {
+    "Animal Handling": 3,
+    "Pathfinder": 2
+   },
+   "p": {
+    "Nature’s Breath": 2,
+    "Drain Life": 2
+   },
+   "f": [
+    "See twice as far as most creatures",
+    "Mana recovers twice as fast in a natural environment",
+    "May not wear or use melee weapons other than Herding Weapons (p. 182)",
+    "Gain a friendly Pet",
+    "Pets in your Herd gain +2 DR",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Boring Ol' Fighter",
+   "t": "Fighter",
+   "pg": 150,
+   "s": {
+    "str": 2,
+    "con": 2
+   },
+   "k": {
+    "Dodge": 3
+   },
+   "c": [
+    "+5 in a Weapon Skill",
+    "+2 to two of: Aiming, Attack of Opportunity, Catcher, Shield Block, Zone of Control"
+   ],
+   "f": [
+    "Access to any Weapon Training Guild; a coupon each floor for one free training"
+   ]
+  },
+  {
+   "n": "Pit Fighter",
+   "t": "Fighter",
+   "earth": 1,
+   "pg": 150,
+   "s": {
+    "dex": 3,
+    "int": 2,
+    "str": 1
+   },
+   "k": {
+    "Attack Of Opportunity": 3,
+    "Dirty Fighting": 3,
+    "Dodge": 2,
+    "Improvised Weapons": 2
+   },
+   "dr": 2,
+   "f": [
+    "+2 DR is a Buff",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Shotgun Messenger",
+   "t": "Fighter",
+   "earth": 1,
+   "pg": 151,
+   "s": {
+    "str": 2,
+    "con": 2,
+    "dex": 2,
+    "cha": -2
+   },
+   "k": {
+    "Aiming": 2,
+    "Intimidate": 2
+   },
+   "c": [
+    "+5 in a Ranged Weapon Skill",
+    "+1 in all muscle-powered movement Skills"
+   ],
+   "f": [
+    "Access to any Weapon Training Guild; a coupon each floor for one free training",
+    "Access to the Desperado Club",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Straight-to-DVD Action Hero",
+   "t": "Fighter",
+   "earth": 1,
+   "pg": 151,
+   "s": {
+    "str": 3,
+    "con": 3,
+    "dex": 3,
+    "cha": 3,
+    "int": -2
+   },
+   "k": {
+    "Unarmed Combat": 2,
+    "Driving": 1,
+    "Running": 1,
+    "Performance": 1
+   },
+   "dr": 1,
+   "f": [
+    "Take no damage from falling",
+    "The Manager Benefit",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Sword and Boarder",
+   "t": "Fighter",
+   "pg": 151,
+   "s": {
+    "str": 2,
+    "con": 2,
+    "dex": 2,
+    "int": -2
+   },
+   "k": {
+    "Shield Block": 5,
+    "Attack Of Opportunity": 2,
+    "Catcher": 2
+   },
+   "c": [
+    "+3 in an Edged Weapon Skill"
+   ],
+   "f": [
+    "Access to the Desperado Club"
+   ]
+  },
+  {
+   "n": "Monster Truck Driver",
+   "t": "Fighter",
+   "earth": 1,
+   "pg": 152,
+   "pre": "Rank 5+ in Driving",
+   "s": {
+    "con": 4,
+    "dex": 2,
+    "str": -2,
+    "int": -2
+   },
+   "k": {
+    "Gear Head": 3,
+    "Driving": 3,
+    "Pathfinder": 3
+   },
+   "f": [
+    "While moving in combat, Con Mod bonus Health Bar slots equal to 1/10 of your conveyance Move (on foot: after a Move Action)",
+    "Bolt across the room: [Rank = Floor] + Dex to hit, 1d12 Bludgeoning, 2d10+3 ft Line, then Fatigued; Crit Fail on a natural 4 or less; cooldown 30 hours; +1d12 at Rank 5, 10, 15",
+    "Once per combat, roll 1d2 when you lose 2+ Health Bar slots; on a 1 the attacker loses 1 slot",
+    "Resistance to Force damage",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Zulu Warrior",
+   "t": "Fighter",
+   "earth": 1,
+   "pg": 152,
+   "s": {
+    "str": 3,
+    "con": 3,
+    "dex": 3
+   },
+   "k": {
+    "Attack Of Opportunity": 2,
+    "Endurance": 2,
+    "Running": 2
+   },
+   "dr": 1,
+   "c": [
+    "+3 in one Melee Weapon Skill"
+   ],
+   "f": [
+    "One Weapon Skill can be raised to Rank 20",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Boring Ol' Mage",
+   "t": "Mage",
+   "pg": 152,
+   "s": {
+    "int": 5,
+    "cha": 5,
+    "str": -2,
+    "dex": -2
+   },
+   "k": {
+    "Lore": 2,
+    "Arcane": 1
+   },
+   "c": [
+    "+3 in a Fire Spell",
+    "+2 in one Force Spell and one Sonic Spell",
+    "+2 in two different Passive Spells"
+   ],
+   "f": [
+    "−3 Ranks in all Dexterity Skills (minimum 1 if you have any)",
+    "−3 Ranks in all Strength Skills (minimum 1 if you have any)"
+   ]
+  },
+  {
+   "n": "Blizzardmancer",
+   "t": "Mage",
+   "pg": 153,
+   "s": {
+    "int": 4,
+    "dex": 3,
+    "str": -2
+   },
+   "k": {
+    "Aiming": 2
+   },
+   "p": {
+    "Ice Blast": 4,
+    "Frost Scar": 4
+   },
+   "f": [
+    "Resistance to Ice damage",
+    "Use Aiming for single-target Ice Spells"
+   ]
+  },
+  {
+   "n": "Crisper",
+   "t": "Mage",
+   "pg": 153,
+   "s": {
+    "int": 3,
+    "dex": 2,
+    "con": -2
+   },
+   "k": {
+    "Lore": 2
+   },
+   "p": {
+    "Wall Of Fire": 3,
+    "Fire Fingers": 3,
+    "Fireball": 2,
+    "Wilbur’s Slow-Build Fireblast": 2
+   },
+   "f": [
+    "Resistance to Fire damage",
+    "No DR against Ice or water-based damage"
+   ]
+  },
+  {
+   "n": "Fire Spiritualist",
+   "t": "Cleric, Mage",
+   "pg": 153,
+   "s": {
+    "int": 2,
+    "cha": 2
+   },
+   "p": {
+    "Holy Aura": 2,
+    "Hot Stuff Aura": 2,
+    "Heal Others": 2,
+    "Intimate Touches": 2
+   },
+   "f": [
+    "Heal Others can be raised to Rank 20",
+    "Ethereal Hug: once per day for one scene, your party gets +1 DR, Rank 4 Regeneration, +1 to hit, and +1d4 damage",
+    "Vulnerable to Ice damage"
+   ]
+  },
+  {
+   "n": "Forsaken Aerialist",
+   "t": "Mage",
+   "pg": 154,
+   "s": {
+    "int": 5,
+    "cha": -2
+   },
+   "k": {
+    "Alchemy": 1,
+    "Infusion": 1,
+    "Tactics": 1
+   },
+   "p": {
+    "Drain Life": 3,
+    "Soul Collector": 3
+   },
+   "f": [
+    "Double the duration of your Rank 5-and-lower Spells that have a duration",
+    "Your Spells can affect a creature without it realizing"
+   ]
+  },
+  {
+   "n": "Necromancer",
+   "t": "Mage, Necromancer",
+   "pg": 154,
+   "s": {
+    "int": 2,
+    "dex": 2,
+    "con": -2,
+    "cha": -2
+   },
+   "p": {
+    "Soul Collector": 4,
+    "Rise, Dead Minion!": 4,
+    "Drain Life": 2,
+    "Second Chance": 2
+   },
+   "f": [
+    "Once per rest, ask a corpse questions equal to your Int",
+    "Whenever you kill an undead Mob, heal 1 Health Bar slot (up to 5 per combat)"
+   ]
+  },
+  {
+   "n": "Boring Ol' Monk",
+   "t": "Monk",
+   "pg": 154,
+   "s": {
+    "con": 3,
+    "dex": 3,
+    "str": 1
+   },
+   "k": {
+    "Unarmed Combat": 3,
+    "Foot Soldier": 1,
+    "Iron Punch": 1,
+    "Powerful Strike": 1,
+    "Pugilism": 1,
+    "Smush": 1
+   },
+   "c": [
+    "+1 in Dexterity-based Weapon Skills"
+   ],
+   "f": [
+    "Unarmed Combat can be raised to Rank 20"
+   ]
+  },
+  {
+   "n": "Elemental Monk",
+   "t": "Mage, Monk",
+   "pg": 154,
+   "s": {
+    "int": 2,
+    "dex": 2
+   },
+   "k": {
+    "Unarmed Combat": 3
+   },
+   "p": {
+    "Dirt Clod": 1,
+    "Fire Fingers": 1,
+    "Frost Scar": 1
+   },
+   "c": [
+    "+1 in all Electric, Fire and Ice Spells"
+   ],
+   "f": [
+    "Advantage when attacking elemental creatures",
+    "Can breathe underwater",
+    "Can burrow",
+    "Can fly"
+   ]
+  },
+  {
+   "n": "Prizefighter",
+   "t": "Bard, Monk",
+   "earth": 1,
+   "pg": 155,
+   "pre": "Rank 5+ in Pugilism",
+   "s": {
+    "con": 5,
+    "str": 2,
+    "int": -2,
+    "cha": -2
+   },
+   "k": {
+    "Pugilism": 5,
+    "Iron Punch": 5
+   },
+   "f": [
+    "1 × Floor gold for every Mob killed with Pugilism or Unarmed Combat",
+    "+1 Popularity per kill with Pugilism or Unarmed Combat",
+    "Pugilism can be raised to Rank 20",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Spirit Healer",
+   "t": "Druid, Monk",
+   "earth": 1,
+   "pg": 155,
+   "s": {
+    "str": 3,
+    "con": 3,
+    "dex": 1
+   },
+   "k": {
+    "Smush": 3
+   },
+   "p": {
+    "Drain Life": 3,
+    "Heal Others": 2,
+    "Heal Self": 2
+   },
+   "vanq": 1,
+   "f": [
+    "Healing Skills and Spells heal 1 extra Health Bar slot on a single target",
+    "Heal Others can be raised to Rank 20",
+    "Access to Club Vanquisher",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Street Monk",
+   "t": "Fighter, Monk",
+   "earth": 1,
+   "pg": 155,
+   "s": {
+    "dex": 2,
+    "str": 1,
+    "cha": 1
+   },
+   "k": {
+    "Dirty Fighting": 2,
+    "Streetwise": 2,
+    "Unarmed Combat": 2,
+    "Pugilism": 1
+   },
+   "dr": 3,
+   "c": [
+    "+1 in Dexterity-based Weapon Skills"
+   ],
+   "f": [
+    "+3 DR is a Buff",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Boring Ol' Paladin",
+   "t": "Paladin",
+   "pg": 155,
+   "s": {
+    "cha": 3
+   },
+   "p": {
+    "Protective Shell": 3,
+    "Heal Others": 3,
+    "Holy Aura": 3
+   },
+   "c": [
+    "+3 in a Weapon Skill",
+    "+2 Catcher or Shield Block"
+   ],
+   "deity": 1,
+   "vanq": 1,
+   "f": [
+    "The book lists \"+2 Charisma, +1 Charisma\"",
+    "Access to Club Vanquisher",
+    "Must worship a deity",
+    "Can't choose this Class with Desperado Club access"
+   ]
+  },
+  {
+   "n": "Cavalier",
+   "t": "Fighter, Paladin",
+   "pg": 156,
+   "s": {
+    "str": 2,
+    "con": 2
+   },
+   "k": {
+    "Catcher": 2,
+    "Riding": 2,
+    "Lance": 2
+   },
+   "p": {
+    "Shield": 2,
+    "Paladin’s Smite": 2
+   },
+   "deity": 1,
+   "vanq": 1,
+   "f": [
+    "When protecting someone under your code with Catcher, gain Playing to the Cameras (no Disadvantage; Passive)",
+    "A bonded Mount one size larger: Move 40, barding DR 10, a Trample attack, pet carrier",
+    "When you or your Mount is attacked, redirect the attack to the other",
+    "Access to Club Vanquisher",
+    "Must worship a deity"
+   ]
+  },
+  {
+   "n": "Sacred Paladin",
+   "t": "Paladin",
+   "pg": 156,
+   "s": {
+    "str": 3,
+    "cha": 2
+   },
+   "k": {
+    "Catcher": 2
+   },
+   "p": {
+    "Heal Others": 2,
+    "Paladin’s Smite": 2,
+    "Turn Undead": 2
+   },
+   "dr": 2,
+   "c": [
+    "+2 in a Weapon Skill"
+   ],
+   "deity": 1,
+   "vanq": 1,
+   "f": [
+    "Access to the Dungeon Book of the Floor club (\"Favored: Cleric or Paladin\" Spells)",
+    "+2 DR is a Buff",
+    "Access to Club Vanquisher",
+    "Must worship a deity",
+    "Can't choose this Class with Desperado Club access"
+   ]
+  },
+  {
+   "n": "Boring Ol' Rogue",
+   "t": "Rogue",
+   "pg": 156,
+   "s": {
+    "int": 1,
+    "dex": 1,
+    "cha": 1
+   },
+   "k": {
+    "Stealth": 3,
+    "Dagger": 2,
+    "Detect Trap": 2,
+    "Dodge": 2,
+    "Lockpicking": 2,
+    "Ambush": 1
+   },
+   "dv": 1,
+   "desp": 1,
+   "f": [
+    "Can see in total darkness",
+    "1 × Floor gold for every Mob killed with a melee weapon",
+    "Access to the Desperado Club",
+    "Can't choose this Class with Club Vanquisher access"
+   ]
+  },
+  {
+   "n": "Bomb Squad Tech",
+   "t": "Rogue",
+   "earth": 1,
+   "pg": 157,
+   "pre": "The Boom! achievement",
+   "s": {
+    "dex": 2,
+    "con": 1,
+    "int": -2
+   },
+   "k": {
+    "Bomb Surgeon": 3,
+    "Find Trap": 3
+   },
+   "dr": 1,
+   "c": [
+    "+2 in all Explosive-based Skills"
+   ],
+   "f": [
+    "+1 DR is a Buff",
+    "Limb Regeneration: in 12 days minus your Con Mod, one limb fully regrows",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Compensated Anarchist",
+   "t": "Monk, Rogue",
+   "earth": 1,
+   "pg": 157,
+   "pre": "Popularity 3+ and Rank 5+ in Explosives Handling",
+   "s": {
+    "cha": 5,
+    "int": 1
+   },
+   "k": {
+    "Backfire": 2,
+    "Escape Plan": 2,
+    "Find Trap": 2,
+    "Bomb Surgeon": 1,
+    "Hide In Shadows": 1,
+    "Trap Engineer": 1,
+    "Unarmed Combat": 1
+   },
+   "p": {
+    "Fear": 1
+   },
+   "desp": 1,
+   "f": [
+    "No Stat Mod damage bonus with Edged Weapons",
+    "Damage-dealing Spells cost +3 Mana",
+    "End of each floor: +1 to one trap-related and one bomb-related Skill Advancement Check",
+    "Access to the Desperado Club",
+    "Access to the Naughty Boys Employment Agency",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "High Rise Grifter",
+   "t": "Rogue",
+   "earth": 1,
+   "pg": 157,
+   "s": {
+    "int": 1,
+    "cha": 1
+   },
+   "k": {
+    "Deception": 4,
+    "Stealth": 4,
+    "Dagger": 2,
+    "Escape Plan": 2,
+    "Determine Value": 1,
+    "Negotiation": 1
+   },
+   "desp": 1,
+   "f": [
+    "Access to the Desperado Club",
+    "Can't choose this Class with Club Vanquisher access",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Identity Thief",
+   "t": "Rogue",
+   "earth": 1,
+   "pg": 157,
+   "s": {
+    "cha": 4,
+    "dex": 3
+   },
+   "k": {
+    "Deception": 5,
+    "Dagger": 3,
+    "Investigation": 2
+   },
+   "desp": 1,
+   "f": [
+    "Tier 3 Makeup Table",
+    "Access to the Desperado Club",
+    "Can't choose this Class with Club Vanquisher access",
+    "Silver Earth Box, with a guaranteed Earth Hobby Potion"
+   ]
+  },
+  {
+   "n": "Swashbuckler",
+   "t": "Bard, Fighter, Rogue",
+   "pg": 158,
+   "s": {
+    "dex": 3,
+    "cha": 3
+   },
+   "k": {
+    "Balance": 2,
+    "Dodge": 2,
+    "Performance": 1,
+    "Light On Your Feet": 1
+   },
+   "c": [
+    "+3 Rapier or Longsword"
+   ],
+   "f": [
+    "Rapier or Longsword can be raised to Rank 20",
+    "Advantage on melee attacks from a higher position",
+    "Once per combat, after a kill: Unopposed Performance Check; Amazing+ = +1 Popularity"
+   ]
+  }
+ ],
+ "deities": [
+  {
+   "n": "Apito",
+   "title": "The Blessed Oak Mother, the Mother of All Gods",
+   "temple": "Sacred Grove of the Divine",
+   "offering": "A single tear shed in sadness",
+   "rival": "Nekhebit",
+   "sponsor": "The Dream",
+   "skills": "Catcher, Shield Spell",
+   "stat": "int",
+   "t1": [
+    "When using Catcher, gain extra DR equal to your Tier of Devotion",
+    "Double Int Mod for one Skill Check, once per day"
+   ],
+   "t2": [
+    "Immunity to the Blood Trail Debuff",
+    "Double Int Mod to all Skill Checks for 10 minutes, once per day"
+   ],
+   "t3": [
+    "Rank 10 Catcher (if already 10+, +2)",
+    "Double Int Mod to all Skill Checks for a 4-hour period, once per day",
+    "Rank 20 Catcher for one use per day"
+   ]
+  },
+  {
+   "n": "Eileithyia",
+   "title": "Goddess of Childbirth and Female Pain",
+   "temple": "The Temple of Spring Dawn",
+   "offering": "A petal from a blooming flower",
+   "rival": "Grull (opposed)",
+   "sponsor": "Huanxin Jinx",
+   "skills": "Wisp Armor Spell, Heal Other Spell",
+   "stat": "con",
+   "t1": [
+    "Advantage on Stat Checks against Spiritual Possession",
+    "Double Con Mod to Health Bars for one attack, once per day"
+   ],
+   "t2": [
+    "Immunity to the Poisoned Debuff",
+    "Double Con Mod to Health Bars for one combat, once per day"
+   ],
+   "t3": [
+    "Rank 10 Heal Other (if already 10+, +2)",
+    "Double Con Mod to Health Bars for a 4-hour period, once per day",
+    "Rank 20 Wisp Armor once per day"
+   ]
+  },
+  {
+   "n": "Emberus",
+   "title": "God of Sun and Ash",
+   "temple": "High Temple of the Ending Sun",
+   "offering": "A single drop of blood",
+   "rival": "Hellik",
+   "sponsor": "Lemig Sortion",
+   "skills": "Morning Star (Club) Skill, Fire Fingers Spell",
+   "stat": "con",
+   "t1": [
+    "Resistance to Fire damage",
+    "Double Con Mod to Health Bars for one attack, once per day"
+   ],
+   "t2": [
+    "Immunity to the Burned Debuff",
+    "Double Str Mod to all attacks in a single combat, once per day"
+   ],
+   "t3": [
+    "Immunity to Fire damage",
+    "Resistance to Sheol Fire damage",
+    "Rank 20 Fireball once per day"
+   ]
+  },
+  {
+   "n": "Eris",
+   "title": "Goddess of Chaos",
+   "temple": "Sanctum of Disharmonious Mayhem",
+   "offering": "A secret never previously shared with anyone else",
+   "rival": "Oshun",
+   "sponsor": "Helene Jbarska",
+   "skills": "Deception Skill, Grand Illusion Spell",
+   "stat": "cha",
+   "t1": [
+    "Advantage on Deception Skill Checks",
+    "Double Cha Mod to one Skill, once per day"
+   ],
+   "t2": [
+    "Immunity to Deception attempts",
+    "Double Cha Mod to all Skill Checks for 10 minutes, once per day"
+   ],
+   "t3": [
+    "Rank 10 Deception (if already 10+, +2)",
+    "Double Cha Mod to all Skill Checks for a 4-hour period, once per day",
+    "Rank 20 Deception for one Check each day"
+   ]
+  },
+  {
+   "n": "Grull",
+   "title": "God of War",
+   "temple": "Grand Cathedral of Slaughter",
+   "offering": "A drop of blood (or equivalent) from a slain enemy",
+   "rival": "Eileithyia",
+   "sponsor": "Skull Empire / Prince Maestro",
+   "skills": "Iron Punch Skill, Pugilism Skill",
+   "stat": "str",
+   "t1": [
+    "Advantage on Checks versus Fear effects",
+    "Double Str Mod to damage for one attack, once per day"
+   ],
+   "t2": [
+    "Immunity to Fear effects",
+    "Double Str Mod to all attacks in a single combat, once per day"
+   ],
+   "t3": [
+    "Rank 10 Intimidate (if already 10+, +2)",
+    "Double Str Mod to all attacks during a 4-hour period",
+    "Rank 20 Pugilism for one Attack per day"
+   ]
+  },
+  {
+   "n": "Hellik",
+   "title": "God of Sun and Life",
+   "temple": "The Citadel of Light",
+   "offering": "None required",
+   "rival": "Emberus",
+   "sponsor": "Viceroys (The Madness) / Ripper Wonton",
+   "skills": "Taunt Skill, Second Chance Spell",
+   "stat": "cha",
+   "t1": [
+    "Advantage on Persuasion Skill Checks",
+    "Double Cha Mod to one Skill, once per 30 hours"
+   ],
+   "t2": [
+    "Immunity to the Enraged Debuff",
+    "Double Cha Mod to all Skill Checks for 10 minutes, once per day"
+   ],
+   "t3": [
+    "Rank 10 Taunt (if already 10+, +2)",
+    "Double Cha Mod to all Skill Checks for a 4-hour period, once per day",
+    "Rank 20 Second Chance once per day"
+   ]
+  },
+  {
+   "n": "Nekhebit",
+   "title": "Scavenger Mother Goddess",
+   "temple": "Temple of the Desert",
+   "offering": "A cup of cold water",
+   "rival": "Apito",
+   "sponsor": "Odette",
+   "skills": "First Aid Skill, Salvage Skill",
+   "stat": "int",
+   "t1": [
+    "Advantage on First Aid Skill Checks",
+    "Double Int Mod to one Skill, once per day"
+   ],
+   "t2": [
+    "Immunity to the Queasy Debuff",
+    "Double Int Mod to all Skill Checks for 10 minutes, once per day"
+   ],
+   "t3": [
+    "Rank 10 First Aid (if already 10+, +2)",
+    "Double Int Mod to all Skill Checks for a 4-hour period, once per day",
+    "Rank 20 Salvage for one Check per day"
+   ]
+  },
+  {
+   "n": "Ogun",
+   "title": "God of Blacksmithery and Armor",
+   "temple": "The Eternal Forge",
+   "offering": "A piece of steel",
+   "rival": "Legba",
+   "sponsor": "The Dreadnoughts",
+   "skills": "Warhammer Skill, Smithing Skill",
+   "stat": "str",
+   "t1": [
+    "Advantage on Intimidation Skill Checks",
+    "Double Str Mod to damage for one attack, once per day"
+   ],
+   "t2": [
+    "Immunity to the Take Down Debuff",
+    "Double Str Mod to all attacks in a single combat, once per day"
+   ],
+   "t3": [
+    "Rank 10 Smithing (if already 10+, +2)",
+    "Double Str Mod to all attacks during a 4-hour period",
+    "Rank 20 Warhammer for one Attack per day"
+   ]
+  },
+  {
+   "n": "Taranis",
+   "title": "God of Thunder",
+   "temple": "Holy Tower of the Gathering Rod",
+   "offering": "A jolt of electricity",
+   "rival": "Emberus",
+   "sponsor": "Monty Winter Jr",
+   "skills": "Dodge Skill, Lightning Bolt Spell",
+   "stat": "dex",
+   "t1": [
+    "All Electric damage attacks deal +Floor damage",
+    "Double Dex Mod to Evade Checks for one combat, once per day"
+   ],
+   "t2": [
+    "Immunity to the Shocked Debuff",
+    "Double Dex Mod to all Skill Checks for 10 minutes, once per day"
+   ],
+   "t3": [
+    "Rank 5 Dodge (if already 5+, +2)",
+    "Double Dex Mod to all Skill Checks during a 4-hour period, once per day",
+    "Rank 20 Lightning Bolt once per day"
+   ]
+  }
+ ],
+ "tiers": {
+  "Acolyte": [
+   "Respect other worshipers",
+   "Daily offering at a temple (or the shrine in your personal space); miss a day: lose benefits until you make it; 2 days: Divine Debuff; 3 days: Fallen from Grace",
+   "Tithe: 5% of looted gold",
+   "Enemy God's Prohibition: no gear blessed by your god's rival(s)",
+   "Obedience: complete all issued church quests",
+   "Temple Access and Temple Locations (yours and your rivals') on your map",
+   "Identification: worshipers of your god and rival(s) are marked",
+   "Death to the Infidels: once per Floor, killing a rival's worshiper grants a Level",
+   "Vanquisher: free access to Club Vanquisher",
+   "Rewards for Devotion: a Boon every 5 consecutive days of worship"
+  ],
+  "Devotee": [
+   "Upgraded benefits from your god",
+   "Tithe rises to 10%",
+   "Highest rank for non-Clerics/Paladins"
+  ],
+  "Zealot": [
+   "Skill Maximum: one of your god's signature Skills can reach Rank 16",
+   "+5 in your god's signature Stat",
+   "Tithe rises to 20%",
+   "Clerics and Paladins only"
+  ]
+ }
+}

@@ -1,0 +1,101 @@
+/* ---------- Light levels, environment modifiers and surprise attacks (Core Rulebook p. 69, 79–80, 189, 200) ---------- */
+// Light: each placed light is bright out to its radius and dim out to twice that (a torch: 20 ft bright + 20 ft dim).
+// A map's ambient light is Lit by default, so nothing changes until the GM sets a map to Dim or Dark.
+const AMBIENT = [['bright', '☀️ Lit'], ['dim', '🌘 Dim'], ['dark', '🌑 Dark']];
+const ambientLight = () => (state.fog && state.fog.ambient) || 'bright';
+function lightLevelAt(x, y) {
+  const amb = ambientLight(); if (amb === 'bright') return 'bright';
+  let best = amb === 'dim' ? 1 : 0; const walls = sightWalls();
+  for (const L of state.lights || []) {
+    const r = num(L.r, 4), d = Math.hypot(x - L.x, y - L.y); if (d > 2 * r) continue;
+    const lv = d <= r ? 2 : 1; if (lv <= best || !clearSight(L.x, L.y, x, y, walls) || elevBlockZ(L.x, L.y, lightZ(L), x, y, elevAt(x, y) + .05)) continue;
+    best = lv; if (best === 2) break;
+  }
+  return ['dark', 'dim', 'bright'][best];
+}
+const lightOf = t => lightLevelAt(t.x + (t.size || 1) / 2, t.y + (t.size || 1) / 2);
+const seesInDark = t => !!t && (!!t.darkvision || (t.kind === 'mob' && /dark ?vision|see(s)? in (total )?dark|blindsight|tremorsense/i.test(t.notes || ''))); // Races/Classes that "can see in total darkness", and Mobs whose notes say so
+// Cover (p. 79): crates, terrain, cars, low walls between attacker and target, for attacks beyond melee range
+function coverBoxes() {
+  const out = [];
+  for (const o of state.objects || []) if (o.cat === 'Cover' && !o.hidden) out.push({ x0: o.x, y0: o.y, x1: o.x + 1, y1: o.y + 1, name: o.name });
+  for (const p of state.props || []) if (p.cover) { const turned = Math.abs(((num(p.rot) % 180) + 180) % 180 - 90) < 45, w = turned ? p.h : p.w, h = turned ? p.w : p.h;
+    out.push({ x0: p.x - w / 2, y0: p.y - h / 2, x1: p.x + w / 2, y1: p.y + h / 2, name: assetLabel(p.a) }); }
+  return out;
+}
+function coverBetween(a, b) {
+  if (b.cover) return 'marked in cover';
+  const ax = a.x + a.size / 2, ay = a.y + a.size / 2, bx = b.x + b.size / 2, by = b.y + b.size / 2, L = Math.hypot(bx - ax, by - ay), steps = Math.ceil(L * 8);
+  for (const k of coverBoxes()) {
+    const inA = ax > k.x0 && ax < k.x1 && ay > k.y0 && ay < k.y1; if (inA) continue; // the attacker's own crate doesn't count
+    for (let i = 1; i < steps; i++) { const x = ax + (bx - ax) * i / steps, y = ay + (by - ay) * i / steps; if (x > k.x0 && x < k.x1 && y > k.y0 && y < k.y1) return k.name; }
+  }
+  return '';
+}
+const meleeReach = a => num(a && a.range, 5) <= 10 ? Math.max(5, num(a.range, 5)) : 5;
+// Everything the environment adds to a crawler's Attack Skill Check against target b
+function envMods(c, b, a) {
+  const modes = [], notes = [], d = distFt(c, b);
+  if (d > meleeReach(a)) { const cv = coverBetween(c, b); if (cv) { modes.push('dis'); notes.push(`cover (${cv})`); } }
+  if (lightOf(b) === 'dark' && !seesInDark(c)) { modes.push('dis'); notes.push('target in darkness'); }
+  if (c.highGround && !b.highGround) { modes.push('adv'); notes.push('high ground'); }
+  return { modes, notes };
+}
+function envTags(c, b, a) { const e = envMods(c, b, a); return e.notes.length ? ' · ' + e.notes.map(n => n.replace(/ \(.*/, '')).join(', ') : ''; }
+// Mob attacks are fixed DCs: the GM sets the Mob's Advantage/Disadvantage (±5). The declaration shows when the environment says so.
+function mobEnvHint(m, d, a) {
+  if (!a || d.areaSpec || !d.targetId) return '';
+  const t = tok(d.targetId), pos = mobPosForDecl(d); if (!t || !pos) return '';
+  const e = envMods(pos, t, a); if (!e.notes.length) return '';
+  const want = combineModes(e.modes), has = m.edge || 'none';
+  return `<div class="row small"><span class="flag">🌫 ${e.notes.join(', ')} → ${want === 'adv' ? 'Advantage (+5 DC)' : want === 'dis' ? 'Disadvantage (−5 DC)' : 'they cancel out'}</span>${want !== 'normal' && has !== want ? `<button class="sm" data-act="mobEdge" data-id="${m.id}|${want}">Set on ${esc(m.name)}</button>` : ''}</div>`;
+}
+// Vision checks in dim light or darkness are made with Disadvantage (p. 69)
+const VISION_RE = /perception|investigation|search|tracking|spot|aiming|read|sight|look/i;
+startRoll = (orig => function (opts) {
+  const c = tok(opts && opts.crawlerId);
+  if (c && c.kind === 'crawler' && (opts.kind === 'check') && VISION_RE.test(opts.label || '') && !seesInDark(c)) {
+    const lv = lightOf(c); if (lv !== 'bright') return orig({ ...opts, modes: [...(opts.modes || []), 'dis'], modText: [opts.modText, `${lv === 'dim' ? 'dim light' : 'darkness'}: Disadvantage`].filter(Boolean).join(' · ') });
+  }
+  return orig(opts);
+})(startRoll);
+
+// Surprise round (p. 80, 189, 200): Stealth gives a non-Attack Action (Rank 5+: it can be an Attack with Advantage; Rank 15: ×2 base dice).
+// Ambush gives an Attack with Advantage (Rank 5: + an Ambush Rank die of damage).
+function surpriseAttack(c) {
+  if (!state.combat.active || state.combat.round !== 0) return { ok: true };
+  const am = rankOf(c, 'Ambush'), sl = rankOf(c, 'Stealth');
+  if (am >= 1) return { ok: true, kind: 'Ambush', rank: am, note: `Ambush R${am}: unseen attacker, Advantage${am >= 5 ? `, +${rankDie(am)} damage` : ''}` };
+  if (sl >= 5) return { ok: true, kind: 'Stealth', rank: sl, note: `Stealth R${sl}: surprise Attack with Advantage${sl >= 15 ? ', ×2 base damage dice' : ''}` };
+  return { ok: false, why: `Surprise round: ${c.name}'s free Action can't be an Attack (needs Stealth Rank 5+ or Ambush).` };
+}
+
+function envAct(name, id) {
+  if (name === 'mobEdge') { const [mid, v] = id.split('|'); mutate(() => { const m = tok(mid); if (m) { m.edge = v === 'normal' ? 'none' : v; log(`${m.name}: ${v === 'adv' ? 'Advantage' : v === 'dis' ? 'Disadvantage' : 'no edge'} from the environment.`); } }); return true; }
+  if (name === 'ambient') { mutate(() => { state.fog.ambient = id; log(`Map light set to ${AMBIENT.find(a => a[0] === id)[1].slice(3)}.`); }); return true; }
+  if (name === 'tokFlag') { const [tid, k] = id.split('|'); mutate(() => { const t = tok(tid); if (t) t[k] = !t[k]; }); return true; }
+  return false;
+}
+function envFlagsHTML(t) {
+  const c = state.combat, lv = state.mode === 'combat' ? lightOf(t) : 'bright';
+  const chip = (k, on, label, tip) => `<button class="sm ${on ? 'pri' : ''}" data-act="tokFlag" data-id="${t.id}|${k}" title="${tip}">${label}</button>`;
+  return `<div class="row small envFlags"><span class="muted">${lv === 'bright' ? '☀️ in light' : lv === 'dim' ? '🌘 in dim light' : '🌑 in darkness'}</span>
+    ${chip('highGround', t.highGround, '⛰ High ground', 'Attacks from here roll with Advantage')}${chip('cover', t.cover, '🛡 In cover', 'Ranged attacks at this token roll with Disadvantage')}${chip('darkvision', t.darkvision, '👁 Sees in dark', 'Treats dim light and darkness as lit (some Races and Classes)')}</div>`;
+}
+// The map's light, drawn as shading per square (GM screen and TV): dim squares a little dark, dark squares very dark
+let darkSig = '';
+function renderDarkness() {
+  const board = $('#board'), tokensEl = $('#tokens'); if (!board || !tokensEl) return;
+  let cv = $('#darkLayer'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'darkLayer'; ($('#fxUnder') || tokensEl).before(cv); }
+  const m = state.map, W = boardW(), H = boardH(), amb = state.mode === 'combat' ? ambientLight() : 'bright';
+  const sig = JSON.stringify([amb, state.lights, state.walls, m.cell, m.offX, m.offY, W, H, state.fog && state.fog.elev]); if (sig === darkSig) return; darkSig = sig;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H); if (amb === 'bright') return;
+  const { cols, rows } = gridDims(), c = m.cell;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const lv = lightLevelAt(x + .5, y + .5); if (lv === 'bright') continue;
+    ctx.fillStyle = lv === 'dim' ? (IS_PLAYER ? 'rgba(4,6,14,.38)' : 'rgba(4,6,14,.28)') : (IS_PLAYER ? 'rgba(2,3,8,.78)' : 'rgba(2,3,8,.55)');
+    ctx.fillRect(m.offX + x * c, m.offY + y * c, c + .5, c + .5);
+  }
+}
+

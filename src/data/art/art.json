@@ -1,0 +1,170 @@
+{
+ "chilly_goat": {
+  "c": 0.74
+ },
+ "fire_fighter": {
+  "c": 0.7
+ },
+ "giant_spiders": {
+  "c": 0.74
+ },
+ "gnawtria": {
+  "c": 0.74
+ },
+ "gobblin_gators": {
+  "c": 0.74
+ },
+ "mischief_leader_of_the_rat_kin_horde": {
+  "c": 0.74
+ },
+ "rat_brute": {
+  "c": 0.74
+ },
+ "rat_hooligan": {
+  "c": 0.74
+ },
+ "rat_shaman": {
+  "c": 0.74
+ },
+ "rayzer": {
+  "c": 0.74
+ },
+ "scat_thug": {
+  "c": 0.74
+ },
+ "trash_princess": {
+  "c": 0.74
+ },
+ "vine_creeper": {
+  "c": 0.74
+ },
+ "aranaea_magnus": {
+  "c": 0.74
+ },
+ "bad_llama": {
+  "c": 0.74
+ },
+ "barflie": {
+  "c": 0.8
+ },
+ "canidna": {
+  "c": 0.8
+ },
+ "homogenous_humors": {
+  "c": 0.8
+ },
+ "literal_murder_hornets": {
+  "c": 0.74
+ },
+ "mirror_cat": {
+  "c": 0.8
+ },
+ "pack_rat": {
+  "c": 0.8
+ },
+ "riff_roughers": {
+  "c": 0.74
+ },
+ "slimy_croaker": {
+  "c": 0.74
+ },
+ "the_bar_render": {
+  "c": 0.7
+ },
+ "alyssa": {
+  "c": 0.8,
+  "grp": "crew"
+ },
+ "cody": {
+  "c": 0.8,
+  "grp": "crew"
+ },
+ "donny": {
+  "c": 0.8,
+  "grp": "crew"
+ },
+ "frank": {
+  "c": 0.8,
+  "grp": "crew"
+ },
+ "john": {
+  "c": 0.8,
+  "grp": "crew"
+ },
+ "karl": {
+  "c": 0.8,
+  "grp": "crew"
+ },
+ "rc_maeve": {
+  "c": 0.8,
+  "grp": "pool",
+  "name": "Maeve",
+  "g": "f"
+ },
+ "rc_vera": {
+  "c": 0.8,
+  "grp": "pool",
+  "name": "Vera",
+  "g": "f"
+ },
+ "rc_talia": {
+  "c": 0.8,
+  "grp": "pool",
+  "name": "Talia",
+  "g": "f"
+ },
+ "rc_briar": {
+  "c": 0.8,
+  "grp": "pool",
+  "name": "Briar",
+  "g": "f"
+ },
+ "rc_selene": {
+  "c": 0.8,
+  "grp": "pool",
+  "name": "Selene",
+  "g": "f"
+ },
+ "rc_rowan": {
+  "c": 0.8,
+  "grp": "pool",
+  "name": "Rowan",
+  "g": "f"
+ },
+ "rc_garrett": {
+  "c": 0.8,
+  "grp": "pool",
+  "name": "Garrett",
+  "g": "m"
+ },
+ "rc_kaelen": {
+  "c": 0.8,
+  "grp": "pool",
+  "name": "Kaelen",
+  "g": "m"
+ },
+ "rc_barek": {
+  "c": 0.8,
+  "grp": "pool",
+  "name": "Barek",
+  "g": "m"
+ },
+ "rc_jax": {
+  "c": 0.8,
+  "grp": "pool",
+  "name": "Jax",
+  "g": "m"
+ },
+ "rc_ezra": {
+  "c": 0.8,
+  "grp": "pool",
+  "name": "Ezra",
+  "g": "m"
+ },
+ "rc_thorn": {
+  "c": 0.8,
+  "grp": "pool",
+  "name": "Thorn",
+  "g": "m"
+ }
+}

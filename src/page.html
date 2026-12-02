@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DCC VTT — Combat Core v.0086</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
+<style>
+@@include css/app.css
+</style>
+</head>
+<body>
+<div id="app"><header id="topbar"></header><div id="main"><div id="stage">
+  <div id="wrap">
+    <div id="maptools"></div>
+    <div id="board">
+      <img id="mapImg" alt="" />
+      <div id="props"></div>
+      <div id="objects"></div>
+      <div id="grid"></div>
+      <canvas id="fog"></canvas>
+      <svg id="overlay"></svg>
+      <div id="tokens"></div>
+    </div>
+    <div id="hint"></div>
+    <div id="phaseBar" class="idle"></div>
+    <div id="pbChips"></div>
+    <div id="rollCard"></div>
+    <div id="modeBanner" class="mode-banner"></div>
+    <div id="gmCoverPill"></div>
+  </div><div id="dock"></div></div>
+  <div id="side"><div id="tabs"></div><div id="panel"></div></div>
+  <div id="hud"></div>
+</div></div>
+<div id="toast"></div><div id="deckApp"></div><div id="deckToast"></div><div id="modal"></div><div id="hovercard"></div><div id="announce"></div><div id="verTag"></div>
+<div id="cover"></div><div id="celebFlash"></div><div id="celebBanner"></div>
+
+@@art defaultArt data/art/art.json
+@@json campaignData data/campaign.json spaced
+@@json bestiaryData data/bestiary.json compact
+@@json rcData data/races-classes.json compact
+@@json catalogData data/catalog.json compact
+<script>
+@@js
+</script>
+<script type="module">
+@@include online/room.module.js
+</script>
+</body>
+</html>
