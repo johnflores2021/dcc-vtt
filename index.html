@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0085</title>
+<title>DCC VTT — Combat Core v.0086</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -994,6 +994,14 @@ function artKeyFor(t) { // explicit pick, else the token's name, else its name w
   const want = new Set([artCompact(bare), artCompact(head)]);
   return Object.keys(tokenArt).find(k => want.has(artCompact(k))) || null;
 }
+// v.0086: the art match is remembered per token name until the set of pictures changes (it was searched on every redraw)
+let artKeyMemo = { src: null, n: -1, m: new Map() };
+artKeyFor = (orig => function (t) {
+  if (!t) return orig(t);
+  const n = Object.keys(tokenArt).length; if (artKeyMemo.src !== tokenArt || artKeyMemo.n !== n) artKeyMemo = { src: tokenArt, n, m: new Map() };
+  const k = `${t.art || ''}|${t.kind}|${t.name}`; if (artKeyMemo.m.has(k)) return artKeyMemo.m.get(k);
+  const r = orig(t); artKeyMemo.m.set(k, r); return r;
+})(artKeyFor);
 const artBlobs = new Map(); // big data: URLs → short blob: URLs, made once per picture (rebuilding/comparing 100 KB strings on every redraw was the main cost)
 function artURL(u) {
   if (!u || typeof u !== 'string' || !u.startsWith('data:')) return u;
@@ -1588,8 +1596,39 @@ function crosses(ax, ay, bx, by, w) { // does the sight line A→B cross wall w?
   return d1 * d2 <= 0 && d3 * d4 < 0 && !(d1 === 0 && d2 === 0);
 }
 const LINE_KINDS = ['wall', 'window', 'sight', 'move'], LINE_COL = { wall: '#ff6b3d', window: '#7dd3fc', sight: '#fbbf24', move: '#c084fc' };
-const sightWalls = () => (state.walls || []).filter(w => w[4] !== 'open' && w[4] !== 'window' && w[4] !== 'move'); // windows and Move lines block movement only
-const clearSight = (ax, ay, bx, by, walls) => !walls.some(w => crosses(ax, ay, bx, by, w));
+let sightWallsMemo = { src: null, sig: '', out: [] };
+const sightWalls = () => { // windows and Move lines block movement only. v.0086: the same array comes back until the walls change, so its index is reused
+  const src = state.walls || [], sig = src.length + '|' + JSON.stringify(src);
+  if (sightWallsMemo.src !== src || sightWallsMemo.sig !== sig) sightWallsMemo = { src, sig, out: src.filter(w => w[4] !== 'open' && w[4] !== 'window' && w[4] !== 'move') };
+  return sightWallsMemo.out; };
+// v.0086: a wall index. Each wall is filed under every square its box touches (plus a 1-square margin); a line only tests the walls
+// filed under the squares it passes through, instead of every wall on the map. Same answer as walls.some(crosses), far fewer tests.
+const WALL_IDX = new WeakMap();
+function wallIndex(walls) {
+  let ix = WALL_IDX.get(walls); if (ix && ix.n === walls.length) return ix;
+  const b = new Map();
+  walls.forEach((w, i) => { const x0 = Math.floor(Math.min(w[0], w[2])) - 1, x1 = Math.floor(Math.max(w[0], w[2])) + 1, y0 = Math.floor(Math.min(w[1], w[3])) - 1, y1 = Math.floor(Math.max(w[1], w[3])) + 1;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = x * 100003 + y; let a = b.get(k); if (!a) b.set(k, a = []); a.push(i); } });
+  ix = { n: walls.length, b, stamp: new Uint32Array(walls.length), gen: 0 }; WALL_IDX.set(walls, ix); return ix;
+}
+function anyCross(walls, ax, ay, bx, by) { // does the line A→B cross any of these walls?
+  const n = walls.length; if (!n) return false;
+  if (n < 24) { for (let i = 0; i < n; i++) if (crosses(ax, ay, bx, by, walls[i])) return true; return false; }
+  const ix = wallIndex(walls), st = ix.stamp, g = ++ix.gen; if (g === 0xffffffff) { st.fill(0); ix.gen = 1; }
+  const gen = ix.gen, test = (cx, cy) => { const a = ix.b.get(cx * 100003 + cy); if (!a) return false;
+    for (let j = 0; j < a.length; j++) { const i = a[j]; if (st[i] === gen) continue; st[i] = gen; if (crosses(ax, ay, bx, by, walls[i])) return true; } return false; };
+  let x = Math.floor(ax), y = Math.floor(ay); const ex = Math.floor(bx), ey = Math.floor(by), dx = bx - ax, dy = by - ay, sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1;
+  const tdx = dx ? Math.abs(1 / dx) : Infinity, tdy = dy ? Math.abs(1 / dy) : Infinity;
+  let tx = dx ? ((dx > 0 ? x + 1 - ax : ax - x) * tdx) : Infinity, ty = dy ? ((dy > 0 ? y + 1 - ay : ay - y) * tdy) : Infinity;
+  if (test(x, y)) return true;
+  for (let guard = 0; (x !== ex || y !== ey) && guard < 4096; guard++) {
+    if (tx < ty) { x += sx; tx += tdx; } else { y += sy; ty += tdy; }
+    if (test(x, y)) return true;
+    if (tx > 1 && ty > 1) break;
+  }
+  return test(ex, ey);
+}
+const clearSight = (ax, ay, bx, by, walls) => !anyCross(walls, ax, ay, bx, by);
 let lightMemo = { key: '', set: null };
 function lightLitCells() { // squares lit by placed light sources (light can't pass walls)
   const key = JSON.stringify([state.lights, state.walls, state.mode, state.fog && state.fog.elev]); if (lightMemo.key === key) return lightMemo.set;
@@ -1898,7 +1937,6 @@ const DMG_THEME = {
 };
 const theme = type => DMG_THEME[type] || { c: '#c0392b', s: '#ff8a8d', anim: 'pulse' };
 const declsOf = mobId => state.decls.filter(d => d.mobId === mobId);
-const posOf = (t, d) => d && d.moveTo ? { x: d.moveTo.x, y: d.moveTo.y } : { x: t.x, y: t.y };
 function mobPosForDecl(d) { // a mob's position for this declaration = its latest move at or before this declaration
   const t = tok(d.mobId); if (!t) return null;
   let p = { x: t.x, y: t.y };
@@ -2246,14 +2284,18 @@ function undo() {
   commit(); toast('Undone');
 }
 function commit() {
-  tidy(); save(); broadcast({ t: 'state', state }); if (!IS_PLAYER) hoodAutosave();
+  tidy(); saveSoon(); broadcast({ t: 'state', state }); if (!IS_PLAYER) hoodAutosave();
   const switched = sceneSwitched; // v.0047: one board render per commit (a scene switch used to render twice)
   if (switched) { sceneSwitched = false; saveMap(); broadcast({ t: 'map', img: mapImage }); }
   renderBoard(); if (switched) fitView(); renderSide();
 }
 
 /* ---------- Persistence ---------- */
-function save() { if (IS_PLAYER) return; try { localStorage.setItem(KEY_STATE, JSON.stringify(state)); } catch (e) {} }
+function save() { if (IS_PLAYER || save.off) return; clearTimeout(save.t); save.t = 0; try { localStorage.setItem(KEY_STATE, JSON.stringify(state)); } catch (e) {} }
+// v.0086: commits write to browser storage at most every 400 ms (a drag or a burst of clicks is one write); closing or hiding the tab writes at once
+function saveSoon() { if (IS_PLAYER || save.off || save.t) return; save.t = setTimeout(save, 400); }
+['pagehide', 'beforeunload'].forEach(ev => addEventListener(ev, () => { if (save.t) save(); }));
+document.addEventListener('visibilitychange', () => { if (document.hidden && save.t) save(); });
 function saveMap() {
   if (IS_PLAYER) return;
   mapImages[state.mode] = mapImage;
@@ -2727,15 +2769,22 @@ const TABS = [['inspect', 'Inspect'], ['combat', 'Tools'], ['sheet', 'Sheet'], [
 function renderSide() {
   if (IS_PLAYER) return;
   const ae = document.activeElement, focusK = ae && ae.dataset ? ae.dataset.f : null;
+  const tabsH = TABS.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-id="${k}">${n}</button>`).join('');
+  if (tabsH !== renderSide.tabsH) { $('#tabs').innerHTML = tabsH; renderSide.tabsH = tabsH; }
+  const panelH = ({ inspect: inspectTab, combat: combatTab, tokens: tokensTab, sheet: sheetTab, bestiary: bestiaryTab, map: mapTab, assets: assetsTab, objects: objectsTab, traps: objectsTab, library: libraryTab, session: sessionTab })[tab]();
+  // v.0086: a commit that doesn't change the panel leaves it alone (no rebuild, no forced layout). Typing or picking in the panel
+  // always rebuilds once, so a rejected change still snaps back to the real value.
+  if (panelH === renderSide.panelH && !renderSide.dirty && $('#panel').firstChild) { if (tab === 'assets') renderAssetResults(); return; }
+  renderSide.panelH = panelH; renderSide.dirty = false;
   const scroll = $('#panel').scrollTop;
-  $('#tabs').innerHTML = TABS.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-id="${k}">${n}</button>`).join('');
-  $('#panel').innerHTML = ({ inspect: inspectTab, combat: combatTab, tokens: tokensTab, sheet: sheetTab, bestiary: bestiaryTab, map: mapTab, assets: assetsTab, objects: objectsTab, traps: objectsTab, library: libraryTab, session: sessionTab })[tab]();
+  $('#panel').innerHTML = panelH;
   $('#panel').scrollTop = scroll;
   if (focusK) { const el = $(`#panel [data-f="${CSS.escape(focusK)}"]`); if (el) el.focus(); }
   if (tab === 'library' && ae && ae.id === 'libQ') { const i = $('#libQ'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   if (tab === 'assets') { renderAssetResults(); if (ae && ae.id === 'assetQ') { const i = $('#assetQ'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }
   const lg = $('#panel .log'); if (lg) lg.scrollTop = lg.scrollHeight;
 }
+['input', 'change'].forEach(ev => document.addEventListener(ev, e => { if (e.target && e.target.closest && e.target.closest('#panel')) renderSide.dirty = true; }, true));
 const typeOpts = sel => `<option value="">(untyped)</option>` + DAMAGE_TYPES.map(d => `<option ${sel === d ? 'selected' : ''}>${d}</option>`).join('');
 
 function combatTab() {
@@ -2835,11 +2884,6 @@ function inspDebuffs(t) {
     ${t.debuffs.map((d, i) => `<span class="chip" data-tip="d:${esc(d.name)}">${esc(d.name)}${d.stacks > 1 ? ' ×' + d.stacks : ''}${d.rounds != null ? ` (${d.rounds}r)` : ''}<button data-act="rmDebuff" data-id="${t.id}" data-k="${i}">✕</button></span>`).join('')}</div>
     <div class="row"><label><input type="checkbox" data-f="tok:${t.id}:mindControlled" ${t.mindControlled ? 'checked' : ''}> Mind-controlled (may target allies)</label>
       ${t.kind === 'mob' ? `<select data-f="tok:${t.id}:edge">${[['none', 'No Adv/Dis'], ['adv', 'Advantage (+5)'], ['dis', 'Disadvantage (−5)']].map(([v, n]) => `<option value="${v}" ${t.edge === v ? 'selected' : ''}>${n}</option>`).join('')}</select>` : ''}</div>`;
-}
-function inspDamageBox(t) {
-  return `<div class="row"><input type="number" min="0" placeholder="dmg" data-dmg="${t.id}"><select data-dtype="${t.id}">${typeOpts('')}</select>
-    <label><input type="checkbox" data-dap="${t.id}"> AP</label><button class="sm" data-act="cardDmg" data-id="${t.id}">Apply damage</button>
-    <button class="sm" data-act="adj" data-id="${t.id}" data-k="hb" data-d="1" title="Heal 1 slot">+1 slot</button></div>`;
 }
 function inspectMob(m) {
   const c = state.combat, phase1 = c.active && c.round > 0 && c.step === 0;
@@ -2975,51 +3019,6 @@ function checkSection() {
       <span class="muted small">= ${dc}</span></div>
     <div class="row"><span class="muted small grow">${ck.dcType !== 'stat' && num(ck.rank) === 0 ? 'Rank 0 = untrained → Disadvantage (Spells and Passive Skills can\'t be used untrained).' : ''}</span>
       <button class="pri" data-act="rollCheck" ${state.roll && !state.roll.revealed ? 'disabled' : ''}>Roll</button></div>${helpRowHTML()}</div>`;
-}
-function declSection() {
-  const c = state.combat; if (!c.active || c.round === 0) return '';
-  const mobs = state.tokens.filter(t => t.kind === 'mob' && !t.dead);
-  if (!mobs.length) return '';
-  const editable = c.step <= 1;
-  let h = `<div class="sec"><h3>Mob declarations ${c.step === 0 ? '<span class="muted">(hidden from players until Step 2)</span>' : c.step === 2 ? '<span class="flag">— resolve now</span>' : ''}</h3>`;
-  for (const m of mobs) {
-    const ds = declsOf(m.id), max = m.tier === 'mob' ? 1 : actionsMax(m);
-    h += `<div class="row"><span class="dot" style="background:${esc(m.color)}"></span><b class="grow">${esc(m.name)}</b>
-      <span class="muted small">${ds.length}/${max} declared</span>
-      <button class="sm" data-act="declAdd" data-id="${m.id}" ${ds.length >= max || !editable ? 'disabled' : ''}>+ Declare</button></div>`;
-    for (const d of ds) {
-      const a = m.attacks[d.atkIdx], pos = mobPosForDecl(d);
-      let prev = { x: m.x, y: m.y }; for (const x of ds) { if (x.id === d.id) break; if (x.moveTo) prev = { ...x.moveTo }; }
-      const moveFt = d.moveTo ? Math.max(Math.abs(d.moveTo.x - prev.x), Math.abs(d.moveTo.y - prev.y)) * 5 : 0;
-      const moveCap = m.tier === 'mob' && d.atkIdx < 0 ? m.move * 2 : m.move;
-      h += `<div class="decl ${d.resolved ? 'done' : ''}"><div class="row"><b class="small">#${d.n}</b>
-          <button class="sm" data-act="declMove" data-id="${d.id}" ${!editable || d.resolved ? 'disabled' : ''}>${d.moveTo ? 'Move ✓' : 'Set move'}</button>
-          ${d.moveTo ? `<span class="small ${moveFt > moveCap ? 'bad' : 'muted'}">${moveFt} ft${moveFt > moveCap ? ` (Move ${moveCap})` : ''}</span><button class="sm" data-act="declNoMove" data-id="${d.id}" ${!editable ? 'disabled' : ''}>✕</button>` : ''}
-          <select data-decl="${d.id}" ${!editable || d.resolved ? 'disabled' : ''}><option value="-1">— no attack —</option>${m.attacks.map((k, i) => `<option value="${i}" ${d.atkIdx === i ? 'selected' : ''}>${esc(k.name)} (DC ${atkDC(m, k)})</option>`).join('')}</select>
-          <span class="grow"></span><button class="sm warn" data-act="declDel" data-id="${d.id}" ${d.resolved ? 'disabled' : ''}>✕</button></div>${mobEnvHint(m, d, a)}`;
-      if (a) {
-        if (d.areaSpec) {
-          const aff = affectedBy(d);
-          const needAim = d.areaSpec.shape !== 'Burst';
-          h += `<div class="row small"><span>${esc(d.areaSpec.len ? d.areaSpec.len + 'ft ' : '')}${d.areaSpec.shape}${d.areaSpec.splash ? ` +${d.areaSpec.splash}ft Splash` : ''}</span>
-            ${needAim ? `<button class="sm" data-act="declAim" data-id="${d.id}" ${!editable || d.resolved ? 'disabled' : ''}>${d.aim ? 'Re-aim' : 'Aim'}</button>` : ''}
-            <span class="muted">Hits: ${aff.length ? aff.map(x => esc((tok(x.id) || {}).name) + (x.zone === 'splash' ? ' (splash)' : '')).join(', ') : (needAim && !d.aim ? 'aim first' : 'nobody')}</span></div>`;
-        } else {
-          const opts = state.tokens.filter(t => !t.dead && t.id !== m.id).map(t => { const ft = distFt(pos, t), ok = ft <= num(a.range, 5);
-            return `<option value="${t.id}" ${d.targetId === t.id ? 'selected' : ''}>${esc(t.name)} — ${ft} ft${ok ? '' : ' (out of range)'}</option>`; }).join('');
-          h += `<div class="row small"><label>Target</label><select data-decltgt="${d.id}" ${!editable || d.resolved ? 'disabled' : ''}><option value="">—</option>${opts}</select>
-            <span class="muted">${esc(a.dmg)} ${esc(a.type)} · ${num(a.range, 5)} ft</span></div>`;
-        }
-        // Reaction phase: Evade rolls for each crawler on the receiving end
-        const victims = (d.areaSpec ? affectedBy(d).map(x => x.id) : [d.targetId]).map(tok).filter(t => t && t.kind === 'crawler');
-        if (c.step >= 1 && !d.resolved && victims.length)
-          h += `<div class="row small"><span class="muted">Evade:</span>${victims.map(v => `<button class="sm" data-act="declEvade" data-id="${d.id}" data-k="${v.id}" ${state.roll && !state.roll.revealed ? 'disabled' : ''}>${esc(v.name)}</button>`).join('')}</div>`;
-      }
-      if (c.step === 2 && !d.resolved) h += `<div class="row"><span class="grow"></span><button class="sm pri" data-act="declResolve" data-id="${d.id}">Resolve${d.moveTo ? ' (move' + (a ? ' + attack)' : ')') : a ? ' attack' : ''}</button></div>`;
-      h += `</div>`;
-    }
-  }
-  return h + `<div class="muted small">Mobs: 1 declaration (Move + 1 Action; no attack = move twice). Elites/Bosses: 1 per crawler. Tokens stay put until resolved in Step 3.</div></div>`;
 }
 function sizeNote(a, b) {
   const d = b.sizeClass - a.sizeClass;
@@ -5797,6 +5796,7 @@ function drawAuras(ctx, gs, nowMs) { // green buff aura on any token with an act
 
 /* ----- Token DOM reconcile: keeps each token element so moves glide (and leave a trail) instead of jumping ----- */
 function patchTokens(box, html) {
+  if (box.__html === html && box.childElementCount === box.__n) return; // v.0086: nothing on the token layer changed
   const tpl = document.createElement('template'); tpl.innerHTML = html;
   const keyOf = el => el.dataset ? (el.dataset.id ? 't:' + el.dataset.id : el.dataset.drop ? 'd:' + el.dataset.drop : el.dataset.party ? 'party' : null) : null;
   const old = new Map(); [...box.children].forEach(el => { const k = keyOf(el); if (k) old.set(k, el); else el.remove(); });
@@ -5821,6 +5821,7 @@ function patchTokens(box, html) {
   }
   old.forEach(el => el.remove());
   out.forEach((el, i) => { if (box.children[i] !== el) box.insertBefore(el, box.children[i] || null); });
+  box.__html = html; box.__n = box.childElementCount;
   if (state.tokens.some(t => t.dodgeAt && Date.now() - t.dodgeAt < 600)) { clearTimeout(patchTokens.dT); patchTokens.dT = setTimeout(() => renderBoard(), 650); }
 }
 function dodgeStyle(t) { // Evade sidestep: a quick hop sideways, away from the attacker's line (old app's dodge)
@@ -7596,7 +7597,11 @@ function renderDarkness() {
 // Crawlers move through empty squares and allies' squares, never through an enemy. Walls, windows and closed doors block
 // movement (windows still let sight and light through). Difficult Terrain costs double; crawlers treat darkness as Difficult.
 // Diagonals cost the same as straight moves. Hold Alt while dropping a token to skip the checks (GM override).
-const moveWalls = () => (state.walls || []).filter(w => w[4] !== 'open' && w[4] !== 'sight'); // Sight lines block sight and light only
+let moveWallsMemo = { src: null, sig: '', out: [] };
+const moveWalls = () => { // Sight lines block sight and light only (v.0086: reused until the walls change)
+  const src = state.walls || [], sig = src.length + '|' + JSON.stringify(src);
+  if (moveWallsMemo.src !== src || moveWallsMemo.sig !== sig) moveWallsMemo = { src, sig, out: src.filter(w => w[4] !== 'open' && w[4] !== 'sight') };
+  return moveWallsMemo.out; };
 const difficultSet = () => new Set([...((state.fog && state.fog.difficult) || []), ...waterRoughKeys()]);
 const isEnemy = (a, b) => b !== a && !b.dead && inScene(b) && (a.kind === 'crawler' ? b.kind === 'mob' && !b.mindControl : b.kind === 'crawler');
 function findPath(t, from, to, limit) { // limit (ft): return every reachable square and its cost instead of one path
@@ -7626,9 +7631,9 @@ function findPath(t, from, to, limit) { // limit (ft): return every reachable sq
       if (Math.abs(nx - sx) > R || Math.abs(ny - sy) > R || !fits(nx, ny)) continue;
       if (dx && dy && !fits(x + dx, y) && !fits(x, y + dy)) continue; // no slipping diagonally between two blockers
       const ax = x + s / 2, ay = y + s / 2, bx = nx + s / 2, by = ny + s / 2, [ra, rb] = s === 1 ? [repA(x, y), repA(nx, ny)] : [[ax, ay], [bx, by]];
-      if (walls.some(w => crosses(ra[0], ra[1], rb[0], rb[1], w))) continue; // from the open part of one square to the open part of the next
+      if (anyCross(walls, ra[0], ra[1], rb[0], rb[1])) continue; // from the open part of one square to the open part of the next
       if (dx && dy && J.some(([jx, jy]) => segPtDist(ra[0], ra[1], rb[0], rb[1], jx, jy) < .03)) continue; // no slipping diagonally through the point where two walls meet
-      if (dx && dy && (walls.some(w => crosses(ax, ay, x + dx + s / 2, ay, w)) && walls.some(w => crosses(ax, ay, ax, y + dy + s / 2, w)))) continue; // no squeezing through a wall corner
+      if (dx && dy && (anyCross(walls, ax, ay, x + dx + s / 2, ay) && anyCross(walls, ax, ay, ax, y + dy + s / 2))) continue; // no squeezing through a wall corner
       const nd = d + costIn(nx, ny) * (dx && dy && manh ? 2 : 1) + climb(x, y, nx, ny), k = key(nx, ny);
       if (field && nd > limit) continue;
       if (nd < (dist.get(k) ?? Infinity)) { dist.set(k, nd); prev.set(k, key(x, y)); push([nd, nx, ny]); }
@@ -8477,12 +8482,6 @@ envMods = (orig => function (c, b, a) {
   if (up > 0 && !r.notes.includes('high ground')) { r.modes.push('adv'); r.notes.push(`high ground (${up * ELEV_FT} ft up)`); }
   return r;
 })(envMods);
-function climbCost(t, ax, ay, bx, by) { // +1 ft of Move per ft climbed, up or down (p. 70)
-  if (!hasElev() || freeClimber(t)) return 0;
-  const s = Math.max(1, Math.round(num(t.size, 1)));
-  const h = (x, y) => { let v = -Infinity; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) v = Math.max(v, elevAt(x + i, y + j)); return v; };
-  return Math.abs(h(bx, by) - h(ax, ay)) * ELEV_FT;
-}
 function fallDamage(t, ft) { // p. 76
   const n = Math.min(20, Math.floor(ft / 10)); if (n < 1) return `${t.name} hops down ${ft} ft.`;
   const r = rollExpr(`${n}d6`); if (!r) return '';
@@ -8561,7 +8560,7 @@ function forcedPath(t, cells, why) {
   for (const [nx, ny] of cells) {
     if (nx < 0 || ny < 0 || nx + s > cols || ny + s > rows) { stop = 'the edge of the map'; break; }
     const ax = t.x + s / 2, ay = t.y + s / 2, bx = nx + s / 2, by = ny + s / 2;
-    if (walls.some(w => crosses(ax, ay, bx, by, w))) { stop = 'a wall'; break; }
+    if (anyCross(walls, ax, ay, bx, by)) { stop = 'a wall'; break; }
     const o = occupiedBy(t, nx, ny); if (o) { stop = o.name; break; }
     const nh = elevOf({ x: nx, y: ny, size: s });
     if (nh - cur >= 1 && !freeClimber(t)) { stop = `a ${(nh - cur) * ELEV_FT} ft rise`; break; }
@@ -8699,7 +8698,6 @@ function movePlan2(t, cost) { // the fewest Move Actions (k) plus Steps borrowed
   }
   return { k: A + 1, borrow: 0 }; // too far
 }
-function movePlan(t, cost) { return movePlan2(t, cost).k; } // how many extra Move Actions a move of `cost` ft needs right now
 const moveActCounts = t => state.combat.active && state.combat.round > 0 && actPhase() && t.kind === 'crawler' && !t.pet;
 moveRules = (orig => function (t, d, alt) {
   const fromX = d.start.x, fromY = d.start.y, ok = orig(t, d, alt);
@@ -8907,18 +8905,23 @@ litCells = (orig => function () {
   if (state.mode !== 'combat' || (exploringParty() && state.party.set)) return orig();
   const viewers = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t) && t.x != null);
   const r = num(state.fog && state.fog.radius, 4), amb = ambientLight(), { cols, rows } = gridDims();
-  const key = JSON.stringify([viewers.map(t => [t.x, t.y, t.size, !!seesInDark(t)]), state.walls, state.lights, state.fog && state.fog.elev, amb, r, cols, rows]);
+  const gk = JSON.stringify([state.walls, state.lights, state.fog && state.fog.elev, amb, r, cols, rows]), vks = viewers.map(t => JSON.stringify([t.x, t.y, t.size, !!seesInDark(t), elevOf(t)])), key = gk + vks.join();
   if (visMemo.key === key) return visMemo.set;
-  const walls = sightWalls(), lit = lightLitCells(), set = new Set();
-  for (const t of viewers) {
-    const v = { x: t.x + t.size / 2, y: t.y + t.size / 2, s: t.size / 2, h: elevOf(t) }, dark = amb === 'dark' && !seesInDark(t);
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-      const k = CK(x, y); if (set.has(k)) continue;
-      if (dark && !lit.has(k) && Math.hypot(x + .5 - v.x, y + .5 - v.y) > r + v.s) continue; // too dark to see
-      if ((!walls.length || clearSight(v.x, v.y, x + .5, y + .5, walls)) && !elevBlockZ(v.x, v.y, (v.h || 0) + 1, x + .5, y + .5, elevAt(x, y) + .05)) set.add(k);
-    }
-  }
-  visMemo = { key, set }; return set;
+  if (visMemo.gk !== gk) visMemo.per = new Map(); // v.0086: each crawler's view is kept, so moving one crawler only recomputes that crawler
+  const walls = sightWalls(), lit = lightLitCells(), set = new Set(), per = visMemo.per || new Map(), keep = new Map(per);
+  viewers.forEach((t, i) => {
+    let mine = per.get(vks[i]);
+    if (!mine) { mine = [];
+      const v = { x: t.x + t.size / 2, y: t.y + t.size / 2, s: t.size / 2, h: elevOf(t) }, dark = amb === 'dark' && !seesInDark(t);
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+        const k = CK(x, y);
+        if (dark && !lit.has(k) && Math.hypot(x + .5 - v.x, y + .5 - v.y) > r + v.s) continue; // too dark to see
+        if ((!walls.length || clearSight(v.x, v.y, x + .5, y + .5, walls)) && !elevBlockZ(v.x, v.y, (v.h || 0) + 1, x + .5, y + .5, elevAt(x, y) + .05)) mine.push(k);
+      } }
+    keep.delete(vks[i]); keep.set(vks[i], mine); for (const k of mine) set.add(k);
+  });
+  while (keep.size > 40) keep.delete(keep.keys().next().value); // recent spots, so dragging back and forth stays quick
+  visMemo = { key, gk, per: keep, set }; return set;
 })(litCells);
 
 // ===== Roll sounds: Critical Hit and Amazing Success cheer, Major Fail and Critical Fail groan (crawler rolls) =====
@@ -9219,7 +9222,6 @@ const WATER_DEF = { scale: 1.25, speed: 1, caustic: 1, foam: 1 };
 const waterCfg = () => ({ ...WATER_DEF, ...((state && state.waterCfg) || {}) }); // the look, saved with the session
 const WATER_SLIDERS = [['scale', 'Ripple size', .5, 2.5, .05, true], ['speed', 'Speed', 0, 3, .05], ['caustic', 'Caustics', 0, 2.5, .05], ['foam', 'Shore foam', 0, 2, .05]];
 const waterMap = () => (state.fog && state.fog.water) || {};
-const liquidAt = (x, y) => waterMap()[CK(Math.floor(x), Math.floor(y))] || '';
 const liquidRough = () => !state || state.liquidRough !== false; // house rule (default on): moving through any liquid costs double, like Difficult Terrain
 function waterRoughKeys() { return liquidRough() ? Object.keys(waterMap()) : []; }
 
@@ -9543,9 +9545,6 @@ function segHitsBox(w, x, y) { // does wall w touch square (x, y)? (edges includ
   const E = [[x, y, x + 1, y], [x + 1, y, x + 1, y + 1], [x, y + 1, x + 1, y + 1], [x, y, x, y + 1]];
   return E.some(([cx, cy, dx, dy]) => { const d1 = orient(cx, cy, dx, dy, ax, ay), d2 = orient(cx, cy, dx, dy, bx, by), d3 = orient(ax, ay, bx, by, cx, cy), d4 = orient(ax, ay, bx, by, dx, dy); return d1 * d2 <= 0 && d3 * d4 <= 0; });
 }
-const squareOpen = (x, y) => { const o = openInfo().get(CK(x, y)); return !o || o.open; };
-const repPt = (x, y) => { const o = openInfo().get(CK(x, y)); return o ? [o.rx, o.ry] : [x + .5, y + .5]; };
-const openFrac = (x, y) => { const o = openInfo().get(CK(x, y)); return o ? o.frac : 1; };
 
 // ===== Free-form height: painted on a ¼-square grid; each square takes the height covering more than half of it =====
 const ELEV_SUB = 4;
@@ -9662,7 +9661,7 @@ function liquidRegion(x0, y0, test) { // connected squares (4-way) that pass tes
   while (st.length) { const [x, y] = st.pop();
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = CK(nx, ny);
       if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || seen.has(k) || !test(nx, ny)) continue;
-      if (walls.some(w => crosses(x + .5, y + .5, nx + .5, ny + .5, w))) continue;
+      if (anyCross(walls, x + .5, y + .5, nx + .5, ny + .5)) continue;
       seen.add(k); out.push([nx, ny]); st.push([nx, ny]); } }
   return out;
 }
@@ -11224,7 +11223,6 @@ function diceDrumroll() { // a low rumble that builds through the slow motion an
   } catch (e) { return null; }
 }
 const DICE_LINGER = 1300; // v.0074: a short glow, then the number lifts off the die (was 3900)
-const DICE_LINGER_OLD = 3900; // v.0061: landed dice stay this long (ms), with the rolled number glowing, then fade
 function diceGlow(THREE, G, run) { // the top face's number lights up and pulses, and a small light under it tints the board
   const lit = G.meshes.map(mesh => {
     const { top, style } = mesh.userData, mat = mesh.material[top], col = style === 'crit' ? 0xfde047 : style === 'dim' ? 0x9ca3af : 0xffb020, peak = style === 'dim' ? .35 : style === 'crit' ? 2.2 : 1.5;
@@ -11311,7 +11309,6 @@ inspectMob = (orig => function (m) { return orig(m) + swarmHTML(m); })(inspectMo
 
 /* ---------- v.0063: System AI skin — body.skinAI on every screen (GM, TV, deck); tokens that lose HB flash red ---------- */
 const skinOn = () => !state.skinOff;
-const skinHit = { hb: {} };
 function skinApply() { document.body.classList.toggle('skinAI', skinOn()); try { juice(); } catch (e) { console.warn('juice', e); } } // v.0064: the hit flash moved to juice()
 renderBoard = (orig => function (...a) { const r = orig(...a); try { skinApply(); } catch (e) { console.warn('skin', e); } return r; })(renderBoard);
 renderDeck = (orig => function (...a) { const r = orig(...a); try { skinApply(); } catch (e) { console.warn('skin', e); } return r; })(renderDeck);
@@ -11820,6 +11817,7 @@ async function sfRead(h) {
   return o;
 }
 function sfApply(o) { // replace this browser's campaign data with the file's, then reload
+  clearTimeout(save.t); save.t = 0; save.off = true; // v.0086: no late write of the old campaign over the loaded one
   const was = {}; Object.keys(localStorage).filter(SF_KEY).forEach(k => { was[k] = localStorage.getItem(k); });
   try {
     Object.keys(was).forEach(k => localStorage.removeItem(k));
@@ -11827,7 +11825,7 @@ function sfApply(o) { // replace this browser's campaign data with the file's, t
     localStorage.setItem(SF_LAST, String(num(o.savedAt, Date.now())));
   } catch (e) { // too big for this browser: put back what was here
     Object.keys(localStorage).filter(SF_KEY).forEach(k => localStorage.removeItem(k)); for (const [k, v] of Object.entries(was)) try { localStorage.setItem(k, v); } catch (x) {}
-    toast('This browser has no room for that save (the maps are too big). Nothing was changed.'); return;
+    save.off = false; toast('This browser has no room for that save (the maps are too big). Nothing was changed.'); return;
   }
   location.reload();
 }
@@ -13103,7 +13101,7 @@ act = (orig => function (name, id, el) {
 })(act);
 
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0085';
+const APP_VERSION = 'v.0086';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
