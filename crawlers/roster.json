@@ -1,17 +1,17 @@
 {
  "app": "dcc-vtt-crawlers",
  "v": 1,
- "savedAt": 1796255332205,
+ "savedAt": 1796255600154,
  "crawlers": [
   {
-   "name": "alyssa",
-   "savedAt": 1796255332204,
+   "name": "Alyssa",
+   "savedAt": 1796255600132,
    "level": 5,
    "race": "Human",
    "cls": "",
    "data": {
     "kind": "crawler",
-    "name": "alyssa",
+    "name": "Alyssa",
     "size": 1,
     "sizeClass": 4,
     "color": "#2f6fd6",
@@ -51,7 +51,7 @@
     "race": "Human",
     "cls": "",
     "xp": 0,
-    "gold": 0,
+    "gold": 1048,
     "junk": 0,
     "statPts": 0,
     "grindLvl": 0,
@@ -127,18 +127,234 @@
      null,
      null
     ],
-    "inventory": [],
+    "inventory": [
+     {
+      "slot": "hand",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": true,
+      "accType": "",
+      "consumable": false,
+      "notes": "+2 Shield Block. Every 30 hours: a crawler gets +5 DR against the next attack that deals them damage (select them as the target first; otherwise Alyssa).",
+      "skill": "",
+      "broken": false,
+      "id": "x0f6dsy",
+      "name": "Enchanted Shield of Let's Be Reasonable",
+      "mods": {},
+      "skillMods": {
+       "Shield Block": 2
+      },
+      "power": {
+       "fx": [
+        {
+         "k": "drNext",
+         "amt": 5
+        }
+       ],
+       "max": 1,
+       "per": "cooldown",
+       "cdHours": 30,
+       "left": 1
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "feet",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "",
+      "skill": "",
+      "broken": false,
+      "id": "7fgc74p",
+      "name": "Sneakers of the Swolbard",
+      "mods": {
+       "con": 2,
+       "cha": 1
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "head",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "",
+      "skill": "",
+      "broken": false,
+      "id": "grl6bi0",
+      "name": "Baseball Helmet",
+      "mods": {
+       "dr": 1
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "accessory",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "cape",
+      "consumable": false,
+      "notes": "",
+      "skill": "",
+      "broken": false,
+      "id": "21c76cp",
+      "name": "Cloak of the Str",
+      "mods": {
+       "str": 3
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "accessory",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "ring",
+      "consumable": false,
+      "notes": "",
+      "skill": "",
+      "broken": false,
+      "id": "j05p0vk",
+      "name": "Silver Ring of Con",
+      "mods": {
+       "con": 2
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 2,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Heals 6 Health Bar slots.",
+      "skill": "",
+      "broken": false,
+      "id": "lh6h7hd",
+      "name": "Good Healing Potion",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Spend an Action to remove the Blood Trail Debuff.",
+      "skill": "",
+      "broken": false,
+      "id": "ycy4ai8",
+      "name": "Bandage",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 9,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Food.",
+      "skill": "",
+      "broken": false,
+      "id": "7npio43",
+      "name": "Crawler Biscuits",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "Crafting material (Workshop).",
+      "skill": "",
+      "broken": false,
+      "id": "2eggtib",
+      "name": "Salvaged Material",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Food.",
+      "skill": "",
+      "broken": false,
+      "id": "6fmkqtx",
+      "name": "Small Wendy's Fry",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 2,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Food.",
+      "skill": "",
+      "broken": false,
+      "id": "aj275hk",
+      "name": "Taylor Farm Lettuce",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     }
+    ],
     "equip": {
-     "head": null,
+     "head": "grl6bi0",
      "torso": null,
      "arms": null,
      "legs": null,
-     "feet": null,
+     "feet": "7fgc74p",
      "handL": null,
-     "handR": null,
+     "handR": "x0f6dsy",
      "gloves": null,
-     "acc": []
-    }
+     "acc": [
+      "21c76cp",
+      "j05p0vk"
+     ]
+    },
+    "buffs": []
    }
   },
   {
