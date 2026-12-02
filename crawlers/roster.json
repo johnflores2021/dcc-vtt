@@ -1,8 +1,292 @@
 {
  "app": "dcc-vtt-crawlers",
  "v": 1,
- "savedAt": 1796249682847,
+ "savedAt": 1796249687988,
  "crawlers": [
+  {
+   "name": "Cody",
+   "savedAt": 1796249687987,
+   "level": 10,
+   "race": "Human",
+   "cls": "",
+   "data": {
+    "kind": "crawler",
+    "name": "Cody",
+    "size": 1,
+    "sizeClass": 4,
+    "color": "#2f6fd6",
+    "hidden": false,
+    "level": 10,
+    "tier": "mob",
+    "type": "",
+    "str": 5,
+    "int": 6,
+    "con": 4,
+    "dex": 3,
+    "cha": 2,
+    "hbSlots": 10,
+    "hb": 10,
+    "slotOverride": 0,
+    "mp": 6,
+    "mpExtra": 0,
+    "dr": "",
+    "move": 20,
+    "moveText": "",
+    "evadeAdj": 0,
+    "surpriseAdj": 0,
+    "edge": "none",
+    "src": null,
+    "resist": "",
+    "vuln": "",
+    "immune": "",
+    "favor": 0,
+    "attacks": [
+     {
+      "name": "Magic Missile (Spell)",
+      "hit": 7,
+      "dmg": "1d4+3",
+      "rankDie": "1d4",
+      "rankDice": 1,
+      "onHit": [],
+      "type": "Force",
+      "range": 5,
+      "notes": "5 Mana per cast",
+      "autoSpell": true,
+      "rank": 4,
+      "hitStat": "int"
+     },
+     {
+      "name": "Dirt Clod (Spell)",
+      "hit": 10,
+      "dmg": "3d2+3",
+      "rankDie": "1d6",
+      "rankDice": 1,
+      "onHit": [],
+      "type": "Bludgeoning",
+      "range": 100,
+      "notes": "1 Mana per cast",
+      "autoSpell": true,
+      "rank": 7,
+      "hitStat": "int"
+     }
+    ],
+    "cd": {},
+    "debuffs": [],
+    "dead": false,
+    "notes": "",
+    "mindControlled": false,
+    "petName": "",
+    "petIcon": "🐾",
+    "race": "Human",
+    "cls": "",
+    "xp": 0,
+    "gold": 5004,
+    "junk": 1,
+    "statPts": 12,
+    "grindLvl": 0,
+    "grind": {},
+    "skills": [
+     {
+      "name": "Animal Handling",
+      "rank": 4
+     },
+     {
+      "name": "Climbing",
+      "rank": 2
+     },
+     {
+      "name": "Repair",
+      "rank": 3
+     },
+     {
+      "name": "Fabricate",
+      "rank": 2
+     },
+     {
+      "name": "Intimidate",
+      "rank": 7
+     },
+     {
+      "name": "Negotiation",
+      "rank": 5
+     },
+     {
+      "name": "Running",
+      "rank": 2
+     },
+     {
+      "name": "Endurance",
+      "rank": 3
+     },
+     {
+      "name": "Stealth",
+      "rank": 1
+     },
+     {
+      "name": "Aiming",
+      "rank": 2
+     },
+     {
+      "name": "Deception",
+      "rank": 2
+     },
+     {
+      "name": "Perception",
+      "rank": 1
+     },
+     {
+      "name": "Detect Trap",
+      "rank": 1
+     },
+     {
+      "name": "Unarmed Combat",
+      "rank": 1
+     },
+     {
+      "name": "Longsword",
+      "rank": 3,
+      "mark": false
+     }
+    ],
+    "spells": [
+     {
+      "name": "Torch",
+      "rank": 5
+     },
+     {
+      "name": "Magic Missile",
+      "rank": 4
+     },
+     {
+      "name": "Dirt Clod",
+      "rank": 7
+     },
+     {
+      "name": "Heal",
+      "rank": 1
+     }
+    ],
+    "hotbar": [
+     {
+      "type": "spell",
+      "ref": "Dirt Clod"
+     },
+     {
+      "type": "spell",
+      "ref": "Torch"
+     },
+     {
+      "type": "spell",
+      "ref": "Magic Missile"
+     },
+     {
+      "type": "skill",
+      "ref": "Longsword"
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "inventory": [
+     {
+      "slot": "hand",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "From a Gold loot box.",
+      "skill": "Longsword",
+      "broken": false,
+      "id": "uglac9x",
+      "name": "Enchanted Longsword of the Self-Mutilating Goblin",
+      "mods": {
+       "cha": 4
+      },
+      "grantSkills": [
+       {
+        "name": "Longsword",
+        "rank": 3
+       }
+      ],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Permanently gain +2 Ranks in a Skill.",
+      "skill": "",
+      "broken": false,
+      "id": "y5i5y98",
+      "name": "Potion of +2 Skill (Permanent)",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "accessory",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "ring",
+      "consumable": false,
+      "notes": "",
+      "skill": "",
+      "broken": false,
+      "id": "7jns1rj",
+      "name": "Golden Ring of +3 Constitution",
+      "mods": {
+       "con": 3
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     }
+    ],
+    "equip": {
+     "head": null,
+     "torso": null,
+     "arms": null,
+     "legs": null,
+     "feet": null,
+     "handL": null,
+     "handR": "uglac9x",
+     "gloves": null,
+     "acc": []
+    },
+    "lastMove": {
+     "ft": 10,
+     "rough": false
+    },
+    "mv": {
+     "round": 11,
+     "used": 0,
+     "moves": 0,
+     "early": 0
+    },
+    "buffs": [],
+    "atkR": 8,
+    "cdR": {
+     "Dirt Clod": 4,
+     "Magic Missile": 5,
+     "Longsword": 8
+    },
+    "bumpAt": 1796241504631,
+    "bumpTo": {
+     "x": 39.5,
+     "y": 6.5
+    }
+   }
+  },
   {
    "name": "Donny",
    "savedAt": 1796249682847,
