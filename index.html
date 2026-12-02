@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0068</title>
+<title>DCC VTT — Combat Core v.0069</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -900,6 +900,11 @@
     body.deck.dkBoard:not(.dkMapView) .deckMapBox{display:flex}
     body.deck.dkBoard #dkSwitch{display:block;position:fixed;right:14px;bottom:14px;z-index:40;padding:10px 14px;border-radius:12px;font-weight:800;background:#155e75;border:1px solid #22d3ee;color:#ecfeff}
   }
+
+  /* v.0069: door markers you can click during play */
+  #doorMarks{position:absolute;left:0;top:0;pointer-events:none}
+  .doorMk{position:absolute;display:flex;align-items:center;justify-content:center;border-radius:6px;background:rgba(13,17,26,.88);border:2px solid #c98a45;color:#fbbf24;cursor:pointer;pointer-events:auto;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.5);user-select:none}
+  .doorMk:hover{border-color:#fbbf24} .doorMk.open{border-color:#34d399;color:#34d399;background:rgba(13,17,26,.6)} .doorMk.far{opacity:.55;cursor:default}
 </style>
 </head>
 <body>
@@ -11671,8 +11676,73 @@ function dkInspMob(me, m) {
 }
 
 
+/* ---------- v.0069: doors open and close during play — the GM clicks a door marker; a crawler opens a door next to them from their deck ---------- */
+// Door markers sit on every door (drawn with the Door tool or placed as a door prop). Clicking one flips it open/closed only,
+// never back into a wall (the Door build tool still cycles wall → door → open → wall). Players only see doors next to
+// squares they have explored or can see. A deck can only work a door its crawler (or the party token) is standing next to.
+const isDoorW = w => w && (w[4] === 'door' || w[4] === 'open');
+function doorMid(w) { return { x: (w[0] + w[2]) / 2, y: (w[1] + w[3]) / 2 }; }
+function doorCells(w) { // the squares on both sides of the door's middle
+  const L = Math.hypot(w[2] - w[0], w[3] - w[1]) || 1, nx = -(w[3] - w[1]) / L, ny = (w[2] - w[0]) / L, m = doorMid(w);
+  return [CK(Math.floor(m.x + nx * .3), Math.floor(m.y + ny * .3)), CK(Math.floor(m.x - nx * .3), Math.floor(m.y - ny * .3))];
+}
+function doorFind(c) { return (state.walls || []).find(w => isDoorW(w) && [0, 1, 2, 3].every(k => Math.abs(num(w[k]) - num(c[k])) < .01)); }
+function doorReach(t, w) { // standing next to the door: the token's edge within half a square of the door line
+  const party = exploringParty() && state.party.set, s = party ? 1 : Math.max(1, num(t.size, 1));
+  const cx = (party ? state.party.x : t.x) + s / 2, cy = (party ? state.party.y : t.y) + s / 2;
+  const [x1, y1, x2, y2] = w, dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy || 1, u = clamp(((cx - x1) * dx + (cy - y1) * dy) / L2, 0, 1);
+  return Math.hypot(cx - (x1 + u * dx), cy - (y1 + u * dy)) <= s / 2 + .55;
+}
+function doorFlip(w) { w[4] = w[4] === 'open' ? 'door' : 'open'; return w[4] === 'open'; }
+function doorMarksHTML() {
+  if (IS_TV) return '';
+  if (!IS_PLAYER && boardMode && [...LINE_KINDS, 'door', 'light'].includes(boardMode.kind)) return ''; // build tools draw the lines themselves
+  const m = state.map, c = m.cell; let vis = null;
+  if (IS_PLAYER && state.fog && state.fog.on) { vis = new Set(state.fog.explored || []); try { litCells().forEach(k => vis.add(k)); } catch (e) {} }
+  const me = IS_DECK ? tok(deckClaim()) : null;
+  return (state.walls || []).map(w => {
+    if (!isDoorW(w) || (vis && !doorCells(w).some(k => vis.has(k)))) return '';
+    const p = doorMid(w), z = Math.max(14, c * .42), open = w[4] === 'open', near = me && !me.dead && doorReach(me, w);
+    const tip = IS_PLAYER ? (near ? `${open ? 'Open' : 'Closed'} door: tap to ${open ? 'close' : 'open'} it` : `${open ? 'Open' : 'Closed'} door: stand next to it to ${open ? 'close' : 'open'} it`) : `${open ? 'Open' : 'Closed'} door: click to ${open ? 'close' : 'open'}`;
+    return `<div class="doorMk ${open ? 'open' : ''} ${IS_PLAYER && !near ? 'far' : ''}" data-door="${[w[0], w[1], w[2], w[3]].join(',')}" title="${tip}" style="left:${m.offX + p.x * c - z / 2}px;top:${m.offY + p.y * c - z / 2}px;width:${z}px;height:${z}px;font-size:${z * .6}px">${open ? '◫' : '🚪'}</div>`;
+  }).join('');
+}
+renderBoard = (orig => function (...a) {
+  const r = orig(...a);
+  try { let el = $('#doorMarks'); if (!el) { el = document.createElement('div'); el.id = 'doorMarks'; $('#board').appendChild(el); }
+    const h = doorMarksHTML(); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } } catch (e) {}
+  return r;
+})(renderBoard);
+wrap.addEventListener('pointerdown', e => {
+  const el = e.target.closest && e.target.closest('.doorMk'); if (!el || e.button !== 0 || IS_TV) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  const c = el.dataset.door.split(',').map(Number);
+  if (IS_DECK) {
+    const me = tok(deckClaim()), w = doorFind(c); if (!me || !w) return;
+    if (!doorReach(me, w)) { const n = $('#deckToast'); if (n) { n.textContent = 'Move next to the door first.'; n.classList.add('on'); setTimeout(() => n.classList.remove('on'), 2200); } return; }
+    dkSend('deckDoor', { door: c }); return;
+  }
+  if (IS_PLAYER) return;
+  const w = doorFind(c); if (!w) return;
+  mutate(() => { const open = doorFlip(w); log(`🚪 The GM ${open ? 'opens' : 'closes'} a door.`); });
+}, true);
+handleRequest = (orig => function (m) {
+  if (m && m.kind === 'deckDoor') {
+    const t = deckClaimOK(m); if (!t) return;
+    const w = doorFind(Array.isArray(m.door) ? m.door : []);
+    if (!w) deckNote(t, 'That door is gone.');
+    else if (t.dead || t.dying != null) deckNote(t, `${t.name} can't do that right now.`);
+    else if (state.combat.active && debuffBlock(t, 'other')) deckNote(t, debuffBlock(t, 'other'));
+    else if (!doorReach(t, w)) deckNote(t, `${t.name} has to stand next to the door.`);
+    else { pushUndo(JSON.stringify(state)); const open = doorFlip(w); log(`🚪 ${t.name} ${open ? 'opens' : 'closes'} a door.`); }
+    commit(); return;
+  }
+  return orig(m);
+})(handleRequest);
+
+
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0068';
+const APP_VERSION = 'v.0069';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
