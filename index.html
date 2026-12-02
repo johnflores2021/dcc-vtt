@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0082</title>
+<title>DCC VTT — Combat Core v.0083</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -12693,8 +12693,254 @@ document.addEventListener('input', e => { const el = e.target; if (!el.closest |
   if (el.dataset.im) imUI[el.dataset.im] = el.value; else if (el.dataset.imm) imUI.mods[el.dataset.imm] = num(el.value); else return;
   const b = $('#modal [data-act="imMake"]'); if (b) b.disabled = !(String(imUI.name).trim() && (imUI.to || imUI.keep)); });
 
+/* ---------- v.0083: generic item mechanics, so any item can be built from the same parts ----------
+   PASSIVE (while equipped): stat/DR/Evade/to-hit/damage/Mana bonuses and Skill/Spell grants (already there) + Skill bonuses
+     (it.skillMods = { Deception: 2 } → +2 Ranks; a Skill the crawler doesn't have arrives at that Rank).
+   ON USE — consumables (it.use = { kind: 'fx', fx: [...] }) and activated powers on gear (it.power = { fx, max, per, left }):
+     effects (fx):  heal {amt}         Health Bar slots: a number, dice (1d4+F) or 'full'
+                    mana {amt}         Mana: a number, dice or 'full'
+                    buff {name, mods, hours, rounds}   timed bonuses (e.g. +5 Max Mana for 30 hours)
+                    debuff {name}      any Debuff in the game
+                    spell {spell, rank}  cast a Spell at a Rank, no Mana (Shield makes a ward; healing Spells heal; anything else the GM resolves)
+                    light {ft, hours}  carried light (bright to ft) that lights the fog for the crawler on the battle map
+                    random {rows: [{text, fx}]}  roll on a table, then apply that row's effect
+   Powers have charges that refill per floor, per day, or never (it.power.per = 'floor' | 'day' | 'once'). Wearable gear has
+   to be equipped to use its power. In combat a use is 1 Action (Shield as an Interrupt in Step 2, or in Step 4). */
+const FX_KINDS = [['heal', '💚 Heal'], ['mana', '🔵 Restore Mana'], ['buff', '✨ Timed bonus'], ['debuff', '🤢 Debuff'], ['spell', '🔮 Cast a Spell'], ['light', '🔦 Light'], ['random', '🎲 Random table']];
+const PER_NAMES = { floor: 'per floor', day: 'per day', once: 'total' };
+function rollAmt(a, cap) { const s = String(a == null ? '' : a).trim(); if (!s) return 0; if (/^full$/i.test(s)) return cap != null ? cap : 0; if (/^\d+$/.test(s)) return +s; const r = rollExpr(s); return r ? Math.max(0, r.total) : 0; }
+function fxText(f) {
+  if (!f) return '';
+  if (f.k === 'heal') return `heal ${f.amt || '?'} Health Bar slot${String(f.amt) === '1' ? '' : 's'}`;
+  if (f.k === 'mana') return /full/i.test(f.amt) ? 'restore all Mana' : `restore ${f.amt || '?'} Mana`;
+  if (f.k === 'buff') return `${modText(f.mods) || 'a bonus'}${num(f.hours) ? ` for ${f.hours} h` : num(f.rounds) ? ` for ${f.rounds} rounds` : ''}`;
+  if (f.k === 'debuff') return `${f.name || '?'}`;
+  if (f.k === 'spell') return `cast ${f.spell || '?'} at Rank ${num(f.rank, 1)} (no Mana)`;
+  if (f.k === 'light') return `${num(f.ft, 20)} ft light for ${num(f.hours, 1)} h`;
+  if (f.k === 'random') return `roll on a ${(f.rows || []).length}-row table`;
+  return '';
+}
+const fxListText = fx => (fx || []).map(fxText).filter(Boolean).join(', ');
+// a row of a random table: "text => effect", effect like "heal 1d4", "mana 5", "debuff Queasy", "buff +2 str 1h", "buff +1 dex 3r", or nothing
+function parseFxLine(s) {
+  s = String(s || '').trim(); let m; if (!s) return null;
+  if ((m = s.match(/^heal\s+(.+)$/i))) return { k: 'heal', amt: m[1].trim() };
+  if ((m = s.match(/^mana\s+(.+)$/i))) return { k: 'mana', amt: m[1].trim() };
+  if ((m = s.match(/^debuff\s+(.+)$/i))) { const n = Object.keys(DEBUFFS).find(d => low(d) === low(m[1].trim())); return n ? { k: 'debuff', name: n } : null; }
+  if ((m = s.match(/^buff\s+(.+)$/i))) { const mods = {}; let hours = 0, rounds = 0;
+    for (const p of m[1].split(/[,\s]+(?=[+-]\d|\d+\s*[hr]\b)/)) { let q;
+      if ((q = p.match(/([+-]\d+)\s*([a-z ]+)/i))) { const key = (MOD_KEYS.find(([k, n]) => low(q[2]).trim().startsWith(low(n)) || low(q[2]).trim() === k) || [])[0] || (/max mana|mana/i.test(q[2]) ? 'mp' : ''); if (key) mods[key] = num(q[1]); }
+      if ((q = p.match(/(\d+)\s*h\b/i))) hours = +q[1]; if ((q = p.match(/(\d+)\s*r\b/i))) rounds = +q[1]; }
+    return Object.keys(mods).length ? { k: 'buff', name: '', mods, hours, rounds } : null; }
+  if ((m = s.match(/^cast\s+(.+?)\s+(\d+)$/i))) { const sp = findSpell(m[1]); return sp ? { k: 'spell', spell: sp, rank: +m[2] } : null; }
+  return null;
+}
+// ----- applying effects -----
+function applyFx(t, fx, src, target) {
+  const who = target || t;
+  for (const f of fx || []) {
+    if (f.k === 'heal') { const n = rollAmt(f.amt, who.hbSlots); if (n) log(`${src}: ${heal(who, n)}`); }
+    else if (f.k === 'mana') { const mx = mpMax(who), b = num(who.mp), n = rollAmt(f.amt, mx); who.mp = Math.min(mx, b + n); log(`${src}: ${who.name} +${who.mp - b} Mana (${who.mp}/${mx}).`); }
+    else if (f.k === 'buff') { const nm = f.name || src; who.buffs = (who.buffs || []).filter(b => b.name !== nm);
+      who.buffs.push({ name: nm, mods: { ...(f.mods || {}) }, rounds: num(f.rounds) ? num(f.rounds) : null, untilSec: num(f.hours) ? num(state.time.elapsed) + num(f.hours) * 3600 : null, note: fxText(f) });
+      log(`✨ ${who.name}: ${nm} (${fxText(f)}).`); }
+    else if (f.k === 'debuff') { if (DEBUFFS[f.name]) log(addDebuff(who, f.name)); }
+    else if (f.k === 'light') { who.buffs = (who.buffs || []).filter(b => !b.light); who.buffs.push({ name: src, mods: {}, rounds: null, untilSec: num(state.time.elapsed) + num(f.hours, 1) * 3600, light: num(f.ft, 20), note: `${num(f.ft, 20)} ft light` }); log(`🔦 ${who.name} lights ${src} (${num(f.ft, 20)} ft, about ${num(f.hours, 1)} h).`); }
+    else if (f.k === 'spell') castFree(t, f.spell, num(f.rank, 1), who, src);
+    else if (f.k === 'random') { const rows = (f.rows || []).filter(r => r && (r.text || r.fx)); if (!rows.length) continue;
+      const i = Math.floor(Math.random() * rows.length), r = rows[i];
+      log(`🎲 ${src}: d${rows.length} → ${i + 1}: ${r.text || fxText(r.fx)}`); celebrate('🎲 ' + String(src).toUpperCase(), [r.text || fxText(r.fx)], '#f472b6');
+      if (r.fx) applyFx(t, [r.fx], src, who); }
+  }
+}
+function castFree(t, spell, rank, target, src) { // a Spell from an item: no Mana
+  const d = spellDef(spell); if (!d) { log(`${src}: ${spell}?`); return; }
+  log(`🔮 ${t.name} casts ${d.n} at Rank ${rank} from ${src} (no Mana).`);
+  if (low(d.n) === 'shield') { const slots = rank >= 15 ? 15 : rank >= 10 ? 10 : rank >= 5 ? 5 : 2, per = Math.max(1, statMod(st(t, 'con')));
+    t.ward = { name: 'Shield', hp: slots * per, max: slots * per, slots, per, untilSec: num(state.time.elapsed) + 300, rounds: 40 };
+    log(`🛡️ ${t.name} is surrounded by a Shield: ${slots} Health Bar slots × Con Mod ${per} = ${slots * per} damage absorbed first (5 minutes, or until it breaks).`);
+    celebrate('🛡️ SHIELD', [`${t.name} · ${slots * per} damage absorbed`], '#38bdf8'); return; }
+  if (isHealSpell(d.n)) { const amt = healAmount(t, target || t, d.r1, rank); if (amt) log(heal(target || t, amt.n)); return; }
+  if (!IS_PLAYER) toast(`${t.name} casts ${d.n} (Rank ${rank}) from ${src}: resolve its effect.`);
+}
+// consumables with effects
+itemUse = (orig => function (i) { if (i && i.use && i.use.kind === 'fx') return i.use; return orig(i); })(itemUse);
+applyItemUse = (orig => function (t, i, u, a = {}) { if (u && u.kind === 'fx') { const target = tok(a.target) && tok(a.target).kind === 'crawler' ? tok(a.target) : t; if (u.potion) potionSickness(t); applyFx(t, u.fx, i.name, target); return; } return orig(t, i, u, a); })(applyItemUse);
+// powers on gear
+function powerWhy(t, it) {
+  const p = it && it.power; if (!p) return 'No power.';
+  if (t.dead || t.dying != null) return `${t.name} can't act.`;
+  if (it.slot !== 'none' && !equippedIds(t).includes(it.id)) return `Equip ${it.name} first.`;
+  if (p.per !== 'unlimited' && num(p.left) < 1) return `${it.name} is used up${p.per === 'floor' ? ' for this floor' : p.per === 'day' ? ' for today' : ''}.`;
+  const c = state.combat;
+  if (c.active && c.round > 0) { const shield = (p.fx || []).some(f => f.k === 'spell' && low(f.spell) === 'shield');
+    if (!(c.step === 3 || (shield && c.step === 1))) return shield ? 'In combat: Step 2 (Interrupt) or Step 4.' : 'In combat: Step 4 (Act).'; if (num(t.actions) < 1) return `${t.name} has no Actions left.`; }
+  return '';
+}
+function usePower(t, it, target) {
+  const why = powerWhy(t, it); if (why) { toast(why); return false; }
+  const p = it.power, c = state.combat; if (c.active && c.round > 0) t.actions--;
+  if (p.per !== 'unlimited') p.left = num(p.left) - 1;
+  log(`⚡ ${t.name} uses ${it.name}${p.per !== 'unlimited' ? ` (${p.left}/${p.max} left ${PER_NAMES[p.per] || ''})` : ''}.`);
+  applyFx(t, p.fx, it.name, target);
+}
+invOp = (orig => function (t, op, a = {}) {
+  if (op === 'power') { const it = itemOf(t, a.itemId || a.id); if (!it) { toast('That item is gone.'); return false; } return usePower(t, it, tok(a.target)); }
+  return orig(t, op, a);
+})(invOp);
+useHotbar = (orig => function (t, i) { const h = t && t.hotbar && t.hotbar[i], it = h && h.type === 'item' ? itemOf(t, h.ref) : null;
+  if (it && it.power && !it.consumable && it.slot !== 'hand') return usePower(t, it); return orig(t, i); })(useHotbar);
+act = (orig => function (name, id, el) {
+  if (name === 'itPower') { const t = tok(sUI.id), it = t && itemOf(t, id); if (!it) return; let ok = true; mutate(() => { ok = usePower(t, it); return ok === false ? false : undefined; }); return; }
+  return orig(name, id, el);
+})(act);
+// buttons: the GM Sheet and the player deck
+const powerBtnText = it => { const p = it.power; return `⚡ Use${p.per !== 'unlimited' ? ` (${num(p.left)}/${num(p.max)}${p.per === 'floor' ? '/floor' : p.per === 'day' ? '/day' : ''})` : ''}`; };
+sheetInv = (orig => function (t) { let h = orig(t);
+  for (const it of t.inventory || []) if (it.power) h = h.replace(`<button class="sm" data-act="itOpen" data-id="${it.id}"`, `<button class="sm pri" data-act="itPower" data-id="${it.id}" title="${esc(fxListText(it.power.fx))}" ${powerWhy(t, it) && !/Step|Actions/.test(powerWhy(t, it)) ? 'disabled' : ''}>${powerBtnText(it)}</button><button class="sm" data-act="itOpen" data-id="${it.id}"`);
+  return h; })(sheetInv);
+deckInvHTML = (orig => function (t, safe) { let h = orig(t, safe);
+  for (const it of t.inventory || []) { if (!it.power) continue; const tip = `data-tip="item:${t.id}|${it.id}"`, a = h.indexOf(tip); if (a < 0) continue;
+    const mark = 'max-width:55%">', b = h.indexOf(mark, a); if (b < 0) continue; const why = powerWhy(t, it);
+    h = h.slice(0, b + mark.length) + `<button class="sm pri" data-inv="power" data-id="${it.id}" ${why ? `disabled title="${esc(why)}"` : `title="${esc(fxListText(it.power.fx))}"`}>${powerBtnText(it)}</button>` + h.slice(b + mark.length); }
+  return h; })(deckInvHTML);
+// Skill bonuses from equipped gear (+Ranks)
+mergeGrants = (orig => function (base, key, t) {
+  const out = orig(base, key, t); if (key !== 'grantSkills' || !t) return out;
+  for (const i of equippedItems(t)) for (const [nm, n] of Object.entries(i.skillMods || {})) { if (!num(n)) continue;
+    const have = out.find(x => low(x.name) === low(nm));
+    if (have) { have.rank = num(have.rank) + num(n); have.bonus = `${num(n) > 0 ? '+' : ''}${num(n)} from ${i.name}`; } else out.push({ name: findSkill(nm) || nm, rank: num(n), from: i.name }); }
+  return out;
+})(mergeGrants);
+// Shield ward absorbs damage first
+applyDamage = (orig => function (t, amount, opts = {}) {
+  const w = t && t.ward; if (!w || !(num(amount) > 0) || opts.wardSkip) return orig(t, amount, opts);
+  const took = Math.min(w.hp, Math.max(0, Math.round(num(amount)))); w.hp -= took; const rest = num(amount) - took;
+  let msg = `🛡️ ${t.name}'s ${w.name} absorbs ${took}${w.hp > 0 ? ` (${w.hp}/${w.max} left)` : ' and breaks'}.`;
+  if (w.hp <= 0) delete t.ward;
+  if (rest > 0) msg += ' ' + (orig(t, rest, opts) || '');
+  return msg;
+})(applyDamage);
+// time: hour-long bonuses and lights run out; per-floor and per-day charges refill
+function itemClock() {
+  const now = num(state.time && state.time.elapsed), day = Math.floor(now / 86400), fl = F();
+  for (const t of state.tokens) if (t.kind === 'crawler') {
+    for (const b of [...(t.buffs || [])]) if (b.untilSec != null && now >= b.untilSec) { t.buffs = t.buffs.filter(x => x !== b); log(`${t.name}: ${b.name} wears off.`); }
+    if (t.ward && t.ward.untilSec != null && now >= t.ward.untilSec) { delete t.ward; log(`${t.name}'s Shield fades.`); }
+    for (const it of t.inventory || []) { const p = it.power; if (!p) continue;
+      if (p.per === 'floor' && p.at !== fl) { if (p.at != null && num(p.left) < num(p.max)) log(`⚡ ${it.name} recharges (new floor).`); p.left = num(p.max, 1); p.at = fl; }
+      if (p.per === 'day' && p.at !== day) { if (p.at != null && num(p.left) < num(p.max)) log(`⚡ ${it.name} recharges (new day).`); p.left = num(p.max, 1); p.at = day; } }
+  }
+}
+tidy = (orig => function () { orig(); if (!IS_PLAYER) try { itemClock(); } catch (e) {} })(tidy);
+cleanUp = (orig => function () { orig(); for (const t of state.tokens) if (t.ward && t.ward.rounds != null && --t.ward.rounds <= 0) { delete t.ward; log(`${t.name}'s Shield fades.`); } })(cleanUp);
+// carried lights light up the fog around the crawler (battle map)
+function carriedLights() { if (state.mode !== 'combat') return []; const out = [];
+  for (const t of state.tokens) if (t.kind === 'crawler' && !t.dead) { const L = (t.buffs || []).find(b => b.light); if (L) out.push({ id: 'carry_' + t.id, x: t.x + t.size / 2, y: t.y + t.size / 2, r: num(L.light, 20) / 5, color: '#ffb057', carried: true }); }
+  return out; }
+const withCarried = orig => function (...a) { const extra = carriedLights(); if (!extra.length) return orig.apply(this, a); const was = state.lights; state.lights = [...(was || []), ...extra]; try { return orig.apply(this, a); } finally { state.lights = was; } };
+litCells = withCarried(litCells); lightLitCells = withCarried(lightLitCells);
+
+/* ---------- v.0083: Item Maker — Skill bonuses, "when used" effects, charges; campaign items and crawler kits ---------- */
+function imEnsure() { imUI.skillMods = imUI.skillMods || {}; imUI.fx = imUI.fx || []; imUI.powMax = num(imUI.powMax, 1) || 1; imUI.powPer = imUI.powPer || 'floor'; return imUI; }
+imSpec = (orig => function (u) {
+  imEnsure(); const s = orig(u), fx = (u.fx || []).map(f => JSON.parse(JSON.stringify(f)));
+  s.skillMods = Object.fromEntries(Object.entries(u.skillMods || {}).filter(([, v]) => num(v)));
+  if (fx.length) { if (s.consumable) s.use = { kind: 'fx', fx, potion: /potion/i.test(s.name) }; else s.power = { fx, max: u.powPer === 'unlimited' ? 0 : num(u.powMax, 1), per: u.powPer, left: num(u.powMax, 1) }; }
+  return s;
+})(imSpec);
+imDesc = (orig => function (i) {
+  const bits = [orig(i)];
+  for (const [k, v] of Object.entries(i.skillMods || {})) bits.push(`${num(v) > 0 ? '+' : ''}${v} ${k}`);
+  if (i.use && i.use.kind === 'fx') bits.push('use: ' + fxListText(i.use.fx));
+  if (i.power) bits.push(`⚡ ${fxListText(i.power.fx)}${i.power.per !== 'unlimited' ? ` · ${i.power.max}× ${PER_NAMES[i.power.per] || ''}` : ''}`);
+  return bits.filter(Boolean).join(' · ');
+})(imDesc);
+function imFxRow(f, i) {
+  const k = f.k, F_ = (fld, v, w = 70, ph = '') => `<input data-imfx="${i}|${fld}" value="${esc(String(v ?? ''))}" style="width:${w}px" placeholder="${ph}">`;
+  let body = '';
+  if (k === 'heal') body = `${F_('amt', f.amt, 80, '5 or 1d4+F')} Health Bar slots`;
+  else if (k === 'mana') body = `${F_('amt', f.amt, 80, 'full or 10')} Mana`;
+  else if (k === 'buff') body = `${F_('modsText', f.modsText != null ? f.modsText : modText(f.mods), 150, '+5 Max Mana, +2 Str')} for ${F_('hours', f.hours || '', 46, 'h')} hours or ${F_('rounds', f.rounds || '', 46, 'r')} rounds`;
+  else if (k === 'debuff') body = `<select data-imfx="${i}|name"><option value="">Debuff…</option>${Object.keys(DEBUFFS).map(n => `<option ${f.name === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+  else if (k === 'spell') body = `<select data-imfx="${i}|spell"><option value="">Spell…</option>${CATALOG.spells.map(d => `<option ${f.spell === d.n ? 'selected' : ''}>${esc(d.n)}</option>`).join('')}</select> Rank ${F_('rank', f.rank || 1, 46)}`;
+  else if (k === 'light') body = `${F_('ft', f.ft || 20, 46)} ft for ${F_('hours', f.hours || 1, 46)} hours`;
+  else if (k === 'random') body = `<textarea data-imfx="${i}|rowsText" rows="4" style="width:100%" placeholder="One outcome per line: what happens => effect&#10;Sees through walls for an hour&#10;Gut rot => debuff Queasy&#10;Feels invincible => buff +2 Str 1h&#10;Weirdly refreshing => heal 1d4">${esc(f.rowsText != null ? f.rowsText : (f.rows || []).map(r => r.text + (r.fx ? ' => ' + fxLine(r.fx) : '')).join('\n'))}</textarea>`;
+  return `<div class="row small" style="align-items:flex-start"><b style="min-width:110px">${(FX_KINDS.find(x => x[0] === k) || ['', k])[1]}</b><span class="grow">${body}</span><button class="sm warn" data-act="imFxDel" data-id="${i}">✕</button></div>`;
+}
+function fxLine(f) { if (!f) return ''; if (f.k === 'heal') return `heal ${f.amt}`; if (f.k === 'mana') return `mana ${f.amt}`; if (f.k === 'debuff') return `debuff ${f.name}`;
+  if (f.k === 'buff') return `buff ${Object.entries(f.mods || {}).map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${k}`).join(', ')}${num(f.hours) ? ` ${f.hours}h` : num(f.rounds) ? ` ${f.rounds}r` : ''}`; if (f.k === 'spell') return `cast ${f.spell} ${f.rank}`; return ''; }
+imHTML = (orig => function () {
+  const u = imEnsure(); let h = orig();
+  const extra = `<label style="margin-top:8px">Skill bonus while equipped</label>
+    <div class="row"><select id="imSkB" class="grow"><option value="">Skill…</option>${CATALOG.skills.map(d => `<option>${esc(d.n)}</option>`).join('')}</select><input id="imSkBn" type="number" value="2" style="width:56px"><button class="sm" data-act="imSkAdd">+ Bonus</button></div>
+    ${Object.keys(u.skillMods).length ? `<div class="row chips">${Object.entries(u.skillMods).map(([k, v]) => `<span class="chip">${num(v) > 0 ? '+' : ''}${v} ${esc(k)}<button data-act="imSkDel" data-id="${esc(k)}">✕</button></span>`).join('')}</div>` : ''}
+    <label style="margin-top:8px">${u.consumable ? 'When used (it\'s used up)' : 'Power: when activated'}</label>
+    ${u.fx.map(imFxRow).join('')}
+    <div class="row chips">${FX_KINDS.map(([k, n]) => `<button class="sm" data-act="imFxAdd" data-id="${k}">+ ${n}</button>`).join('')}</div>
+    ${!u.consumable && u.fx.length ? `<div class="row small"><label>Uses</label><input type="number" min="1" data-impow="powMax" value="${num(u.powMax, 1)}" style="width:56px" ${u.powPer === 'unlimited' ? 'disabled' : ''}><select data-impow="powPer">${[['floor', 'per floor'], ['day', 'per day'], ['once', 'total (never refills)'], ['unlimited', 'unlimited']].map(([v, n]) => `<option value="${v}" ${u.powPer === v ? 'selected' : ''}>${n}</option>`).join('')}</select><span class="muted">Worn gear must be equipped to use it. In combat it's 1 Action.</span></div>` : ''}`;
+  h = h.replace('<div class="row" style="margin-top:6px"><label><input type="checkbox" data-im="consumable"', extra + '<div class="row" style="margin-top:6px"><label><input type="checkbox" data-im="consumable"');
+  const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead);
+  h += `<div class="sec" style="margin-top:10px"><h3>Campaign items</h3><div class="muted small" style="margin-bottom:4px">Items made for your game. ✎ loads one into the form.</div>
+    ${CAMPAIGN_ITEMS.map((w, i) => `<div class="row small"><span class="grow"><b>${esc(w.name)}</b>${num(w.qty) > 1 ? ` ×${w.qty}` : ''} <span class="muted">${esc(imDesc(w))}</span></span>
+      <select data-cigive="${i}"><option value="">Give to…</option>${crew.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select><button class="sm" data-act="ciEdit" data-id="${i}" title="Load into the form">✎</button></div>`).join('')}
+    ${Object.keys(CAMPAIGN_KITS).length ? `<div class="row small" style="margin-top:6px"><b class="grow">Crawler kits</b>${Object.entries(CAMPAIGN_KITS).map(([k, kit]) => `<select data-kitgive="${esc(k)}"><option value="">🎒 ${esc(k)}'s gear${kit.gold ? ` + ${kit.gold} gold` : ''} → …</option>${crew.map(t => `<option value="${t.id}" ${low(t.name) === low(k) ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select><button class="sm pri" data-act="kitGive" data-id="${esc(k)}">Give</button>`).join('')}</div>` : ''}</div>`;
+  return h;
+})(imHTML);
+function imLoad(w) { imUI = { ...IM_BLANK(), name: w.name, slot: w.slot || 'none', hands: w.shield ? 'shield' : num(w.hands) === 2 ? '2' : '1', accType: w.accType || '', skill: w.skill || '', mods: { ...(w.mods || {}) }, consumable: !!w.consumable, qty: num(w.qty, 1), weight: num(w.weight), notes: w.notes || '',
+  grantSkills: (w.grantSkills || []).map(g => ({ ...g })), grantSpells: (w.grantSpells || []).map(g => ({ ...g })), keep: false, skillMods: { ...(w.skillMods || {}) },
+  fx: JSON.parse(JSON.stringify((w.use && w.use.kind === 'fx' ? w.use.fx : w.power ? w.power.fx : []) || [])), powMax: w.power ? num(w.power.max, 1) || 1 : 1, powPer: w.power ? w.power.per : 'floor' }; }
+function giveSpec(t, w) { const spec = JSON.parse(JSON.stringify(w)); if (spec.power) spec.power.left = num(spec.power.max, 1); return imGive(t, spec, spec.slot !== 'none'); }
+act = (orig => function (name, id, el) {
+  const u = imEnsure();
+  if (name === 'imSkAdd') { const n = ($('#imSkB') || {}).value, v = num(($('#imSkBn') || {}).value); if (!n || !v) return toast('Pick a Skill and a bonus.'); u.skillMods[n] = v; imOpen(); return; }
+  if (name === 'imSkDel') { delete u.skillMods[id]; imOpen(); return; }
+  if (name === 'imFxAdd') { u.fx.push(id === 'heal' ? { k: 'heal', amt: '5' } : id === 'mana' ? { k: 'mana', amt: 'full' } : id === 'buff' ? { k: 'buff', name: '', mods: {}, hours: 1 } : id === 'light' ? { k: 'light', ft: 20, hours: 1 } : id === 'spell' ? { k: 'spell', spell: '', rank: 1 } : id === 'random' ? { k: 'random', rows: [] } : { k: id, name: '' }); imOpen(); return; }
+  if (name === 'imFxDel') { u.fx.splice(num(id), 1); imOpen(); return; }
+  if (name === 'imEdit') { const w = (state.itemLib || [])[num(id)]; if (!w) return; imLoad(w); imOpen(); return; }
+  if (name === 'ciEdit') { const w = CAMPAIGN_ITEMS[num(id)]; if (!w) return; imLoad(w); imUI.keep = true; imOpen(); return; }
+  if (name === 'kitGive') { const sel = [...document.querySelectorAll('#modal [data-kitgive]')].find(x => x.dataset.kitgive === id), t = tok(sel && sel.value), kit = CAMPAIGN_KITS[id];
+    if (!t || !kit) return toast('Pick who gets the kit.');
+    mutate(() => { for (const [nm, qty] of kit.items) { const w = CAMPAIGN_ITEMS.find(x => x.name === nm); if (w) giveSpec(t, { ...w, qty: qty || w.qty || 1 }); } if (kit.gold) { t.gold = num(t.gold) + num(kit.gold); log(`🪙 ${t.name} gets ${kit.gold} gold.`); } });
+    toast(`🎒 ${t.name} has ${id}'s gear.`); setTimeout(imOpen, 0); return; }
+  return orig(name, id, el);
+})(act);
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.closest || !el.closest('#modal')) return; const u = imEnsure();
+  if (el.dataset.imfx) { const [i, fld] = el.dataset.imfx.split('|'), f = u.fx[num(i)]; if (!f) return;
+    if (fld === 'modsText') { f.modsText = el.value; const p = parseFxLine('buff ' + el.value); f.mods = p ? p.mods : {}; }
+    else if (fld === 'rowsText') { f.rowsText = el.value; f.rows = el.value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const [a, b] = l.split('=>'); return { text: (a || '').trim(), fx: b ? parseFxLine(b) : null }; }); }
+    else f[fld] = ['hours', 'rounds', 'rank', 'ft'].includes(fld) ? num(el.value) : el.value;
+    if (f.k === 'buff' && !f.name) f.name = String(u.name || '').trim();
+    setTimeout(imOpen, 0); return; }
+  if (el.dataset.impow) { u[el.dataset.impow] = el.dataset.impow === 'powMax' ? Math.max(1, num(el.value, 1)) : el.value; setTimeout(imOpen, 0); return; }
+  if (el.dataset.cigive) { const w = CAMPAIGN_ITEMS[num(el.dataset.cigive)], t = tok(el.value); if (!w || !t) return; let ok = true; mutate(() => { ok = giveSpec(t, w); }); if (ok) toast(`🧰 ${t.name} has ${w.name}.`); setTimeout(imOpen, 0); }
+});
+// ----- items made for this campaign (add more here as we go) -----
+const CAMPAIGN_ITEMS = [
+  { name: 'Nipple Ring of Protection', slot: 'accessory', notes: 'Once per floor: cast Shield at Rank 5 (no Mana).', mods: {}, power: { fx: [{ k: 'spell', spell: 'Shield', rank: 5 }], max: 1, per: 'floor', left: 1 } },
+  { name: 'Wizard Cloak of Int', slot: 'accessory', accType: 'cape', notes: '', mods: { int: 2, str: 1 } },
+  { name: 'Mana Potion', slot: 'none', consumable: true, qty: 5, notes: 'Fully restores Mana.', mods: {} },
+  { name: 'Healing Potion', slot: 'none', consumable: true, qty: 2, notes: 'Heals 5 Health Bar slots.', mods: {} },
+  { name: 'Mana Taco', slot: 'none', consumable: true, qty: 1, notes: '+5 Max Mana for 30 hours.', mods: {}, use: { kind: 'fx', fx: [{ k: 'buff', name: 'Mana Taco', mods: { mp: 5 }, hours: 30 }] } },
+  { name: 'Fruitfolk Juice', slot: 'none', consumable: true, qty: 1, notes: 'A random drug effect. (Placeholder table: swap in the real one.)', mods: {},
+    use: { kind: 'fx', fx: [{ k: 'random', rows: [
+      { text: 'Euphoric and fearless', fx: { k: 'buff', name: 'Fruitfolk High', mods: { cha: 2 }, hours: 1 } },
+      { text: 'Jittery fast hands', fx: { k: 'buff', name: 'Fruitfolk Jitters', mods: { dex: 2 }, hours: 1 } },
+      { text: 'Hulking rage', fx: { k: 'buff', name: 'Fruitfolk Rage', mods: { str: 2 }, hours: 1 } },
+      { text: 'Gut rot', fx: { k: 'debuff', name: 'Queasy' } },
+      { text: 'Room spins', fx: { k: 'debuff', name: 'Woozy' } },
+      { text: 'Completely shit-faced', fx: { k: 'debuff', name: 'Shit-Faced' } }] }] } },
+  { name: 'Sword', slot: 'hand', skill: 'Longsword', hands: 1, notes: '', mods: {} },
+  { name: 'Tragus Clamp of the Beard-Faced Liar', slot: 'accessory', notes: '+2 Deception.', mods: {}, skillMods: { Deception: 2 } },
+  { name: 'Torches', slot: 'none', consumable: true, qty: 14, notes: 'Bright light 20 ft. Burns about an hour.', mods: {}, use: { kind: 'fx', fx: [{ k: 'light', ft: 20, hours: 1 }] } },
+];
+const CAMPAIGN_KITS = {
+  Cody: { gold: 181, items: [['Nipple Ring of Protection', 1], ['Wizard Cloak of Int', 1], ['Mana Potion', 5], ['Healing Potion', 2], ['Mana Taco', 1], ['Fruitfolk Juice', 1], ['Sword', 1], ['Tragus Clamp of the Beard-Faced Liar', 1], ['Torches', 14]] },
+};
+
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0082';
+const APP_VERSION = 'v.0083';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
