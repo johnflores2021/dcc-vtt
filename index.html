@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0077</title>
+<title>DCC VTT — Combat Core v.0078</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -912,6 +912,18 @@
   .diceNum.crit{color:#fff7c2;text-shadow:0 0 2px #000,0 2px 0 #000,1px 1px 0 #000,-1px -1px 0 #000,0 0 18px #fde047,0 0 40px #f59e0b}
   .diceNum.dim{color:#cbd5e1;opacity:.75;text-shadow:0 0 2px #000,0 2px 0 #000,1px 1px 0 #000,-1px -1px 0 #000}
   #rollCard .rcBtns button{pointer-events:auto}
+
+  /* v.0078: AI Favor rerolls one die: a ★ button under each die on the roll pop-up */
+  .dieCol{display:inline-flex;flex-direction:column;align-items:center;gap:3px;vertical-align:top}
+  .fdie{pointer-events:auto;font-size:10px;padding:2px 6px;border-radius:7px;background:#3b2a07;border:1px solid #f5b833;color:#fde68a;cursor:pointer;line-height:1.2}
+  .fdie:hover{background:#5a3f0a} .fdie[disabled]{opacity:.35;cursor:default}
+  body.diceRolling .rc-dice .die.keepShown{color:inherit;text-shadow:inherit}
+  body.diceRolling .rc-dice .fdie{visibility:hidden}
+
+  /* v.0078: used Skills/Spells waiting for an Advancement roll */
+  .advPend{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:rgba(245,184,51,.16);border:1px solid #f5b833;color:#fde68a;white-space:nowrap}
+  .advBar{margin:6px 0 8px;padding:6px 10px;border-radius:10px;border:1px solid #f5b833;background:rgba(245,184,51,.08);font-size:12px;color:#fde68a}
+  .subtabs button .advDot{display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:999px;background:#f5b833;color:#1a1205;font-size:10px;font-weight:900}
 </style>
 </head>
 <body>
@@ -1052,7 +1064,7 @@ const DEBUFFS = {
   'Paralyzed': { fx: 'Can\'t take Actions', rounds: 1 },
   'Poisoned': { fx: '1d8+F Poison each round (stackable)', dmg: '1d8+F', type: 'Poison', stack: true },
   'Queasy': { fx: 'Next rolled Action at Disadvantage' },
-  'Sepsis': { fx: 'Staggered + 1d10+F Poison each round', dmg: '1d10+F', type: 'Poison' },
+  'Sepsis': { fx: 'Staggered for the next Action + 1d10+F Poison each round until healed', dmg: '1d10+F', type: 'Poison' },
   'Shit-Faced': { fx: 'All Checks at Disadvantage (10 min)' },
   'Shocked': { fx: 'Loses next Action' },
   'Sore as Shit': { fx: '−1 all rolls (1 hour)' },
@@ -1397,7 +1409,7 @@ function startRoll(opts) {
     modText: [opts.modText, fx.pen ? `Debuffs ${fx.pen}` : '', advNote].filter(Boolean).join(' · '),
     dice: r.dice, kept: r.kept, nat: r.kept, total: r.kept + mod, rerolled: false, revealed: false, tier: null,
     intervene: [], hints: fx.hints, ctx: opts.ctx || {} };
-  if (opts.kind === 'attack' && opts.ctx && opts.ctx.attack && opts.ctx.attack.fromSkill) markSkill(c, opts.ctx.attack.name); else if (opts.kind === 'check') markSkill(c, opts.label);
+  if (opts.kind === 'attack' && opts.ctx && opts.ctx.attack && (opts.ctx.attack.fromSkill || opts.ctx.attack.autoSpell)) markSkill(c, opts.ctx.attack.name); else if (opts.kind === 'check') markSkill(c, opts.label);
   if (opts.kind === 'attack' && opts.ctx && opts.ctx.attack && c.kind === 'crawler') state.roll.ctx.effect = defaultEffect(c, tok(opts.ctx.targetId), opts.ctx.attack);
   log(`${c.name} rolls ${opts.label}: d20 ${r.dice.join('/')}${mode !== 'normal' ? ' (' + mode + ')' : ''} → ${r.kept} ${mod >= 0 ? '+' : ''}${mod} = ${state.roll.total} vs DC ${state.roll.dc}`);
   return '';
@@ -2412,17 +2424,17 @@ const abbr = n => n.split(/[\s-]+/).map(w => w[0]).join('').slice(0, 2).toUpperC
 function rollCardHTML(r, gm) {
   if (!r) return '';
   if (r.batch) {
-    const c = tok(r.crawlerId), recs = (r.items || []).map(k => state.evades[k] || (r.view || {})[k]).filter(Boolean);
+    const c = tok(r.crawlerId), recs = (r.items || []).map(k => { const e = state.evades[k] || (r.view || {})[k]; return e ? { ...e, key: k } : null; }).filter(Boolean);
     return `<div class="rc-head"><b>${esc(c ? c.name : '?')}</b> · Evade ×${recs.length}${r.mode === 'dis' ? ' <span class="muted">(Disadvantage)</span>' : ''}</div>` +
       recs.map(e => `<div class="rc-dice" style="justify-content:space-between;gap:10px;margin:3px 0"><span class="small" style="text-align:left">${esc(e.label)}</span>
-        <span>${e.dice.map((d, i) => `<span class="die ${e.dice.length === 1 || (d === e.nat && e.dice.indexOf(e.nat) === i) ? 'kept' : ''}" style="font-size:17px;min-width:30px">${d}</span>`).join('')}
+        <span>${e.dice.map((d, i) => favDieWrap(`<span class="die ${e.dice.length === 1 || (d === e.nat && e.dice.indexOf(e.nat) === i) ? 'kept' : ''} ${favKeep(r, (r.items || []).indexOf(e.key || '') , i, e)}" style="font-size:17px;min-width:30px">${d}</span>`, favEvadeBtn(r, e, i, gm))).join('')}
         <span class="muted">${e.mod >= 0 ? '+' : '−'}${Math.abs(e.mod)}</span> <b>= ${e.total}</b>${e.rerolled ? ' ★' : ''}</span>
         <span class="small ${!gm && r.sealed ? 'flag' : SUCCESS_TIERS.includes(e.tier) ? 'ok' : 'bad'}" style="min-width:96px;text-align:right">${!gm && r.sealed ? 'Locked in' : esc(e.tier)}${gm ? ` <span class="muted">DC ${e.dc}</span>` : ''}</span></div>`).join('') +
       (r.sealed ? `<div class="muted small">${gm ? 'Locked in — players see results in Phase 3' : 'Results revealed in Phase 3'}</div>` : '');
   }
   const c = tok(r.crawlerId), name = c ? c.name : '?';
   const ivSum = r.intervene.reduce((a, b) => a + b.v, 0);
-  const dice = r.dice.map((d, i) => `<span class="die ${r.dice.length === 1 || d === r.kept && r.dice.indexOf(r.kept) === i ? 'kept' : ''}">${d}</span>`).join('');
+  const dice = r.dice.map((d, i) => favDieWrap(`<span class="die ${r.dice.length === 1 || d === r.kept && r.dice.indexOf(r.kept) === i ? 'kept' : ''} ${r.rerollPick && r.rerollPick.slot !== i ? 'keepShown' : ''}">${d}</span>`, favRollBtn(r, i, gm))).join('');
   let h = `<div class="rc-head"><b>${esc(name)}</b> · ${esc(r.label)}${r.mode !== 'normal' ? ` <span class="muted">(${r.mode === 'adv' ? 'Advantage' : 'Disadvantage'})</span>` : ''}</div>
     <div class="rc-dice">${dice}<span class="muted">${r.mod >= 0 ? '+' : '−'}${Math.abs(r.mod)}${ivSum ? ` + Intervene ${ivSum}` : ''}</span><span class="rc-total">= ${r.total}</span></div>`;
   if (r.rerolled) h += `<div class="muted small">★ AI Favor reroll used</div>`;
@@ -4482,7 +4494,7 @@ function renderTopbar() {
     <div class="tb-row tb-row2">
       <details class="tb-menu" data-menu="rolls"><summary class="tb-btn">📜 Log</summary><div class="tb-drop tb-log">${logs.length ? logs.map(l => `<div>${esc(l)}</div>`).join('') : '<div class="muted">Nothing yet.</div>'}</div></details>
       ${tbMenu('tools', '🧰 GM Tools', [
-        tbItem('wizOpen', '🧙 Crawler Creation Wizard'), tbItem('rcOpenSel', '🧬 Race, Class & Deity'), tbItem('mbOpen', '🛠️ Mob Builder'), tbItem('openTool', '🎁 Loot Box Generator', 'loot'), tbItem('openTool', '📈 Advancement & Grinding', 'adv'), tbItem('openTool', '🛠️ Crafting & Enchanting', 'craft'), tbItem('openTool', '🛒 Shops', 'shop'), tbItem('openTool', '🗺️ Campaign Deck', 'camp'), '<div class="tb-div"></div>',
+        tbItem('wizOpen', '🧙 Crawler Creation Wizard'), tbItem('rcOpenSel', '🧬 Race, Class & Deity'), tbItem('mbOpen', '🛠️ Mob Builder'), tbItem('wmOpen', '⚔️ Weapon Maker'), tbItem('openTool', '🎁 Loot Box Generator', 'loot'), tbItem('openTool', '📈 Advancement & Grinding', 'adv'), tbItem('openTool', '🛠️ Crafting & Enchanting', 'craft'), tbItem('openTool', '🛒 Shops', 'shop'), tbItem('openTool', '🗺️ Campaign Deck', 'camp'), '<div class="tb-div"></div>',
         tbItem('sfMenu', '💾 Campaign save file…'), tbItem('export', '💾 Save encounter (.json)'), tbItem('saveSetup', '🗺️ Save this map\'s setup'),
         state.cover.on ? tbItem('coverReveal', '👁️ Reveal the TV') : tbItem('coverOn', '🙈 Cover the TV'), tbItem('openPlayer', '📺 Open the TV window'), tbItem('openDeck', '🎭 Open a player deck'),
         tbItem('undo', '↶ Undo last change')])}
@@ -5079,15 +5091,15 @@ function advHTML() {
       <div class="row chips"><button class="sm pri" data-act="advParty" data-id="1|2 hours of play">⏱ 2 hours of play (+1)</button><button class="sm" data-act="advParty" data-id="1|Quest complete">📜 Quest complete (+1)</button></div>
       <div class="row chips">${[['Neighborhood', 1], ['Borough', 2], ['City', 3], ['Province', 4], ['Country', 5], ['Floor', 6]].map(([n, v]) => `<button class="sm" data-act="advParty" data-id="${v}|${n} Boss killed">👑 ${n} Boss (+${v})</button>`).join('')}</div>
       <div class="row"><label>Crawler killer</label><select data-mf="adv.killer">${crew.map(t => `<option value="${t.id}" ${A.killer === t.id ? 'selected' : ''}>${esc(t.name)} (Lvl ${t.level})</option>`).join('')}</select><label>victim Lvl</label><input type="number" min="1" data-mf="adv.victim" value="${num(A.victim, 1)}"><button class="sm" data-act="advKill">💀 1d6 ± Level gap</button></div></div>
-    <div class="g-sec"><div class="g-h">📋 Party</div>${crew.map(t => { const marked = t.skills.filter(s => s.mark), safe = inSaferoom(t);
+    <div class="g-sec"><div class="g-h">📋 Party</div>${crew.map(t => { const marked = [...t.skills, ...(t.spells || [])].filter(s => s.mark), safe = inSaferoom(t);
       return `<div class="advRow"><div class="row"><b class="grow">${esc(t.name)}</b><span class="tag hb">Level ${t.level}</span><button class="sm" data-act="advOne" data-id="${t.id}" title="+1 Level">+1</button>
         ${num(t.statPts) ? `<span class="tag util">${t.statPts} Stat point${t.statPts > 1 ? 's' : ''}</span>` : ''}</div>
         ${num(t.statPts) ? `<div class="row small">${safe ? STATS5.map(k => `<button class="sm" data-act="advStat" data-id="${t.id}|${k}">+1 ${k[0].toUpperCase() + k.slice(1)} (${t[k]})</button>`).join('') : '<span class="muted">Spend Stat points in a saferoom.</span>'}</div>` : ''}
-        <div class="small">${t.skills.map((s, i) => `<button class="mk ${s.mark ? 'on' : ''}" data-act="advMark" data-id="${t.id}|${i}" title="Marked for a Skill Advancement Check">${s.mark ? '✔' : '○'} ${esc(s.name)} R${s.rank}${num((t.grind || {})[s.name]) ? ` · ${t.grind[s.name]}h` : ''}</button>`).join('')}</div>
+        <div class="small">${t.skills.map((s, i) => `<button class="mk ${s.mark ? 'on' : ''}" data-act="advMark" data-id="${t.id}|${i}" title="Marked for a Skill Advancement Check">${s.mark ? '✔' : '○'} ${esc(s.name)} R${s.rank}${num((t.grind || {})[s.name]) ? ` · ${t.grind[s.name]}h` : ''}</button>`).join('')}${(t.spells || []).map((s, i) => `<button class="mk ${s.mark ? 'on' : ''}" data-act="advMarkSp" data-id="${t.id}|${i}" title="Spell marked for a Skill Advancement Check">${s.mark ? '✔' : '○'} ✦ ${esc(s.name)} R${s.rank}</button>`).join('')}</div>
         <div class="muted small">${marked.length} marked · grinding toward next Level: ${num(t.grindLvl)}/${t.level} h</div></div>`; }).join('') || '<div class="muted small">No crawlers.</div>'}
       <div class="row"><button class="sm pri" data-act="advCheck" data-id="two">🎲 2-hour checks (Rank ≤4)</button><button class="sm" data-act="advCheck" data-id="floor">🎲 End-of-floor checks (Rank ≥5)</button></div>
       ${A.last ? `<div class="rolls">${A.last.map(esc).join('<br>')}</div>` : ''}
-      <div class="muted small">Skills get a ✔ mark automatically when a crawler rolls a check or attack with them. Click a mark to change it.</div></div>
+      <div class="muted small">Skills and Spells (✦) get a ✔ mark automatically when a crawler rolls a check or attack with them, or casts the Spell. Click a mark to change it.</div></div>
     <div class="g-sec"><div class="g-h">⛏️ Grinding</div>
       <div class="row"><select data-mf="adv.who">${crew.map(t => `<option value="${t.id}" ${t.id === A.who ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select><label>Hours</label><input type="number" min="1" max="16" data-mf="adv.hours" value="${num(A.hours, 5)}">
         <select data-mf="adv.map"><option value="none" ${A.map === 'none' ? 'selected' : ''}>No map</option><option value="nmap" ${A.map === 'nmap' ? 'selected' : ''}>Neighborhood Map (+1 h at 5+)</option><option value="guide" ${A.map === 'guide' ? 'selected' : ''}>Borough Field Guide (+2 h at 5+)</option></select></div>
@@ -5455,13 +5467,13 @@ function deckHTML() {
   let body = '';
   if (deckTab === 'combat') {
     const atks = crawlerAttacks(t);
-    body = `${lockable ? `<div class="deckCall ${locked ? 'ok' : ''}"><b>${locked ? '✓ Locked in' : 'Step 2: React'}</b><span class="grow">${incoming.length ? `Incoming: ${incoming.map(esc).join(', ')}` : 'Choose your reaction, then lock in.'}</span>${incoming.length && !locked ? `<button data-deck="rx" data-a="rxEvade" data-id="${t.id}" ${t.actions < 1 ? 'disabled' : ''}>🛡️ Evade</button>` : ''}<button class="${locked ? '' : 'pri'}" data-deck="lock">${locked ? 'Unlock' : 'Lock in'}</button></div>` : ''}
+    body = `${lockable ? `<div class="deckCall ${locked ? 'ok' : ''}"><b>${locked ? '✓ Locked in' : 'Step 2: React'}</b><span class="grow">${incoming.length ? `Incoming: ${incoming.map(esc).join(', ')}` : 'Choose your reaction, then lock in.'}</span>${incoming.length && !locked ? `<button data-deck="rx" data-a="rxEvade" data-id="${t.id}" ${t.actions < 1 ? 'disabled' : ''}>🛡️ Evade</button>` : ''}${deckStepBtn(t, locked)}<button class="${locked ? '' : 'pri'}" data-deck="lock">${locked ? 'Unlock' : 'Lock in'}</button></div>` : ''}
       <div class="deckMapBox"><canvas id="deckMap"></canvas></div>${deckRollHTML(t)}${rxHTML(t, true)}
       ${atks.map(k => `<div class="deckRow"><div class="grow"><b>${esc(k.name)}</b>${k.fromSkill ? ` <span class="tag atk">R${k.rank}</span>` : ''}<div class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)} ${esc(k.type || '')} · ${num(k.range, 5)} ft${k.untrained ? ' · untrained (Disadvantage)' : ''}</div></div><button data-deck="ping" data-text="I attack with ${esc(k.name)}">I attack</button></div>`).join('') || '<div class="muted">No attacks.</div>'}
       <div class="row chips" style="margin-top:8px">${['I move', 'I use an item', 'I attack'].map(x => `<button class="sm" data-deck="ping" data-text="${x}">${x}</button>`).join('')}</div>`;
-  } else if (deckTab === 'skills') body = (effectiveSkills(t) || []).map(s => { const d = skillDef(s.name); return `<div class="deckRow"><div class="grow"><b>${esc(s.name)}</b> <span class="tag ${d && d.kind === 'attack' ? 'atk' : 'util'}">R${s.rank}</span>${s.mark ? ' <span class="ok small">✔ marked</span>' : ''}${s.from ? ` <span class="muted small">from ${esc(s.from)}</span>` : ''}
+  } else if (deckTab === 'skills') body = (effectiveSkills(t) || []).map(s => { const d = skillDef(s.name); return `<div class="deckRow"><div class="grow"><b>${esc(s.name)}</b> <span class="tag ${d && d.kind === 'attack' ? 'atk' : 'util'}">R${s.rank}</span>${s.mark ? ' <span class="advPend" title="You used this Skill: it gets a Skill Advancement roll (d20 ≥ Rank → +1 Rank) at the next Advancement check">📈 Advancement roll pending</span>' : ''}${s.from ? ` <span class="muted small">from ${esc(s.from)}</span>` : ''}
       <div class="muted small">${esc(String(d ? d.r1 : '').split('\n').join(' ').slice(0, 120))}</div></div>${d && !d.passive ? `<button class="sm" data-deck="ping" data-text="I use ${esc(s.name)}">Use</button>` : '<span class="muted small">passive</span>'}</div>`; }).join('');
-  else if (deckTab === 'spells') body = (effectiveSpells(t) || []).map(s => { const d = spellDef(s.name); return `<div class="deckRow"><div class="grow"><b>${esc(s.name)}</b> <span class="tag spell">R${s.rank}${d && d.mana ? ' · ' + esc(d.mana) + ' MP' : ''}</span><div class="muted small">${esc(String(d ? d.r1 : '').split('\n').join(' ').slice(0, 120))}</div></div><button class="sm" data-deck="ping" data-text="I cast ${esc(s.name)}">Cast</button></div>`; }).join('') || '<div class="muted">No spells.</div>';
+  else if (deckTab === 'spells') body = (effectiveSpells(t) || []).map(s => { const d = spellDef(s.name); return `<div class="deckRow"><div class="grow"><b>${esc(s.name)}</b> <span class="tag spell">R${s.rank}${d && d.mana ? ' · ' + esc(d.mana) + ' MP' : ''}</span>${((t.spells || []).find(x => x.name === s.name) || {}).mark ? ' <span class="advPend" title="You used this Spell: it gets a Skill Advancement roll (d20 ≥ Rank → +1 Rank) at the next Advancement check">📈 Advancement roll pending</span>' : ''}<div class="muted small">${esc(String(d ? d.r1 : '').split('\n').join(' ').slice(0, 120))}</div></div><button class="sm" data-deck="ping" data-text="I cast ${esc(s.name)}">Cast</button></div>`; }).join('') || '<div class="muted">No spells.</div>';
   else if (deckTab === 'inv') body = deckInvHTML(t, safe); // v.0051
   else if (deckTab === 'shop') body = deckShopHTML(t); // v.0053
   else if (deckTab === 'craft') body = deckCraftHTML(t); // v.0054
@@ -8972,17 +8984,18 @@ function moveBands(t) { // [ft, label, colour]: a 10 ft Step, Move + Step, then 
   const c0 = state.combat, fat = t.debuffs.some(d => d.name === 'Fatigued'), noStep = t.debuffs.some(d => d.name === 'Stiff Legs' || d.name === 'Held' || d.name === 'Terrified');
   if (c0.step === 3 && t.kind === 'crawler' && moveActCounts(t)) { // Act: what this crawler's remaining AP still buys
     const b = moveBudget(t), free = Math.max(0, b.free), acts = Math.max(0, num(t.actions)), out = [];
-    if (free > 0) out.push([free, 'Free Step', '#4ade80']); else if (acts >= 1 && !noStep) out.push([10, 'Step', '#4ade80']);
+    if (free > 0) out.push([free, 'Free Step', '#4ade80']); else if (acts >= 1 && !noStep && !num(t.mv && t.mv.used)) out.push([10, 'Step', '#4ade80']); // v.0078: no second Step on the same Action
     for (let i = 1; i <= Math.min(2, acts); i++) out.push([free + i * b.per, i === 1 ? 'Move + Step' : '2 Moves', i === 1 ? '#f5b833' : '#ff7a45']);
     return out;
   }
+  if (c0.step === 1 && t.kind === 'crawler') return noStep || t.planStep ? [] : [[10, '10 ft Step', '#4ade80']]; // v.0078: Step 2 (React) plans one Step
   const mv = fat ? Math.floor(num(t.move, 20) / 2) : num(t.move, 20), stp = noStep ? 0 : 10;
   return [[stp, 'Step', '#4ade80'], [mv + stp, 'Move + Step', '#f5b833'], [2 * (mv + stp), '2 Moves', '#ff7a45']].filter(r => r[0] > 0);
 }
 function moveFieldDraw(g) {
-  const c0 = state.combat; if (!c0.active || c0.round === 0 || !(c0.step === 0 || c0.step === 3)) return;
+  const c0 = state.combat; if (!c0.active || c0.round === 0 || !(c0.step === 0 || c0.step === 1 || c0.step === 3)) return;
   let dg = null; try { dg = drag; } catch (e) {}
-  const t = tok(dg && dg.id && dg.moved ? dg.id : state.sel.attacker); if (!t || t.dead || t.dying != null || !inScene(t) || (IS_PLAYER && t.hidden)) return;
+  const t = tok(dg && dg.id && dg.moved ? dg.id : (fieldFor() || state.sel.attacker)); if (!t || (c0.step === 1 && t.kind !== 'crawler') || t.dead || t.dying != null || !inScene(t) || (IS_PLAYER && t.hidden)) return;
   const anchor = dg && dg.id === t.id && dg.start ? { x: Math.round(dg.start.x), y: Math.round(dg.start.y) } : { x: Math.round(t.x), y: Math.round(t.y) };
   const bands = moveBands(t); if (!bands.length) return;
   const maxFt = bands[bands.length - 1][0], m = state.map, c = m.cell, s = t.size || 1;
@@ -9022,7 +9035,7 @@ function moveFieldDraw(g) {
   if (p < 1) requestAnimationFrame(() => renderMoveLayers());
 }
 renderMoveLayers = (orig => function () {
-  orig(); { let d0 = null; try { d0 = drag; } catch (e) {} if (IS_DECK && !(d0 && d0.deck)) return; } const mc = $('#moveLayer'); if (!mc) return;
+  orig(); { let d0 = null; try { d0 = drag; } catch (e) {} if (IS_DECK && !(d0 && d0.deck) && !fieldFor()) return; } const mc = $('#moveLayer'); if (!mc) return;
   const g = mc.getContext('2d'); g.save(); g.globalCompositeOperation = 'destination-over'; moveFieldDraw(g); g.restore(); // under the drag path and its labels
 })(renderMoveLayers);
 
@@ -10943,7 +10956,8 @@ function rollDebuffs(t, kind) {
   if (hasDebuff(t, 'Stunned')) { dis.push('Stunned'); used.push('Stunned'); }
   if (kind !== 'stat' && hasDebuff(t, 'Queasy')) { dis.push('Queasy'); used.push('Queasy'); }
   if (kind !== 'stat' && hasDebuff(t, 'Staggered')) { if (kind === 'attack') dis.push('Staggered'); used.push('Staggered'); }
-  if (kind === 'attack' && hasDebuff(t, 'Sepsis')) dis.push('Sepsis (Staggered)');
+  { const sp = (t.debuffs || []).find(d => d.name === 'Sepsis'); // v.0078: Sepsis Staggers the NEXT Action only ("as Staggered"); the Poison damage goes on until healed
+    if (sp && !sp.stagDone && kind !== 'stat') { if (kind === 'attack') dis.push('Sepsis (Staggered)'); sp.stagDone = true; } }
   if (kind === 'attack' && hasDebuff(t, 'Terrified')) dis.push('Terrified');
   return { dis, used };
 }
@@ -11034,7 +11048,7 @@ function diceWatch() {
   if (DICE.seen === null) { DICE.seen = new Set(k ? [k] : []); if (diceOn()) diceLoad(); return; } // v.0075: the 3D libraries only load on screens that show dice // a roll already open when this screen loads isn't replayed
   if (!k || DICE.seen.has(k)) return; DICE.seen.add(k);
   if (!diceOn()) return;
-  const c = tok(state.roll.crawlerId); diceThrow(diceFromRoll(state.roll), c && c.color);
+  const c = tok(state.roll.crawlerId); diceThrow(diceToThrow(state.roll), c && c.color);
 }
 function diceHold(on) { document.body.classList.toggle('diceRolling', !!on); clearTimeout(diceHold.t); if (on) diceHold.t = setTimeout(() => document.body.classList.remove('diceRolling'), 16000); } // v.0066: a slow-motion throw + 3.9 s glow + the flight to the card
 async function diceThrow(dice, color) {
@@ -11705,6 +11719,7 @@ function doorReach(t, w) { // standing next to the door: the token's edge within
   const [x1, y1, x2, y2] = w, dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy || 1, u = clamp(((cx - x1) * dx + (cy - y1) * dy) / L2, 0, 1);
   return Math.hypot(cx - (x1 + u * dx), cy - (y1 + u * dy)) <= s / 2 + .55;
 }
+const doorFight = () => state.combat.active && state.combat.round > 0; // v.0078: in combat a door takes 1 Action, in Step 4 (Act) only
 function doorFlip(w) { w[4] = w[4] === 'open' ? 'door' : 'open'; return w[4] === 'open'; }
 function doorMarksHTML() {
   if (IS_TV) return '';
@@ -11715,7 +11730,7 @@ function doorMarksHTML() {
   return (state.walls || []).map(w => {
     if (!isDoorW(w) || (vis && !doorCells(w).some(k => vis.has(k)))) return '';
     const p = doorMid(w), z = Math.max(14, c * .42), open = w[4] === 'open', near = me && !me.dead && doorReach(me, w);
-    const tip = IS_PLAYER ? (near ? `${open ? 'Open' : 'Closed'} door: tap to ${open ? 'close' : 'open'} it` : `${open ? 'Open' : 'Closed'} door: stand next to it to ${open ? 'close' : 'open'} it`) : `${open ? 'Open' : 'Closed'} door: click to ${open ? 'close' : 'open'}`;
+    const tip = IS_PLAYER ? (near ? `${open ? 'Open' : 'Closed'} door: tap to ${open ? 'close' : 'open'} it${doorFight() ? ' (1 Action, Step 4)' : ''}` : `${open ? 'Open' : 'Closed'} door: stand next to it to ${open ? 'close' : 'open'} it`) : `${open ? 'Open' : 'Closed'} door: click to ${open ? 'close' : 'open'}`;
     return `<div class="doorMk ${open ? 'open' : ''} ${IS_PLAYER && !near ? 'far' : ''}" data-door="${[w[0], w[1], w[2], w[3]].join(',')}" title="${tip}" style="left:${m.offX + p.x * c - z / 2}px;top:${m.offY + p.y * c - z / 2}px;width:${z}px;height:${z}px;font-size:${z * .6}px">${open ? '◫' : '🚪'}</div>`;
   }).join('');
 }
@@ -11731,7 +11746,8 @@ wrap.addEventListener('pointerdown', e => {
   const c = el.dataset.door.split(',').map(Number);
   if (IS_DECK) {
     const me = tok(deckClaim()), w = doorFind(c); if (!me || !w) return;
-    if (!doorReach(me, w)) { const n = $('#deckToast'); if (n) { n.textContent = 'Move next to the door first.'; n.classList.add('on'); setTimeout(() => n.classList.remove('on'), 2200); } return; }
+    const why = !doorReach(me, w) ? 'Move next to the door first.' : doorFight() && state.combat.step !== 3 ? 'In combat, doors open and close in Step 4 (Act).' : doorFight() && num(me.actions) < 1 ? 'No Actions left: a door takes 1 Action.' : '';
+    if (why) { const n = $('#deckToast'); if (n) { n.textContent = why; n.classList.add('on'); setTimeout(() => n.classList.remove('on'), 2600); } return; }
     dkSend('deckDoor', { door: c }); return;
   }
   if (IS_PLAYER) return;
@@ -11746,7 +11762,9 @@ handleRequest = (orig => function (m) {
     else if (t.dead || t.dying != null) deckNote(t, `${t.name} can't do that right now.`);
     else if (state.combat.active && debuffBlock(t, 'other')) deckNote(t, debuffBlock(t, 'other'));
     else if (!doorReach(t, w)) deckNote(t, `${t.name} has to stand next to the door.`);
-    else { pushUndo(JSON.stringify(state)); const open = doorFlip(w); log(`🚪 ${t.name} ${open ? 'opens' : 'closes'} a door.`); }
+    else if (doorFight() && state.combat.step !== 3) deckNote(t, 'In combat, doors open and close in Step 4 (Act).');
+    else if (doorFight() && num(t.actions) < 1) deckNote(t, `${t.name} has no Actions left. A door takes 1 Action.`);
+    else { pushUndo(JSON.stringify(state)); const open = doorFlip(w); if (doorFight()) t.actions--; log(`🚪 ${t.name} ${open ? 'opens' : 'closes'} a door${doorFight() ? ' (1 Action)' : ''}.`); }
     commit(); return;
   }
   return orig(m);
@@ -11939,9 +11957,9 @@ function deckFavorHTML(t) {
   const c = state.combat, f = num(t.favor), out = [];
   const evs = []; // the deck only sees its Evades through the roll card (results stay sealed until Step 3)
   if (c.active && c.step === 1) for (const r of allRolls()) if (r && r.batch && r.crawlerId === t.id) for (const k of r.items || []) { const e = (r.view && r.view[k]) || (state.evades || {})[k]; if (e && !e.rerolled && e.nat !== 1 && !evs.some(x => x[0] === k)) evs.push([k, e]); }
-  evs.forEach(([k, e]) => out.push(`<button class="sm" data-dkfav="evade" data-k="${esc(k)}" ${f > 0 ? '' : 'disabled'} title="Reroll this Evade before it's revealed (not on a Natural 1)">★ Reroll Evade vs ${esc(e.label || 'attack')}</button>`));
+  if (false) evs.forEach(([k, e]) => out.push(`<button class="sm" data-dkfav="evade" data-k="${esc(k)}" ${f > 0 ? '' : 'disabled'} title="Reroll this Evade before it's revealed (not on a Natural 1)">★ Reroll Evade vs ${esc(e.label || 'attack')}</button>`));
   if (c.active) out.push(`<button class="sm" data-dkfav="action" ${f > 0 && !t.favorUsed ? '' : 'disabled'} title="+1 non-Attack Action, once per round">★ +1 Action${t.favorUsed ? ' (used this round)' : ''}</button>`);
-  return `<div class="rxBox"><div class="rxH"><b>★ AI Favor: ${f}</b><span class="muted small">${f ? 'Spend it here. Rerolling an open Check is on its roll card.' : 'None left.'}</span></div><div class="row chips">${out.join('') || '<span class="muted small">Nothing to spend it on right now.</span>'}</div></div>`;
+  return `<div class="rxBox"><div class="rxH"><b>★ AI Favor: ${f}</b><span class="muted small">${f ? 'To reroll a die, use ★ Reroll under it on the roll pop-up.' : 'None left.'}</span></div><div class="row chips">${out.join('') || '<span class="muted small">Nothing to spend it on right now.</span>'}</div></div>`;
 }
 deckHTML = (orig => function () {
   const h = orig(); const t = tok(deckClaim()); if (!t || t.kind !== 'crawler' || deckTab !== 'combat') return h;
@@ -12001,7 +12019,7 @@ diceFly = function (THREE, G, run) {
     const { top, labels, style } = mesh.userData, sc = mesh.scale.x || 1;
     const face = G.normals[top].clone().applyQuaternion(mesh.quaternion).multiplyScalar(G.R * sc * .75).add(mesh.position), p = face.clone().project(cam);
     const edge = mesh.position.clone().add(new THREE.Vector3(G.R * sc, 0, 0)).project(cam), c = mesh.position.clone().project(cam);
-    out.push({ i, x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight, rad: Math.max(8, Math.abs(edge.x - c.x) / 2 * innerWidth), n: labels[top], style });
+    out.push({ i, slot: mesh.userData.slot != null ? mesh.userData.slot : i, x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight, rad: Math.max(8, Math.abs(edge.x - c.x) / 2 * innerWidth), n: labels[top], style });
   });
   if (!out.length) return false;
   G.cv.classList.add('out'); // the dice fade as their numbers lift off
@@ -12015,7 +12033,7 @@ diceFly = function (THREE, G, run) {
     const el = document.createElement('div'); el.className = 'diceNum ' + (o.style || 'std'); el.textContent = o.n;
     const base = Math.max(16, o.rad * 1.3); el.style.left = o.x + 'px'; el.style.top = o.y + 'px'; el.style.fontSize = base + 'px';
     document.body.appendChild(el);
-    const r = slots && slots[o.i], big = Math.min(5, Math.max(2.4, 64 / base)); // toward the screen: about 64 px tall at its closest
+    const r = slots && slots[o.slot], big = Math.min(5, Math.max(2.4, 64 / base)); // toward the screen: about 64 px tall at its closest
     const tx = r ? r.left + r.width / 2 - o.x : 0, ty = r ? r.top + r.height / 2 - o.y : -innerHeight * .12;
     const endS = r ? Math.max(.25, r.height * .7 / base) : big * .8;
     const a = el.animate([
@@ -12024,7 +12042,7 @@ diceFly = function (THREE, G, run) {
       { transform: `translate(-50%,-75%) scale(${big})`, opacity: 1, offset: .52, easing: 'cubic-bezier(.65,0,.25,1)' },
       { transform: `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px)) scale(${endS})`, opacity: r ? 1 : 0 }],
       { duration: DICE_NUM_MS, delay: k * 120, fill: 'forwards' });
-    a.onfinish = () => { el.remove(); if (run !== DICE.run) return; diceArrive(o.i); if (--left === 0) finish(); };
+    a.onfinish = () => { el.remove(); if (run !== DICE.run) return; diceArrive(o.slot); if (--left === 0) finish(); };
   });
   return true;
 };
@@ -12032,7 +12050,7 @@ diceFly = function (THREE, G, run) {
 rollCardHTML = (orig => function (r, gm) {
   const h = orig(r, gm); if (!IS_DECK || !r || r.batch || r.revealed || r.crawlerId !== deckClaim()) return h;
   const t = tok(r.crawlerId); if (!t || t.dead) return h;
-  return h + `<div class="row rcBtns" style="justify-content:center;gap:8px;margin-top:10px"><button class="sm" data-deck="rx" data-a="rxFavor" data-id="${t.id}" ${t.favor > 0 && !r.rerolled && r.nat !== 1 ? '' : 'disabled'}>★ AI Favor reroll (${t.favor})</button><button class="pri" data-deck="rx" data-a="rxReveal" data-id="${t.id}">Reveal</button></div>`;
+  return h + `<div class="row rcBtns" style="justify-content:center;gap:8px;margin-top:10px"><button class="pri" data-deck="rx" data-a="rxReveal" data-id="${t.id}">Reveal</button></div>`;
 })(rollCardHTML);
 if (IS_DECK) $('#rollCard').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.stopPropagation(); }); // a tap on the buttons doesn't start a map pan
 
@@ -12229,8 +12247,183 @@ function trapSpring(o, who) {
 }
 tidy = (orig => function () { orig(); try { trapsCheck(); } catch (e) { console.warn('traps', e); } })(tidy);
 
+/* ---------- v.0078: movement — the deck shows its own crawler's reach; a 10 ft Step in Step 2 (React) ---------- */
+let dkStepMode = false;
+function fieldFor() { // whose movement reach to draw when nothing is being dragged: on a deck, its own crawler in Step 2 (Step button) and Step 4
+  if (!IS_DECK) return ''; const me = tok(deckClaim()), c = state.combat; if (!me || me.kind !== 'crawler' || !c.active || c.round === 0) return '';
+  if (c.step === 3) return me.id;
+  if (c.step === 1 && dkStepMode && !me.planStep) return me.id;
+  return '';
+}
+function deckStepBtn(t, locked) {
+  const c = state.combat; if (!c.active || c.step !== 1 || t.dying != null || t.dead) return '';
+  if (t.planStep) return `<button data-dkstep="cancel" title="Your Step happens after the Mob attacks resolve">🦶 Step planned · Cancel</button>`;
+  if (t.debuffs.some(d => ['Stiff Legs', 'Held', 'Terrified'].includes(d.name))) return '';
+  return `<button class="${dkStepMode ? 'pri' : ''}" data-dkstep="on" title="Plan a 10 ft Step. It happens after the Mob attacks resolve.">🦶 Step 10 ft</button>`;
+}
+if (IS_DECK) document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-dkstep]'); if (!b || b.disabled) return;
+  if (b.dataset.dkstep === 'cancel') { dkSend('deckStepCancel', {}); return; }
+  dkStepMode = !dkStepMode;
+  if (dkStepMode) { const n = $('#deckToast'); if (n) { n.textContent = '🦶 Drag your token up to 10 ft (the green area). It moves after the attacks resolve.'; n.classList.add('on'); setTimeout(() => n.classList.remove('on'), 3500); }
+    if (!dkWide()) { dkMapView = true; dkLayout(); } }
+  renderDeck(); renderBoard();
+});
+handleRequest = (orig => function (m) {
+  if (m && m.kind === 'deckStepCancel') { const t = deckClaimOK(m); if (!t) return; if (t.planStep) mutate(() => { delete t.planStep; log(`${t.name} cancels their planned Step.`); }); else commit(); return; }
+  return orig(m);
+})(handleRequest);
+
+/* ---------- v.0078: AI Favor rerolls ONE die (the one the player picks), with a ★ button under each die on the roll pop-up.
+   The other die keeps its number, and only the rerolled die is thrown again on screen. Once per Check, never on a Natural 1. ---------- */
+function favPickKept(dice, mode) { return dice.length < 2 ? dice[0] : mode === 'adv' ? Math.max(...dice) : mode === 'dis' ? Math.min(...dice) : dice[0]; }
+function favEvMode(e) { // Evade records don't store Advantage/Disadvantage: read it off the dice
+  if (e.dice.length < 2) return 'normal'; const hi = Math.max(...e.dice), lo = Math.min(...e.dice);
+  return hi === lo ? ((state.roll && state.roll.mode) || 'dis') : e.nat === hi ? 'adv' : 'dis';
+}
+favorReroll = function (idx) {
+  const r = state.roll, c = r && tok(r.crawlerId);
+  if (!r || r.batch || r.revealed || r.rerolled || r.nat === 1 || !c || c.favor < 1) return false;
+  const i = clamp(Math.round(num(idx, r.dice.indexOf(r.kept))), 0, r.dice.length - 1), was = r.dice[i];
+  c.favor--; r.dice = r.dice.slice(); r.dice[i] = d20();
+  r.kept = r.nat = favPickKept(r.dice, r.mode); r.total = r.kept + r.mod + r.intervene.reduce((a, b) => a + b.v, 0); r.rerolled = true; r.rerollPick = { slot: i, n: uid() };
+  log(`${c.name} spends AI Favor to reroll one die: ${was} → ${r.dice[i]}${r.dice.length > 1 ? ` (dice ${r.dice.join('/')}, keeps ${r.kept})` : ''} = ${r.total}`);
+};
+rerollEvade = function (key, idx) {
+  const e = state.evades[key], c = e && tok(e.crawlerId);
+  if (!e || !c || e.rerolled || e.nat === 1 || c.favor < 1 || state.combat.step !== 1) return false;
+  const mode = favEvMode(e), i = clamp(Math.round(num(idx, e.dice.indexOf(e.nat))), 0, e.dice.length - 1), was = e.dice[i];
+  c.favor--; e.dice = e.dice.slice(); e.dice[i] = d20(); e.nat = favPickKept(e.dice, mode); e.total = e.nat + e.mod; e.tier = tierOf(e.nat, e.total, e.dc); e.rerolled = true;
+  const r = state.roll; if (r && r.batch && (r.items || []).includes(key)) { let slot = 0; for (const k of r.items) { if (k === key) break; slot += ((state.evades[k] || {}).dice || []).length; } r.rerollPick = { slot: slot + i, key, n: uid() }; }
+  log(`${c.name} spends AI Favor to reroll one Evade die vs ${e.label}: ${was} → ${e.dice[i]} = ${e.total} ${e.tier} (locked in)`);
+};
+// which dice to throw on screen: everything for a new roll, only the rerolled die after AI Favor
+function diceToThrow(r) {
+  const all = diceFromRoll(r).map((d, slot) => ({ ...d, slot })), p = r && r.rerollPick;
+  if (p && all[p.slot]) return [all[p.slot]];
+  return all;
+}
+diceScene = (orig => function (lib, dice, color, run) { const out = orig(lib, dice, color, run); try { (DICE.gfx.meshes || []).forEach((m, i) => { m.userData.slot = dice[i] && dice[i].slot != null ? dice[i].slot : i; }); } catch (e) {} return out; })(diceScene);
+// the ★ buttons
+function favWho(r, gm) { const c = r && tok(r.crawlerId); if (!c || c.dead) return null; if (gm) return c; return IS_DECK && r.crawlerId === deckClaim() ? c : null; }
+function favRollBtn(r, i, gm) {
+  const c = favWho(r, gm); if (!c || r.revealed) return '';
+  const ok = c.favor > 0 && !r.rerolled && r.nat !== 1;
+  return `<button class="fdie" data-fdie="${i}" ${ok ? '' : 'disabled'} title="${r.nat === 1 ? "AI Favor can't reroll a Natural 1" : r.rerolled ? 'AI Favor already used on this Check' : c.favor < 1 ? 'No AI Favor left' : `Reroll just this die (AI Favor: ${c.favor})`}">★ Reroll</button>`;
+}
+function favEvadeBtn(r, e, i, gm) {
+  const c = favWho(r, gm); if (!c || state.combat.step !== 1 || !e.key) return '';
+  const ok = c.favor > 0 && !e.rerolled && e.nat !== 1;
+  return `<button class="fdie" data-fdie="${i}" data-fkey="${esc(e.key)}" ${ok ? '' : 'disabled'} title="${e.nat === 1 ? "AI Favor can't reroll a Natural 1" : e.rerolled ? 'Already rerolled' : c.favor < 1 ? 'No AI Favor left' : `Reroll just this die (AI Favor: ${c.favor})`}">★ Reroll</button>`;
+}
+const favDieWrap = (die, btn) => btn ? `<span class="dieCol">${die}${btn}</span>` : die;
+function favKeep(r, _x, i, e) { const p = r.rerollPick; if (!p) return ''; let slot = 0; for (const k of r.items || []) { if (k === e.key) break; slot += (((state.evades || {})[k] || (r.view || {})[k] || {}).dice || []).length; } return slot + i === p.slot ? '' : 'keepShown'; }
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('#rollCard [data-fdie]'); if (!b || b.disabled) return;
+  const i = num(b.dataset.fdie), key = b.dataset.fkey || '';
+  if (IS_DECK) { deckSend('deckFavor', key ? { what: 'evadeDie', key, i } : { what: 'die', i }); return; }
+  if (IS_PLAYER) return;
+  mutate(() => key ? rerollEvade(key, i) : favorReroll(i));
+});
+$('#rollCard').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.stopPropagation(); }); // a click on the buttons doesn't pan the map
+handleRequest = (orig => function (m) {
+  if (m && m.kind === 'deckFavor' && (m.what === 'die' || m.what === 'evadeDie')) {
+    const t = deckClaimOK(m); if (!t) return;
+    const said = withToasts(() => mutate(() => {
+      if (m.what === 'die') { if (!state.roll || state.roll.crawlerId !== t.id) return false; return favorReroll(m.i); }
+      const e = (state.evades || {})[m.key]; if (!e || e.crawlerId !== t.id) return false; return rerollEvade(m.key, m.i);
+    }));
+    if (said.length) deckNote(t, said[said.length - 1]); else commit();
+    return;
+  }
+  return orig(m);
+})(handleRequest);
+
+/* ---------- v.0078: ⚔️ Weapon Maker (GM Tools) — make a weapon, give it to a crawler (equipped if they want), keep it for later ----------
+   A weapon is a Hand item that unlocks an Attack Skill while held (the Skill sets its damage), with optional To hit / Damage bonuses. */
+let wmUI = { name: '', skill: '', hands: '1', hit: 0, dmg: 0, weight: 0, notes: '', to: '', equip: true, keep: true };
+function wmHTML() {
+  const u = wmUI, atk = CATALOG.skills.filter(d => d.kind === 'attack' && !d.passive), crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead);
+  const guess = !u.skill && u.name.trim() ? guessWeaponSkill(u.name) : '', lib = state.weaponLib || [];
+  const sk = CATALOG.skills.find(d => low(d.n) === low(u.skill || guess));
+  return `<h3 style="margin-top:0">⚔️ Weapon Maker</h3>
+    <div class="grid2" style="margin-top:0">
+      <div><label>Name</label><input data-wm="name" value="${esc(u.name)}" placeholder="e.g. Rebar Club, Mall Cop Taser"></div>
+      <div><label>Attack Skill it uses</label><select data-wm="skill"><option value="">${guess ? `Auto: ${esc(guess)}` : '— pick one —'}</option>${atk.map(d => `<option ${low(d.n) === low(u.skill) ? 'selected' : ''}>${esc(d.n)}</option>`).join('')}</select></div>
+      <div><label>Hands</label><select data-wm="hands"><option value="1" ${u.hands === '1' ? 'selected' : ''}>1 hand</option><option value="2" ${u.hands === '2' ? 'selected' : ''}>2 hands</option></select></div>
+      <div><label>Weight (lb)</label><input type="number" min="0" data-wm="weight" value="${num(u.weight)}"></div>
+      <div><label>To hit bonus</label><input type="number" data-wm="hit" value="${num(u.hit)}"></div>
+      <div><label>Damage bonus</label><input type="number" data-wm="dmg" value="${num(u.dmg)}"></div></div>
+    ${sk ? `<div class="muted small" style="margin:6px 0">${esc(sk.n)}: ${esc((sk.r1 || sk.eff || '').split('\n')[0].slice(0, 160))}</div>` : ''}
+    <div class="row" style="margin-top:6px"><input class="grow" data-wm="notes" placeholder="Notes (shown on the item)" value="${esc(u.notes)}"></div>
+    <div class="row" style="margin-top:6px"><label>Give to</label><select data-wm="to"><option value="">— nobody yet —</option>${crew.map(t => `<option value="${t.id}" ${u.to === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
+      <label><input type="checkbox" data-wm="equip" ${u.equip ? 'checked' : ''}> Equip it</label><label><input type="checkbox" data-wm="keep" ${u.keep ? 'checked' : ''}> Keep in my weapon list</label></div>
+    <div class="row" style="margin-top:8px"><span class="grow"></span><button class="pri" data-act="wmMake" ${u.name.trim() && (u.skill || guess) && (u.to || u.keep) ? '' : 'disabled'}>${u.to ? 'Make and give' : 'Make'}</button></div>
+    ${lib.length ? `<div class="sec" style="margin-top:10px"><h3>My weapons</h3>${lib.map((w, i) => `<div class="row small"><span class="grow"><b>${esc(w.name)}</b> <span class="muted">${esc(w.skill)} · ${num(w.hands) === 2 ? '2 hands' : '1 hand'}${num(w.mods.hit) ? ` · ${num(w.mods.hit) > 0 ? '+' : ''}${num(w.mods.hit)} to hit` : ''}${num(w.mods.dmg) ? ` · ${num(w.mods.dmg) > 0 ? '+' : ''}${num(w.mods.dmg)} dmg` : ''}</span></span>
+      <select data-wmgive="${i}"><option value="">Give to…</option>${crew.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select><button class="sm warn" data-act="wmDrop" data-id="${i}" title="Remove from the list">✕</button></div>`).join('')}</div>` : ''}`;
+}
+const wmOpen = () => openModal(wmHTML());
+function wmItem(w) { return normItem({ id: uid(), name: w.name, slot: 'hand', skill: w.skill, hands: num(w.hands) === 2 ? 2 : 1, weight: num(w.weight), notes: w.notes || '', mods: { ...(w.mods || {}) } }); }
+function wmGive(t, w, equip) {
+  const it = wmItem(w); if (num(it.weight) > liftLimit(t)) { toast(`${t.name} can only lift ${liftLimit(t)} lbs.`); return false; }
+  t.inventory.push(it); log(`⚔️ ${t.name} receives ${it.name}.`);
+  if (equip) { if (gearChangeOK(t, it.id, true)) log(equipItem(t, it.id)); else log(`${it.name} goes in ${t.name}'s Inventory (couldn't equip it right now).`); }
+  return true;
+}
+act = (orig => function (name, id, el) {
+  if (name === 'wmOpen') { wmOpen(); return; }
+  if (name === 'wmMake') {
+    const u = wmUI, w = { name: u.name.trim().slice(0, 60), skill: u.skill || guessWeaponSkill(u.name), hands: u.hands, weight: num(u.weight), notes: u.notes.trim(), mods: { hit: num(u.hit), dmg: num(u.dmg) } };
+    if (!w.name || !w.skill) return toast('Give it a name and an Attack Skill.');
+    const t = tok(u.to);
+    mutate(() => { if (u.keep) (state.weaponLib = state.weaponLib || []).push(w); if (t) wmGive(t, w, u.equip); });
+    toast(t ? `⚔️ ${t.name} has ${w.name}${u.equip ? ' in hand' : ''}.` : `⚔️ ${w.name} saved to your weapon list.`);
+    wmUI = { ...wmUI, name: '', skill: '', hit: 0, dmg: 0, weight: 0, notes: '' }; wmOpen(); return;
+  }
+  if (name === 'wmDrop') { mutate(() => { (state.weaponLib || []).splice(num(id), 1); }); wmOpen(); return; }
+  return orig(name, id, el);
+})(act);
+document.addEventListener('change', e => {
+  const el = e.target; if (!el.closest || !el.closest('#modal')) return;
+  if (el.dataset.wm) { const k = el.dataset.wm; wmUI[k] = el.type === 'checkbox' ? el.checked : el.value; setTimeout(wmOpen, 0); return; } // after the blur, so the form isn't rebuilt mid-event
+  if (el.dataset.wmgive) { const w = (state.weaponLib || [])[num(el.dataset.wmgive)], t = tok(el.value); if (!w || !t) return;
+    mutate(() => { wmGive(t, w, true); }); toast(`⚔️ ${t.name} has ${w.name} in hand.`); setTimeout(wmOpen, 0); }
+});
+document.addEventListener('input', e => { const el = e.target; if (!el.closest || !el.closest('#modal') || !el.dataset.wm || el.type === 'checkbox' || el.tagName === 'SELECT') return;
+  wmUI[el.dataset.wm] = el.value; const b = $('#modal [data-act="wmMake"]'); if (b) { const g = !wmUI.skill && wmUI.name.trim() ? guessWeaponSkill(wmUI.name) : ''; b.disabled = !(wmUI.name.trim() && (wmUI.skill || g) && (wmUI.to || wmUI.keep)); } });
+
+/* ---------- v.0078: Spells advance like Skills; the deck shows which Skills and Spells are waiting for an Advancement roll ---------- */
+markSkill = (orig => function (c, label) {
+  orig(c, label); if (!c || c.kind !== 'crawler' || !label) return;
+  const l = low(String(label).replace(/\s*\(spell\)\s*$/i, '').trim()), sp = (c.spells || []).find(x => l === low(x.name) || l.startsWith(low(x.name) + ' '));
+  if (sp) sp.mark = true;
+})(markSkill);
+useHotbar = (orig => function (t, i) { const h = t && t.hotbar && t.hotbar[i], r = orig(t, i); if (r !== false && h && h.type === 'spell') markSkill(t, h.ref); return r; })(useHotbar);
+advChecks = function (which) { // Skill Advancement Checks: d20 ≥ Rank → +1 Rank, max 15 — for marked Skills and Spells
+  const out = [];
+  for (const t of state.tokens.filter(x => x.kind === 'crawler' && !x.dead)) for (const [list, tag] of [[t.skills || [], ''], [t.spells || [], ' (Spell)']]) for (const s of list) {
+    if (!s.mark) continue; const r = num(s.rank, 1); if (which === 'two' ? r > 4 : r < 5) continue;
+    const pen = debuffEffects(t).pen || 0, roll = dN(1, 20), tot = roll + pen, ok = tot >= r && r < 15;
+    if (ok) s.rank = r + 1; s.mark = false; out.push(`${t.name} · ${s.name}${tag} R${r}: d20 ${roll}${pen ? ` ${pen}` : ''} → ${ok ? `Rank ${s.rank}! 🎉` : 'no change'}`);
+  }
+  log(out.length ? `Skill Advancement (${which === 'two' ? '2 hours, Rank ≤4' : 'end of floor, Rank ≥5'}): ` + out.join(' · ') : 'Skill Advancement: no marked Skills or Spells to roll.');
+  return out;
+};
+act = (orig => function (name, id, el) {
+  if (name === 'advMarkSp') { const [tid, i] = String(id).split('|'), t = tok(tid), s = t && (t.spells || [])[num(i)]; if (s) mutate(() => { s.mark = !s.mark; }); renderTool(); return; }
+  return orig(name, id, el);
+})(act);
+deckHTML = (orig => function () {
+  let h = orig(); const t = tok(deckClaim()); if (!t || t.kind !== 'crawler') return h;
+  const sk = (t.skills || []).filter(s => s.mark), sp = (t.spells || []).filter(s => s.mark), n = sk.length + sp.length; if (!n) return h;
+  h = h.replace('data-deck="tab" data-id="skills">🛠️ Skills</button>', `data-deck="tab" data-id="skills">🛠️ Skills${sk.length ? `<span class="advDot">${sk.length}</span>` : ''}</button>`)
+       .replace('data-deck="tab" data-id="spells">🔮 Spells</button>', `data-deck="tab" data-id="spells">🔮 Spells${sp.length ? `<span class="advDot">${sp.length}</span>` : ''}</button>`);
+  if (deckTab === 'skills' || deckTab === 'spells') h = h.replace('<div class="subtabs">', `<div class="advBar">📈 Waiting for an Advancement roll: ${[...sk.map(s => esc(s.name)), ...sp.map(s => '✦ ' + esc(s.name))].join(', ')}. The GM rolls these at the next Skill Advancement check.</div><div class="subtabs">`);
+  return h;
+})(deckHTML);
+
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0077';
+const APP_VERSION = 'v.0078';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
