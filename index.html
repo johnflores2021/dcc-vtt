@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0080</title>
+<title>DCC VTT — Combat Core v.0081</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -12536,8 +12536,71 @@ combatTab = (orig => function () {
 // 🥷 on unnoticed crawlers' tokens (every screen)
 renderBoard = (orig => function (...a) { const r = orig(...a); try { document.querySelectorAll('#tokens .token').forEach(el => { const t = tok(el.dataset.id); el.classList.toggle('sneaking', !!(t && t.sneak)); }); } catch (e) {} return r; })(renderBoard);
 
+/* ---------- v.0081: players cast their healing Spells straight from the deck (Spells tab) — no GM step. The GM app checks the
+   phase (any time out of combat; Step 2 as an Interrupt or Step 4 as an Action in combat), range, Mana and Actions, then heals. ---------- */
+function deckHealRow(t, s) {
+  const d = spellDef(s.name); if (!d || !isHealSpell(s.name)) return '';
+  const c = state.combat, phaseOK = !c.active || c.round === 0 || c.step === 1 || c.step === 3, mana = parseInt(d.mana, 10) || 0, self = /\bself\b/i.test(`${s.name} ${d.rng}`);
+  const onBar = (t.hotbar || []).some(h => h && h.type === 'spell' && h.ref === s.name);
+  const allies = state.tokens.filter(x => x.kind === 'crawler' && !x.dead && inScene(x));
+  const why = t.dead || t.dying != null ? "can't act" : !phaseOK ? 'In combat: Step 2 (as an Interrupt) or Step 4' : num(t.mp) < mana ? `needs ${mana} MP` : c.active && num(t.actions) < (onBar ? 1 : 2) ? (onBar ? 'no Actions left' : 'needs 2 Actions (ready it + cast)') : '';
+  return `<div class="row small" style="margin-top:6px">${self || allies.length < 2 ? `<span class="muted grow">On ${esc(t.name)}</span>` : `<select class="grow" data-dkhealtgt="${esc(s.name)}">${allies.map(x => `<option value="${x.id}" ${x.id === t.id ? 'selected' : ''}>${esc(x.name)} ${x.hb}/${x.hbSlots}${x.dying != null ? ' · Dying' : ''}</option>`).join('')}</select>`}
+    <button class="sm pri" data-dkheal="${esc(s.name)}" ${why ? 'disabled' : ''} title="${esc(why || `Cast ${s.name}${mana ? ` (${mana} MP)` : ''}${c.active ? ', 1 Action' : ''}`)}">💚 Cast${mana ? ` · ${mana} MP` : ''}</button></div>
+    ${why ? `<div class="muted small">${esc(why)}</div>` : !onBar ? `<div class="muted small">Not on your Hotlist: it's readied first${c.active ? ' (1 more Action)' : ''}.</div>` : ''}`;
+}
+deckHTML = (orig => function () {
+  const h = orig(), t = tok(deckClaim()); if (!t || t.kind !== 'crawler' || deckTab !== 'spells') return h;
+  let out = h;
+  for (const s of effectiveSpells(t) || []) { if (!isHealSpell(s.name)) continue;
+    const mark = `data-deck="ping" data-text="I cast ${esc(s.name)}">Cast</button></div>`; // swap the "tell the GM" button for a real cast
+    const i = out.indexOf(mark); if (i < 0) continue;
+    out = out.slice(0, i) + `data-deck="ping" data-text="I cast ${esc(s.name)}" style="display:none">Cast</button></div>${deckHealRow(t, s)}` + out.slice(i + mark.length); }
+  return out;
+})(deckHTML);
+if (IS_DECK) document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-dkheal]'); if (!b || b.disabled) return;
+  const sel = [...document.querySelectorAll('[data-dkhealtgt]')].find(x => x.dataset.dkhealtgt === b.dataset.dkheal);
+  dkSend('deckHeal', { spell: b.dataset.dkheal, target: sel ? sel.value : deckClaim() });
+});
+handleRequest = (orig => function (m) {
+  if (m && m.kind === 'deckHeal') {
+    const t = deckClaimOK(m); if (!t) return;
+    const sp = (effectiveSpells(t) || []).find(x => x.name === m.spell);
+    if (!sp || !isHealSpell(sp.name)) { deckNote(t, "That isn't one of your healing Spells."); commit(); return; }
+    let ok = false;
+    const said = withToasts(() => mutate(() => {
+      let slot = (t.hotbar || []).findIndex(h => h && h.type === 'spell' && h.ref === sp.name);
+      if (slot < 0) { if (toHotbar(t, { type: 'spell', ref: sp.name }) === false) return false; slot = t.hotbar.findIndex(h => h && h.type === 'spell' && h.ref === sp.name); if (slot < 0) return false; }
+      const r = doHeal(t, slot, m.target || t.id); if (r === false) return false; ok = true;
+    }));
+    if (!ok) { deckNote(t, said[said.length - 1] || `${sp.name} couldn't be cast right now.`); commit(); }
+    return;
+  }
+  return orig(m);
+})(handleRequest);
+
+/* ---------- v.0081: Battle map setup — the GM places tokens anywhere (walls, doors and taken squares don't stop them, traps don't
+   fire, nothing costs time). Players can't move while it's on. Starting combat turns it off. ---------- */
+const setupOn = () => !!state.setupMode && state.mode === 'combat' && !state.combat.active;
+moveRules = (orig => function (t, d, alt) { if (setupOn()) return true; return orig(t, d, alt); })(moveRules);
+trapsCheck = (orig => function () { if (setupOn()) { (state.objects || []).forEach(o => { if (o.trap) delete o.trap.inside; }); for (const k of Object.keys(trapLast)) delete trapLast[k]; return; } return orig(); })(trapsCheck);
+deckMoveCrawler = (orig => function (t, x, y) { if (setupOn()) return deckNote(t, 'The GM is setting up the battle map. Hang on.'); return orig(t, x, y); })(deckMoveCrawler);
+act = (orig => function (name, id, el) {
+  if (name === 'setupToggle') { mutate(() => { state.setupMode = !state.setupMode; log(state.setupMode ? '🧩 Setup: tokens go anywhere (walls don\'t block, traps don\'t fire).' : '🧩 Setup done.'); }); toast(state.setupMode ? '🧩 Setup on: drag tokens anywhere. Click Setup again when you\'re done.' : '🧩 Setup off: walls block again.'); return; }
+  if ((name === 'startCombat' || name === 'startSurprise') && state.setupMode) { state.setupMode = false; log('🧩 Setup done.'); }
+  return orig(name, id, el);
+})(act);
+renderTopbar = (orig => function () {
+  orig(); if (IS_PLAYER) return; let b = $('#setupBtn');
+  const start = $('#topbar [data-act="startCombat"]');
+  if (state.mode !== 'combat' || state.combat.active || !start) { if (b) b.remove(); return; }
+  if (!b || b.nextElementSibling !== start) { if (b) b.remove(); b = document.createElement('button'); b.id = 'setupBtn'; b.dataset.act = 'setupToggle'; start.parentNode.insertBefore(b, start); }
+  b.className = 'tb-btn' + (state.setupMode ? ' amber' : ''); b.textContent = state.setupMode ? '🧩 Setup: ON' : '🧩 Setup';
+  b.title = 'Place tokens anywhere: walls, doors and taken squares don\'t block, traps don\'t fire. Players can\'t move meanwhile.';
+})(renderTopbar);
+
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0080';
+const APP_VERSION = 'v.0081';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
