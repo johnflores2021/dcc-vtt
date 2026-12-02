@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0078</title>
+<title>DCC VTT — Combat Core v.0079</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -4473,10 +4473,12 @@ function renderTopbar() {
   const pills = STEP_SHORT.map((n, i) => `<span class="tb-pill ${c.active && c.round > 0 ? (i === c.step ? 'on' : i < c.step ? 'done' : '') : ''}" title="${esc(STEP_INFO[i][1])}">${i + 1}: ${n}</span>`).join('');
   const allLocked = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && t.dying == null).every(isLocked);
   const nextLabel = !c.active ? '' : c.round === 0 ? 'Begin round 1 ▸' : c.step === 4 ? 'Next round ▸' : `${STEP_SHORT[c.step + 1]} ▸`;
-  const combatBtns = ex ? '' : !c.active
+  const combatBtns = ex ? '' : c.paused && !c.active
+    ? `<button class="tb-btn amber" data-act="combatResume" title="Back to Round ${c.paused.round}, ${esc(STEP_SHORT[c.paused.step] || '')}">▶ Resume combat</button><span class="tb-btn" style="pointer-events:none;opacity:.85">⏸ Paused: free movement</span><button class="tb-btn rose" data-act="endCombat">End</button>`
+    : !c.active
     ? `<button class="tb-btn amber" data-act="startCombat">⚔️ Start combat</button><button class="tb-btn" data-act="startSurprise">Surprise round</button>`
     : `<button class="tb-btn amber ${c.step === 1 && allLocked ? 'allSet' : ''}" data-act="nextStep" title="Advance and run the next step">${nextLabel}${c.step === 1 && allLocked ? ' ✓' : ''}</button>
-       <button class="tb-btn" data-act="undo" title="Undo (Ctrl+Z)">↶</button><button class="tb-btn" data-act="resetRound" title="Reset this round to step 1">⟲</button><button class="tb-btn rose" data-act="endCombat">End</button>`;
+       <button class="tb-btn" data-act="undo" title="Undo (Ctrl+Z)">↶</button><button class="tb-btn" data-act="resetRound" title="Reset this round to step 1">⟲</button><button class="tb-btn" data-act="combatPause" title="Pause: crawlers move freely (no Steps, no Actions) until you resume or someone attacks">⏸ Pause</button><button class="tb-btn rose" data-act="endCombat">End</button>`;
   const logs = state.log.slice(-40).reverse();
   const html = `<div class="tb-row">
       <div class="tb-brand"><span class="tb-logo">DCC</span><div><div class="tb-title">SYSTEM AI // VTT <span class="tb-badge">GM VIEW</span></div>
@@ -12422,8 +12424,32 @@ deckHTML = (orig => function () {
   return h;
 })(deckHTML);
 
+/* ---------- v.0079: Pause combat — crawlers move around the battle map freely (no Steps, no Actions spent on moving)
+   while the round and step stay where they were. Resume puts the fight back exactly there; a Mob attack declaration or
+   any attack roll resumes it on its own. ---------- */
+function combatPause() {
+  const c = state.combat; if (!c.active || c.paused) return false;
+  c.paused = { round: c.round, step: c.step }; c.active = false; drag = null;
+  log(`⏸ Combat paused (Round ${c.round}, ${STEP_SHORT[c.step] || ''}): crawlers move freely until it resumes.`);
+}
+function combatResume(why) {
+  const c = state.combat; if (!c.paused) return false;
+  c.active = true; c.round = c.paused.round; c.step = c.paused.step; delete c.paused;
+  state.tokens.forEach(t => { if (t.mv) t.mv = { round: c.round, used: 0, moves: 0, early: 0 }; }); // moving while paused doesn't count against this round
+  log(`▶ Combat resumes${why ? ` (${why})` : ''}: Round ${c.round}, ${STEP_SHORT[c.step] || ''}.`);
+}
+act = (orig => function (name, id, el) {
+  if (name === 'combatPause') { mutate(() => combatPause()); toast('⏸ Combat paused: crawlers can move freely. ▶ Resume combat when the fight is back on.'); return; }
+  if (name === 'combatResume') { mutate(() => combatResume()); return; }
+  if ((name === 'startCombat' || name === 'startSurprise' || name === 'endCombat') && state.combat.paused) { delete state.combat.paused; } // a fresh fight / ending it clears the pause
+  return orig(name, id, el);
+})(act);
+nextStep = (orig => function () { if (state.combat.paused && !state.combat.active) return combatResume(); return orig(); })(nextStep); // the phase button resumes instead of starting over
+declareAttack = (orig => function (m, atkIdx, targetId) { if (state.combat.paused && !state.combat.active) combatResume(`${m ? m.name : 'a Mob'} attacks`); return orig(m, atkIdx, targetId); })(declareAttack);
+startRoll = (orig => function (opts) { if (opts && opts.kind === 'attack' && state.combat.paused && !state.combat.active) { const c = tok(opts.crawlerId); combatResume(`${c ? c.name : 'a crawler'} attacks`); } return orig(opts); })(startRoll);
+
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0078';
+const APP_VERSION = 'v.0079';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
