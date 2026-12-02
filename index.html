@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0093</title>
+<title>DCC VTT — Combat Core v.0094</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1421,7 +1421,7 @@ function startRoll(opts) {
     modText: [opts.modText, fx.pen ? `Debuffs ${fx.pen}` : '', advNote].filter(Boolean).join(' · '),
     dice: r.dice, kept: r.kept, nat: r.kept, total: r.kept + mod, rerolled: false, revealed: false, tier: null,
     intervene: [], hints: fx.hints, ctx: opts.ctx || {} };
-  if (opts.kind === 'attack' && opts.ctx && opts.ctx.attack && (opts.ctx.attack.fromSkill || opts.ctx.attack.autoSpell)) markSkill(c, opts.ctx.attack.name); else if (opts.kind === 'check') markSkill(c, opts.label);
+  if (opts.kind === 'attack' && opts.ctx && opts.ctx.attack && (opts.ctx.attack.fromSkill || opts.ctx.attack.autoSpell) && !opts.ctx.attack.viaItem) markSkill(c, opts.ctx.attack.name); else if (opts.kind === 'check') markSkill(c, opts.label);
   if (opts.kind === 'attack' && opts.ctx && opts.ctx.attack && c.kind === 'crawler') state.roll.ctx.effect = defaultEffect(c, tok(opts.ctx.targetId), opts.ctx.attack);
   log(`${c.name} rolls ${opts.label}: d20 ${r.dice.join('/')}${mode !== 'normal' ? ' (' + mode + ')' : ''} → ${r.kept} ${mod >= 0 ? '+' : ''}${mod} = ${state.roll.total} vs DC ${state.roll.dc}`);
   return '';
@@ -2253,10 +2253,10 @@ function useHotbar(t, i) {
   if (state.combat.active) { if (t.actions < 1) { toast(`${t.name} has no Actions left.`); return false; } }
   if (h.type === 'spell') {
     const sp = effectiveSpells(t).find(x => x.name === h.ref && (h.item ? x.itemId === h.item : !x.viaItem)) || (!h.item ? effectiveSpells(t).find(x => x.name === h.ref) : null), d = spellDef(h.ref); if (!sp) { toast('Spell not learned (or its item isn\'t equipped).'); return false; }
-    const cost = parseInt(d && d.mana, 10) || 0;
+    const cost = sp.viaItem ? 0 : parseInt(d && d.mana, 10) || 0; // v.0094: Spells innate to an item cost no Mana
     if (cost > t.mp) { toast(`${t.name} needs ${cost} Mana (has ${t.mp}).`); return false; }
     t.mp -= cost; if (state.combat.active) t.actions--;
-    log(`${t.name} casts ${h.ref} (Rank ${sp.rank})${cost ? ` −${cost} Mana` : ''}.`);
+    log(`${t.name} casts ${h.ref} (Rank ${sp.rank})${sp.viaItem ? ` from ${sp.from} (no Mana)` : cost ? ` −${cost} Mana` : ''}.`);
   } else {
     const it = itemOf(t, h.ref); if (!it) { t.hotbar[i] = null; return; }
     if (state.combat.active) t.actions--;
@@ -2267,7 +2267,7 @@ function useHotbar(t, i) {
 }
 function toHotbar(t, entry) { // Retrieve: Inventory → Hotlist = 1 Action in combat; can't be used in that same Action (p. 86)
   const free = t.hotbar.findIndex(x => !x); if (free < 0) { toast('Hotlist is full (10 slots). Clear a slot first.'); return false; }
-  if (t.hotbar.some(x => x && x.type === entry.type && x.ref === entry.ref)) { toast('Already on the Hotlist.'); return false; }
+  if (t.hotbar.some(x => x && x.type === entry.type && x.ref === entry.ref && (x.item || '') === (entry.item || ''))) { toast('Already on the Hotlist.'); return false; }
   if (state.combat.active && entry.type === 'item') { if (t.actions < 1) { toast(`${t.name} has no Actions left to Retrieve.`); return false; } t.actions--; log(`${t.name} Retrieves an item to the Hotlist (1 Action).`); }
   if (state.combat.active && entry.type === 'spell') { if (t.actions < 1) { toast(`${t.name} has no Actions left to Retrieve.`); return false; } t.actions--; log(`${t.name} readies a Spell on the Hotlist (1 Action).`); }
   t.hotbar[free] = entry;
@@ -2895,7 +2895,7 @@ function inspectCrawler(t) {
   const atks = crawlerAttacks(t), tg = validTargets(t), canAct = !c.active || c.step === 3 || c.round === 0;
   h += `<div class="sec"><h3>Attacks</h3>` + (atks.map((a, i) => {
     const inR = tg.filter(x => distFt(t, x) <= num(a.range, 5));
-    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)}${esc(rankLabel(a))} ${esc(a.type)} · ${num(a.range, 5)} ft</span></div>
+    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)}${esc(rankLabel(a))} ${esc(a.type)} · ${num(a.range, 5)} ft</span></div>
       <div class="row" style="margin-top:4px"><select class="grow" data-cattgt="${i}" ${inR.length ? '' : 'disabled'}>${inR.length ? inR.map(x => `<option value="${x.id}">${esc(x.name)} — ${distFt(t, x)} ft${losOK(t, x) ? '' : ' · ⚠ no line of sight'}${envTags(t, x, a)} · Evade ${evadeOf(x)}${t.advVs.includes(x.id) ? ' · Advantage' : ''}</option>`).join('') : '<option>No one in range</option>'}</select>
         <button class="sm pri" data-act="inspAttack" data-id="${t.id}" data-k="${i}" ${canAct && inR.length && !(state.roll && !state.roll.revealed) && t.dying == null && !t.dead ? '' : 'disabled'}>Attack roll</button></div></div>`;
   }).join('') || '<div class="muted small">No attacks. Learn Attack Skills in the Sheet.</div>') +
@@ -3534,8 +3534,8 @@ function act(name, id, el) {
       if (num(k.range, 5) > 5 && distFt(c, b) <= 5) { modes.push('dis'); notes.push('ranged in melee'); }
       const env = envMods(c, b, k); modes.push(...env.modes); notes.push(...env.notes);
       const sur = surpriseAttack(c); if (!sur.ok) return toast(sur.why); if (sur.kind) { modes.push('adv'); notes.push(sur.note); }
-      const spellName = /\s\(Spell\)$/.test(k.name) ? k.name.replace(/\s\(Spell\)$/, '') : '', sd = spellName && spellDef(spellName), cost = sd ? parseInt(sd.mana, 10) || 0 : 0;
-      if (spellName && !c.hotbar.some(x => x && x.type === 'spell' && low(x.ref) === low(spellName))) return toast(`${spellName} has to be on ${c.name}'s Hotlist to cast it (p. 86).`);
+      const spellName = /\s\(Spell\)$/.test(k.name) ? k.name.replace(/\s\(Spell\)$/, '') : '', sd = spellName && spellDef(spellName), cost = sd && !k.viaItem ? parseInt(sd.mana, 10) || 0 : 0; // v.0094: an item's innate Spell costs no Mana
+      if (spellName && !c.hotbar.some(x => x && x.type === 'spell' && low(x.ref) === low(spellName) && (k.viaItem ? x.item === k.itemId : !x.item || !effectiveSpells(c).some(s => !s.viaItem && low(s.name) === low(spellName))))) return toast(`${spellName}${k.viaItem ? ` (from ${k.from})` : ''} has to be on ${c.name}'s Hotlist to cast it (p. 86).`);
       if (cost > num(c.mp)) return toast(`${c.name} needs ${cost} Mana for ${spellName} (has ${c.mp}).`);
       if (state.combat.active && c.actions < 1) return toast(`${c.name} has no Actions left.`);
       return mutate(() => { state.sel.target = b.id; if (state.combat.active) c.actions--;
@@ -5423,11 +5423,11 @@ function deckHTML() {
     const atks = crawlerAttacks(t);
     body = `${lockable ? `<div class="deckCall ${locked ? 'ok' : ''}"><b>${locked ? '✓ Locked in' : 'Step 2: React'}</b><span class="grow">${incoming.length ? `Incoming: ${incoming.map(esc).join(', ')}` : 'Choose your reaction, then lock in.'}</span>${incoming.length && !locked ? `<button data-deck="rx" data-a="rxEvade" data-id="${t.id}" ${t.actions < 1 ? 'disabled' : ''}>🛡️ Evade</button>` : ''}${deckStepBtn(t, locked)}<button class="${locked ? '' : 'pri'}" data-deck="lock">${locked ? 'Unlock' : 'Lock in'}</button></div>` : ''}
       <div class="deckMapBox"><canvas id="deckMap"></canvas></div>${deckRollHTML(t)}${rxHTML(t, true)}
-      ${atks.map(k => `<div class="deckRow"><div class="grow"><b>${esc(k.name)}</b>${k.fromSkill ? ` <span class="tag atk">R${k.rank}</span>` : ''}<div class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)} ${esc(k.type || '')} · ${num(k.range, 5)} ft${k.untrained ? ' · untrained (Disadvantage)' : ''}</div></div><button data-deck="ping" data-text="I attack with ${esc(k.name)}">I attack</button></div>`).join('') || '<div class="muted">No attacks.</div>'}
+      ${atks.map(k => `<div class="deckRow"><div class="grow"><b>${esc(k.name)}</b>${k.fromSkill ? ` <span class="tag atk">R${k.rank}</span>` : ''}${k.viaItem ? ` <span class="tag">✨ ${esc(k.from)} · no Mana</span>` : ''}<div class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)} ${esc(k.type || '')} · ${num(k.range, 5)} ft${k.untrained ? ' · untrained (Disadvantage)' : ''}</div></div><button data-deck="ping" data-text="I attack with ${esc(k.name)}">I attack</button></div>`).join('') || '<div class="muted">No attacks.</div>'}
       <div class="row chips" style="margin-top:8px">${['I move', 'I use an item', 'I attack'].map(x => `<button class="sm" data-deck="ping" data-text="${x}">${x}</button>`).join('')}</div>`;
   } else if (deckTab === 'skills') body = (effectiveSkills(t) || []).map(s => { const d = skillDef(s.name); return `<div class="deckRow"><div class="grow"><b>${esc(s.name)}</b> <span class="tag ${d && d.kind === 'attack' ? 'atk' : 'util'}">R${s.rank}</span>${s.mark ? ' <span class="advPend" title="You used this Skill: it gets a Skill Advancement roll (d20 ≥ Rank → +1 Rank) at the next Advancement check">📈 Advancement roll pending</span>' : ''}${s.from ? ` <span class="muted small">from ${esc(s.from)}</span>` : ''}
       <div class="muted small">${esc(String(d ? d.r1 : '').split('\n').join(' ').slice(0, 120))}</div></div>${d && !d.passive ? `<button class="sm" data-deck="ping" data-text="I use ${esc(s.name)}">Use</button>` : '<span class="muted small">passive</span>'}</div>`; }).join('');
-  else if (deckTab === 'spells') body = (effectiveSpells(t) || []).map(s => { const d = spellDef(s.name); return `<div class="deckRow"><div class="grow"><b>${esc(s.name)}</b> <span class="tag spell">R${s.rank}${d && d.mana ? ' · ' + esc(d.mana) + ' MP' : ''}</span>${s.viaItem ? ` <span class="muted small">from ${esc(s.from)} · doesn't level up</span>` : ''}${!s.viaItem && ((t.spells || []).find(x => x.name === s.name) || {}).mark ? ' <span class="advPend" title="You used this Spell: it gets a Skill Advancement roll (d20 ≥ Rank → +1 Rank) at the next Advancement check">📈 Advancement roll pending</span>' : ''}<div class="muted small">${esc(String(d ? d.r1 : '').split('\n').join(' ').slice(0, 120))}</div></div><button class="sm" data-deck="ping" data-text="I cast ${esc(s.name)}">Cast</button></div>`; }).join('') || '<div class="muted">No spells.</div>';
+  else if (deckTab === 'spells') body = (effectiveSpells(t) || []).map(s => { const d = spellDef(s.name); return `<div class="deckRow"><div class="grow"><b>${esc(s.name)}</b> <span class="tag spell">R${s.rank}${d && d.mana ? ' · ' + esc(d.mana) + ' MP' : ''}</span>${s.viaItem ? ` <span class="muted small">from ${esc(s.from)} · no Mana · doesn't level up</span>` : ''}${!s.viaItem && ((t.spells || []).find(x => x.name === s.name) || {}).mark ? ' <span class="advPend" title="You used this Spell: it gets a Skill Advancement roll (d20 ≥ Rank → +1 Rank) at the next Advancement check">📈 Advancement roll pending</span>' : ''}<div class="muted small">${esc(String(d ? d.r1 : '').split('\n').join(' ').slice(0, 120))}</div></div><button class="sm" data-deck="ping" data-text="I cast ${esc(s.name)}">Cast</button></div>`; }).join('') || '<div class="muted">No spells.</div>';
   else if (deckTab === 'hot') body = deckHotEditHTML(t); // v.0093
   else if (deckTab === 'inv') body = deckInvHTML(t, safe); // v.0051
   else if (deckTab === 'shop') body = deckShopHTML(t); // v.0053
@@ -6955,7 +6955,7 @@ const isHealItem = it => { if (!it) return false; const s = `${it.name} ${it.not
 function healSources(t) {
   return (t.hotbar || []).map((h, i) => ({ h, i })).filter(({ h }) => h && (h.type === 'spell' ? isHealSpell(h.ref) : isHealItem(itemOf(t, h.ref))))
     .map(({ h, i }) => { const it = h.type === 'item' ? itemOf(t, h.ref) : null, d = h.type === 'spell' ? spellDef(h.ref) : null;
-      return { i, name: it ? it.name : h.ref, spell: h.type === 'spell', mana: d ? parseInt(d.mana, 10) || 0 : 0, self: d ? /\bself\b/i.test(`${h.ref} ${d.rng}`) : false }; });
+      return { i, name: it ? it.name : h.ref, spell: h.type === 'spell', mana: d && !h.item ? parseInt(d.mana, 10) || 0 : 0, self: d ? /\bself\b/i.test(`${h.ref} ${d.rng}`) : false }; });
 }
 function healAmount(caster, target, text, rank) { // reads "heal 2 Health Bar slots", "1d4 Health Bar slots", "back to 100%", "equal to your Cha Mod", "Rank damage die"
   const s = String(text || '');
@@ -6980,9 +6980,9 @@ function doHeal(t, slot, targetId) {
     if (/only be cast on\s*pets/i.test(lim) && !target.petName) { toast(`${d.n} only works on pets and minions.`); return false; }
     if (/not an interrupt/i.test(lim) && reactPhase()) { toast(`${d.n} isn't an Interrupt: cast it in Step 4.`); return false; }
   }
-  const sp = d ? effectiveSpells(t).find(x => x.name === h.ref) : null, text = d ? d.r1 : `${it.name} ${it.notes || ''}`;
+  const sp = d ? (effectiveSpells(t).find(x => x.name === h.ref && (h.item ? x.itemId === h.item : !x.viaItem)) || (!h.item ? effectiveSpells(t).find(x => x.name === h.ref) : null)) : null, text = d ? d.r1 : `${it.name} ${it.notes || ''}`;
   const mp = t.mp, acts = t.actions;
-  if (useHotbar(t, src.i) === false || (d && t.mp === mp && num(sp && d.mana) > 0) || (state.combat.active && t.actions === acts)) return false;
+  if (useHotbar(t, src.i) === false || (d && !(sp && sp.viaItem) && t.mp === mp && num(sp && d.mana) > 0) || (state.combat.active && t.actions === acts)) return false;
   const amt = healAmount(t, target, text, sp ? sp.rank : 1);
   if (!amt) { log(`${t.name} uses ${src.name} on ${target.name}: apply the healing by hand (couldn't read an amount).`); return; }
   log(`${src.name} → ${target.name}: heals ${amt.n} (${amt.how})${reactPhase() ? ' — Interrupt, lands before the Mobs\' damage' : ''}.`);
@@ -7421,7 +7421,7 @@ function hotSlotHTML(t, x, i) {
       return `<div class="hslot picking"><span class="k">${i + 1} · add</span><select data-hbpick="${i}" autofocus><option value="">Choose…</option>
         ${grp('⚔️ Attack Skills', o.atk, skOpt)}
         ${grp('🛠️ Utility Skills', o.util, skOpt)}
-        ${grp(`✨ Spells${state.combat.active ? ' (1 Action to ready in combat)' : ''}`, o.sp, s => { const d = spellDef(s.name); return `<option value="spell|${esc(s.name)}${s.itemId ? '|' + esc(s.itemId) : ''}">${esc(s.name)} R${s.rank}${s.viaItem ? ` (from ${esc(s.from)})` : ''}${d && d.mana ? ' · ' + d.mana + ' MP' : ''}</option>`; })}
+        ${grp(`✨ Spells${state.combat.active ? ' (1 Action to ready in combat)' : ''}`, o.sp, s => { const d = spellDef(s.name); return `<option value="spell|${esc(s.name)}${s.itemId ? '|' + esc(s.itemId) : ''}">${esc(s.name)} R${s.rank}${s.viaItem ? ` (from ${esc(s.from)}, no Mana)` : d && d.mana ? ' · ' + d.mana + ' MP' : ''}</option>`; })}
         ${grp('🧪 Consumables & special arrows', o.cons, itOpt)}
         ${grp('🗡️ Weapons (swap into hand)', o.weap, itOpt)}
         ${grp('⚡ Gear with powers', o.pow, itOpt)}
@@ -11654,7 +11654,7 @@ function dkInspCrawler(me, t) {
   }
   const atks = crawlerAttacks(t), tg = deckTargets(), ok = deckCanAct(t);
   h += `<div class="sec"><h3>Attacks</h3>${atks.map((a, i) => { const inR = tg.filter(x => distFt(t, x) <= num(a.range, 5));
-    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)} ${esc(a.type || '')} · ${num(a.range, 5)} ft</span></div>
+    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)} ${esc(a.type || '')} · ${num(a.range, 5)} ft</span></div>
       ${inR.length ? `<div class="row chips" style="margin-top:4px">${inR.map(x => `<button class="sm ${ok ? 'pri' : ''}" data-dkatk="${i}" data-tgt="${x.id}" ${ok ? '' : 'disabled'}>🎯 ${esc(x.name)} · ${distFt(t, x)} ft${losOK(t, x) ? '' : ' · ⚠ no line of sight'}</button>`).join('')}</div>` : '<div class="muted small">No one in range.</div>'}</div>`; }).join('') || '<div class="muted small">No attacks yet.</div>'}
     ${c.active && !ok ? `<div class="muted small">${!actPhase() ? 'Attacks happen in Step 4 (Act).' : 'No Actions left this round.'}</div>` : ''}</div>`;
   return h;
@@ -11763,7 +11763,8 @@ syncSpellAttacks = function (t) { // learned Spells and Spells from equipped gea
   if (!t || t.kind !== 'crawler') return;
   const spellNames = new Set(CATALOG.spells.map(d => low(d.n) + ' (spell)'));
   t.attacks = (t.attacks || []).filter(a => !a.autoSpell && !spellNames.has(low(a.name)));
-  for (const s of effectiveSpells(t)) { const a = spellAttackOf(t, s.name, s.rank); if (a && !t.attacks.some(x => x.name === a.name)) t.attacks.push(a); }
+  for (const s of effectiveSpells(t)) { const a = spellAttackOf(t, s.name, s.rank); if (!a) continue; if (s.viaItem) Object.assign(a, { viaItem: true, itemId: s.itemId, from: s.from });
+    if (!t.attacks.some(x => x.name === a.name && (x.itemId || '') === (a.itemId || ''))) t.attacks.push(a); }
 };
 tidy = (orig => function () { orig(); if (IS_PLAYER) return; for (const t of state.tokens) if (t.kind === 'crawler') try { syncSpellAttacks(t); } catch (e) {} })(tidy);
 
@@ -12505,12 +12506,12 @@ renderBoard = (orig => function (...a) { const r = orig(...a); try { document.qu
    phase (any time out of combat; Step 2 as an Interrupt or Step 4 as an Action in combat), range, Mana and Actions, then heals. ---------- */
 function deckHealRow(t, s) {
   const d = spellDef(s.name); if (!d || !isHealSpell(s.name)) return '';
-  const c = state.combat, phaseOK = !c.active || c.round === 0 || c.step === 1 || c.step === 3, mana = parseInt(d.mana, 10) || 0, self = /\bself\b/i.test(`${s.name} ${d.rng}`);
-  const onBar = (t.hotbar || []).some(h => h && h.type === 'spell' && h.ref === s.name);
+  const c = state.combat, phaseOK = !c.active || c.round === 0 || c.step === 1 || c.step === 3, mana = s.viaItem ? 0 : parseInt(d.mana, 10) || 0, key = s.name + (s.itemId ? '|' + s.itemId : ''), self = /\bself\b/i.test(`${s.name} ${d.rng}`);
+  const onBar = (t.hotbar || []).some(h => h && h.type === 'spell' && h.ref === s.name && (h.item || '') === (s.itemId || ''));
   const allies = state.tokens.filter(x => x.kind === 'crawler' && !x.dead && inScene(x));
   const why = t.dead || t.dying != null ? "can't act" : !phaseOK ? 'In combat: Step 2 (as an Interrupt) or Step 4' : num(t.mp) < mana ? `needs ${mana} MP` : c.active && num(t.actions) < (onBar ? 1 : 2) ? (onBar ? 'no Actions left' : 'needs 2 Actions (ready it + cast)') : '';
-  return `<div class="row small" style="margin-top:6px">${self || allies.length < 2 ? `<span class="muted grow">On ${esc(t.name)}</span>` : `<select class="grow" data-dkhealtgt="${esc(s.name)}">${allies.map(x => `<option value="${x.id}" ${x.id === t.id ? 'selected' : ''}>${esc(x.name)} ${x.hb}/${x.hbSlots}${x.dying != null ? ' · Dying' : ''}</option>`).join('')}</select>`}
-    <button class="sm pri" data-dkheal="${esc(s.name)}" ${why ? 'disabled' : ''} title="${esc(why || `Cast ${s.name}${mana ? ` (${mana} MP)` : ''}${c.active ? ', 1 Action' : ''}`)}">💚 Cast${mana ? ` · ${mana} MP` : ''}</button></div>
+  return `<div class="row small" style="margin-top:6px">${self || allies.length < 2 ? `<span class="muted grow">On ${esc(t.name)}</span>` : `<select class="grow" data-dkhealtgt="${esc(key)}">${allies.map(x => `<option value="${x.id}" ${x.id === t.id ? 'selected' : ''}>${esc(x.name)} ${x.hb}/${x.hbSlots}${x.dying != null ? ' · Dying' : ''}</option>`).join('')}</select>`}
+    <button class="sm pri" data-dkheal="${esc(key)}" ${why ? 'disabled' : ''} title="${esc(why || `Cast ${s.name}${mana ? ` (${mana} MP)` : ''}${c.active ? ', 1 Action' : ''}`)}">💚 Cast${mana ? ` · ${mana} MP` : ''}</button></div>
     ${why ? `<div class="muted small">${esc(why)}</div>` : !onBar ? `<div class="muted small">Not on your Hotlist: it's readied first${c.active ? ' (1 more Action)' : ''}.</div>` : ''}`;
 }
 deckHTML = (orig => function () {
@@ -12530,12 +12531,13 @@ if (IS_DECK) document.addEventListener('click', e => {
 handleRequest = (orig => function (m) {
   if (m && m.kind === 'deckHeal') {
     const t = deckClaimOK(m); if (!t) return;
-    const sp = (effectiveSpells(t) || []).find(x => x.name === m.spell);
+    const [sName, sItem = ''] = String(m.spell || '').split('|'), sp = (effectiveSpells(t) || []).find(x => x.name === sName && (x.itemId || '') === sItem);
     if (!sp || !isHealSpell(sp.name)) { deckNote(t, "That isn't one of your healing Spells."); commit(); return; }
     let ok = false;
     const said = withToasts(() => mutate(() => {
-      let slot = (t.hotbar || []).findIndex(h => h && h.type === 'spell' && h.ref === sp.name);
-      if (slot < 0) { if (toHotbar(t, { type: 'spell', ref: sp.name }) === false) return false; slot = t.hotbar.findIndex(h => h && h.type === 'spell' && h.ref === sp.name); if (slot < 0) return false; }
+      const mine = h => h && h.type === 'spell' && h.ref === sp.name && (h.item || '') === (sp.itemId || '');
+      let slot = (t.hotbar || []).findIndex(mine);
+      if (slot < 0) { if (toHotbar(t, sp.itemId ? { type: 'spell', ref: sp.name, item: sp.itemId } : { type: 'spell', ref: sp.name }) === false) return false; slot = t.hotbar.findIndex(mine); if (slot < 0) return false; }
       const r = doHeal(t, slot, m.target || t.id); if (r === false) return false; ok = true;
     }));
     if (!ok) { deckNote(t, said[said.length - 1] || `${sp.name} couldn't be cast right now.`); commit(); }
@@ -13421,7 +13423,7 @@ function deckHotEditHTML(t) {
   const o = hotOptions(t), grp = (label, list, f) => list.length ? `<optgroup label="${label}">${list.map(f).join('')}</optgroup>` : '';
   const skOpt = s => `<option value="skill|${esc(s.name)}">${esc(s.name)} R${s.rank}${s.from ? ' (item)' : ''}</option>`;
   const itOpt = i => `<option value="item|${esc(i.id)}">${esc(i.name)}${num(i.qty, 1) > 1 ? ` ×${i.qty}` : ''}${o.held.has(i.id) ? ' (equipped)' : ''}</option>`;
-  const spOpt = s => { const d = spellDef(s.name); return `<option value="spell|${esc(s.name)}${s.itemId ? '|' + esc(s.itemId) : ''}">${esc(s.name)} R${s.rank}${s.viaItem ? ` (from ${esc(s.from)})` : ''}${d && d.mana ? ' · ' + d.mana + ' MP' : ''}</option>`; };
+  const spOpt = s => { const d = spellDef(s.name); return `<option value="spell|${esc(s.name)}${s.itemId ? '|' + esc(s.itemId) : ''}">${esc(s.name)} R${s.rank}${s.viaItem ? ` (from ${esc(s.from)}, no Mana)` : d && d.mana ? ' · ' + d.mana + ' MP' : ''}</option>`; };
   const picker = i => `<select data-dkhotpick="${i}"><option value="">＋ Add…</option>
     ${grp('⚔️ Attack Skills', o.atk, skOpt)}${grp('🛠️ Utility Skills', o.util, skOpt)}${grp(`✨ Spells${state.combat.active ? ' (1 Action to ready)' : ''}`, o.sp, spOpt)}
     ${grp('🧪 Consumables & special arrows', o.cons, itOpt)}${grp('🗡️ Weapons (swap into hand)', o.weap, itOpt)}${grp('⚡ Gear with powers', o.pow, itOpt)}${grp('🎒 Other items', o.other, itOpt)}</select>`;
@@ -13449,7 +13451,7 @@ handleRequest = (orig => function (m) {
   return orig(m);
 })(handleRequest);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0093';
+const APP_VERSION = 'v.0094';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

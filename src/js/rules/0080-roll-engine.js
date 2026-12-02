@@ -46,7 +46,7 @@ function startRoll(opts) {
     modText: [opts.modText, fx.pen ? `Debuffs ${fx.pen}` : '', advNote].filter(Boolean).join(' · '),
     dice: r.dice, kept: r.kept, nat: r.kept, total: r.kept + mod, rerolled: false, revealed: false, tier: null,
     intervene: [], hints: fx.hints, ctx: opts.ctx || {} };
-  if (opts.kind === 'attack' && opts.ctx && opts.ctx.attack && (opts.ctx.attack.fromSkill || opts.ctx.attack.autoSpell)) markSkill(c, opts.ctx.attack.name); else if (opts.kind === 'check') markSkill(c, opts.label);
+  if (opts.kind === 'attack' && opts.ctx && opts.ctx.attack && (opts.ctx.attack.fromSkill || opts.ctx.attack.autoSpell) && !opts.ctx.attack.viaItem) markSkill(c, opts.ctx.attack.name); else if (opts.kind === 'check') markSkill(c, opts.label);
   if (opts.kind === 'attack' && opts.ctx && opts.ctx.attack && c.kind === 'crawler') state.roll.ctx.effect = defaultEffect(c, tok(opts.ctx.targetId), opts.ctx.attack);
   log(`${c.name} rolls ${opts.label}: d20 ${r.dice.join('/')}${mode !== 'normal' ? ' (' + mode + ')' : ''} → ${r.kept} ${mod >= 0 ? '+' : ''}${mod} = ${state.roll.total} vs DC ${state.roll.dc}`);
   return '';

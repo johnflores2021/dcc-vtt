@@ -20,7 +20,8 @@ syncSpellAttacks = function (t) { // learned Spells and Spells from equipped gea
   if (!t || t.kind !== 'crawler') return;
   const spellNames = new Set(CATALOG.spells.map(d => low(d.n) + ' (spell)'));
   t.attacks = (t.attacks || []).filter(a => !a.autoSpell && !spellNames.has(low(a.name)));
-  for (const s of effectiveSpells(t)) { const a = spellAttackOf(t, s.name, s.rank); if (a && !t.attacks.some(x => x.name === a.name)) t.attacks.push(a); }
+  for (const s of effectiveSpells(t)) { const a = spellAttackOf(t, s.name, s.rank); if (!a) continue; if (s.viaItem) Object.assign(a, { viaItem: true, itemId: s.itemId, from: s.from });
+    if (!t.attacks.some(x => x.name === a.name && (x.itemId || '') === (a.itemId || ''))) t.attacks.push(a); }
 };
 tidy = (orig => function () { orig(); if (IS_PLAYER) return; for (const t of state.tokens) if (t.kind === 'crawler') try { syncSpellAttacks(t); } catch (e) {} })(tidy);
 

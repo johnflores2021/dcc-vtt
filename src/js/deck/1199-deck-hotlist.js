@@ -18,7 +18,7 @@ function deckHotEditHTML(t) {
   const o = hotOptions(t), grp = (label, list, f) => list.length ? `<optgroup label="${label}">${list.map(f).join('')}</optgroup>` : '';
   const skOpt = s => `<option value="skill|${esc(s.name)}">${esc(s.name)} R${s.rank}${s.from ? ' (item)' : ''}</option>`;
   const itOpt = i => `<option value="item|${esc(i.id)}">${esc(i.name)}${num(i.qty, 1) > 1 ? ` ×${i.qty}` : ''}${o.held.has(i.id) ? ' (equipped)' : ''}</option>`;
-  const spOpt = s => { const d = spellDef(s.name); return `<option value="spell|${esc(s.name)}${s.itemId ? '|' + esc(s.itemId) : ''}">${esc(s.name)} R${s.rank}${s.viaItem ? ` (from ${esc(s.from)})` : ''}${d && d.mana ? ' · ' + d.mana + ' MP' : ''}</option>`; };
+  const spOpt = s => { const d = spellDef(s.name); return `<option value="spell|${esc(s.name)}${s.itemId ? '|' + esc(s.itemId) : ''}">${esc(s.name)} R${s.rank}${s.viaItem ? ` (from ${esc(s.from)}, no Mana)` : d && d.mana ? ' · ' + d.mana + ' MP' : ''}</option>`; };
   const picker = i => `<select data-dkhotpick="${i}"><option value="">＋ Add…</option>
     ${grp('⚔️ Attack Skills', o.atk, skOpt)}${grp('🛠️ Utility Skills', o.util, skOpt)}${grp(`✨ Spells${state.combat.active ? ' (1 Action to ready)' : ''}`, o.sp, spOpt)}
     ${grp('🧪 Consumables & special arrows', o.cons, itOpt)}${grp('🗡️ Weapons (swap into hand)', o.weap, itOpt)}${grp('⚡ Gear with powers', o.pow, itOpt)}${grp('🎒 Other items', o.other, itOpt)}</select>`;

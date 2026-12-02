@@ -92,7 +92,7 @@ const isHealItem = it => { if (!it) return false; const s = `${it.name} ${it.not
 function healSources(t) {
   return (t.hotbar || []).map((h, i) => ({ h, i })).filter(({ h }) => h && (h.type === 'spell' ? isHealSpell(h.ref) : isHealItem(itemOf(t, h.ref))))
     .map(({ h, i }) => { const it = h.type === 'item' ? itemOf(t, h.ref) : null, d = h.type === 'spell' ? spellDef(h.ref) : null;
-      return { i, name: it ? it.name : h.ref, spell: h.type === 'spell', mana: d ? parseInt(d.mana, 10) || 0 : 0, self: d ? /\bself\b/i.test(`${h.ref} ${d.rng}`) : false }; });
+      return { i, name: it ? it.name : h.ref, spell: h.type === 'spell', mana: d && !h.item ? parseInt(d.mana, 10) || 0 : 0, self: d ? /\bself\b/i.test(`${h.ref} ${d.rng}`) : false }; });
 }
 function healAmount(caster, target, text, rank) { // reads "heal 2 Health Bar slots", "1d4 Health Bar slots", "back to 100%", "equal to your Cha Mod", "Rank damage die"
   const s = String(text || '');
@@ -117,9 +117,9 @@ function doHeal(t, slot, targetId) {
     if (/only be cast on\s*pets/i.test(lim) && !target.petName) { toast(`${d.n} only works on pets and minions.`); return false; }
     if (/not an interrupt/i.test(lim) && reactPhase()) { toast(`${d.n} isn't an Interrupt: cast it in Step 4.`); return false; }
   }
-  const sp = d ? effectiveSpells(t).find(x => x.name === h.ref) : null, text = d ? d.r1 : `${it.name} ${it.notes || ''}`;
+  const sp = d ? (effectiveSpells(t).find(x => x.name === h.ref && (h.item ? x.itemId === h.item : !x.viaItem)) || (!h.item ? effectiveSpells(t).find(x => x.name === h.ref) : null)) : null, text = d ? d.r1 : `${it.name} ${it.notes || ''}`;
   const mp = t.mp, acts = t.actions;
-  if (useHotbar(t, src.i) === false || (d && t.mp === mp && num(sp && d.mana) > 0) || (state.combat.active && t.actions === acts)) return false;
+  if (useHotbar(t, src.i) === false || (d && !(sp && sp.viaItem) && t.mp === mp && num(sp && d.mana) > 0) || (state.combat.active && t.actions === acts)) return false;
   const amt = healAmount(t, target, text, sp ? sp.rank : 1);
   if (!amt) { log(`${t.name} uses ${src.name} on ${target.name}: apply the healing by hand (couldn't read an amount).`); return; }
   log(`${src.name} → ${target.name}: heals ${amt.n} (${amt.how})${reactPhase() ? ' — Interrupt, lands before the Mobs\' damage' : ''}.`);

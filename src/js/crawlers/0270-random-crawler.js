@@ -90,8 +90,8 @@ function act(name, id, el) {
       if (num(k.range, 5) > 5 && distFt(c, b) <= 5) { modes.push('dis'); notes.push('ranged in melee'); }
       const env = envMods(c, b, k); modes.push(...env.modes); notes.push(...env.notes);
       const sur = surpriseAttack(c); if (!sur.ok) return toast(sur.why); if (sur.kind) { modes.push('adv'); notes.push(sur.note); }
-      const spellName = /\s\(Spell\)$/.test(k.name) ? k.name.replace(/\s\(Spell\)$/, '') : '', sd = spellName && spellDef(spellName), cost = sd ? parseInt(sd.mana, 10) || 0 : 0;
-      if (spellName && !c.hotbar.some(x => x && x.type === 'spell' && low(x.ref) === low(spellName))) return toast(`${spellName} has to be on ${c.name}'s Hotlist to cast it (p. 86).`);
+      const spellName = /\s\(Spell\)$/.test(k.name) ? k.name.replace(/\s\(Spell\)$/, '') : '', sd = spellName && spellDef(spellName), cost = sd && !k.viaItem ? parseInt(sd.mana, 10) || 0 : 0; // v.0094: an item's innate Spell costs no Mana
+      if (spellName && !c.hotbar.some(x => x && x.type === 'spell' && low(x.ref) === low(spellName) && (k.viaItem ? x.item === k.itemId : !x.item || !effectiveSpells(c).some(s => !s.viaItem && low(s.name) === low(spellName))))) return toast(`${spellName}${k.viaItem ? ` (from ${k.from})` : ''} has to be on ${c.name}'s Hotlist to cast it (p. 86).`);
       if (cost > num(c.mp)) return toast(`${c.name} needs ${cost} Mana for ${spellName} (has ${c.mp}).`);
       if (state.combat.active && c.actions < 1) return toast(`${c.name} has no Actions left.`);
       return mutate(() => { state.sel.target = b.id; if (state.combat.active) c.actions--;

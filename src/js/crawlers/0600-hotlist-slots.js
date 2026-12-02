@@ -22,7 +22,7 @@ function hotSlotHTML(t, x, i) {
       return `<div class="hslot picking"><span class="k">${i + 1} · add</span><select data-hbpick="${i}" autofocus><option value="">Choose…</option>
         ${grp('⚔️ Attack Skills', o.atk, skOpt)}
         ${grp('🛠️ Utility Skills', o.util, skOpt)}
-        ${grp(`✨ Spells${state.combat.active ? ' (1 Action to ready in combat)' : ''}`, o.sp, s => { const d = spellDef(s.name); return `<option value="spell|${esc(s.name)}${s.itemId ? '|' + esc(s.itemId) : ''}">${esc(s.name)} R${s.rank}${s.viaItem ? ` (from ${esc(s.from)})` : ''}${d && d.mana ? ' · ' + d.mana + ' MP' : ''}</option>`; })}
+        ${grp(`✨ Spells${state.combat.active ? ' (1 Action to ready in combat)' : ''}`, o.sp, s => { const d = spellDef(s.name); return `<option value="spell|${esc(s.name)}${s.itemId ? '|' + esc(s.itemId) : ''}">${esc(s.name)} R${s.rank}${s.viaItem ? ` (from ${esc(s.from)}, no Mana)` : d && d.mana ? ' · ' + d.mana + ' MP' : ''}</option>`; })}
         ${grp('🧪 Consumables & special arrows', o.cons, itOpt)}
         ${grp('🗡️ Weapons (swap into hand)', o.weap, itOpt)}
         ${grp('⚡ Gear with powers', o.pow, itOpt)}

@@ -20,10 +20,10 @@ function useHotbar(t, i) {
   if (state.combat.active) { if (t.actions < 1) { toast(`${t.name} has no Actions left.`); return false; } }
   if (h.type === 'spell') {
     const sp = effectiveSpells(t).find(x => x.name === h.ref && (h.item ? x.itemId === h.item : !x.viaItem)) || (!h.item ? effectiveSpells(t).find(x => x.name === h.ref) : null), d = spellDef(h.ref); if (!sp) { toast('Spell not learned (or its item isn\'t equipped).'); return false; }
-    const cost = parseInt(d && d.mana, 10) || 0;
+    const cost = sp.viaItem ? 0 : parseInt(d && d.mana, 10) || 0; // v.0094: Spells innate to an item cost no Mana
     if (cost > t.mp) { toast(`${t.name} needs ${cost} Mana (has ${t.mp}).`); return false; }
     t.mp -= cost; if (state.combat.active) t.actions--;
-    log(`${t.name} casts ${h.ref} (Rank ${sp.rank})${cost ? ` −${cost} Mana` : ''}.`);
+    log(`${t.name} casts ${h.ref} (Rank ${sp.rank})${sp.viaItem ? ` from ${sp.from} (no Mana)` : cost ? ` −${cost} Mana` : ''}.`);
   } else {
     const it = itemOf(t, h.ref); if (!it) { t.hotbar[i] = null; return; }
     if (state.combat.active) t.actions--;
@@ -34,7 +34,7 @@ function useHotbar(t, i) {
 }
 function toHotbar(t, entry) { // Retrieve: Inventory → Hotlist = 1 Action in combat; can't be used in that same Action (p. 86)
   const free = t.hotbar.findIndex(x => !x); if (free < 0) { toast('Hotlist is full (10 slots). Clear a slot first.'); return false; }
-  if (t.hotbar.some(x => x && x.type === entry.type && x.ref === entry.ref)) { toast('Already on the Hotlist.'); return false; }
+  if (t.hotbar.some(x => x && x.type === entry.type && x.ref === entry.ref && (x.item || '') === (entry.item || ''))) { toast('Already on the Hotlist.'); return false; }
   if (state.combat.active && entry.type === 'item') { if (t.actions < 1) { toast(`${t.name} has no Actions left to Retrieve.`); return false; } t.actions--; log(`${t.name} Retrieves an item to the Hotlist (1 Action).`); }
   if (state.combat.active && entry.type === 'spell') { if (t.actions < 1) { toast(`${t.name} has no Actions left to Retrieve.`); return false; } t.actions--; log(`${t.name} readies a Spell on the Hotlist (1 Action).`); }
   t.hotbar[free] = entry;
