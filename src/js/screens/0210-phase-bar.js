@@ -41,7 +41,7 @@ function renderPhaseBar() {
     : `<div class="seg" role="group" aria-label="Mode"><button data-act="setMode" data-id="explore" class="${ex ? 'on' : ''}">Explore</button><button data-act="setMode" data-id="combat" class="${ex ? '' : 'on'}">Combat</button></div>`;
   if (ex) return renderExploreBar(bar, chips);
   bar.classList.toggle('idle', !c.active || c.round === 0); bar.classList.toggle('nocombat', !c.active);
-  bar.querySelector('.pb-round').innerHTML = `<span>${!c.active ? 'No combat' : c.round === 0 ? 'Surprise!' : `Round ${c.round}`}</span>${IS_PLAYER ? '' : `<span class="floorTag" title="Floor (F) used in DCs and damage">F <button class="sm" data-act="floorAdj" data-id="-1" aria-label="Floor down">−</button>${F()}<button class="sm" data-act="floorAdj" data-id="1" aria-label="Floor up">+</button></span>`}`;
+  bar.querySelector('.pb-round').innerHTML = `<span>${!c.active ? 'No combat' : c.round === 0 ? 'Surprise!' : `Round ${c.round}${c.quiet ? ' · 🌙 Quiet' : ''}`}</span>${IS_PLAYER ? '' : `<span class="floorTag" title="Floor (F) used in DCs and damage">F <button class="sm" data-act="floorAdj" data-id="-1" aria-label="Floor down">−</button>${F()}<button class="sm" data-act="floorAdj" data-id="1" aria-label="Floor up">+</button></span>`}`;
   bar.querySelector('.pb-hl').style.transform = `translateX(${(c.active && c.round > 0 ? c.step : 0) * 100}%)`;
   bar.querySelectorAll('.pb-step').forEach((el, i) => { el.classList.toggle('on', c.active && c.round > 0 && i === c.step); el.classList.toggle('done', c.active && c.round > 0 && i < c.step); });
   const allLocked = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && t.dying == null).every(isLocked);

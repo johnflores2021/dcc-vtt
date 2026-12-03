@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0116</title>
+<title>DCC VTT — Combat Core v.0117</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -2692,7 +2692,7 @@ function renderPhaseBar() {
     : `<div class="seg" role="group" aria-label="Mode"><button data-act="setMode" data-id="explore" class="${ex ? 'on' : ''}">Explore</button><button data-act="setMode" data-id="combat" class="${ex ? '' : 'on'}">Combat</button></div>`;
   if (ex) return renderExploreBar(bar, chips);
   bar.classList.toggle('idle', !c.active || c.round === 0); bar.classList.toggle('nocombat', !c.active);
-  bar.querySelector('.pb-round').innerHTML = `<span>${!c.active ? 'No combat' : c.round === 0 ? 'Surprise!' : `Round ${c.round}`}</span>${IS_PLAYER ? '' : `<span class="floorTag" title="Floor (F) used in DCs and damage">F <button class="sm" data-act="floorAdj" data-id="-1" aria-label="Floor down">−</button>${F()}<button class="sm" data-act="floorAdj" data-id="1" aria-label="Floor up">+</button></span>`}`;
+  bar.querySelector('.pb-round').innerHTML = `<span>${!c.active ? 'No combat' : c.round === 0 ? 'Surprise!' : `Round ${c.round}${c.quiet ? ' · 🌙 Quiet' : ''}`}</span>${IS_PLAYER ? '' : `<span class="floorTag" title="Floor (F) used in DCs and damage">F <button class="sm" data-act="floorAdj" data-id="-1" aria-label="Floor down">−</button>${F()}<button class="sm" data-act="floorAdj" data-id="1" aria-label="Floor up">+</button></span>`}`;
   bar.querySelector('.pb-hl').style.transform = `translateX(${(c.active && c.round > 0 ? c.step : 0) * 100}%)`;
   bar.querySelectorAll('.pb-step').forEach((el, i) => { el.classList.toggle('on', c.active && c.round > 0 && i === c.step); el.classList.toggle('done', c.active && c.round > 0 && i < c.step); });
   const allLocked = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && t.dying == null).every(isLocked);
@@ -4531,7 +4531,7 @@ function renderDock() {
   const info = ex
     ? `<span class="dk-mode explore">🧭 EXPLORATION MODE</span><span class="dk-text">${safeN ? '⛺ <b>In a saferoom</b>: no fighting (three strikes), rest to heal, open loot boxes, spend Stat points.' : `Free movement and role-play. Collapse in <b>${fmtCollapse()}</b> · ${fmtDur(state.time.elapsed)} passed. Flip the slider to ⚔️ Battle when a fight starts.`}</span>
        <span class="grow"></span>${Object.entries(QUICK).map(([k, q]) => `<button class="dk-q q-${k}" data-act="quick" data-id="${k}" title="Set up a ${q.label} check for the selected crawler">${{ search: '🔍', interact: '🤲', sneak: '🥷', parley: '💬', lore: '📜' }[k]} ${q.label}</button>`).join('')}`
-    : `<span class="dk-mode battle">⚔️ BATTLE</span><span class="dk-text">${!c.active ? 'No fight running. Start combat on the top bar.' : c.round === 0 ? '<b>Surprise round.</b>' : `<b>Round ${c.round} · Step ${c.step + 1}: ${STEP_SHORT[c.step]}</b> — ${esc(STEP_INFO[c.step][1])}`}</span>`;
+    : `<span class="dk-mode battle">⚔️ BATTLE</span><span class="dk-text">${!c.active ? 'No fight running. Start combat on the top bar.' : c.round === 0 ? '<b>Surprise round.</b>' : (c.quiet ? `<b>🌙 Round ${c.round} · Quiet round</b> — no Mobs are in the fight, so Steps 1–3 are skipped. Crawlers act; Clean Up still ticks.` : `<b>Round ${c.round} · Step ${c.step + 1}: ${STEP_SHORT[c.step]}</b> — ${esc(STEP_INFO[c.step][1])}`)}</span>`;
   const hostile = mobs.length ? mobs.map(t => `<button class="dk-card mob ${state.sel.attacker === t.id ? 'sel' : ''} ${state.sel.target === t.id ? 'tgt' : ''} ${t.dead ? 'dead' : ''} ${t.hidden ? 'hid' : ''}" data-tok="${t.id}" title="${esc(t.name)}${t.hidden ? ' (hidden from players)' : ''} — click to select, Shift+click to target">
       ${pic(t, 26)}<span class="dk-body"><b>${esc(t.name)}</b><i class="dk-bar"><i style="width:${hpPct(t)}%;background:${HB_COLORS[hbBand(t.hb, t.hbSlots)]}"></i></i>${t.debuffs.length ? `<span class="dk-tags">${t.debuffs.slice(0, 3).map(d => `<em>${esc(d.name)}</em>`).join('')}</span>` : ''}</span></button>`).join('')
     : '<span class="dk-empty">No hostiles on this map</span>';
@@ -14341,8 +14341,23 @@ sneakGMHTML = (orig => function () {
   return h + `<div class="sec"><h3>🔍 Traps</h3><div class="muted small" style="margin-bottom:6px">${n} hidden trap${n === 1 ? '' : 's'} on this map. Crawlers with Detect Trap get a check on their own within ${TRAP_PASSIVE_FT} ft. A search checks everything within ${TRAP_SEARCH_FT} ft${state.combat.active ? ' (1 Action, Step 4)' : ''}.</div>
     ${crew.map(t => `<div class="row small"><span class="grow"><b>${esc(t.name)}</b> <span class="muted">Detect Trap ${rankOf(t, 'Detect Trap') ? 'R' + rankOf(t, 'Detect Trap') : 'untrained'}${rankOf(t, 'Acute Ears') ? ` · 👂 Acute Ears R${rankOf(t, 'Acute Ears')}` : ''}</span></span><button class="sm" data-act="trapSearch" data-id="${t.id}">Search</button></div>`).join('')}</div>`;
 })(sneakGMHTML);
+/* ---------- v.0117: quiet rounds (table ruling) ----------
+   When no Mob is in the fight (all down, or all 💤 unaware), a new round skips Steps 1–3 and goes straight to
+   Step 4 (Act): crawlers spend their 2 Actions as usual, and Clean Up still ticks (Debuff damage, Regeneration, Dying,
+   durations). As soon as a Mob joins, the next round starts at Step 1 again. */
+const fightingMobs = () => state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.unaware);
+nextStep = (orig => function () {
+  const c = state.combat, r = orig.apply(this, arguments); // engagement's round-start scan runs inside, so a Mob that just spotted someone counts
+  if (c.active && c.round > 0 && c.step === 0) {
+    if (!fightingMobs().length) { c.step = 3; c.quiet = true; log(`🌙 Quiet round ${c.round}: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped).`); }
+    else if (c.quiet) { delete c.quiet; log(`⚔️ Mobs are in the fight again: Round ${c.round} starts at Step 1.`); }
+  }
+  return r;
+})(nextStep);
+startCombat = (orig => function () { delete state.combat.quiet; return orig.apply(this, arguments); })(startCombat);
+tidy = (orig => function () { const r = orig.apply(this, arguments); if (!state.combat.active || (state.combat.quiet && state.combat.step !== 3 && state.combat.step !== 4)) delete state.combat.quiet; return r; })(tidy);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0116';
+const APP_VERSION = 'v.0117';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
