@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0097</title>
+<title>DCC VTT — Combat Core v.0098</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -12548,7 +12548,7 @@ handleRequest = (orig => function (m) {
 
 /* ---------- v.0081: Battle map setup — the GM places tokens anywhere (walls, doors and taken squares don't stop them, traps don't
    fire, nothing costs time). Players can't move while it's on. Starting combat turns it off. ---------- */
-const setupOn = () => !!state.setupMode && state.mode === 'combat' && !state.combat.active;
+const setupOn = () => editOn() || (!!state.setupMode && state.mode === 'combat' && !state.combat.active); // v.0098: ✏️ Edit mode does this too
 moveRules = (orig => function (t, d, alt) { if (setupOn()) return true; return orig(t, d, alt); })(moveRules);
 trapsCheck = (orig => function () { if (setupOn()) { (state.objects || []).forEach(o => { if (o.trap) delete o.trap.inside; }); for (const k of Object.keys(trapLast)) delete trapLast[k]; return; } return orig(); })(trapsCheck);
 deckMoveCrawler = (orig => function (t, x, y) { if (setupOn()) return deckNote(t, 'The GM is setting up the battle map. Hang on.'); return orig(t, x, y); })(deckMoveCrawler);
@@ -13610,8 +13610,104 @@ rollLootBox = (orig => function (tierKey, crawler, o = {}) {
     it.notes = `${it.notes ? it.notes + ' ' : ''}${onHitText(it.onHit[0])[0].toUpperCase() + onHitText(it.onHit[0]).slice(1)}.`; }
   return box;
 })(rollLootBox);
+/* ---------- v.0098: ✏️ Edit mode — a private workspace for setting things up ----------
+   Turning it on freezes what the TV, the player decks and the online room see: they keep the last live version (board,
+   tokens, fog, map picture, art), and nothing you change goes out until you 📢 Publish (stay in Edit mode) or ✅ Go live
+   (leave it). ↩ Discard puts everything back the way it was when Edit mode began.
+   • Every update leaves through broadcast(); in Edit mode it sends the frozen copy instead. Only two live things still go out:
+     deck claims and deck notes, so a player can still pick their crawler and hear "the GM is setting up".
+   • Players' requests (moves, attacks, items…) wait: they get a note instead. Claiming a crawler and messages to the GM still work.
+   • The building tools only show in Edit mode: walls, windows, sight/move lines, doors, lights, props, grid, sight radius,
+     saferoom/rough/height/liquid brushes, fog reset, and the Objects, Traps, Library, Map and Assets tabs.
+     Play mode keeps Select, Ruler, Fit, Fog on/off and the Reveal/Hide fog brushes.
+   • GM drags in Edit mode ignore walls and taken squares and don't set off traps (the old 🧩 Setup, folded in).
+   • Edit mode is remembered if the page reloads (so a reload can't leak the draft); the frozen copy isn't, so after a reload
+     nothing new goes out until you publish. */
+const EDIT_TABS = ['objects', 'traps', 'library', 'map', 'assets'];
+let editLive = null; // { state, map, art, propart }: what players see while editing
+let editSnap = null; // { json, map }: everything as it was when Edit mode began (for ↩ Discard)
+function editOn() { return !IS_PLAYER && !!(state.edit && state.edit.on); }
+function rawSend(msg) { // the same three routes broadcast() uses, without recomputing the player view
+  try { window.NET && window.NET.out(msg); } catch (e) {}
+  try { chan && chan.postMessage(msg); } catch (e) {}
+  try { if (playerWin && !playerWin.closed) playerWin.postMessage(msg, '*'); } catch (e) {}
+}
+playerState = (orig => function () { const s = orig(); delete s.edit; return s; })(playerState);
+broadcast = (orig => function (msg) {
+  if (!editOn() || !msg) return orig(msg);
+  if (!editLive) return; // reloaded mid-edit: nothing goes out until you publish
+  if (msg.t === 'state') { const now = playerState(); return rawSend({ t: 'state', state: { ...editLive.state, claims: now.claims, deckNotes: now.deckNotes } }); }
+  if (msg.t === 'map') return rawSend({ t: 'map', img: editLive.map });
+  if (msg.t === 'art') return rawSend({ t: 'art', art: editLive.art });
+  if (msg.t === 'propart') return rawSend({ t: 'propart', art: editLive.propart });
+})(broadcast);
+function editFreeze() { editLive = { state: playerState(), map: mapImage, art: { ...tokenArt }, propart: { ...propArt } }; }
+function editStart() {
+  if (editOn()) return;
+  editFreeze(); editSnap = { json: JSON.stringify(state), map: mapImage, mode: state.mode };
+  boardMode = null; mutate(() => { state.edit = { on: true, since: Date.now() }; });
+  log('✏️ Edit mode: changes stay on this screen until you publish.'); toast('✏️ Edit mode on. Players keep seeing the live version.');
+}
+function editPublish(leave) {
+  if (!editOn()) return;
+  if (leave) { boardMode = null; state.edit = { on: false }; editLive = null; editSnap = null; if (EDIT_TABS.includes(tab)) tab = 'inspect'; }
+  else { editLive = null; }
+  log(leave ? '✅ Edit mode off: everything is live.' : '📢 Published: players now see your changes.');
+  saveSoon(); const was = state.edit; if (!leave) state.edit = { on: false };
+  sendAll(); // everything goes out once, for real
+  if (!leave) { state.edit = was; editFreeze(); editSnap = { json: JSON.stringify(state), map: mapImage, mode: state.mode }; }
+  commit(); toast(leave ? '✅ Live. Players see everything now.' : '📢 Published. Still in Edit mode.');
+}
+function editDiscard() {
+  if (!editOn()) return;
+  if (!editSnap) { toast("This page was reloaded during Edit mode, so there's no starting point to go back to. Use Undo, or Publish."); return; }
+  if (!confirm('Throw away every change made in Edit mode and go back to the live version?')) return;
+  pushUndo(); const live = editLive; state = normalize(JSON.parse(editSnap.json)); state.edit = { on: false };
+  if (state.mode !== editSnap.mode || mapImage !== editSnap.map) { mapImages[state.mode] = editSnap.map; mapImage = editSnap.map; sceneSwitched = true; }
+  editLive = null; editSnap = null; boardMode = null; if (EDIT_TABS.includes(tab)) tab = 'inspect';
+  log('↩ Edit mode changes discarded.'); commit(); if (live) sendAll(); toast('↩ Changes discarded. Back to the live version.');
+}
+// players' requests wait while you edit (claiming a crawler and messages still work)
+handleRequest = (orig => function (m) {
+  if (!editOn() || !m || ['claim', 'unclaim', 'ping'].includes(m.kind)) return orig(m);
+  const t = m.crawlerId && tok(m.crawlerId); if (t) { deckNote(t, 'The GM is setting something up. Hang on a moment.'); commit(); }
+})(handleRequest);
+act = (orig => function (name, id, el) {
+  if (name === 'editStart') return editStart();
+  if (name === 'editPublish') return editPublish(false);
+  if (name === 'editDone') return editPublish(true);
+  if (name === 'editDiscard') return editDiscard();
+  if (name === 'tab' && EDIT_TABS.includes(id) && !editOn()) return toast('That tab is part of ✏️ Edit mode.');
+  return orig(name, id, el);
+})(act);
+// the toolbar: an Edit button in play; a clear banner with Publish / Go live / Discard while editing
+renderMapTools = (orig => function () {
+  orig(); if (IS_PLAYER) return; const el = $('#maptools'); if (!el) return;
+  document.body.classList.toggle('gm-edit', editOn());
+  el.querySelectorAll('.edit-ins').forEach(x => x.remove()); // setHTML keeps unchanged markup, so clear what was added last time
+  const bar = el.querySelector('.mt-bar'); if (!bar) return;
+  if (editOn()) {
+    const mins = state.edit.since ? Math.max(0, Math.round((Date.now() - state.edit.since) / 60000)) : 0;
+    el.insertAdjacentHTML('afterbegin', `<div class="mt-bar edit-banner edit-ins"><b>✏️ EDIT MODE</b><span class="mt-note">The TV and players still see the live version${editLive ? '' : ' (page reloaded: nothing goes out until you publish)'}${mins ? ` · editing ${mins} min` : ''}.</span>
+      <span class="mt-sep"></span><button class="mt-btn" data-act="editPublish" title="Send your changes to the TV and players, and keep editing">📢 Publish</button><button class="mt-btn edit-go" data-act="editDone" title="Send your changes and leave Edit mode">✅ Done: go live</button><button class="mt-btn" data-act="editDiscard" title="Throw away the changes made since Edit mode began">↩ Discard</button></div>`);
+  } else bar.insertAdjacentHTML('afterbegin', '<button class="mt-btn edit-btn edit-ins" data-act="editStart" title="Set things up in private: walls, lights, props, traps, maps, tokens. Players keep seeing the live version until you publish.">✏️ Edit</button><span class="mt-sep edit-ins"></span>');
+})(renderMapTools);
+renderSide = (orig => function () { if (!IS_PLAYER && !editOn() && EDIT_TABS.includes(tab)) tab = 'inspect'; return orig(); })(renderSide);
+// GM drags in Edit mode go anywhere (what 🧩 Setup did): handled by setupOn() in the setup-mode file
+document.head.insertAdjacentHTML('beforeend', `<style>
+  body.gm:not(.gm-edit) #maptools [data-act="geomTool"], body.gm:not(.gm-edit) #maptools [data-act="propsTool"], body.gm:not(.gm-edit) #maptools [data-act="gridToggle"],
+  body.gm:not(.gm-edit) #maptools [data-act="fogReset"], body.gm:not(.gm-edit) #maptools [data-pbsel="fogr"],
+  body.gm:not(.gm-edit) #maptools [data-act="brush"]:not([data-id="reveal"]):not([data-id="hide"]),
+  body.gm:not(.gm-edit) #tabs [data-id="objects"], body.gm:not(.gm-edit) #tabs [data-id="traps"], body.gm:not(.gm-edit) #tabs [data-id="library"],
+  body.gm:not(.gm-edit) #tabs [data-id="map"], body.gm:not(.gm-edit) #tabs [data-id="assets"], #setupBtn { display: none !important; }
+  .mt-btn.edit-btn { background: #2a1f05; border-color: #b7791f; color: #fbbf24 }
+  .edit-banner { background: rgba(60, 40, 5, .96) !important; border-color: #f59e0b !important; color: #fde68a }
+  .edit-banner b { color: #fbbf24; letter-spacing: .06em; padding: 0 4px }
+  .mt-btn.edit-go { background: #14532d; border-color: #22c55e; color: #dcfce7 }
+  body.gm.gm-edit #board { box-shadow: inset 0 0 0 3px #f59e0b88 }
+</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0097';
+const APP_VERSION = 'v.0098';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

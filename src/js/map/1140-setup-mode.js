@@ -1,6 +1,6 @@
 /* ---------- v.0081: Battle map setup — the GM places tokens anywhere (walls, doors and taken squares don't stop them, traps don't
    fire, nothing costs time). Players can't move while it's on. Starting combat turns it off. ---------- */
-const setupOn = () => !!state.setupMode && state.mode === 'combat' && !state.combat.active;
+const setupOn = () => editOn() || (!!state.setupMode && state.mode === 'combat' && !state.combat.active); // v.0098: ✏️ Edit mode does this too
 moveRules = (orig => function (t, d, alt) { if (setupOn()) return true; return orig(t, d, alt); })(moveRules);
 trapsCheck = (orig => function () { if (setupOn()) { (state.objects || []).forEach(o => { if (o.trap) delete o.trap.inside; }); for (const k of Object.keys(trapLast)) delete trapLast[k]; return; } return orig(); })(trapsCheck);
 deckMoveCrawler = (orig => function (t, x, y) { if (setupOn()) return deckNote(t, 'The GM is setting up the battle map. Hang on.'); return orig(t, x, y); })(deckMoveCrawler);
