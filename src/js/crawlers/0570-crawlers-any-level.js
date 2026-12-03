@@ -27,7 +27,7 @@ function spellAttackOf(t, name, rank) {
   const m = /(\d+d\d+)\s*\+\s*(Int|Cha|Con|Str|Dex)\s+(\w+)/i.exec(sd.r1 || ''), rng = /(\d+)\s*ft/i.exec(sd.rng || '');
   if (!m) return null;
   const sm = statMod(st(t, statKey(m[2])));
-  return { name: name + ' (Spell)', hit: num(rank) + sm, dmg: `${m[1]}+${sm}`, rankDie: rankDie(rank), type: m[3][0].toUpperCase() + m[3].slice(1).toLowerCase(), range: rng ? +rng[1] : 5, notes: `${sd.mana} Mana per cast`, autoSpell: true };
+  return { name: name + ' (Spell)', hit: num(rank) + sm, dmg: `${m[1]}+${sm}`, rankDie: rankDie(rank), type: m[3][0].toUpperCase() + m[3].slice(1).toLowerCase(), range: rng ? +rng[1] : /sight/i.test(sd.rng || '') ? 1000 : 5, /* v.0118: "Line of Sight" (Magic Missile) = anything you can see */ notes: `${sd.mana} Mana per cast`, autoSpell: true };
 }
 function syncSpellAttacks(t) {
   const spellNames = new Set(CATALOG.spells.map(d => low(d.n) + ' (spell)'));

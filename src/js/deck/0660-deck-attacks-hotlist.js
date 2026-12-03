@@ -8,7 +8,7 @@ function deckAtkHTML(t) { // target picker + the Hotlist, above the attack list
   const ts = deckTargets(); if (!ts.some(m => m.id === deckTgt)) deckTgt = ts.length === 1 ? ts[0].id : '';
   const why = state.combat.active && !actPhase() ? 'Attacks happen in Step 4 (Act).' : state.combat.active && t.actions < 1 ? 'No Actions left this round.' : '';
   const hot = (t.hotbar || []).map((h, i) => [h, i]).filter(([h]) => h);
-  return `<div class="deckTgt"><label>🎯 Target</label><select id="deckTgt"><option value="">${ts.length ? 'Pick a target…' : 'No targets in view'}</option>${ts.map(m => `<option value="${m.id}" ${deckTgt === m.id ? 'selected' : ''}>${esc(m.name)}${m.hb != null ? ` (${m.hb}% HB)` : ''}</option>`).join('')}</select></div>
+  return `<div class="deckTgt"><label title="Used by Hotlist spells and skills">🎯 Hotlist target</label><select id="deckTgt"><option value="">${ts.length ? 'Pick a target…' : 'No targets in view'}</option>${ts.map(m => `<option value="${m.id}" ${deckTgt === m.id ? 'selected' : ''}>${esc(m.name)}${m.hb != null ? ` (${m.hb}% HB)` : ''}</option>`).join('')}</select></div>
     ${why ? `<div class="muted small">${why}</div>` : ''}
     ${hot.length ? `<div class="deckHot"><div class="muted small">⚡ Hotlist</div><div class="row chips">${hot.map(([h, i]) => `<button class="sm" data-deck="hot" data-k="${i}" ${deckCanAct(t) ? '' : 'disabled'} title="${h.type === 'spell' ? 'Cast (1 Action)' : h.type === 'skill' ? 'Use the Skill' : 'Use the item (1 Action)'}">${h.type === 'spell' ? '🔮' : h.type === 'skill' ? '🛠️' : '🧪'} ${esc(h.ref && h.type === 'item' ? ((itemOf(t, h.ref) || {}).name || '?') : h.ref)}</button>`).join('')}</div></div>` : ''}`;
 }
@@ -17,7 +17,7 @@ function deckSend(kind, extra) { playerRequest(kind, deckClaim(), { dev: DEV, ..
 if (IS_DECK) document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-deck]'); if (!b || b.disabled) return;
   const k = b.dataset.deck;
-  if (k === 'atk') { if (!deckTgt) return toast('Pick a target first.'); deckSend('deckAtk', { k: num(b.dataset.k), target: deckTgt }); }
+  if (k === 'atk') { const tg = b.dataset.tgt || deckTgt; if (!tg) return toast('Pick a target first.'); deckTgt = tg; deckSend('deckAtk', { k: num(b.dataset.k), target: tg }); }
   if (k === 'hot') deckSend('deckHot', { k: num(b.dataset.k), target: deckTgt });
   if (k === 'claim') { try { sessionStorage.setItem(CLAIM_AT, String(Date.now())); } catch (x) {} playerRequest('claim', b.dataset.id, { dev: DEV }); }
   if (k === 'unclaim') { const c = deckClaim(); if (c) playerRequest('unclaim', c, { dev: DEV }); }
@@ -33,7 +33,11 @@ deckHTML = (orig => function () {
   if (!mine) return h.replace(/<button class="pri" data-deck="claim" data-id="([^"]+)">Claim<\/button>/g, (m, id) => { const cl = (state.claims || {})[id]; return cl && cl.dev !== DEV ? '<span class="tag">In use</span>' : m; });
   const ok = deckCanAct(mine);
   h = h.replace(/<button data-deck="ping" data-text="I attack with [^"]*">I attack<\/button>/g, () => '§ATK§');
-  let i = 0; h = h.replace(/§ATK§/g, () => `<button class="pri" data-deck="atk" data-k="${i++}" ${ok ? '' : 'disabled'}>Attack</button>`);
+  // v.0118 (bug note): one button per target in range, like the GM's Inspect tab, instead of one Attack button + the dropdown
+  const atks = crawlerAttacks(mine), ts = deckTargets();
+  let i = 0; h = h.replace(/§ATK§/g, () => { const k = i++, a = atks[k], inR = a ? ts.filter(x => distFt(mine, x) <= num(a.range, 5)) : [];
+    return inR.length ? `<span class="tgtBtns">${inR.map(x => `<button class="sm tgtBtn ${ok ? 'pri' : ''}" data-deck="atk" data-k="${k}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="Attack ${esc(x.name)} with ${esc(a.name)}">🎯 ${esc(x.name)} <span class="muted">${distFt(mine, x)} ft</span></button>`).join('')}</span>`
+      : `<span class="muted small">${ts.length ? 'No one in range' : 'No targets in view'}</span>`; });
   return h.replace('<div class="deckMapBox">', `${state.combat.active || deckTargets().length ? deckAtkHTML(mine) : ''}<div class="deckMapBox">`);
 })(deckHTML);
 handleRequest = (orig => function (m) {

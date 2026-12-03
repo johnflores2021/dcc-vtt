@@ -227,7 +227,7 @@ function dkInspCrawler(me, t) {
   }
   const atks = crawlerAttacks(t), tg = deckTargets(), ok = deckCanAct(t);
   h += `<div class="sec"><h3>Attacks</h3>${atks.map((a, i) => { const inR = tg.filter(x => distFt(t, x) <= num(a.range, 5));
-    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)} ${esc(a.type || '')} · ${num(a.range, 5)} ft</span></div>
+    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)} ${esc(a.type || '')} · ${rangeLabel(a)}</span></div>
       ${inR.length ? `<div class="row chips" style="margin-top:4px">${inR.map(x => `<button class="sm ${ok ? 'pri' : ''}" data-dkatk="${i}" data-tgt="${x.id}" ${ok ? '' : 'disabled'}>🎯 ${esc(x.name)} · ${distFt(t, x)} ft${losOK(t, x) ? '' : ' · ⚠ no line of sight'}</button>`).join('')}</div>` : '<div class="muted small">No one in range.</div>'}</div>`; }).join('') || '<div class="muted small">No attacks yet.</div>'}
     ${c.active && !ok ? `<div class="muted small">${!actPhase() ? 'Attacks happen in Step 4 (Act).' : 'No Actions left this round.'}</div>` : ''}</div>`;
   return h;
@@ -239,7 +239,7 @@ function dkInspMob(me, m) {
     <div class="tiles"><div class="tile"><span>Distance</span><b>${d} ft</b></div><div class="tile"><span>Line of sight</span><b>${los ? '✓ Yes' : '⚠ No'}</b></div></div>
     <div class="subhead">Buffs and Debuffs</div>${dkChips(m)}</div>
     <div class="sec"><h3>Your attacks</h3>${atks.map((a, i) => { const inR = d <= num(a.range, 5);
-      return `<div class="row small"><span class="grow"><b>${esc(a.name)}</b> <span class="muted">${num(a.range, 5)} ft${inR ? '' : ' · out of range'}</span></span><button class="sm ${inR && ok ? 'pri' : ''}" data-dkatk="${i}" data-tgt="${m.id}" ${inR && ok ? '' : 'disabled'}>Attack</button></div>`; }).join('') || '<div class="muted small">No attacks yet.</div>'}
+      return `<div class="row small"><span class="grow"><b>${esc(a.name)}</b> <span class="muted">${rangeLabel(a)}${inR ? '' : ' · out of range'}</span></span><button class="sm ${inR && ok ? 'pri' : ''}" data-dkatk="${i}" data-tgt="${m.id}" ${inR && ok ? '' : 'disabled'}>Attack</button></div>`; }).join('') || '<div class="muted small">No attacks yet.</div>'}
       <div class="row" style="margin-top:6px"><button class="sm" data-dktgt="${m.id}">${deckTgt === m.id ? '✓ Your target' : '🎯 Make this my target'}</button></div>
       <div class="muted small">Mob stats and DCs stay with the GM.</div></div>`;
 }

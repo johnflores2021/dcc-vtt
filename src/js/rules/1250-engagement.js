@@ -24,7 +24,7 @@ function engageGroup(seed, quiet) { // seed: a Mob or a list of Mobs; joins them
 function engageScan(fresh) {
   if (!state.combat.active) return;
   const mobs = liveMobs(), crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t) && !t.sneak);
-  if (fresh) mobs.forEach(m => { m.unaware = true; });
+  if (fresh) mobs.forEach(m => { m.unaware = true; m.engSeen = 1; delete m.engFresh; });
   const seeing = mobs.filter(m => m.unaware && crew.some(c => losOK(m, c)));
   engageGroup(seeing, fresh);
   if (fresh && mobs.length && mobs.every(m => m.unaware)) mobs.forEach(m => delete m.unaware); // nobody can see anybody: the GM started this fight on purpose
@@ -36,7 +36,20 @@ nextStep = (orig => function () { const was = state.combat.round, r = orig.apply
 declareAttack = (orig => function (m) { if (isUnaware(m)) engageGroup(m); return orig.apply(this, arguments); })(declareAttack);
 declForMove = (orig => function (m) { if (isUnaware(m)) engageGroup(m); return orig.apply(this, arguments); })(declForMove);
 applyDamage = (orig => function (t) { const r = orig.apply(this, arguments); if (isUnaware(t)) engageGroup(t); return r; })(applyDamage);
-tidy = (orig => function () { const r = orig.apply(this, arguments); if (!state.combat.active && !state.combat.paused) for (const t of state.tokens) if (t.unaware) delete t.unaware; return r; })(tidy);
+tidy = (orig => function () {
+  const r = orig.apply(this, arguments), c = state.combat;
+  if (!c.active && !c.paused) { for (const t of state.tokens) { delete t.unaware; delete t.engSeen; delete t.engFresh; } return r; }
+  if (!c.active || IS_PLAYER) return r;
+  // v.0118 (bug note): a Mob put on the map mid-fight starts unaware unless a crawler can see where it is.
+  // Until the round moves on, moving it re-checks (so you can spawn it and drag it into the next room).
+  const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t) && !t.sneak);
+  for (const m of liveMobs()) {
+    if (!m.engSeen) { m.engSeen = 1; m.engFresh = c.round; }
+    if (m.engFresh === c.round && !state.decls.some(d => d.mobId === m.id)) { if (crew.some(x => losOK(m, x))) delete m.unaware; else m.unaware = true; }
+    else if (m.engFresh != null && m.engFresh !== c.round) delete m.engFresh;
+  }
+  return r;
+})(tidy);
 
 // the unseen attacker: a sneaking crawler striking an unaware Mob has Advantage (p. 84)
 envMods = (orig => function (c, b) {

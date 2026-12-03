@@ -14,7 +14,7 @@ spellAttackOf = function (t, name, rank) {
     if (!/\bif\b|or better|\bon an? /i.test(txt)) for (const x of txt.matchAll(/the target gains the ([A-Z][\w’' -]+?) Debuff/g)) onHit.push(x[1].trim());
   }
   return { name: name + ' (Spell)', hit: rank + sm, dmg: compactDice([base, ...extra].join('+') + `+${sm}`), rankDie: rankDie(rank), rankDice: rankN, onHit,
-    type: m[3][0].toUpperCase() + m[3].slice(1).toLowerCase(), range: rng ? +rng[1] : 5, notes: `${sd.mana} Mana per cast`, autoSpell: true, rank, hitStat: sk };
+    type: m[3][0].toUpperCase() + m[3].slice(1).toLowerCase(), range: rng ? +rng[1] : /sight/i.test(sd.rng || '') ? 1000 : 5, notes: `${sd.mana} Mana per cast`, autoSpell: true, rank, hitStat: sk };
 };
 syncSpellAttacks = function (t) { // learned Spells and Spells from equipped gear
   if (!t || t.kind !== 'crawler') return;

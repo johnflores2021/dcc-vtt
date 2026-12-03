@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0117</title>
+<title>DCC VTT — Combat Core v.0118</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -947,6 +947,8 @@
 @keyframes trapRing{0%,60%{opacity:0;transform:translate(-50%,-50%) scale(1.9)}75%{opacity:1;transform:translate(-50%,-50%) scale(1)}
   88%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.4)}}
 @media (prefers-reduced-motion: reduce){.trapReveal,.trapRevealRing{animation-duration:.01s}}
+/* v.0118: Mobs walk their path square by square during Resolve */
+#wrap .token.walking{transition:left .19s linear,top .19s linear}
 </style>
 </head>
 <body>
@@ -2486,6 +2488,7 @@ const pct = t => Math.round((t.hb / t.hbSlots) * 100);
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2400); }
 const abbr = n => n.split(/[\s-]+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 
+const rangeLabel = a => num(a && a.range, 5) >= 1000 ? 'line of sight' : num(a && a.range, 5) + ' ft'; // v.0118
 /* ---------- Roll card (GM sees DC + margin; players see die, total and tier only) ---------- */
 function rollCardHTML(r, gm) {
   if (!r) return '';
@@ -2746,7 +2749,7 @@ function renderBoard() {
     const d = t.size * c, px = m.offX + t.x * c, py = m.offY + t.y * c;
     const cls = ['token', t.kind, isBoss(t) ? 'boss' : '', state.sel.attacker === t.id ? 'attacker' : '', state.sel.target === t.id ? 'target' : '',
                  t.hidden ? 'hiddenTok' : '', t.dead ? 'dead' : '', t.dying != null && !t.dead ? 'dying' : '',
-                 state.fx && Date.now() - state.fx.t < 1200 && state.fx.ids.includes(t.id) ? 'hitfx' : '', state.dragId === t.id ? 'lifted' : '', t.dodgeAt && Date.now() - t.dodgeAt < 600 ? 'dodge' : ''].join(' ');
+                 state.fx && Date.now() - state.fx.t < 1200 && state.fx.ids.includes(t.id) ? 'hitfx' : '', state.dragId === t.id ? 'lifted' : '', t.walking ? 'walking' : '', t.dodgeAt && Date.now() - t.dodgeAt < 600 ? 'dodge' : ''].join(' ');
     const pet = t.petName ? `<span class="pet" title="${esc(t.petName)}">${esc(t.petIcon || '🐾')}</span>` : '';
     const dy = t.dying != null && !t.dead ? `<span class="dyingN" title="Dying: rounds left">${t.dying}</span>` : '';
     const db = t.debuffs.length ? `<span class="badges">${t.debuffs.slice(0, 3).map(x => `<i>${esc(abbr(x.name))}${x.stacks > 1 ? x.stacks : ''}</i>`).join('')}${t.debuffs.length > 3 ? `<i>+${t.debuffs.length - 3}</i>` : ''}</span>` : '';
@@ -2884,7 +2887,7 @@ function inspectMob(m) {
     const ar = atkArea(a), inR = tg.filter(t => distFt(pos, t) <= num(a.range, 5)), outN = tg.length - inR.length;
     return `<div class="atkCard"><div class="t"><b data-tip="matk:${m.id}|${i}">${esc(a.name)}</b><span class="muted small">DC ${atkDC(m, a)} (${num(a.hit) + edgeAdj(m)}+F${swarmHitBonus(m) ? ' +' + swarmHitBonus(m) + ' swarm' : ''}) · ${esc(swarmDmg(m, a))} ${esc(a.type)} · ${ar ? esc((ar.len ? ar.len + 'ft ' : '') + ar.shape + (ar.splash ? ` +${ar.splash}ft Splash` : '')) : num(a.range, 5) + ' ft'}</span></div>
       ${a.notes ? `<div class="muted small">${esc(a.notes)}</div>` : ''}
-      ${swarmOn(m) ? `<div class="small flag">🌊 Swarm ×${swarmAlive(m)}: hits every crawler within ${num(a.range, 5)} ft — no target needed.</div>` : ''}
+      ${swarmOn(m) ? `<div class="small flag">🌊 Swarm ×${swarmAlive(m)}: hits every crawler within ${rangeLabel(a)} — no target needed.</div>` : ''}
       <div class="row" style="margin-top:4px">${ar
         ? `<span class="muted small grow">${ar.shape === 'Burst' ? 'Centered on the mob' : 'Aim on the map after declaring'}</span><button class="sm pri" data-act="inspDeclare" data-id="${m.id}" data-k="${i}" ${phase1 ? '' : 'disabled'}>${ar.shape === 'Burst' ? 'Declare' : 'Declare & aim'}</button>`
         : (inR.length ? `<div class="tgtBtns grow">${inR.map(t => { const env = envTags(pos, t, a), los = losOK(pos, t);
@@ -2922,7 +2925,7 @@ function inspectCrawler(t) {
   const atks = crawlerAttacks(t), tg = validTargets(t), canAct = !c.active || c.step === 3 || c.round === 0;
   h += `<div class="sec"><h3>Attacks</h3>` + (atks.map((a, i) => {
     const inR = tg.filter(x => distFt(t, x) <= num(a.range, 5));
-    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)}${esc(rankLabel(a))} ${esc(a.type)} · ${num(a.range, 5)} ft</span></div>
+    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)}${esc(rankLabel(a))} ${esc(a.type)} · ${rangeLabel(a)}</span></div>
       ${(() => { const ok = canAct && !(state.roll && !state.roll.revealed) && t.dying == null && !t.dead;
         return `<div class="row" style="margin-top:4px">${inR.length ? `<div class="tgtBtns grow">${inR.map(x => { const env = envTags(t, x, a), los = losOK(t, x), adv = t.advVs.includes(x.id);
           return `<button class="sm tgtBtn${los ? '' : ' warn'}" data-act="inspAttack" data-id="${t.id}" data-k="${i}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="Attack roll: ${esc(a.name)} → ${esc(x.name)} · Evade ${evadeOf(x)}${env ? esc(env) : ''}${los ? '' : ' · no line of sight'}${adv ? ' · Advantage' : ''}">${esc(x.name)} <span class="muted">${distFt(t, x)} ft · Ev ${evadeOf(x)}${env ? ' ·' + esc(env.replace(/^ ·/, '')) : ''}${adv ? ' · Adv' : ''}${los ? '' : ' · ⚠'}</span></button>`; }).join('')}</div>` : '<span class="muted small grow">No one in range</span>'}</div></div>`; })()}`;
@@ -3016,7 +3019,7 @@ function targetingDetail() {
     const cAtks = crawlerAttacks(a);
     h += cAtks.length ? cAtks.map((k, i) => {
       const inR = ft <= num(k.range, 5);
-      return `<div class="row"><b>${esc(k.name)}</b>${k.fromSkill ? `<span class="tag atk">R${k.rank}</span>` : ''}<span class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)}${esc(rankLabel(k))} ${esc(k.type)} · ${num(k.range, 5)} ft</span>
+      return `<div class="row"><b>${esc(k.name)}</b>${k.fromSkill ? `<span class="tag atk">R${k.rank}</span>` : ''}<span class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)}${esc(rankLabel(k))} ${esc(k.type)} · ${rangeLabel(k)}</span>
         <span class="${inR ? 'ok' : 'bad'} small">${inR ? 'in range' : 'out of range'}</span><span class="grow"></span>
         <button class="sm pri" data-act="rollAttack" data-id="${a.id}" data-k="${i}" data-mode="${sizeMode}" ${state.roll && !state.roll.revealed ? 'disabled' : ''}>Attack roll</button></div>`;
     }).join('') : `<div class="muted small">${esc(a.name)} has no attacks yet. Learn Attack Skills in the Sheet tab.</div>`;
@@ -3029,7 +3032,7 @@ function targetingDetail() {
     h += `<div class="muted small" style="margin:4px 0">${esc(b.name)}'s Evade Check must reach the Attack's DC. Roll damage, then apply by Evade result:</div>`;
     h += a.attacks.map((k, i) => {
       const inR = ft <= num(k.range, 5);
-      return `<div class="row"><b>${esc(k.name)}</b><span class="muted small">DC ${atkDC(a, k)} · ${esc(k.dmg)} ${esc(k.type)} · ${num(k.range, 5)} ft</span>
+      return `<div class="row"><b>${esc(k.name)}</b><span class="muted small">DC ${atkDC(a, k)} · ${esc(k.dmg)} ${esc(k.type)} · ${rangeLabel(k)}</span>
         <span class="${inR ? 'ok' : 'bad'} small">${inR ? 'in range' : 'out of range'}</span><span class="grow"></span>
         <button class="sm" data-act="rollEvade" data-id="${a.id}" data-k="${i}" ${state.roll && !state.roll.revealed ? 'disabled' : ''} title="${esc(b.name)} rolls an Evade Check (d20 + Dex Mod)">Evade roll</button>
         <button class="sm" data-act="rollAtk" data-id="${a.id}" data-k="${i}">Damage</button></div>${k.notes ? `<div class="muted small" style="margin:-4px 0 6px">${esc(k.notes)}</div>` : ''}`;
@@ -5454,7 +5457,7 @@ function deckHTML() {
     const atks = crawlerAttacks(t);
     body = `${lockable ? `<div class="deckCall ${locked ? 'ok' : ''}"><b>${locked ? '✓ Locked in' : 'Step 2: React'}</b><span class="grow">${incoming.length ? `Incoming: ${incoming.map(esc).join(', ')}` : 'Choose your reaction, then lock in.'}</span>${incoming.length && !locked ? `<button data-deck="rx" data-a="rxEvade" data-id="${t.id}" ${t.actions < 1 ? 'disabled' : ''}>🛡️ Evade</button>` : ''}${deckStepBtn(t, locked)}<button class="${locked ? '' : 'pri'}" data-deck="lock">${locked ? 'Unlock' : 'Lock in'}</button></div>` : ''}
       <div class="deckMapBox"><canvas id="deckMap"></canvas></div>${deckRollHTML(t)}${rxHTML(t, true)}
-      ${atks.map(k => `<div class="deckRow"><div class="grow"><b>${esc(k.name)}</b>${k.fromSkill ? ` <span class="tag atk">R${k.rank}</span>` : ''}${k.viaItem ? ` <span class="tag">✨ ${esc(k.from)} · no Mana</span>` : ''}${k.wname ? ` <span class="tag">${esc(k.wname)}</span>` : ''}<div class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)} ${esc(k.type || '')} · ${num(k.range, 5)} ft${k.untrained ? ' · untrained (Disadvantage)' : ''}</div></div><button data-deck="ping" data-text="I attack with ${esc(k.name)}">I attack</button></div>`).join('') || '<div class="muted">No attacks.</div>'}
+      ${atks.map(k => `<div class="deckRow"><div class="grow"><b>${esc(k.name)}</b>${k.fromSkill ? ` <span class="tag atk">R${k.rank}</span>` : ''}${k.viaItem ? ` <span class="tag">✨ ${esc(k.from)} · no Mana</span>` : ''}${k.wname ? ` <span class="tag">${esc(k.wname)}</span>` : ''}<div class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)} ${esc(k.type || '')} · ${rangeLabel(k)}${k.untrained ? ' · untrained (Disadvantage)' : ''}</div></div><button data-deck="ping" data-text="I attack with ${esc(k.name)}">I attack</button></div>`).join('') || '<div class="muted">No attacks.</div>'}
       <div class="row chips" style="margin-top:8px">${['I move', 'I use an item', 'I attack'].map(x => `<button class="sm" data-deck="ping" data-text="${x}">${x}</button>`).join('')}</div>`;
   } else if (deckTab === 'skills') body = (effectiveSkills(t) || []).map(s => { const d = skillDef(s.name); return `<div class="deckRow"><div class="grow"><b>${esc(s.name)}</b> <span class="tag ${d && d.kind === 'attack' ? 'atk' : 'util'}">R${s.rank}</span>${s.mark ? ' <span class="advPend" title="You used this Skill: it gets a Skill Advancement roll (d20 ≥ Rank → +1 Rank) at the next Advancement check">📈 Advancement roll pending</span>' : ''}${s.from ? ` <span class="muted small">from ${esc(s.from)}</span>` : ''}
       <div class="muted small">${esc(String(d ? d.r1 : '').split('\n').join(' ').slice(0, 120))}</div></div>${d && !d.passive ? `<button class="sm" data-deck="ping" data-text="I use ${esc(s.name)}">Use</button>` : '<span class="muted small">passive</span>'}</div>`; }).join('');
@@ -7268,7 +7271,7 @@ function spellAttackOf(t, name, rank) {
   const m = /(\d+d\d+)\s*\+\s*(Int|Cha|Con|Str|Dex)\s+(\w+)/i.exec(sd.r1 || ''), rng = /(\d+)\s*ft/i.exec(sd.rng || '');
   if (!m) return null;
   const sm = statMod(st(t, statKey(m[2])));
-  return { name: name + ' (Spell)', hit: num(rank) + sm, dmg: `${m[1]}+${sm}`, rankDie: rankDie(rank), type: m[3][0].toUpperCase() + m[3].slice(1).toLowerCase(), range: rng ? +rng[1] : 5, notes: `${sd.mana} Mana per cast`, autoSpell: true };
+  return { name: name + ' (Spell)', hit: num(rank) + sm, dmg: `${m[1]}+${sm}`, rankDie: rankDie(rank), type: m[3][0].toUpperCase() + m[3].slice(1).toLowerCase(), range: rng ? +rng[1] : /sight/i.test(sd.rng || '') ? 1000 : 5, /* v.0118: "Line of Sight" (Magic Missile) = anything you can see */ notes: `${sd.mana} Mana per cast`, autoSpell: true };
 }
 function syncSpellAttacks(t) {
   const spellNames = new Set(CATALOG.spells.map(d => low(d.n) + ' (spell)'));
@@ -8174,7 +8177,7 @@ function deckAtkHTML(t) { // target picker + the Hotlist, above the attack list
   const ts = deckTargets(); if (!ts.some(m => m.id === deckTgt)) deckTgt = ts.length === 1 ? ts[0].id : '';
   const why = state.combat.active && !actPhase() ? 'Attacks happen in Step 4 (Act).' : state.combat.active && t.actions < 1 ? 'No Actions left this round.' : '';
   const hot = (t.hotbar || []).map((h, i) => [h, i]).filter(([h]) => h);
-  return `<div class="deckTgt"><label>🎯 Target</label><select id="deckTgt"><option value="">${ts.length ? 'Pick a target…' : 'No targets in view'}</option>${ts.map(m => `<option value="${m.id}" ${deckTgt === m.id ? 'selected' : ''}>${esc(m.name)}${m.hb != null ? ` (${m.hb}% HB)` : ''}</option>`).join('')}</select></div>
+  return `<div class="deckTgt"><label title="Used by Hotlist spells and skills">🎯 Hotlist target</label><select id="deckTgt"><option value="">${ts.length ? 'Pick a target…' : 'No targets in view'}</option>${ts.map(m => `<option value="${m.id}" ${deckTgt === m.id ? 'selected' : ''}>${esc(m.name)}${m.hb != null ? ` (${m.hb}% HB)` : ''}</option>`).join('')}</select></div>
     ${why ? `<div class="muted small">${why}</div>` : ''}
     ${hot.length ? `<div class="deckHot"><div class="muted small">⚡ Hotlist</div><div class="row chips">${hot.map(([h, i]) => `<button class="sm" data-deck="hot" data-k="${i}" ${deckCanAct(t) ? '' : 'disabled'} title="${h.type === 'spell' ? 'Cast (1 Action)' : h.type === 'skill' ? 'Use the Skill' : 'Use the item (1 Action)'}">${h.type === 'spell' ? '🔮' : h.type === 'skill' ? '🛠️' : '🧪'} ${esc(h.ref && h.type === 'item' ? ((itemOf(t, h.ref) || {}).name || '?') : h.ref)}</button>`).join('')}</div></div>` : ''}`;
 }
@@ -8183,7 +8186,7 @@ function deckSend(kind, extra) { playerRequest(kind, deckClaim(), { dev: DEV, ..
 if (IS_DECK) document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-deck]'); if (!b || b.disabled) return;
   const k = b.dataset.deck;
-  if (k === 'atk') { if (!deckTgt) return toast('Pick a target first.'); deckSend('deckAtk', { k: num(b.dataset.k), target: deckTgt }); }
+  if (k === 'atk') { const tg = b.dataset.tgt || deckTgt; if (!tg) return toast('Pick a target first.'); deckTgt = tg; deckSend('deckAtk', { k: num(b.dataset.k), target: tg }); }
   if (k === 'hot') deckSend('deckHot', { k: num(b.dataset.k), target: deckTgt });
   if (k === 'claim') { try { sessionStorage.setItem(CLAIM_AT, String(Date.now())); } catch (x) {} playerRequest('claim', b.dataset.id, { dev: DEV }); }
   if (k === 'unclaim') { const c = deckClaim(); if (c) playerRequest('unclaim', c, { dev: DEV }); }
@@ -8199,7 +8202,11 @@ deckHTML = (orig => function () {
   if (!mine) return h.replace(/<button class="pri" data-deck="claim" data-id="([^"]+)">Claim<\/button>/g, (m, id) => { const cl = (state.claims || {})[id]; return cl && cl.dev !== DEV ? '<span class="tag">In use</span>' : m; });
   const ok = deckCanAct(mine);
   h = h.replace(/<button data-deck="ping" data-text="I attack with [^"]*">I attack<\/button>/g, () => '§ATK§');
-  let i = 0; h = h.replace(/§ATK§/g, () => `<button class="pri" data-deck="atk" data-k="${i++}" ${ok ? '' : 'disabled'}>Attack</button>`);
+  // v.0118 (bug note): one button per target in range, like the GM's Inspect tab, instead of one Attack button + the dropdown
+  const atks = crawlerAttacks(mine), ts = deckTargets();
+  let i = 0; h = h.replace(/§ATK§/g, () => { const k = i++, a = atks[k], inR = a ? ts.filter(x => distFt(mine, x) <= num(a.range, 5)) : [];
+    return inR.length ? `<span class="tgtBtns">${inR.map(x => `<button class="sm tgtBtn ${ok ? 'pri' : ''}" data-deck="atk" data-k="${k}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="Attack ${esc(x.name)} with ${esc(a.name)}">🎯 ${esc(x.name)} <span class="muted">${distFt(mine, x)} ft</span></button>`).join('')}</span>`
+      : `<span class="muted small">${ts.length ? 'No one in range' : 'No targets in view'}</span>`; });
   return h.replace('<div class="deckMapBox">', `${state.combat.active || deckTargets().length ? deckAtkHTML(mine) : ''}<div class="deckMapBox">`);
 })(deckHTML);
 handleRequest = (orig => function (m) {
@@ -8744,7 +8751,7 @@ moveRules = (orig => function (t, d, alt) {
 
 // ===== Movement preview: the start square stays marked and the path is drawn until the token is dropped =====
 renderMoveLayers = (orig => function () {
-  orig(); { let d0 = null; try { d0 = drag; } catch (e) {} if (IS_PLAYER && !(d0 && d0.deck)) return; }
+  orig(); { let d0 = null; try { d0 = drag; } catch (e) {} if (IS_PLAYER && !(d0 && d0.deck) && !aimHover) return; }
   const mc = $('#moveLayer'); if (!mc) return; const g = mc.getContext('2d'), m = state.map, c = m.cell;
   const ctr = (x, y, s) => [m.offX + (x + s / 2) * c, m.offY + (y + s / 2) * c];
   let dg = null; try { dg = drag; } catch (e) {}
@@ -8762,14 +8769,16 @@ renderMoveLayers = (orig => function () {
     }
   }
   // which mob the selected crawler will attack: a faded line and ring
-  const a = tok(state.sel.attacker); if (!a || a.kind !== 'crawler' || dg) return;
-  const sel = document.querySelector('#panel [data-cattgt]:not([disabled])'), tg = tok(aimPick || (sel && sel.value)); if (!tg || tg.dead || !inScene(tg)) return;
+  // v.0118: only while a target button is hovered (the old dropdown left a stale line behind)
+  if (!aimHover || dg) return;
+  const a0 = tok(aimHover.from), a = a0 && a0.kind === 'mob' && typeof plannedPos === 'function' ? plannedPos(a0) : a0, tg = tok(aimHover.to); if (!a || !tg || tg.dead || !inScene(tg)) return;
   const [ax, ay] = ctr(a.x, a.y, a.size), [bx, by] = ctr(tg.x, tg.y, tg.size), rr = c * tg.size * .58;
   g.save(); g.globalAlpha = .5; g.strokeStyle = '#fca5a5'; g.lineWidth = 2; g.setLineDash([8, 7]); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
   g.setLineDash([]); g.lineWidth = 3; g.beginPath(); g.arc(bx, by, rr, 0, Math.PI * 2); g.stroke();
   g.globalAlpha = .18; g.fillStyle = '#ef4444'; g.beginPath(); g.arc(bx, by, rr, 0, Math.PI * 2); g.fill(); g.restore();
 })(renderMoveLayers);
-let aimPick = '';
+let aimPick = '', aimHover = null; // v.0118: { from, to } while the pointer is on a target button
+document.addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('[data-tgt]'); const v = b && !b.disabled ? { to: b.dataset.tgt, from: b.dataset.id || (IS_DECK ? deckClaim() : state.sel.attacker) } : null; if ((v && v.to) !== (aimHover && aimHover.to) || (v && v.from) !== (aimHover && aimHover.from)) { aimHover = v; try { renderMoveLayers(); } catch (x) {} } });
 document.addEventListener('change', e => { if (e.target && e.target.dataset && e.target.dataset.cattgt != null) { aimPick = e.target.value; renderMoveLayers(); } });
 document.addEventListener('focusin', e => { if (e.target && e.target.dataset && e.target.dataset.cattgt != null) { aimPick = e.target.value; renderMoveLayers(); } });
 
@@ -11721,7 +11730,7 @@ function dkInspCrawler(me, t) {
   }
   const atks = crawlerAttacks(t), tg = deckTargets(), ok = deckCanAct(t);
   h += `<div class="sec"><h3>Attacks</h3>${atks.map((a, i) => { const inR = tg.filter(x => distFt(t, x) <= num(a.range, 5));
-    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)} ${esc(a.type || '')} · ${num(a.range, 5)} ft</span></div>
+    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)} ${esc(a.type || '')} · ${rangeLabel(a)}</span></div>
       ${inR.length ? `<div class="row chips" style="margin-top:4px">${inR.map(x => `<button class="sm ${ok ? 'pri' : ''}" data-dkatk="${i}" data-tgt="${x.id}" ${ok ? '' : 'disabled'}>🎯 ${esc(x.name)} · ${distFt(t, x)} ft${losOK(t, x) ? '' : ' · ⚠ no line of sight'}</button>`).join('')}</div>` : '<div class="muted small">No one in range.</div>'}</div>`; }).join('') || '<div class="muted small">No attacks yet.</div>'}
     ${c.active && !ok ? `<div class="muted small">${!actPhase() ? 'Attacks happen in Step 4 (Act).' : 'No Actions left this round.'}</div>` : ''}</div>`;
   return h;
@@ -11733,7 +11742,7 @@ function dkInspMob(me, m) {
     <div class="tiles"><div class="tile"><span>Distance</span><b>${d} ft</b></div><div class="tile"><span>Line of sight</span><b>${los ? '✓ Yes' : '⚠ No'}</b></div></div>
     <div class="subhead">Buffs and Debuffs</div>${dkChips(m)}</div>
     <div class="sec"><h3>Your attacks</h3>${atks.map((a, i) => { const inR = d <= num(a.range, 5);
-      return `<div class="row small"><span class="grow"><b>${esc(a.name)}</b> <span class="muted">${num(a.range, 5)} ft${inR ? '' : ' · out of range'}</span></span><button class="sm ${inR && ok ? 'pri' : ''}" data-dkatk="${i}" data-tgt="${m.id}" ${inR && ok ? '' : 'disabled'}>Attack</button></div>`; }).join('') || '<div class="muted small">No attacks yet.</div>'}
+      return `<div class="row small"><span class="grow"><b>${esc(a.name)}</b> <span class="muted">${rangeLabel(a)}${inR ? '' : ' · out of range'}</span></span><button class="sm ${inR && ok ? 'pri' : ''}" data-dkatk="${i}" data-tgt="${m.id}" ${inR && ok ? '' : 'disabled'}>Attack</button></div>`; }).join('') || '<div class="muted small">No attacks yet.</div>'}
       <div class="row" style="margin-top:6px"><button class="sm" data-dktgt="${m.id}">${deckTgt === m.id ? '✓ Your target' : '🎯 Make this my target'}</button></div>
       <div class="muted small">Mob stats and DCs stay with the GM.</div></div>`;
 }
@@ -11824,7 +11833,7 @@ spellAttackOf = function (t, name, rank) {
     if (!/\bif\b|or better|\bon an? /i.test(txt)) for (const x of txt.matchAll(/the target gains the ([A-Z][\w’' -]+?) Debuff/g)) onHit.push(x[1].trim());
   }
   return { name: name + ' (Spell)', hit: rank + sm, dmg: compactDice([base, ...extra].join('+') + `+${sm}`), rankDie: rankDie(rank), rankDice: rankN, onHit,
-    type: m[3][0].toUpperCase() + m[3].slice(1).toLowerCase(), range: rng ? +rng[1] : 5, notes: `${sd.mana} Mana per cast`, autoSpell: true, rank, hitStat: sk };
+    type: m[3][0].toUpperCase() + m[3].slice(1).toLowerCase(), range: rng ? +rng[1] : /sight/i.test(sd.rng || '') ? 1000 : 5, notes: `${sd.mana} Mana per cast`, autoSpell: true, rank, hitStat: sk };
 };
 syncSpellAttacks = function (t) { // learned Spells and Spells from equipped gear
   if (!t || t.kind !== 'crawler') return;
@@ -13773,6 +13782,19 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .mt-btn.edit-go { background: #14532d; border-color: #22c55e; color: #dcfce7 }
   body.gm.gm-edit #board { box-shadow: inset 0 0 0 3px #f59e0b88 }
 </style>`);
+/* v.0118 (bug note): in Edit mode the GM moves tokens freely in any combat phase — no declarations, no Action cost,
+   walls ignored — the same as holding Alt while dragging. */
+if (!IS_PLAYER) {
+  let editTokDrag = false;
+  const forceAlt = e => { try { Object.defineProperty(e, 'altKey', { value: true }); } catch (x) {} };
+  const w = document.getElementById('wrap');
+  if (w) {
+    w.addEventListener('pointerdown', e => { editTokDrag = editOn() && !!(e.target.closest && e.target.closest('.token')); if (editTokDrag) forceAlt(e); }, true);
+    w.addEventListener('pointermove', e => { if (editTokDrag) forceAlt(e); }, true);
+    const up = e => { if (editTokDrag) { forceAlt(e); setTimeout(() => { editTokDrag = false; }, 0); } };
+    w.addEventListener('pointerup', up, true); w.addEventListener('pointercancel', up, true);
+  }
+}
 /* ---------- v.0099: covering the TV covers the player decks too ----------
    Bug from the table: with the TV covered, a player deck still showed the whole map (its board, Map view and minimap).
    Now, while the cover is on:
@@ -13847,10 +13869,10 @@ function bugOpen() {
   openModal(`<h3 style="margin-top:0">🐞 Bug note</h3>
     <div class="small muted" style="margin-bottom:6px">One line is enough: the app saves what was going on (mode, Step, selected tokens, the roll, the log, errors). Enter saves · Shift+Enter for a new line.</div>
     <textarea id="bugText" rows="2" style="width:100%" placeholder="e.g. Frank's second pistol shot didn't get the +1"></textarea>
-    <div class="row" style="margin-top:6px"><button class="pri" data-act="bugSave">💾 Save note</button><span class="grow"></span><span class="muted small">Alt+B opens this anytime</span></div>
+    <div class="row" style="margin-top:6px"><button class="pri" data-act="bugSave">💾 Save note</button>${list.length ? `<button class="sm" data-act="bugGh" title="Add the unsent notes to ${BUG_FILE} in the GitHub repo (uses the crawler-file token)">☁️ Send to GitHub${unsent ? ` (${unsent})` : ''}</button><button class="sm" data-act="bugCopy">📋 Copy all</button>` : ''}<span class="grow"></span><span class="muted small">Alt+B opens this anytime</span></div>
     <div class="sec" style="margin-top:10px"><h3>Notes (${list.length}${unsent ? `, ${unsent} not sent` : ''})</h3>
       ${list.slice().reverse().map(n => `<div class="crRow"><span class="grow"><b>${esc(n.text)}</b><br><span class="muted small">${esc(new Date(n.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }))} · ${esc((n.ctx && n.ctx.mode) || '')}${n.ctx && (n.ctx.errors || []).length ? ` · <span class="bad">${n.ctx.errors.length} error${n.ctx.errors.length === 1 ? '' : 's'}</span>` : ''}${n.sent ? ' · ☁️ sent' : ''}</span></span><button class="sm warn" data-act="bugDel" data-id="${esc(n.id)}" title="Delete this note">✕</button></div>`).join('') || '<div class="muted small">No notes yet.</div>'}
-      ${list.length ? `<div class="row" style="margin-top:6px"><button class="sm" data-act="bugCopy">📋 Copy all</button><button class="sm" data-act="bugFile">⬇ Download</button><button class="sm" data-act="bugGh" title="Add the unsent notes to ${BUG_FILE} in the GitHub repo (uses the crawler-file token)">☁️ Send to GitHub${unsent ? ` (${unsent})` : ''}</button><span class="grow"></span><button class="sm warn" data-act="bugClear">Clear all</button></div>` : ''}</div>`);
+      ${list.length ? `<div class="row" style="margin-top:6px"><button class="sm" data-act="bugFile">⬇ Download</button><span class="grow"></span><button class="sm warn" data-act="bugClear">Clear all</button></div>` : ''}</div>`);
   setTimeout(() => { const t = $('#bugText'); if (t) t.focus(); }, 30);
 }
 function bugSave() {
@@ -14018,11 +14040,11 @@ handleRequest = (orig => function (m) {
    The rules still resolve all at once (damage, Evade outcomes, the log). Only the show is spread out: each Mob slides to its
    declared square, then attacks, then the next Mob goes. The GM drives it with timers and every client just follows the state.
    Moving on (next Step), Skip animation, or a reload finishes the show at once. */
-const MOB_FX_SLOW = 1.5, RESOLVE_MOVE_MS = 750, RESOLVE_ATK_MS = 2300, RESOLVE_PAUSE_MS = 350;
+const MOB_FX_SLOW = 2, CRAWLER_FX_SLOW = 1.5, RESOLVE_MOVE_MS = 750, RESOLVE_ATK_MS = 3000, RESOLVE_PAUSE_MS = 450, WALK_MS = 190; // v.0118: slower again; Mobs walk their path square by square
 let resolveTimers = [];
 function resolveSlotRun(slot, quiet) {
   const m = tok(slot.mobId); if (!m) return;
-  if (slot.to) { m.x = slot.to.x; m.y = slot.to.y; }
+  if (slot.to) { m.x = slot.to.x; m.y = slot.to.y; } delete m.walking;
   if (quiet || !slot.calls.length) return;
   const ids = [];
   for (const c of slot.calls) {
@@ -14042,8 +14064,18 @@ function resolveSlotStep(mobId, phase) { // GM timer: 'move' slides the Mob, 'at
   const q = state.resolveQ; if (!q) return;
   const i = q.findIndex(s => s.mobId === mobId); if (i < 0) return;
   const s = q[i], m = tok(mobId);
-  if (phase === 'move') { if (m && s.to) { m.x = s.to.x; m.y = s.to.y; } s.moved = true; if (!s.calls.length) { q.splice(i, 1); if (!q.length) delete state.resolveQ; } }
-  else { q.splice(i, 1); if (!q.length) delete state.resolveQ; resolveSlotRun({ ...s, to: null }, false); }
+  if (phase === 'move') { // v.0118: walk the path one square at a time (around walls), not a straight slide
+    const cells = s.path && s.path.length > 1 ? s.path.slice(1) : s.to ? [s.to] : [];
+    if (m) m.walking = true;
+    cells.forEach((p, k) => resolveTimers.push(setTimeout(() => {
+      const mm = tok(mobId); if (!mm || !state.resolveQ) return; mm.x = p.x; mm.y = p.y;
+      if (k === cells.length - 1) { delete mm.walking; s.moved = true; if (!s.calls.length) { const j = state.resolveQ.indexOf(s); if (j >= 0) state.resolveQ.splice(j, 1); if (!state.resolveQ.length) delete state.resolveQ; } }
+      commit();
+    }, k * WALK_MS)));
+    if (!cells.length) commit();
+    return;
+  }
+  q.splice(i, 1); if (!q.length) delete state.resolveQ; resolveSlotRun({ ...s, to: null }, false);
   commit();
 }
 resolveAll = (orig => function () {
@@ -14058,11 +14090,11 @@ resolveAll = (orig => function () {
   const slots = Object.keys(from).map(id => { const m = tok(id), f = from[id], moved = m && (m.x !== f.x || m.y !== f.y);
     return { mobId: id, to: moved ? { x: m.x, y: m.y } : null, calls: calls.filter(c => c.mobId === id) }; }).filter(s => s.to || s.calls.length);
   if (!slots.length) return;
-  for (const s of slots) if (s.to) { const m = tok(s.mobId); m.x = from[s.mobId].x; m.y = from[s.mobId].y; } // wait for their turn
+  for (const s of slots) if (s.to) { const m = tok(s.mobId); let p = null; try { p = findPath(m, from[s.mobId], s.to); } catch (e) {} s.path = p && p.path ? p.path.map(c => ({ x: c.x, y: c.y })) : null; m.x = from[s.mobId].x; m.y = from[s.mobId].y; } // wait for their turn
   state.fx = null; state.resolveQ = slots;
   let at = 60;
   for (const s of slots) {
-    if (s.to) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.mobId, 'move'), at)); at += RESOLVE_MOVE_MS; }
+    if (s.to) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.mobId, 'move'), at)); at += Math.max(RESOLVE_MOVE_MS, ((s.path ? s.path.length - 1 : 1) * WALK_MS) + 450); }
     if (s.calls.length) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.mobId, 'atk'), at)); at += RESOLVE_ATK_MS; }
     at += RESOLVE_PAUSE_MS;
   }
@@ -14070,8 +14102,8 @@ resolveAll = (orig => function () {
 nextStep = (orig => function () { resolveFlush(); return orig.apply(this, arguments); })(nextStep);
 skipAnims = (orig => function () { const had = resolveFlush(); orig(); if (had && !IS_PLAYER) commit(); })(skipAnims);
 undo = (orig => function () { resolveTimers.forEach(clearTimeout); resolveTimers = []; return orig.apply(this, arguments); })(undo);
-playerState = (orig => function () { const s = orig(); delete s.resolveQ; return s; })(playerState); // what's coming next stays with the GM
-spawnVfx = (orig => function (ev) { orig(ev); const v = FXI[FXI.length - 1]; if (ev && ev.mob && v && v.id === ev.id) v.durationMs *= MOB_FX_SLOW; })(spawnVfx);
+playerState = (orig => function () { const s = orig(); delete s.resolveQ; (s.tokens || []).forEach(x => { const t = tok(x.id); if (t && t.walking) x.walking = true; }); return s; })(playerState); // what's coming next stays with the GM
+spawnVfx = (orig => function (ev) { orig(ev); const v = FXI[FXI.length - 1]; if (ev && v && v.id === ev.id) v.durationMs *= ev.mob ? MOB_FX_SLOW : CRAWLER_FX_SLOW; })(spawnVfx);
 if (!IS_PLAYER) setTimeout(() => { if (state.resolveQ && !resolveTimers.length) { resolveFlush(); commit(); } }, 1500); // a reload mid-show: put everyone where they belong
 /* ---------- v.0114: engagement — a combat map is an area where several fights can happen ----------
    (table ruling, building on Stealth p. 199, Surprise p. 80 / 271, Unseen Attackers p. 84)
@@ -14099,7 +14131,7 @@ function engageGroup(seed, quiet) { // seed: a Mob or a list of Mobs; joins them
 function engageScan(fresh) {
   if (!state.combat.active) return;
   const mobs = liveMobs(), crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t) && !t.sneak);
-  if (fresh) mobs.forEach(m => { m.unaware = true; });
+  if (fresh) mobs.forEach(m => { m.unaware = true; m.engSeen = 1; delete m.engFresh; });
   const seeing = mobs.filter(m => m.unaware && crew.some(c => losOK(m, c)));
   engageGroup(seeing, fresh);
   if (fresh && mobs.length && mobs.every(m => m.unaware)) mobs.forEach(m => delete m.unaware); // nobody can see anybody: the GM started this fight on purpose
@@ -14111,7 +14143,20 @@ nextStep = (orig => function () { const was = state.combat.round, r = orig.apply
 declareAttack = (orig => function (m) { if (isUnaware(m)) engageGroup(m); return orig.apply(this, arguments); })(declareAttack);
 declForMove = (orig => function (m) { if (isUnaware(m)) engageGroup(m); return orig.apply(this, arguments); })(declForMove);
 applyDamage = (orig => function (t) { const r = orig.apply(this, arguments); if (isUnaware(t)) engageGroup(t); return r; })(applyDamage);
-tidy = (orig => function () { const r = orig.apply(this, arguments); if (!state.combat.active && !state.combat.paused) for (const t of state.tokens) if (t.unaware) delete t.unaware; return r; })(tidy);
+tidy = (orig => function () {
+  const r = orig.apply(this, arguments), c = state.combat;
+  if (!c.active && !c.paused) { for (const t of state.tokens) { delete t.unaware; delete t.engSeen; delete t.engFresh; } return r; }
+  if (!c.active || IS_PLAYER) return r;
+  // v.0118 (bug note): a Mob put on the map mid-fight starts unaware unless a crawler can see where it is.
+  // Until the round moves on, moving it re-checks (so you can spawn it and drag it into the next room).
+  const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t) && !t.sneak);
+  for (const m of liveMobs()) {
+    if (!m.engSeen) { m.engSeen = 1; m.engFresh = c.round; }
+    if (m.engFresh === c.round && !state.decls.some(d => d.mobId === m.id)) { if (crew.some(x => losOK(m, x))) delete m.unaware; else m.unaware = true; }
+    else if (m.engFresh != null && m.engFresh !== c.round) delete m.engFresh;
+  }
+  return r;
+})(tidy);
 
 // the unseen attacker: a sneaking crawler striking an unaware Mob has Advantage (p. 84)
 envMods = (orig => function (c, b) {
@@ -14356,8 +14401,156 @@ nextStep = (orig => function () {
 })(nextStep);
 startCombat = (orig => function () { delete state.combat.quiet; return orig.apply(this, arguments); })(startCombat);
 tidy = (orig => function () { const r = orig.apply(this, arguments); if (!state.combat.active || (state.combat.quiet && state.combat.step !== 3 && state.combat.step !== 4)) delete state.combat.quiet; return r; })(tidy);
+/* ---------- v.0118: bug notes from the table (12/3, second batch) ---------- */
+
+/* ===== Mobs: 1 Move + 1 Action. Trading the Attack for a second Move means no Attack (p. 81) =====
+   An ordinary Mob may declare a move up to its Move and still attack, or up to 2× its Move with no attack.
+   Elites and Bosses: each declaration is one Action, so a declaration that attacks can only move up to its Move. */
+const mobMoveFt = m => num(m && m.move, 20) || 20;
+function mobMoveWhy(m, d, ft, attacking) {
+  const mv = mobMoveFt(m), two = m.tier === 'mob' && !attacking;
+  if (ft <= mv) return '';
+  if (two && ft <= mv * 2) return '';
+  if (attacking) return `${m.name} can move ${mv} ft and still attack. Moving ${ft} ft uses both its Actions on Moves, so it can't attack (p. 81).`;
+  return `${m.name} can move at most ${m.tier === 'mob' ? mv * 2 + ' ft (two Moves, no attack)' : mv + ' ft per Action'}. That path is ${ft} ft.`;
+}
+mobMoveOK = (orig => function (mob, d, p) {
+  if (!orig(mob, d, p)) return false;
+  const why = mobMoveWhy(mob, d, num(d.moveFt), d.atkIdx >= 0); if (why) { toast(why); delete d.moveFt; return false; }
+  return true;
+})(mobMoveOK);
+declareAttack = (orig => function (m, atkIdx, targetId) {
+  const d = declsOf(m.id).filter(x => !x.resolved).find(x => x.atkIdx < 0);
+  if (d && d.moveTo && num(d.moveFt) > mobMoveFt(m)) { toast(mobMoveWhy(m, d, num(d.moveFt), true)); return null; }
+  return orig.apply(this, arguments);
+})(declareAttack);
+
+/* ===== Damage lands as each Mob's attack does (p. 82: the GM applies it in Step 3) =====
+   Kept back for a decision only when someone could still change it: a Near Miss Evade an ally could Intervene on,
+   or a hit an ally could Catch. Those wait in the Resolve panel as before. Undo still takes it all back. */
+function holdForWindow(p, tg) {
+  const ev = state.evades[`${p.declId}:${tg.id}`];
+  if (ev && ev.tier === 'Near Miss' && state.tokens.some(x => x.kind === 'crawler' && x.id !== tg.id && !x.dead && x.dying == null && inScene(x) && num(x.actions) > 0)) return true;
+  try { if (catchersFor(p, tg).length) return true; } catch (e) {}
+  return false;
+}
+function autoApply(declIds) {
+  for (const p of state.pending) if (declIds.includes(p.declId)) for (const tg of p.targets) if (!tg.applied && !holdForWindow(p, tg)) applyPendingTarget(p, tg, 'auto');
+}
+resolveSlotRun = (orig => function (slot, quiet) { const r = orig.apply(this, arguments); if (!quiet && slot && slot.calls) autoApply(slot.calls.map(c => c.declId)); return r; })(resolveSlotRun);
+resolveAll = (orig => function () { const r = orig.apply(this, arguments); if (!IS_PLAYER && !state.resolveQ) autoApply(state.decls.map(d => d.id)); return r; })(resolveAll); // no animation: right away
+
+/* ===== AI Favor from wimpy attacks (p. 175, 202): "AI Favor: X" on a weapon Skill or Spell is earned when that attack
+   is the majority of your attacks in a combat of 3+ rounds. Counted per crawler; awarded when the GM ends combat. ===== */
+function favorOf(k) {
+  if (!k || !k.name) return 0;
+  const n = String(k.name).replace(/\s*\((spell|untrained|swap to [^)]*)\)\s*/ig, '').trim();
+  const d = /\(spell\)/i.test(k.name) ? spellDef(n) : (skillDef(n) || spellDef(n));
+  const m = /^\s*(\d+)/.exec(String((d && d.fav) || '')); return m ? +m[1] : 0;
+}
+startRoll = (orig => function (opts) {
+  const err = orig.apply(this, arguments);
+  if (!err && opts && opts.kind === 'attack' && state.combat.active && opts.ctx && opts.ctx.attack) {
+    const c = tok(opts.crawlerId);
+    if (c && c.kind === 'crawler') { const nm = String(opts.ctx.attack.name || '').replace(/\s*\(swap to [^)]*\)/i, ''); c.atkTally = c.atkTally || {}; c.atkTally[nm] = num(c.atkTally[nm]) + 1; c.atkFav = c.atkFav || {}; c.atkFav[nm] = favorOf(opts.ctx.attack); }
+  }
+  return err;
+})(startRoll);
+startCombat = (orig => function () { state.tokens.forEach(t => { delete t.atkTally; delete t.atkFav; }); return orig.apply(this, arguments); })(startCombat);
+act = (orig => function (name) {
+  if (name === 'endCombat' && state.combat.active) {
+    const rounds = num(state.combat.round), wins = [];
+    for (const t of state.tokens) {
+      if (t.kind !== 'crawler' || !t.atkTally) continue;
+      const tot = Object.values(t.atkTally).reduce((a, b) => a + b, 0), [best, n] = Object.entries(t.atkTally).sort((a, b) => b[1] - a[1])[0] || [];
+      const fav = best ? num((t.atkFav || {})[best]) : 0;
+      if (rounds >= 3 && fav > 0 && n * 2 > tot) wins.push([t, best, fav, n, tot]);
+      delete t.atkTally; delete t.atkFav;
+    }
+    if (wins.length) mutate(() => { for (const [t, best, fav, n, tot] of wins) { t.favor = num(t.favor) + fav; log(`★ ${t.name} gains ${fav} AI Favor: ${best} was ${n} of their ${tot} attacks (a wimpy attack, AI Favor ${fav}, in a ${rounds}-round fight).`); } });
+  }
+  return orig.apply(this, arguments);
+})(act);
+
+/* ===== Not on the Hotlist = Retrieve first (p. 84, 86): casting a Spell that isn't on your Hotlist costs 2 Actions
+   (Retrieve it to the Hotlist, then cast). The player is told why, and asked, before anything is spent. ===== */
+function spellOffHotlist(c, k) {
+  if (!c || !k || !/\(spell\)$/i.test(k.name || '')) return '';
+  const n = k.name.replace(/\s*\(spell\)$/i, '');
+  const on = (c.hotbar || []).some(x => x && x.type === 'spell' && low(x.ref) === low(n) && (k.viaItem ? x.item === k.itemId : !x.item || !effectiveSpells(c).some(s => !s.viaItem && low(s.name) === low(n))));
+  return on ? '' : n;
+}
+function retrieveAsk(c, n, ask) { // true = go ahead (2 Actions)
+  if (!state.combat.active) return true; // out of combat it's free
+  if (num(c.actions) < 2) { alert(`${n} isn't on ${c.name}'s Hotlist.\n\nCasting it takes 2 Actions: Retrieve it to the Hotlist (1), then cast (1). ${c.name} has ${c.actions} left.`); return false; }
+  if (!(c.hotbar || []).some(x => !x)) { alert(`${n} isn't on ${c.name}'s Hotlist, and the Hotlist is full. Clear a slot first.`); return false; }
+  return !ask || confirm(`${n} isn't on ${c.name}'s Hotlist.\n\nRetrieve it (1 Action) and cast it (1 Action) = 2 Actions. ${c.name} has ${c.actions}.\n\nGo ahead?`);
+}
+let fromDeckReq = false;
+handleRequest = (orig => function (m) { fromDeckReq = !!(m && m.kind === 'deckAtk'); try { return orig(m); } finally { fromDeckReq = false; } })(handleRequest);
+act = (orig => function (name, id, el) {
+  if (name === 'inspAttack' && !IS_PLAYER) {
+    const c = tok(id), k = c && crawlerAttacks(c)[num(el && el.dataset && el.dataset.k)], n = spellOffHotlist(c, k);
+    if (n) {
+      if (fromDeckReq) { if (state.combat.active && num(c.actions) < 2) { deckNote(c, `${n} isn't on your Hotlist: Retrieve + cast = 2 Actions, and you have ${c.actions}.`); commit(); return; } }
+      else if (!retrieveAsk(c, n, true)) return;
+      let ok = true; mutate(() => { if (toHotbar(c, k.viaItem ? { type: 'spell', ref: n, item: k.itemId } : { type: 'spell', ref: n }) === false) { ok = false; return false; } });
+      if (!ok) return;
+    }
+  }
+  return orig.apply(this, arguments);
+})(act);
+if (IS_DECK) { // the deck asks its player first (and explains when there aren't enough Actions)
+  const g = deckSend; deckSend = function (kind, extra) {
+    if (kind === 'deckAtk') { const c = tok(deckClaim()), k = c && crawlerAttacks(c)[num(extra && extra.k)], n = spellOffHotlist(c, k); if (n && !retrieveAsk(c, n, true)) { renderDeck(); return; } }
+    return g.apply(this, arguments);
+  };
+}
+
+/* ===== Shield Block (Str, Interrupt, p. 198) =====
+   Wielding a shield, in Step 2: 1 Action, one Shield Block Check per physical Attack aimed at you (not Area attacks;
+   Rank 5+: Spells and magical damage too) vs the Mob's to-hit. Success: half the damage, before DR. It still counts as a hit
+   (Debuffs still land). Major Fail: the shield loses 1 DR; Critical Fail: 2. */
+const PHYSICAL = /bludgeon|pierc|slash/i;
+const shieldOf = t => heldItems(t).find(i => i.shield);
+function blockable(t) {
+  const rk = rankOf(t, 'Shield Block');
+  return incomingFor(t).filter(x => x.zone === 'single').filter(x => { const m = tok(x.d.mobId), a = m && m.attacks[x.d.atkIdx]; return a && (PHYSICAL.test(a.type || '') || rk >= 5); })
+    .filter(x => !(state.blocks || {})[`${x.d.id}:${t.id}`]);
+}
+function doShieldBlock(t) {
+  if (!t || !reactPhase() || t.dead || t.dying != null) return false;
+  if (!shieldOf(t)) { toast(`${t.name} isn't holding a shield.`); return false; }
+  const list = blockable(t); if (!list.length) { toast('Nothing to block: Shield Block works on physical single-target attacks (Rank 5: Spells too).'); return false; }
+  if (num(t.actions) < 1) { toast(`${t.name} has no Actions left.`); return false; }
+  t.actions--; state.blocks = state.blocks || {};
+  const rk = rankOf(t, 'Shield Block'), sh = shieldOf(t), mod = rk + statMod(st(t, 'str')) + num((sh.skillMods || {})['Shield Block']);
+  for (const x of list) {
+    const m = tok(x.d.mobId), a = m.attacks[x.d.atkIdx], r = throwD20(rk ? 'normal' : 'dis'), total = r.kept + mod, dc = atkDC(m, a), tier = tierOf(r.kept, total, dc);
+    state.blocks[`${x.d.id}:${t.id}`] = { tier, total, dc };
+    log(`🛡 ${t.name} Shield Blocks ${poss(m.name)} ${a.name}: d20 ${r.kept}${r.dice.length > 1 ? ` (${r.dice.join('/')})` : ''} +${mod} = ${total} vs ${dc} → ${tier}${SUCCESS_TIERS.includes(tier) ? ' (half damage)' : ''}`);
+    if (tier === 'Major Fail' || tier === 'Critical Fail') { const k = tier === 'Major Fail' ? 1 : 2; sh.mods = sh.mods || {}; sh.mods.dr = num(sh.mods.dr) - k; sh.shieldHits = num(sh.shieldHits) + k; log(`🛡 ${sh.name} takes a beating: −${k} DR (Repair fixes it).`); }
+  }
+  return true;
+}
+outcomeFor = (orig => function (p, tg) {
+  const o = orig(p, tg), b = (state.blocks || {})[`${p.declId}:${tg.id}`];
+  if (b && SUCCESS_TIERS.includes(b.tier) && tg.zone === 'single' && o.amount > 0) { o.amount = Math.floor(o.amount / 2); o.why = `${o.why || ''} · Shield Block (half)`; }
+  return o;
+})(outcomeFor);
+newRoundState = (orig => function () { state.blocks = {}; return orig.apply(this, arguments); })(newRoundState);
+rxHTML = (orig => function (t, deck) {
+  const h = orig(t, deck); if (!t || t.kind !== 'crawler' || !reactPhase() || t.dead || t.dying != null || !shieldOf(t)) return h;
+  const list = blockable(t); if (!list.length) return h;
+  const rk = rankOf(t, 'Shield Block'), A = deck ? `data-deck="rx" data-a="rxShield" data-id="${t.id}"` : `data-act="rxShield" data-id="${t.id}"`;
+  const box = `<div class="rxBox"><div class="rxH"><b data-tip="k:Shield Block">🛡 Shield Block</b><span class="muted small">Interrupt · 1 Action · ${rk ? `Rank ${rk}` : 'untrained (Disadvantage)'} · Str · one roll per attack: ${list.map(x => esc((tok(x.d.mobId) || {}).name || '') + ' ' + esc(x.d.attackName || '')).join(', ')} · success = half damage before DR</span></div>
+    <div class="row"><span class="grow"></span><button class="sm pri" ${A} ${num(t.actions) < 1 || (state.roll && !state.roll.revealed) ? 'disabled' : ''}>Block</button></div></div>`;
+  return h ? h.replace('<div class="rxWrap">', '<div class="rxWrap">' + box) : `<div class="rxWrap">${box}</div>`;
+})(rxHTML);
+act = (orig => function (name, id) { if (name === 'rxShield') { const t = tok(id); return mutate(() => doShieldBlock(t)); } return orig.apply(this, arguments); })(act);
+handleRequest = (orig => function (m) { if (m && m.kind === 'rx' && m.a === 'rxShield') { const t = deckClaimOK(m); if (t) mutate(() => doShieldBlock(t)); return; } return orig(m); })(handleRequest);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0117';
+const APP_VERSION = 'v.0118';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

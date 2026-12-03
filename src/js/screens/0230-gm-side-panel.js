@@ -91,7 +91,7 @@ function inspectMob(m) {
     const ar = atkArea(a), inR = tg.filter(t => distFt(pos, t) <= num(a.range, 5)), outN = tg.length - inR.length;
     return `<div class="atkCard"><div class="t"><b data-tip="matk:${m.id}|${i}">${esc(a.name)}</b><span class="muted small">DC ${atkDC(m, a)} (${num(a.hit) + edgeAdj(m)}+F${swarmHitBonus(m) ? ' +' + swarmHitBonus(m) + ' swarm' : ''}) · ${esc(swarmDmg(m, a))} ${esc(a.type)} · ${ar ? esc((ar.len ? ar.len + 'ft ' : '') + ar.shape + (ar.splash ? ` +${ar.splash}ft Splash` : '')) : num(a.range, 5) + ' ft'}</span></div>
       ${a.notes ? `<div class="muted small">${esc(a.notes)}</div>` : ''}
-      ${swarmOn(m) ? `<div class="small flag">🌊 Swarm ×${swarmAlive(m)}: hits every crawler within ${num(a.range, 5)} ft — no target needed.</div>` : ''}
+      ${swarmOn(m) ? `<div class="small flag">🌊 Swarm ×${swarmAlive(m)}: hits every crawler within ${rangeLabel(a)} — no target needed.</div>` : ''}
       <div class="row" style="margin-top:4px">${ar
         ? `<span class="muted small grow">${ar.shape === 'Burst' ? 'Centered on the mob' : 'Aim on the map after declaring'}</span><button class="sm pri" data-act="inspDeclare" data-id="${m.id}" data-k="${i}" ${phase1 ? '' : 'disabled'}>${ar.shape === 'Burst' ? 'Declare' : 'Declare & aim'}</button>`
         : (inR.length ? `<div class="tgtBtns grow">${inR.map(t => { const env = envTags(pos, t, a), los = losOK(pos, t);
@@ -129,7 +129,7 @@ function inspectCrawler(t) {
   const atks = crawlerAttacks(t), tg = validTargets(t), canAct = !c.active || c.step === 3 || c.round === 0;
   h += `<div class="sec"><h3>Attacks</h3>` + (atks.map((a, i) => {
     const inR = tg.filter(x => distFt(t, x) <= num(a.range, 5));
-    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)}${esc(rankLabel(a))} ${esc(a.type)} · ${num(a.range, 5)} ft</span></div>
+    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)}${esc(rankLabel(a))} ${esc(a.type)} · ${rangeLabel(a)}</span></div>
       ${(() => { const ok = canAct && !(state.roll && !state.roll.revealed) && t.dying == null && !t.dead;
         return `<div class="row" style="margin-top:4px">${inR.length ? `<div class="tgtBtns grow">${inR.map(x => { const env = envTags(t, x, a), los = losOK(t, x), adv = t.advVs.includes(x.id);
           return `<button class="sm tgtBtn${los ? '' : ' warn'}" data-act="inspAttack" data-id="${t.id}" data-k="${i}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="Attack roll: ${esc(a.name)} → ${esc(x.name)} · Evade ${evadeOf(x)}${env ? esc(env) : ''}${los ? '' : ' · no line of sight'}${adv ? ' · Advantage' : ''}">${esc(x.name)} <span class="muted">${distFt(t, x)} ft · Ev ${evadeOf(x)}${env ? ' ·' + esc(env.replace(/^ ·/, '')) : ''}${adv ? ' · Adv' : ''}${los ? '' : ' · ⚠'}</span></button>`; }).join('')}</div>` : '<span class="muted small grow">No one in range</span>'}</div></div>`; })()}`;
@@ -223,7 +223,7 @@ function targetingDetail() {
     const cAtks = crawlerAttacks(a);
     h += cAtks.length ? cAtks.map((k, i) => {
       const inR = ft <= num(k.range, 5);
-      return `<div class="row"><b>${esc(k.name)}</b>${k.fromSkill ? `<span class="tag atk">R${k.rank}</span>` : ''}<span class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)}${esc(rankLabel(k))} ${esc(k.type)} · ${num(k.range, 5)} ft</span>
+      return `<div class="row"><b>${esc(k.name)}</b>${k.fromSkill ? `<span class="tag atk">R${k.rank}</span>` : ''}<span class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)}${esc(rankLabel(k))} ${esc(k.type)} · ${rangeLabel(k)}</span>
         <span class="${inR ? 'ok' : 'bad'} small">${inR ? 'in range' : 'out of range'}</span><span class="grow"></span>
         <button class="sm pri" data-act="rollAttack" data-id="${a.id}" data-k="${i}" data-mode="${sizeMode}" ${state.roll && !state.roll.revealed ? 'disabled' : ''}>Attack roll</button></div>`;
     }).join('') : `<div class="muted small">${esc(a.name)} has no attacks yet. Learn Attack Skills in the Sheet tab.</div>`;
@@ -236,7 +236,7 @@ function targetingDetail() {
     h += `<div class="muted small" style="margin:4px 0">${esc(b.name)}'s Evade Check must reach the Attack's DC. Roll damage, then apply by Evade result:</div>`;
     h += a.attacks.map((k, i) => {
       const inR = ft <= num(k.range, 5);
-      return `<div class="row"><b>${esc(k.name)}</b><span class="muted small">DC ${atkDC(a, k)} · ${esc(k.dmg)} ${esc(k.type)} · ${num(k.range, 5)} ft</span>
+      return `<div class="row"><b>${esc(k.name)}</b><span class="muted small">DC ${atkDC(a, k)} · ${esc(k.dmg)} ${esc(k.type)} · ${rangeLabel(k)}</span>
         <span class="${inR ? 'ok' : 'bad'} small">${inR ? 'in range' : 'out of range'}</span><span class="grow"></span>
         <button class="sm" data-act="rollEvade" data-id="${a.id}" data-k="${i}" ${state.roll && !state.roll.revealed ? 'disabled' : ''} title="${esc(b.name)} rolls an Evade Check (d20 + Dex Mod)">Evade roll</button>
         <button class="sm" data-act="rollAtk" data-id="${a.id}" data-k="${i}">Damage</button></div>${k.notes ? `<div class="muted small" style="margin:-4px 0 6px">${esc(k.notes)}</div>` : ''}`;

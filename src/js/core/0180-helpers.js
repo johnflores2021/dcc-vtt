@@ -80,3 +80,4 @@ const pct = t => Math.round((t.hb / t.hbSlots) * 100);
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 2400); }
 const abbr = n => n.split(/[\s-]+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 
+const rangeLabel = a => num(a && a.range, 5) >= 1000 ? 'line of sight' : num(a && a.range, 5) + ' ft'; // v.0118

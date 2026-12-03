@@ -35,7 +35,7 @@ function renderBoard() {
     const d = t.size * c, px = m.offX + t.x * c, py = m.offY + t.y * c;
     const cls = ['token', t.kind, isBoss(t) ? 'boss' : '', state.sel.attacker === t.id ? 'attacker' : '', state.sel.target === t.id ? 'target' : '',
                  t.hidden ? 'hiddenTok' : '', t.dead ? 'dead' : '', t.dying != null && !t.dead ? 'dying' : '',
-                 state.fx && Date.now() - state.fx.t < 1200 && state.fx.ids.includes(t.id) ? 'hitfx' : '', state.dragId === t.id ? 'lifted' : '', t.dodgeAt && Date.now() - t.dodgeAt < 600 ? 'dodge' : ''].join(' ');
+                 state.fx && Date.now() - state.fx.t < 1200 && state.fx.ids.includes(t.id) ? 'hitfx' : '', state.dragId === t.id ? 'lifted' : '', t.walking ? 'walking' : '', t.dodgeAt && Date.now() - t.dodgeAt < 600 ? 'dodge' : ''].join(' ');
     const pet = t.petName ? `<span class="pet" title="${esc(t.petName)}">${esc(t.petIcon || '🐾')}</span>` : '';
     const dy = t.dying != null && !t.dead ? `<span class="dyingN" title="Dying: rounds left">${t.dying}</span>` : '';
     const db = t.debuffs.length ? `<span class="badges">${t.debuffs.slice(0, 3).map(x => `<i>${esc(abbr(x.name))}${x.stacks > 1 ? x.stacks : ''}</i>`).join('')}${t.debuffs.length > 3 ? `<i>+${t.debuffs.length - 3}</i>` : ''}</span>` : '';

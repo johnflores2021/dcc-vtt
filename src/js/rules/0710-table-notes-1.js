@@ -104,7 +104,7 @@ moveRules = (orig => function (t, d, alt) {
 
 // ===== Movement preview: the start square stays marked and the path is drawn until the token is dropped =====
 renderMoveLayers = (orig => function () {
-  orig(); { let d0 = null; try { d0 = drag; } catch (e) {} if (IS_PLAYER && !(d0 && d0.deck)) return; }
+  orig(); { let d0 = null; try { d0 = drag; } catch (e) {} if (IS_PLAYER && !(d0 && d0.deck) && !aimHover) return; }
   const mc = $('#moveLayer'); if (!mc) return; const g = mc.getContext('2d'), m = state.map, c = m.cell;
   const ctr = (x, y, s) => [m.offX + (x + s / 2) * c, m.offY + (y + s / 2) * c];
   let dg = null; try { dg = drag; } catch (e) {}
@@ -122,14 +122,16 @@ renderMoveLayers = (orig => function () {
     }
   }
   // which mob the selected crawler will attack: a faded line and ring
-  const a = tok(state.sel.attacker); if (!a || a.kind !== 'crawler' || dg) return;
-  const sel = document.querySelector('#panel [data-cattgt]:not([disabled])'), tg = tok(aimPick || (sel && sel.value)); if (!tg || tg.dead || !inScene(tg)) return;
+  // v.0118: only while a target button is hovered (the old dropdown left a stale line behind)
+  if (!aimHover || dg) return;
+  const a0 = tok(aimHover.from), a = a0 && a0.kind === 'mob' && typeof plannedPos === 'function' ? plannedPos(a0) : a0, tg = tok(aimHover.to); if (!a || !tg || tg.dead || !inScene(tg)) return;
   const [ax, ay] = ctr(a.x, a.y, a.size), [bx, by] = ctr(tg.x, tg.y, tg.size), rr = c * tg.size * .58;
   g.save(); g.globalAlpha = .5; g.strokeStyle = '#fca5a5'; g.lineWidth = 2; g.setLineDash([8, 7]); g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke();
   g.setLineDash([]); g.lineWidth = 3; g.beginPath(); g.arc(bx, by, rr, 0, Math.PI * 2); g.stroke();
   g.globalAlpha = .18; g.fillStyle = '#ef4444'; g.beginPath(); g.arc(bx, by, rr, 0, Math.PI * 2); g.fill(); g.restore();
 })(renderMoveLayers);
-let aimPick = '';
+let aimPick = '', aimHover = null; // v.0118: { from, to } while the pointer is on a target button
+document.addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('[data-tgt]'); const v = b && !b.disabled ? { to: b.dataset.tgt, from: b.dataset.id || (IS_DECK ? deckClaim() : state.sel.attacker) } : null; if ((v && v.to) !== (aimHover && aimHover.to) || (v && v.from) !== (aimHover && aimHover.from)) { aimHover = v; try { renderMoveLayers(); } catch (x) {} } });
 document.addEventListener('change', e => { if (e.target && e.target.dataset && e.target.dataset.cattgt != null) { aimPick = e.target.value; renderMoveLayers(); } });
 document.addEventListener('focusin', e => { if (e.target && e.target.dataset && e.target.dataset.cattgt != null) { aimPick = e.target.value; renderMoveLayers(); } });
 

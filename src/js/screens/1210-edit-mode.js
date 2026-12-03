@@ -94,3 +94,16 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .mt-btn.edit-go { background: #14532d; border-color: #22c55e; color: #dcfce7 }
   body.gm.gm-edit #board { box-shadow: inset 0 0 0 3px #f59e0b88 }
 </style>`);
+/* v.0118 (bug note): in Edit mode the GM moves tokens freely in any combat phase — no declarations, no Action cost,
+   walls ignored — the same as holding Alt while dragging. */
+if (!IS_PLAYER) {
+  let editTokDrag = false;
+  const forceAlt = e => { try { Object.defineProperty(e, 'altKey', { value: true }); } catch (x) {} };
+  const w = document.getElementById('wrap');
+  if (w) {
+    w.addEventListener('pointerdown', e => { editTokDrag = editOn() && !!(e.target.closest && e.target.closest('.token')); if (editTokDrag) forceAlt(e); }, true);
+    w.addEventListener('pointermove', e => { if (editTokDrag) forceAlt(e); }, true);
+    const up = e => { if (editTokDrag) { forceAlt(e); setTimeout(() => { editTokDrag = false; }, 0); } };
+    w.addEventListener('pointerup', up, true); w.addEventListener('pointercancel', up, true);
+  }
+}
