@@ -396,3 +396,20 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R2 Scat Thug takes 27 → −1 DR = 26 Fire → 3 slots (slot = 1). HB 0/3. Scat Thug is defeated.
 
 > **Handled in v.0125 (3:30 PM batch):** 1 the phase button sits next to the step pills · 2 Playground target dummies · 3 Attacks split into ⚡ Hotlist / 📚 Everything else (GM Inspect and decks) · 4 roll card shine stays on the card
+
+## 12/3/2026, 4:04:11 PM (1 note)
+
+### 1. when firing dirt clod or other spells it seems to not resolve the hit and just sits with the pending roll screen with no options
+- **When:** 12/3/2026, 4:03:20 PM · v.0127 · johnflores2021.github.io
+- **Situation:** battle map · combat round 4, Step 4: Act · Floor 1 · GM tab: inspect · decks: 0 · online: on
+- **Selected:** 🔥 Blaster (crawler L15, HB 10/10, MP 368, Actions 1) → Trash Princess (mob, HB 4/4)
+- **Open roll:** Dirt Clod (Spell) vs Trash Princess
+- **Last log lines:**
+  - R3 🔥 Blaster — Bad Faith (Spell) vs 🔮 Hex Dummy: Critical Hit
+  - R3 🔥 Blaster Bad Faith (Spell) damage = 33 (6d8: 6d8[4,8,5,5,2,2] +2 + Rank 1d10[5])
+  - R3 🔮 Hex Dummy takes 33 Necrotic → 6 slots (slot = 5). HB 87/100.
+  - R4 Round 4 begins.
+  - R4 Declarations revealed: 0. Crawlers may react.
+  - R4 Crawler Action Phase.
+  - R4 🔥 Blaster spends 1 Mana on Dirt Clod.
+  - R4 🔥 Blaster rolls Dirt Clod (Spell) vs Trash Princess: d20 8 → 8 +14 = 22 vs DC 13
