@@ -415,3 +415,48 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R4 🔥 Blaster rolls Dirt Clod (Spell) vs Trash Princess: d20 8 → 8 +14 = 22 vs DC 13
 
 > **v.0128 (4:04 PM note):** with 🎲 Dice on the GM screen, the roll window over the map kept the spinning card after the spin ended (a random number, no total). It now refreshes when the dice lock in.
+
+## 12/3/2026, 4:39:19 PM (3 notes)
+
+### 1. it seems to sometimes draw a connection line to a token that sticks when i swap to different crawler tokens i can sometimes resolve by picking the mob token up and dropping it in place
+- **When:** 12/3/2026, 4:35:08 PM · v.0128 · johnflores2021.github.io
+- **Situation:** battle map · combat round 1, Step 4: Act · Floor 1 · GM tab: inspect · decks: 0 · online: on
+- **Selected:** ⚔️ Warrior (crawler L15, HB 10/10, MP 406, Actions 2)
+- **Last log lines:**
+  - R1 🎯 Training Dummy takes 18 Bludgeoning → 3 slots (slot = 5). HB 97/100.
+  - R1 🎯 Training Dummy gains Woozy.
+  - R1 🔥 Blaster spends 1 Mana on Dirt Clod.
+  - R1 🔥 Blaster rolls Dirt Clod (Spell) vs 🎯 Training Dummy: d20 16 → 16 +14 = 30 vs DC 12
+  - R1 🔥 Blaster — Dirt Clod (Spell) vs 🎯 Training Dummy: Amazing Success
+  - R1 🔥 Blaster Dirt Clod (Spell) damage = 16 (4d2: 4d2[2,2,2,1] +4 + Rank 1d10[4] + F 1)
+  - R1 🎯 Training Dummy takes 16 Bludgeoning → 3 slots (slot = 5). HB 94/100.
+  - R1 🎯 Training Dummy already has Woozy (not stackable).
+
+### 2. can we remove the line that connects the token to the anchor point and keep the line that is connecting the anchor point to the square it would drop into
+- **When:** 12/3/2026, 4:36:28 PM · v.0128 · johnflores2021.github.io
+- **Situation:** battle map · combat round 1, Step 4: Act · Floor 1 · GM tab: inspect · decks: 0 · online: on
+- **Selected:** 👊 Brawler (crawler L15, HB 10/10, MP 406, Actions 2)
+- **Last log lines:**
+  - R1 🎯 Training Dummy takes 18 Bludgeoning → 3 slots (slot = 5). HB 97/100.
+  - R1 🎯 Training Dummy gains Woozy.
+  - R1 🔥 Blaster spends 1 Mana on Dirt Clod.
+  - R1 🔥 Blaster rolls Dirt Clod (Spell) vs 🎯 Training Dummy: d20 16 → 16 +14 = 30 vs DC 12
+  - R1 🔥 Blaster — Dirt Clod (Spell) vs 🎯 Training Dummy: Amazing Success
+  - R1 🔥 Blaster Dirt Clod (Spell) damage = 16 (4d2: 4d2[2,2,2,1] +4 + Rank 1d10[4] + F 1)
+  - R1 🎯 Training Dummy takes 16 Bludgeoning → 3 slots (slot = 5). HB 94/100.
+  - R1 🎯 Training Dummy already has Woozy (not stackable).
+
+### 3. can we include heals and spells that are not direct attacks on the attack list and lets rename the attack list to actions
+- **When:** 12/3/2026, 4:38:30 PM · v.0128 · johnflores2021.github.io
+- **Situation:** battle map · combat round 1, Step 4: Act · Floor 1 · GM tab: inspect · decks: 0 · online: on
+- **Selected:** ✨ Healer (crawler L15, HB 10/10, MP 402, Actions 0) → 🎯 Training Dummy (mob, HB 87/100, Woozy)
+- **Open roll:** Thrash vs 🎯 Training Dummy → Amazing Success
+- **Last log lines:**
+  - R1 🎯 Training Dummy takes 22 Bludgeoning → 4 slots (slot = 5). HB 90/100.
+  - R1 ⚔️ Warrior moves 20 ft (the Step of their next 2 Actions, which then brings no second Step). 0 ft of Steps left.
+  - R1 ⚔️ Warrior rolls Thrash vs 🎯 Training Dummy: d20 16 → 16 +14 = 30 vs DC 12
+  - R1 ⚔️ Warrior — Thrash vs 🎯 Training Dummy: Amazing Success
+  - R1 ⚔️ Warrior Thrash damage = 19 (3d4: 3d4[3,3,1] +4 + Rank 1d10[7] + F 1)
+  - R1 🎯 Training Dummy takes 19 → 3 slots (slot = 5). HB 87/100.
+  - R1 ✨ Healer casts Heal (Rank 10) −2 Mana.
+  - R1 ✨ Healer casts Heal Others (Rank 10) −6 Mana.
