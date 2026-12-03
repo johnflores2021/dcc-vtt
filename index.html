@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0108</title>
+<title>DCC VTT — Combat Core v.0109</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -2760,7 +2760,7 @@ function renderBoard() {
   svg.innerHTML = s;
   renderRollOverlay(); rollFlare(); setBanner(); renderPhaseBar(); renderCelebrate(); renderCover(); renderDarkness(); renderMoveLayers(); renderMinimap(); fxSync();
   if (state.fx && Date.now() - state.fx.t < 1200) { clearTimeout(renderBoard.fxT); renderBoard.fxT = setTimeout(renderBoard, 1250); }
-  $('#hint').textContent = state.tokens.length ? '' : (IS_PLAYER ? 'Waiting for the GM…' : 'Add crawlers with GM Tools → Crawler Creation Wizard, spawn mobs from the Bestiary. Upload a map in the Map tab.');
+  $('#hint').textContent = state.tokens.length || !IS_PLAYER ? '' : 'Waiting for the GM…'; // v.0109: no setup message floating over the GM's board (the TV still says it's waiting)
   applyView();
 }
 
@@ -13855,7 +13855,7 @@ tidy = (orig => function () {
   }
 })(tidy);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0108';
+const APP_VERSION = 'v.0109';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

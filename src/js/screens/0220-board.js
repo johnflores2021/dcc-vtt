@@ -72,7 +72,7 @@ function renderBoard() {
   svg.innerHTML = s;
   renderRollOverlay(); rollFlare(); setBanner(); renderPhaseBar(); renderCelebrate(); renderCover(); renderDarkness(); renderMoveLayers(); renderMinimap(); fxSync();
   if (state.fx && Date.now() - state.fx.t < 1200) { clearTimeout(renderBoard.fxT); renderBoard.fxT = setTimeout(renderBoard, 1250); }
-  $('#hint').textContent = state.tokens.length ? '' : (IS_PLAYER ? 'Waiting for the GM…' : 'Add crawlers with GM Tools → Crawler Creation Wizard, spawn mobs from the Bestiary. Upload a map in the Map tab.');
+  $('#hint').textContent = state.tokens.length || !IS_PLAYER ? '' : 'Waiting for the GM…'; // v.0109: no setup message floating over the GM's board (the TV still says it's waiting)
   applyView();
 }
 
