@@ -1,7 +1,7 @@
 {
  "app": "dcc-vtt-crawlers",
  "v": 1,
- "savedAt": 1796256354520,
+ "savedAt": 1796258168531,
  "crawlers": [
   {
    "name": "Alyssa",
@@ -1329,7 +1329,7 @@
   },
   {
    "name": "Frank",
-   "savedAt": 1796256354453,
+   "savedAt": 1796258168531,
    "level": 5,
    "race": "Human",
    "cls": "",
@@ -1384,18 +1384,95 @@
      {
       "name": "Unarmed Combat",
       "rank": 3
+     },
+     {
+      "name": "Good First Impression",
+      "rank": 1
+     },
+     {
+      "name": "Investigation",
+      "rank": 3
+     },
+     {
+      "name": "Deception",
+      "rank": 2
+     },
+     {
+      "name": "Persuasion",
+      "rank": 2
+     },
+     {
+      "name": "Handgun",
+      "rank": 7
+     },
+     {
+      "name": "Tactics",
+      "rank": 4
+     },
+     {
+      "name": "Driving",
+      "rank": 2
+     },
+     {
+      "name": "Repair",
+      "rank": 2
+     },
+     {
+      "name": "Stealth",
+      "rank": 2
+     },
+     {
+      "name": "Intimidate",
+      "rank": 2
+     },
+     {
+      "name": "Double Tap",
+      "rank": 2
+     },
+     {
+      "name": "Throwing",
+      "rank": 1
      }
     ],
-    "spells": [],
+    "spells": [
+     {
+      "name": "Heal",
+      "rank": 1
+     }
+    ],
     "hotbar": [
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
-     null,
+     {
+      "type": "item",
+      "ref": "q42a20f"
+     },
+     {
+      "type": "item",
+      "ref": "ym6j2gi"
+     },
+     {
+      "type": "item",
+      "ref": "gq368zu"
+     },
+     {
+      "type": "item",
+      "ref": "zgtin1a"
+     },
+     {
+      "type": "item",
+      "ref": "oqcrmvx"
+     },
+     {
+      "type": "item",
+      "ref": "2x0mz07"
+     },
+     {
+      "type": "item",
+      "ref": "j5c3f0m"
+     },
+     {
+      "type": "spell",
+      "ref": "Heal"
+     },
      null,
      null
     ],
