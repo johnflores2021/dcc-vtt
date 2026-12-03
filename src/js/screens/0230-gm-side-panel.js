@@ -289,15 +289,16 @@ const artGroup = k => (DEFAULT_ART[k] || {}).grp || (/^rc_/.test(k) ? 'pool' : '
 const artLabel = k => (DEFAULT_ART[k] || {}).name || k.replace(/^rc_/, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 function artOptions(sel) {
   const keys = Object.keys(tokenArt).sort(), o = k => `<option value="${esc(k)}" ${sel === k ? 'selected' : ''}>${esc(artLabel(k))}</option>`;
-  const crew = keys.filter(k => artGroup(k) === 'crew'), pool = keys.filter(k => artGroup(k) === 'pool' || artGroup(k) === 'poolLow'), rest = keys.filter(k => !artGroup(k));
+  const crew = keys.filter(k => artGroup(k) === 'crew'), pool = keys.filter(k => /^pool/.test(artGroup(k))), rest = keys.filter(k => !artGroup(k));
   return `${crew.length ? `<optgroup label="Your crawlers">${crew.map(o).join('')}</optgroup>` : ''}${pool.length ? `<optgroup label="Random crawler portraits">${pool.map(o).join('')}</optgroup>` : ''}<optgroup label="Mobs & other art">${rest.map(o).join('')}</optgroup>`;
 }
 // Random crawlers get a portrait from the random-crawler sheet: an unused one if possible, and the portrait's first name
-const LOW_LEVEL_MAX = 14; // v.0102: crawlers under Level 15 (Floors 1-3 territory) get the fresh-off-the-street portraits
-function givePortrait(t, level) { // Level 1-14: the poolLow portraits first; Level 15+: the battle-worn ones
+const LOW_LEVEL_MAX = 14, MID_LEVEL_MAX = 50; // v.0104: portrait tiers by Level: 1-14 fresh off the street (poolLow), 15-50 geared up (poolMid), 51+ battle-worn (pool)
+function givePortrait(t, level) { // the crawler's own tier first; when it's all in use, the nearest tier with a free portrait
   const lv = num(level != null ? level : t.level, 1), used = new Set(state.tokens.filter(x => x !== t && x.kind === 'crawler').map(x => x.art));
-  const keys = g => Object.keys(tokenArt).filter(k => artGroup(k) === g), first = lv <= LOW_LEVEL_MAX ? keys('poolLow') : keys('pool'), second = lv <= LOW_LEVEL_MAX ? keys('pool') : keys('poolLow');
-  const pool = first.filter(k => !used.has(k)).length ? first : second.filter(k => !used.has(k)).length ? second : [...first, ...second]; if (!pool.length) return;
+  const keys = g => Object.keys(tokenArt).filter(k => artGroup(k) === g);
+  const order = (lv <= LOW_LEVEL_MAX ? ['poolLow', 'poolMid', 'pool'] : lv <= MID_LEVEL_MAX ? ['poolMid', 'pool', 'poolLow'] : ['pool', 'poolMid', 'poolLow']).map(keys);
+  const pool = order.find(g => g.some(k => !used.has(k))) || order.flat(); if (!pool.length) return;
   const free = pool.filter(k => !used.has(k));
   const k = pickOne(free.length ? free : pool), info = DEFAULT_ART[k] || {};
   t.art = k;

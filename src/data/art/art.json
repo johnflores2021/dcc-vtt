@@ -262,5 +262,53 @@
   "grp": "poolLow",
   "name": "Marcus",
   "g": "m"
+ },
+ "rc_hank_mid": {
+  "c": 0.99,
+  "grp": "poolMid",
+  "name": "Hank",
+  "g": "m"
+ },
+ "rc_owen_mid": {
+  "c": 0.99,
+  "grp": "poolMid",
+  "name": "Owen",
+  "g": "m"
+ },
+ "rc_jess_mid": {
+  "c": 0.99,
+  "grp": "poolMid",
+  "name": "Jess",
+  "g": "f"
+ },
+ "rc_marcy_mid": {
+  "c": 0.99,
+  "grp": "poolMid",
+  "name": "Marcy",
+  "g": "f"
+ },
+ "rc_dale_mid": {
+  "c": 0.99,
+  "grp": "poolMid",
+  "name": "Dale",
+  "g": "m"
+ },
+ "rc_kyle_mid": {
+  "c": 0.99,
+  "grp": "poolMid",
+  "name": "Kyle",
+  "g": "m"
+ },
+ "rc_rita_mid": {
+  "c": 0.99,
+  "grp": "poolMid",
+  "name": "Rita",
+  "g": "f"
+ },
+ "rc_marcus_mid": {
+  "c": 0.99,
+  "grp": "poolMid",
+  "name": "Marcus",
+  "g": "m"
  }
 }
