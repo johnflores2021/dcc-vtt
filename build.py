@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build index.html (the whole app, one file) from the pieces in src/.
 
-    python build.py           write index.html
+    python build.py           write index.html (and version.json, which open copies of the app check for updates)
     python build.py --check   build in memory and report whether index.html matches (changes nothing)
 
 Needs only Python 3 — no packages. The output is the same single file as always: copy index.html to
@@ -26,6 +26,7 @@ import base64, json, os, re, sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
 OUT = os.path.join(ROOT, 'index.html')
+VER_OUT = os.path.join(ROOT, 'version.json')
 
 
 def read(rel):
@@ -96,12 +97,16 @@ def main():
     ver = (re.search(r"const APP_VERSION = '([^']+)'", html) or [None, '?'])[1]
     if '--check' in sys.argv:
         cur = open(OUT, encoding='utf-8', newline='').read() if os.path.exists(OUT) else ''
-        if cur == html:
+        vj = json.dumps({'version': ver}) + '\n'
+        vcur = open(VER_OUT, encoding='utf-8').read() if os.path.exists(VER_OUT) else ''
+        if cur == html and vcur == vj:
             print(f'index.html is up to date ({ver}).')
             return
         sys.exit('index.html differs from src/ — run: python build.py')
     with open(OUT, 'w', encoding='utf-8', newline='\n') as f:
         f.write(html)
+    with open(VER_OUT, 'w', encoding='utf-8', newline='\n') as f:  # tiny file the app checks to know a newer version is out
+        f.write(json.dumps({'version': ver}) + '\n')
     print(f'Built index.html — {ver}, {len(html) / 1e6:.2f} MB, {len(js_files())} code files.')
 
 
