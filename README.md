@@ -29,7 +29,7 @@ You only need Python 3. There are no packages to install.
 | `src/js/boot/` | Startup |
 | `src/online/` | Online rooms (Firebase) |
 | `src/data/` | Bestiary, catalog (skills/spells/debuffs), races & classes, neighborhood guides |
-| `src/data/art/` | Built-in token pictures (`slug.jpg`) and their crop and group info (`art.json`) |
+| `src/data/art/` | Built-in token pictures (`slug.webp`) and their crop and group info (`art.json`) |
 
 ## How the code fits together
 

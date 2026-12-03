@@ -12,14 +12,14 @@ How src/ is laid out
                            @@include <path>            a file's text, as is
                            @@js                        every src/js/**/NNNN-name.js, in number order (folders don't matter)
                            @@json <id> <path> <style>  a data file, packed onto one line (style: compact | spaced)
-                           @@art <id> <path>           the built-in token art: art.json + one .jpg per picture
+                           @@art <id> <path>           the built-in token art: art.json + one picture per entry (slug.webp, or .jpg / .png)
   css/app.css            all styles
   js/<area>/NNNN-*.js    the app code. All files run as ONE script, in number order, so later files can use
                          (and wrap) anything defined in earlier ones. To add code, add a file with a number
                          between its neighbours (e.g. 1195-my-feature.js) — the gaps of 10 are there for that.
   online/room.module.js  the online-room (Firebase) module
   data/*.json            bestiary, catalog (skills/spells/debuffs), races & classes, neighborhood guides
-  data/art/              built-in token pictures (slug.jpg) and their crop/group info (art.json)
+  data/art/              built-in token pictures (slug.webp; .jpg/.png also work) and their crop/group info (art.json)
 """
 import base64, json, os, re, sys
 
@@ -77,8 +77,14 @@ def build():
             meta, base = json.loads(read(rel)), os.path.dirname(rel)
             art = {}
             for slug, info in meta.items():
-                with open(os.path.join(SRC, base, slug + '.jpg'), 'rb') as f:
-                    art[slug] = {'u': 'data:image/jpeg;base64,' + base64.b64encode(f.read()).decode(), **info}
+                for ext, mime in (('.webp', 'image/webp'), ('.jpg', 'image/jpeg'), ('.png', 'image/png')):
+                    path = os.path.join(SRC, base, slug + ext)
+                    if os.path.exists(path):
+                        with open(path, 'rb') as f:
+                            art[slug] = {'u': f'data:{mime};base64,' + base64.b64encode(f.read()).decode(), **info}
+                        break
+                else:
+                    sys.exit(f'build: no picture for {slug} in {base} (.webp, .jpg or .png)')
             out.append(f'<script id="{sid}" type="application/json">{one_line_json(art, "compact")}</script>')
         else:
             sys.exit(f'build: unknown directive in page.html: {line[:60]}')
