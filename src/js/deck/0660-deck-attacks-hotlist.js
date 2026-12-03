@@ -32,10 +32,10 @@ deckHTML = (orig => function () {
   let h = orig(); const c = deckClaim(), mine = state.tokens.find(x => x.id === c && x.kind === 'crawler');
   if (!mine) return h.replace(/<button class="pri" data-deck="claim" data-id="([^"]+)">Claim<\/button>/g, (m, id) => { const cl = (state.claims || {})[id]; return cl && cl.dev !== DEV ? '<span class="tag">In use</span>' : m; });
   const ok = deckCanAct(mine);
-  h = h.replace(/<button data-deck="ping" data-text="I attack with [^"]*">I attack<\/button>/g, () => '§ATK§');
+  h = h.replace(/<button data-deck="ping" data-ki="(\d+)" data-text="I attack with [^"]*">I attack<\/button>/g, (m0, ki) => `§ATK${ki}§`);
   // v.0118 (bug note): one button per target in range, like the GM's Inspect tab, instead of one Attack button + the dropdown
   const atks = crawlerAttacks(mine), ts = deckTargets();
-  let i = 0; h = h.replace(/§ATK§/g, () => { const k = i++, a = atks[k], inR = a ? ts.filter(x => distFt(mine, x) <= num(a.range, 5)) : [];
+  h = h.replace(/§ATK(\d+)§/g, (m0, ki) => { const k = +ki, a = atks[k], inR = a ? ts.filter(x => distFt(mine, x) <= num(a.range, 5)) : [];
     return inR.length ? `<span class="tgtBtns">${inR.map(x => `<button class="sm tgtBtn ${ok ? 'pri' : ''}" data-deck="atk" data-k="${k}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="Attack ${esc(x.name)} with ${esc(a.name)}">🎯 ${esc(x.name)} <span class="muted">${distFt(mine, x)} ft</span></button>`).join('')}</span>`
       : `<span class="muted small">${ts.length ? 'No one in range' : 'No targets in view'}</span>`; });
   return h.replace('<div class="deckMapBox">', `${state.combat.active || deckTargets().length ? deckAtkHTML(mine) : ''}<div class="deckMapBox">`);

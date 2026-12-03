@@ -955,3 +955,8 @@
 #pgBanner b{letter-spacing:.06em}
 body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
 .pgSec{border-color:#7c3aed!important}
+/* v.0125 (bug note): the roll card's shine stays on the card (it used to slide off past the right edge) */
+#rollCard.fl-great::after,#rollCard.fl-crit::after,#rollCard.fl-assist::after{inset:0;width:auto;transform:none;border-radius:inherit;
+  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.24) 50%,transparent 65%) no-repeat;background-size:300% 100%;background-position:120% 0;animation:shimmerInside 1.6s ease-in-out 1 forwards}
+@keyframes shimmerInside{0%{background-position:120% 0;opacity:1}90%{opacity:1}100%{background-position:-20% 0;opacity:0}}
+.tb-mid .tb-next{margin-left:6px;padding:4px 12px;white-space:nowrap}

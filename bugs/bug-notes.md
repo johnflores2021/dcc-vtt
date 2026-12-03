@@ -394,3 +394,5 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R2 🔥 Blaster — Fireball (Spell) vs Scat Thug: Amazing Success
   - R2 🔥 Blaster Fireball (Spell) damage = 27 (3d12: 3d12[6,4,6] +4 + Rank 1d10[6] + F 1)
   - R2 Scat Thug takes 27 → −1 DR = 26 Fire → 3 slots (slot = 1). HB 0/3. Scat Thug is defeated.
+
+> **Handled in v.0125 (3:30 PM batch):** 1 the phase button sits next to the step pills · 2 Playground target dummies · 3 Attacks split into ⚡ Hotlist / 📚 Everything else (GM Inspect and decks) · 4 roll card shine stays on the card

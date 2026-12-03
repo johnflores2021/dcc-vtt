@@ -40,9 +40,11 @@ function renderTopbar() {
   const combatBtns = ex ? '' : c.paused && !c.active
     ? `<button class="tb-btn amber" data-act="combatResume" title="Back to Round ${c.paused.round}, ${esc(STEP_SHORT[c.paused.step] || '')}">▶ Resume combat</button><span class="tb-btn" style="pointer-events:none;opacity:.85">⏸ Paused: free movement</span><button class="tb-btn rose" data-act="endCombat">End</button>`
     : !c.active
-    ? `<button class="tb-btn amber" data-act="startCombat">⚔️ Start combat</button><button class="tb-btn" data-act="startSurprise">Surprise round</button>`
-    : `<button class="tb-btn amber ${c.step === 1 && allLocked ? 'allSet' : ''}" data-act="nextStep" title="Advance and run the next step">${nextLabel}${c.step === 1 && allLocked ? ' ✓' : ''}</button>
-       <button class="tb-btn" data-act="undo" title="Undo (Ctrl+Z)">↶</button><button class="tb-btn" data-act="resetRound" title="Reset this round to step 1">⟲</button><button class="tb-btn" data-act="combatPause" title="Pause: crawlers move freely (no Steps, no Actions) until you resume or someone attacks">⏸ Pause</button><button class="tb-btn rose" data-act="endCombat">End</button>`;
+    ? `<button class="tb-btn" data-act="startSurprise">Surprise round</button>`
+    : `<button class="tb-btn" data-act="undo" title="Undo (Ctrl+Z)">↶</button><button class="tb-btn" data-act="resetRound" title="Reset this round to step 1">⟲</button><button class="tb-btn" data-act="combatPause" title="Pause: crawlers move freely (no Steps, no Actions) until you resume or someone attacks">⏸ Pause</button><button class="tb-btn rose" data-act="endCombat">End</button>`;
+  // v.0125 (bug note): the main phase button sits right next to the phase pills
+  const phaseBtn = ex || (c.paused && !c.active) ? '' : !c.active ? `<button class="tb-btn amber tb-next" data-act="startCombat">⚔️ Start combat</button>`
+    : `<button class="tb-btn amber tb-next ${c.step === 1 && allLocked ? 'allSet' : ''}" data-act="nextStep" title="Advance and run the next step">${nextLabel}${c.step === 1 && allLocked ? ' ✓' : ''}</button>`;
   const logs = state.log.slice(-40).reverse();
   const html = `<div class="tb-row">
       <div class="tb-brand"><span class="tb-logo">DCC</span><div><div class="tb-title">SYSTEM AI // VTT <span class="tb-badge">GM VIEW</span></div>
@@ -51,7 +53,7 @@ function renderTopbar() {
       <div class="tb-group tb-mid">
         <span class="tb-k">FLOOR</span><button class="tb-mini" data-act="floorAdj" data-id="-1" aria-label="Floor down">−</button><b class="tb-num">${F()}</b><button class="tb-mini" data-act="floorAdj" data-id="1" aria-label="Floor up">+</button>
         <span class="tb-k" style="margin-left:6px">RND</span><b class="tb-num">${c.active ? (c.round === 0 ? 'S' : c.round) : '—'}</b>
-        <span class="tb-sep"></span>${pills}
+        <span class="tb-sep"></span>${pills}${phaseBtn}
         <button class="tb-slider ${ex ? '' : 'battle'}" data-act="setMode" data-id="${ex ? 'combat' : 'explore'}" title="Switch between exploring and battle">
           <span class="l">🧭 Explore</span><i class="track"><i class="knob"></i></i><span class="r">⚔️ Battle</span></button></div>
       <div class="tb-group tb-clock"><span title="Collapse clock">⏳ <b>${fmtCollapse()}</b></span><button class="tb-mini wide" data-act="passHour" title="Let an hour pass">+1h</button>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0124</title>
+<title>DCC VTT — Combat Core v.0125</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -963,6 +963,11 @@
 #pgBanner b{letter-spacing:.06em}
 body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
 .pgSec{border-color:#7c3aed!important}
+/* v.0125 (bug note): the roll card's shine stays on the card (it used to slide off past the right edge) */
+#rollCard.fl-great::after,#rollCard.fl-crit::after,#rollCard.fl-assist::after{inset:0;width:auto;transform:none;border-radius:inherit;
+  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.24) 50%,transparent 65%) no-repeat;background-size:300% 100%;background-position:120% 0;animation:shimmerInside 1.6s ease-in-out 1 forwards}
+@keyframes shimmerInside{0%{background-position:120% 0;opacity:1}90%{opacity:1}100%{background-position:-20% 0;opacity:0}}
+.tb-mid .tb-next{margin-left:6px;padding:4px 12px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -2945,7 +2950,8 @@ function inspectCrawler(t) {
   if (ground.length) h += `<div class="sec"><h3>On the ground nearby</h3>${ground.map(dp => `<div class="row"><span class="grow">${dropIcon(dp.item)} ${esc(dp.item.name)}</span><button class="sm pri" data-act="pickUp" data-id="${dp.id}" data-k="${t.id}">Pick up${state.combat.active ? ' (Step)' : ''}</button></div>`).join('')}</div>`;
   // attacks
   const atks = crawlerAttacks(t), tg = validTargets(t), canAct = !c.active || c.step === 3 || c.round === 0;
-  h += `<div class="sec"><h3>Attacks</h3>` + (atks.map((a, i) => {
+  h += `<div class="sec"><h3>Attacks</h3>${atkTabsHTML(t, false)}` + (atks.map((a, i) => {
+    if (!atkInTab(t, a, sUI.atkTab)) return '';
     const inR = tg.filter(x => distFt(t, x) <= num(a.range, 5));
     return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)}${esc(rankLabel(a))} ${esc(a.type)} · ${rangeLabel(a)}</span></div>
       ${(() => { const ok = canAct && !(state.roll && !state.roll.revealed) && t.dying == null && !t.dead;
@@ -4484,9 +4490,11 @@ function renderTopbar() {
   const combatBtns = ex ? '' : c.paused && !c.active
     ? `<button class="tb-btn amber" data-act="combatResume" title="Back to Round ${c.paused.round}, ${esc(STEP_SHORT[c.paused.step] || '')}">▶ Resume combat</button><span class="tb-btn" style="pointer-events:none;opacity:.85">⏸ Paused: free movement</span><button class="tb-btn rose" data-act="endCombat">End</button>`
     : !c.active
-    ? `<button class="tb-btn amber" data-act="startCombat">⚔️ Start combat</button><button class="tb-btn" data-act="startSurprise">Surprise round</button>`
-    : `<button class="tb-btn amber ${c.step === 1 && allLocked ? 'allSet' : ''}" data-act="nextStep" title="Advance and run the next step">${nextLabel}${c.step === 1 && allLocked ? ' ✓' : ''}</button>
-       <button class="tb-btn" data-act="undo" title="Undo (Ctrl+Z)">↶</button><button class="tb-btn" data-act="resetRound" title="Reset this round to step 1">⟲</button><button class="tb-btn" data-act="combatPause" title="Pause: crawlers move freely (no Steps, no Actions) until you resume or someone attacks">⏸ Pause</button><button class="tb-btn rose" data-act="endCombat">End</button>`;
+    ? `<button class="tb-btn" data-act="startSurprise">Surprise round</button>`
+    : `<button class="tb-btn" data-act="undo" title="Undo (Ctrl+Z)">↶</button><button class="tb-btn" data-act="resetRound" title="Reset this round to step 1">⟲</button><button class="tb-btn" data-act="combatPause" title="Pause: crawlers move freely (no Steps, no Actions) until you resume or someone attacks">⏸ Pause</button><button class="tb-btn rose" data-act="endCombat">End</button>`;
+  // v.0125 (bug note): the main phase button sits right next to the phase pills
+  const phaseBtn = ex || (c.paused && !c.active) ? '' : !c.active ? `<button class="tb-btn amber tb-next" data-act="startCombat">⚔️ Start combat</button>`
+    : `<button class="tb-btn amber tb-next ${c.step === 1 && allLocked ? 'allSet' : ''}" data-act="nextStep" title="Advance and run the next step">${nextLabel}${c.step === 1 && allLocked ? ' ✓' : ''}</button>`;
   const logs = state.log.slice(-40).reverse();
   const html = `<div class="tb-row">
       <div class="tb-brand"><span class="tb-logo">DCC</span><div><div class="tb-title">SYSTEM AI // VTT <span class="tb-badge">GM VIEW</span></div>
@@ -4495,7 +4503,7 @@ function renderTopbar() {
       <div class="tb-group tb-mid">
         <span class="tb-k">FLOOR</span><button class="tb-mini" data-act="floorAdj" data-id="-1" aria-label="Floor down">−</button><b class="tb-num">${F()}</b><button class="tb-mini" data-act="floorAdj" data-id="1" aria-label="Floor up">+</button>
         <span class="tb-k" style="margin-left:6px">RND</span><b class="tb-num">${c.active ? (c.round === 0 ? 'S' : c.round) : '—'}</b>
-        <span class="tb-sep"></span>${pills}
+        <span class="tb-sep"></span>${pills}${phaseBtn}
         <button class="tb-slider ${ex ? '' : 'battle'}" data-act="setMode" data-id="${ex ? 'combat' : 'explore'}" title="Switch between exploring and battle">
           <span class="l">🧭 Explore</span><i class="track"><i class="knob"></i></i><span class="r">⚔️ Battle</span></button></div>
       <div class="tb-group tb-clock"><span title="Collapse clock">⏳ <b>${fmtCollapse()}</b></span><button class="tb-mini wide" data-act="passHour" title="Let an hour pass">+1h</button>
@@ -5479,7 +5487,7 @@ function deckHTML() {
     const atks = crawlerAttacks(t);
     body = `${lockable ? `<div class="deckCall ${locked ? 'ok' : ''}"><b>${locked ? '✓ Locked in' : 'Step 2: React'}</b><span class="grow">${incoming.length ? `Incoming: ${incoming.map(esc).join(', ')}` : 'Choose your reaction, then lock in.'}</span>${incoming.length && !locked ? `<button data-deck="rx" data-a="rxEvade" data-id="${t.id}" ${t.actions < 1 ? 'disabled' : ''}>🛡️ Evade</button>` : ''}${deckStepBtn(t, locked)}<button class="${locked ? '' : 'pri'}" data-deck="lock">${locked ? 'Unlock' : 'Lock in'}</button></div>` : ''}
       <div class="deckMapBox"><canvas id="deckMap"></canvas></div>${deckRollHTML(t)}${rxHTML(t, true)}
-      ${atks.map(k => `<div class="deckRow"><div class="grow"><b>${esc(k.name)}</b>${k.fromSkill ? ` <span class="tag atk">R${k.rank}</span>` : ''}${k.viaItem ? ` <span class="tag">✨ ${esc(k.from)} · no Mana</span>` : ''}${k.wname ? ` <span class="tag">${esc(k.wname)}</span>` : ''}<div class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)} ${esc(k.type || '')} · ${rangeLabel(k)}${k.untrained ? ' · untrained (Disadvantage)' : ''}</div></div><button data-deck="ping" data-text="I attack with ${esc(k.name)}">I attack</button></div>`).join('') || '<div class="muted">No attacks.</div>'}
+      ${atkTabsHTML(t, true)}${atks.map((k, ki) => !atkInTab(t, k, deckAtkTab) ? '' : `<div class="deckRow"><div class="grow"><b>${esc(k.name)}</b>${k.fromSkill ? ` <span class="tag atk">R${k.rank}</span>` : ''}${k.viaItem ? ` <span class="tag">✨ ${esc(k.from)} · no Mana</span>` : ''}${k.wname ? ` <span class="tag">${esc(k.wname)}</span>` : ''}<div class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)} ${esc(k.type || '')} · ${rangeLabel(k)}${k.untrained ? ' · untrained (Disadvantage)' : ''}</div></div><button data-deck="ping" data-ki="${ki}" data-text="I attack with ${esc(k.name)}">I attack</button></div>`).join('') || '<div class="muted">No attacks.</div>'}
       <div class="row chips" style="margin-top:8px">${['I move', 'I use an item', 'I attack'].map(x => `<button class="sm" data-deck="ping" data-text="${x}">${x}</button>`).join('')}</div>`;
   } else if (deckTab === 'skills') body = (effectiveSkills(t) || []).map(s => { const d = skillDef(s.name); return `<div class="deckRow"><div class="grow"><b>${esc(s.name)}</b> <span class="tag ${d && d.kind === 'attack' ? 'atk' : 'util'}">R${s.rank}</span>${s.mark ? ' <span class="advPend" title="You used this Skill: it gets a Skill Advancement roll (d20 ≥ Rank → +1 Rank) at the next Advancement check">📈 Advancement roll pending</span>' : ''}${s.from ? ` <span class="muted small">from ${esc(s.from)}</span>` : ''}
       <div class="muted small">${esc(String(d ? d.r1 : '').split('\n').join(' ').slice(0, 120))}</div></div>${d && !d.passive ? `<button class="sm" data-deck="ping" data-text="I use ${esc(s.name)}">Use</button>` : '<span class="muted small">passive</span>'}</div>`; }).join('');
@@ -8223,10 +8231,10 @@ deckHTML = (orig => function () {
   let h = orig(); const c = deckClaim(), mine = state.tokens.find(x => x.id === c && x.kind === 'crawler');
   if (!mine) return h.replace(/<button class="pri" data-deck="claim" data-id="([^"]+)">Claim<\/button>/g, (m, id) => { const cl = (state.claims || {})[id]; return cl && cl.dev !== DEV ? '<span class="tag">In use</span>' : m; });
   const ok = deckCanAct(mine);
-  h = h.replace(/<button data-deck="ping" data-text="I attack with [^"]*">I attack<\/button>/g, () => '§ATK§');
+  h = h.replace(/<button data-deck="ping" data-ki="(\d+)" data-text="I attack with [^"]*">I attack<\/button>/g, (m0, ki) => `§ATK${ki}§`);
   // v.0118 (bug note): one button per target in range, like the GM's Inspect tab, instead of one Attack button + the dropdown
   const atks = crawlerAttacks(mine), ts = deckTargets();
-  let i = 0; h = h.replace(/§ATK§/g, () => { const k = i++, a = atks[k], inR = a ? ts.filter(x => distFt(mine, x) <= num(a.range, 5)) : [];
+  h = h.replace(/§ATK(\d+)§/g, (m0, ki) => { const k = +ki, a = atks[k], inR = a ? ts.filter(x => distFt(mine, x) <= num(a.range, 5)) : [];
     return inR.length ? `<span class="tgtBtns">${inR.map(x => `<button class="sm tgtBtn ${ok ? 'pri' : ''}" data-deck="atk" data-k="${k}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="Attack ${esc(x.name)} with ${esc(a.name)}">🎯 ${esc(x.name)} <span class="muted">${distFt(mine, x)} ft</span></button>`).join('')}</span>`
       : `<span class="muted small">${ts.length ? 'No one in range' : 'No targets in view'}</span>`; });
   return h.replace('<div class="deckMapBox">', `${state.combat.active || deckTargets().length ? deckAtkHTML(mine) : ''}<div class="deckMapBox">`);
@@ -15021,8 +15029,42 @@ rxParams = (orig => function (el) { const P = orig(el), box = el.closest('.rxBox
 function sipAnchorDo(kind, t, P) { return kind === 'rxSiphon' ? doSiphon(t, P.sipDecl) : kind === 'rxAnchor' ? doAnchor(t, true) : kind === 'rxAnchorOff' ? doAnchor(t, false) : false; }
 act = (orig => function (name, id, el) { if (['rxSiphon', 'rxAnchor', 'rxAnchorOff'].includes(name)) { const t = tok(id), P = el ? rxParams(el) : {}; return mutate(() => sipAnchorDo(name, t, P)); } return orig.apply(this, arguments); })(act);
 handleRequest = (orig => function (m) { if (m && m.kind === 'rx' && ['rxSiphon', 'rxAnchor', 'rxAnchorOff'].includes(m.a)) { const t = deckClaimOK(m); if (t) mutate(() => sipAnchorDo(m.a, t, m.P || {})); return; } return orig(m); })(handleRequest);
+/* ---------- v.0125 (bug notes): attack list split into ⚡ Hotlist / 📚 Everything else; Playground target dummies ---------- */
+// What counts as "on the Hotlist": a weapon in hand or a Hotlist weapon (free swap), a Spell on the Hotlist, a Skill slotted on it,
+// and the Mob-style custom attacks. The rest (Spells to Retrieve first, unslotted Skills) goes under 📚.
+let deckAtkTab = 'hot';
+function atkOnHot(t, k) {
+  if (!t || !k) return true;
+  if (k.swapId) return true;
+  if (/\(spell\)$/i.test(k.name || '')) { const n = k.name.replace(/\s*\(spell\)$/i, ''); return (t.hotbar || []).some(h => h && h.type === 'spell' && low(h.ref) === low(n)); }
+  if (k.itemId && heldItems(t).some(i => i.id === k.itemId)) return true;
+  if (k.fromSkill) { const n = String(k.name).replace(/\s*\(untrained\)$/i, ''); return (t.hotbar || []).some(h => h && h.type === 'skill' && low(h.ref) === low(n)) || !!k.itemId; }
+  return true;
+}
+function atkInTab(t, k, tab) { const on = atkOnHot(t, k); return (tab || 'hot') === 'all' ? true : (tab || 'hot') === 'hot' ? on : !on; }
+function atkTabsHTML(t, deck) {
+  const all = crawlerAttacks(t), nHot = all.filter(k => atkOnHot(t, k)).length, nOther = all.length - nHot, cur = deck ? deckAtkTab : (sUI.atkTab || 'hot');
+  if (!nOther) return '';
+  const B = (k, lab) => deck ? `<button class="sm ${cur === k ? 'pri' : ''}" data-dkatktab="${k}">${lab}</button>` : `<button class="sm ${cur === k ? 'pri' : ''}" data-act="atkTab" data-id="${k}">${lab}</button>`;
+  return `<div class="row chips atkTabs" style="margin:2px 0 6px">${B('hot', `⚡ Hotlist (${nHot})`)}${B('other', `📚 Everything else (${nOther})`)}</div>`;
+}
+act = (orig => function (name, id) { if (name === 'atkTab') { sUI.atkTab = id; return renderSide(); } return orig.apply(this, arguments); })(act);
+if (IS_DECK) document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-dkatktab]'); if (!b) return; deckAtkTab = b.dataset.dkatktab; renderDeck(); });
+
+// Playground: target dummies — huge Health Bars, pillow-soft attacks
+function pgDummies() {
+  const mk = (name, x, y, extra) => { const t = tokenDefaults('mob'); Object.assign(t, { name, x, y, size: 1, color: '#a8a29e', tier: 'mob', type: 'Construct', level: 1, str: 1, int: 1, con: 1, dex: 1, cha: 1,
+    hbSlots: 100, hb: 100, slotOverride: 5, dr: '0', move: 0, moveText: '0 (bolted down)', notes: 'Playground target dummy: 100 slots of 5 (500 damage to empty). Refill brings it back.', pgKind: 'dummy' }, extra); state.tokens.push(t); return t; };
+  mk('🎯 Training Dummy', 9, 3, { attacks: [{ name: 'Wobble Bonk', hit: 1, dmg: '1', type: 'Bludgeoning', range: 5, notes: 'Practically harmless' }] });
+  mk('🛡 Armored Dummy', 9, 7, { dr: '6', attacks: [{ name: 'Rusty Poke', hit: 1, dmg: '1', type: 'Piercing', range: 5, notes: 'DR 6: test Armor-Piercing' }] });
+  mk('🔮 Hex Dummy', 9, 11, { resist: 'fire', attacks: [{ name: 'Sparkle Spell', hit: 3, dmg: '1d2', type: 'Force', range: 30, notes: 'A magic attack (for Spell Siphon); resists Fire' }] });
+  mk('🎯 Dummy Row 1', 9, 16, { attacks: [{ name: 'Wobble Bonk', hit: 1, dmg: '1', type: 'Bludgeoning', range: 5 }] });
+  mk('🎯 Dummy Row 2', 10, 16, { attacks: [{ name: 'Wobble Bonk', hit: 1, dmg: '1', type: 'Bludgeoning', range: 5 }] });
+  mk('🎯 Dummy Row 3', 11, 16, { attacks: [{ name: 'Wobble Bonk', hit: 1, dmg: '1', type: 'Bludgeoning', range: 5 }] });
+}
+pgBuild = (orig => function () { const r = orig.apply(this, arguments); pgDummies(); log('🎯 Target dummies: 100 slots each, near-harmless attacks. A row of three for line attacks (Skewer, Wyvern Shot).'); return r; })(pgBuild);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0124';
+const APP_VERSION = 'v.0125';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

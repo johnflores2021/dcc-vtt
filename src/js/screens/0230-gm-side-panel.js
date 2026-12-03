@@ -127,7 +127,8 @@ function inspectCrawler(t) {
   if (ground.length) h += `<div class="sec"><h3>On the ground nearby</h3>${ground.map(dp => `<div class="row"><span class="grow">${dropIcon(dp.item)} ${esc(dp.item.name)}</span><button class="sm pri" data-act="pickUp" data-id="${dp.id}" data-k="${t.id}">Pick up${state.combat.active ? ' (Step)' : ''}</button></div>`).join('')}</div>`;
   // attacks
   const atks = crawlerAttacks(t), tg = validTargets(t), canAct = !c.active || c.step === 3 || c.round === 0;
-  h += `<div class="sec"><h3>Attacks</h3>` + (atks.map((a, i) => {
+  h += `<div class="sec"><h3>Attacks</h3>${atkTabsHTML(t, false)}` + (atks.map((a, i) => {
+    if (!atkInTab(t, a, sUI.atkTab)) return '';
     const inR = tg.filter(x => distFt(t, x) <= num(a.range, 5));
     return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)}${esc(rankLabel(a))} ${esc(a.type)} · ${rangeLabel(a)}</span></div>
       ${(() => { const ok = canAct && !(state.roll && !state.roll.revealed) && t.dying == null && !t.dead;
