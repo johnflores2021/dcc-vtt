@@ -460,3 +460,5 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R1 🎯 Training Dummy takes 19 → 3 slots (slot = 5). HB 87/100.
   - R1 ✨ Healer casts Heal (Rank 10) −2 Mana.
   - R1 ✨ Healer casts Heal Others (Rank 10) −6 Mana.
+
+> **Handled in v.0129 (4:39 PM batch):** 1 aim lines clear when the panel redraws, the pointer leaves, or you click elsewhere · 2 drag shows only the start point and the dotted path to the drop square · 3 "Attacks" is now "Actions" and lists heals (a button per ally in range) and every other Spell (Cast)

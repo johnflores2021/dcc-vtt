@@ -127,7 +127,7 @@ function inspectCrawler(t) {
   if (ground.length) h += `<div class="sec"><h3>On the ground nearby</h3>${ground.map(dp => `<div class="row"><span class="grow">${dropIcon(dp.item)} ${esc(dp.item.name)}</span><button class="sm pri" data-act="pickUp" data-id="${dp.id}" data-k="${t.id}">Pick up${state.combat.active ? ' (Step)' : ''}</button></div>`).join('')}</div>`;
   // attacks
   const atks = crawlerAttacks(t), tg = validTargets(t), canAct = !c.active || c.step === 3 || c.round === 0;
-  h += `<div class="sec"><h3>Attacks</h3>${atkTabsHTML(t, false)}` + (atks.map((a, i) => {
+  h += `<div class="sec"><h3>Actions</h3>${atkTabsHTML(t, false)}` + (atks.map((a, i) => {
     if (!atkInTab(t, a, sUI.atkTab)) return '';
     const inR = tg.filter(x => distFt(t, x) <= num(a.range, 5));
     return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)}${esc(rankLabel(a))} ${esc(a.type)} · ${rangeLabel(a)}</span></div>
@@ -135,7 +135,7 @@ function inspectCrawler(t) {
         return `<div class="row" style="margin-top:4px">${inR.length ? `<div class="tgtBtns grow">${inR.map(x => { const env = envTags(t, x, a), los = losOK(t, x), adv = t.advVs.includes(x.id);
           return `<button class="sm tgtBtn${los ? '' : ' warn'}" data-act="inspAttack" data-id="${t.id}" data-k="${i}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="Attack roll: ${esc(a.name)} → ${esc(x.name)} · Evade ${evadeOf(x)}${env ? esc(env) : ''}${los ? '' : ' · no line of sight'}${adv ? ' · Advantage' : ''}">${esc(x.name)} <span class="muted">${distFt(t, x)} ft · Ev ${evadeOf(x)}${env ? ' ·' + esc(env.replace(/^ ·/, '')) : ''}${adv ? ' · Adv' : ''}${los ? '' : ' · ⚠'}</span></button>`; }).join('')}</div>` : '<span class="muted small grow">No one in range</span>'}</div></div>`; })()}`;
   }).join('') || '<div class="muted small">No attacks. Learn Attack Skills in the Sheet.</div>') +
-    (c.active && !canAct ? '<div class="muted small">Crawlers attack in Phase 4 (Act).</div>' : '') + `</div>`;
+    spellActionRowsHTML(t) + (c.active && !canAct ? '<div class="muted small">Crawlers attack in Phase 4 (Act).</div>' : '') + `</div>`;
   return h;
 }
 function rollSection() {

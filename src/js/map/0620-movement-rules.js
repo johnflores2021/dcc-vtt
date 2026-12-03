@@ -143,7 +143,7 @@ function renderMoveLayers() {
     const t = dg.partyTok ? { x: state.party.x, y: state.party.y, size: 1 } : tok(dg.id);
     if (t) { const sz = t.size || 1, [x0, y0] = ctr(dg.start.x, dg.start.y, sz), [x1, y1] = ctr(t.x, t.y, sz), sx = Math.round(t.x), sy = Math.round(t.y);
       g.save(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.setLineDash([]); g.beginPath(); g.arc(x0, y0, 4, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.7)'; g.fill();
-      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      // v.0129 (bug note): no line to the token under the pointer; the dotted path from the start to the square it'll drop into stays
       g.setLineDash([5, 4]); g.strokeStyle = 'rgba(255,255,255,.8)'; g.strokeRect(m.offX + sx * c + 1, m.offY + sy * c + 1, sz * c - 2, sz * c - 2);
       g.globalAlpha = .25; g.beginPath(); g.arc(m.offX + (dg.start.x + sz / 2) * c, m.offY + (dg.start.y + sz / 2) * c, sz * c * .42, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.restore(); }
   }
