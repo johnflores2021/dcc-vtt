@@ -1,0 +1,37 @@
+/* ---------- v.0119 (bug note): dice roll on the roll card itself ----------
+   The 3D dice are retired. When a roll comes in, each die box on the roll card spins through numbers — fast, then slowing —
+   locks onto the result and flashes (gold on a natural 20, red on a 1). The total and the result stay hidden until it locks.
+   Same on the GM screen (when 🎲 Dice is on), the TV and the decks. */
+const SPIN_MS = 1500;
+DICE.spin = null; DICE.flashUntil = 0;
+function spinActive(r) { return !!(DICE.spin && r && DICE.spin.id === r.id && Date.now() < DICE.spin.end); }
+rollCardHTML = (orig => function (r, gm) {
+  let h = orig(r, gm); if (!r) return h;
+  if (spinActive(r)) return `<div class="rcSpin">${h.replace(/class="die /g, 'class="die spinning ')}</div>`;
+  if (Date.now() < DICE.flashUntil && DICE.flashId === r.id) {
+    const nat = r.batch ? null : r.kept;
+    h = h.replace(/class="die ([^"]*kept[^"]*)"/g, `class="die lockFlash ${nat === 20 ? 'nat20' : nat === 1 ? 'nat1' : ''} $1"`);
+  }
+  return h;
+})(rollCardHTML);
+function spinTick() {
+  const s = DICE.spin; if (!s) return;
+  const now = Date.now(), p = Math.min(1, (now - s.start) / (s.end - s.start));
+  document.querySelectorAll('.rcSpin .die').forEach(e => { e.textContent = 1 + Math.floor(Math.random() * 20); });
+  if (p >= 1) { // lock in
+    const id = s.id; DICE.spin = null; DICE.flashUntil = Date.now() + 1100; DICE.flashId = id;
+    try { renderRollOverlay(); } catch (e) {} try { if (!IS_PLAYER) renderSide(); } catch (e) {} try { if (IS_DECK) renderDeck(); } catch (e) {}
+    setTimeout(() => { try { renderRollOverlay(); } catch (e) {} }, 1150);
+    return;
+  }
+  s.t = setTimeout(spinTick, 40 + 220 * p * p); // slows down as it settles
+}
+diceThrow = async function () { // replaces the 3D throw
+  const r = state.roll; if (!r) return;
+  diceHold(false);
+  if (DICE.spin) clearTimeout(DICE.spin.t);
+  DICE.spin = { id: r.id, start: Date.now(), end: Date.now() + SPIN_MS };
+  try { renderRollOverlay(); } catch (e) {} try { if (!IS_PLAYER) renderSide(); } catch (e) {} try { if (IS_DECK) renderDeck(); } catch (e) {}
+  spinTick();
+};
+diceLoad = () => Promise.resolve(null); // the 3D libraries aren't needed any more

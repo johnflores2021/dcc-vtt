@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0118</title>
+<title>DCC VTT — Combat Core v.0119</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -949,6 +949,14 @@
 @media (prefers-reduced-motion: reduce){.trapReveal,.trapRevealRing{animation-duration:.01s}}
 /* v.0118: Mobs walk their path square by square during Resolve */
 #wrap .token.walking{transition:left .19s linear,top .19s linear}
+/* v.0119: dice spin on the roll card, then lock in with a flash */
+.rcSpin .rc-total,.rcSpin .rc-tier,.rcSpin .rc-dice ~ div,.rcSpin .rc-dice .muted{visibility:hidden}
+.die.spinning{color:#fde68a;text-shadow:0 0 8px rgba(251,191,36,.7);animation:dieWobble .16s linear infinite;display:inline-block}
+@keyframes dieWobble{0%{transform:rotate(-8deg) scale(1.04)}50%{transform:rotate(8deg) scale(.97)}100%{transform:rotate(-8deg) scale(1.04)}}
+.die.lockFlash{animation:dieLock 1.1s ease-out;display:inline-block}
+.die.lockFlash.nat20{--lf:#facc15}.die.lockFlash.nat1{--lf:#ef4444}
+@keyframes dieLock{0%{transform:scale(1.6);box-shadow:0 0 0 0 var(--lf,#fbbf24),0 0 30px 10px var(--lf,#fbbf24);background:var(--lf,#fbbf24);color:#111}
+  35%{transform:scale(1);box-shadow:0 0 0 6px transparent,0 0 22px 6px var(--lf,#fbbf24)}100%{box-shadow:none}}
 </style>
 </head>
 <body>
@@ -1869,20 +1877,32 @@ const MISHAPS = {
     { id: 'stagger', name: 'Overextends', fx: 'Staggered: their next Action can\'t be a Move, an Attack is at Disadvantage, no Step.' },
     { id: 'ammo', name: 'Runs out of ammunition', fx: 'Ranged weapons only: must Retrieve more ammo (1 Action) before firing again.', ranged: true },
   ],
-  'Critical Fail': [
-    { id: 'ally', name: 'Hits an ally instead', fx: 'The attack\'s damage lands on the nearest ally instead of the target.' },
-    { id: 'break', name: 'Weapon breaks', fx: 'The weapon (or tool) is broken and can\'t be used until repaired or replaced.' },
-    { id: 'debuff', name: 'Gains a Debuff', fx: 'A random Debuff: Stunned, Staggered, Queasy, Woozy or Take Down.' },
-    { id: 'drop', name: 'Flings their weapon away', fx: 'It lands 10 ft away; they must move there and spend their Step to pick it up.' },
+  'Critical Fail': [ // v.0119: the GM's list (bug note); one is picked at random when the roll is revealed
+    { id: 'fumble', name: 'Fumble', fx: 'Drops the weapon at their feet; picking it up uses their Step.', weapon: true },
+    { id: 'footing', name: 'Off balance', fx: 'Knocked prone (Take Down): attacks against them have Advantage until they use a Step to stand.' },
+    { id: 'open', name: 'Wide open', fx: 'The target gets Advantage on its next attack against them.' },
+    { id: 'ally', name: 'Friendly fire', fx: 'The attack hits the nearest ally instead; damage is rolled as normal.' },
+    { id: 'lose', name: 'Overextended', fx: 'Loses their next Action (Shocked).' },
+    { id: 'wrench', name: 'Wrenched', fx: 'Takes 1d4 damage, ignoring DR.' },
+    { id: 'backfire', name: 'Spell backfire', fx: 'The Mana is spent and they\'re Stunned.', spell: true },
+    { id: 'jam', name: 'Ammo jam', fx: 'The gun or crossbow jams: their next attack with it needs an Action to clear it first.', gun: true },
   ]
 };
 function mishapOptions(r) {
-  const a = r.ctx && r.ctx.attack, ranged = a && num(a.range, 5) > 10;
-  return (MISHAPS[r.tier] || []).filter(m => !m.ranged || ranged);
+  const a = r.ctx && r.ctx.attack, ranged = a && num(a.range, 5) > 10, c = tok(r.crawlerId), spell = !!(a && /\(spell\)/i.test(a.name || ''));
+  const weapon = !spell && !!(a && ((a.itemId && itemOf(c, a.itemId)) || (c && heldItems(c).length)));
+  const gun = !spell && !!(c && a && typeof ammoKindFor === 'function' && /^(Crossbow|Handgun|Shotgun)$/.test(ammoKindFor(c, a)));
+  return (MISHAPS[r.tier] || []).filter(m => (!m.ranged || ranged) && (!m.spell || spell) && (!m.weapon || weapon) && (!m.gun || gun));
 }
 function applyMishap(r, id) {
   const c = tok(r.crawlerId), a = r.ctx && r.ctx.attack, opt = mishapOptions(r).find(m => m.id === id); if (!c || !opt) return false;
   log(`Mishap (${r.tier}) — ${c.name}: ${opt.name}. ${opt.fx}`);
+  if (id === 'fumble') { const it = (a && a.itemId && itemOf(c, a.itemId)) || heldItems(c)[0]; if (it) dropWeapon(c, it, false); else log(`${c.name} has nothing in hand to drop.`); }
+  if (id === 'open') { const tg = tok(r.ctx && r.ctx.targetId); if (tg && tg.kind === 'mob') { tg.edge = 'adv'; tg.edgeAuto = state.combat.round + 1; log(`${tg.name} has Advantage on its next attack (+5 DC) — it lasts through next round's Resolve.`); } else if (tg) { tg.advVs = [...new Set([...(tg.advVs || []), c.id])]; } }
+  if (id === 'lose') log(addDebuff(c, 'Shocked'));
+  if (id === 'wrench') { const d = rollExpr('1d4'); if (d) log(applyDamage(c, d.total, { debuff: true, type: '' }) + ' (Wrenched, no DR)'); }
+  if (id === 'backfire') log(addDebuff(c, 'Stunned'));
+  if (id === 'jam') { const it = (a && a.itemId && itemOf(c, a.itemId)) || heldItems(c).find(i => /crossbow|handgun|shotgun|pistol|gun/i.test(`${i.skill || ''} ${i.name}`)); if (it) { it.jammed = true; log(`${c.name}'s ${it.name} is jammed.`); } }
   if (id === 'drop' || id === 'break') {
     const it = (a && a.itemId && itemOf(c, a.itemId)) || heldItems(c)[0];
     if (!it) log(`${c.name} has no weapon in hand — nothing to ${id === 'drop' ? 'drop' : 'break'}.`);
@@ -14549,8 +14569,72 @@ rxHTML = (orig => function (t, deck) {
 })(rxHTML);
 act = (orig => function (name, id) { if (name === 'rxShield') { const t = tok(id); return mutate(() => doShieldBlock(t)); } return orig.apply(this, arguments); })(act);
 handleRequest = (orig => function (m) { if (m && m.kind === 'rx' && m.a === 'rxShield') { const t = deckClaimOK(m); if (t) mutate(() => doShieldBlock(t)); return; } return orig(m); })(handleRequest);
+/* ---------- v.0119 (bug note): dice roll on the roll card itself ----------
+   The 3D dice are retired. When a roll comes in, each die box on the roll card spins through numbers — fast, then slowing —
+   locks onto the result and flashes (gold on a natural 20, red on a 1). The total and the result stay hidden until it locks.
+   Same on the GM screen (when 🎲 Dice is on), the TV and the decks. */
+const SPIN_MS = 1500;
+DICE.spin = null; DICE.flashUntil = 0;
+function spinActive(r) { return !!(DICE.spin && r && DICE.spin.id === r.id && Date.now() < DICE.spin.end); }
+rollCardHTML = (orig => function (r, gm) {
+  let h = orig(r, gm); if (!r) return h;
+  if (spinActive(r)) return `<div class="rcSpin">${h.replace(/class="die /g, 'class="die spinning ')}</div>`;
+  if (Date.now() < DICE.flashUntil && DICE.flashId === r.id) {
+    const nat = r.batch ? null : r.kept;
+    h = h.replace(/class="die ([^"]*kept[^"]*)"/g, `class="die lockFlash ${nat === 20 ? 'nat20' : nat === 1 ? 'nat1' : ''} $1"`);
+  }
+  return h;
+})(rollCardHTML);
+function spinTick() {
+  const s = DICE.spin; if (!s) return;
+  const now = Date.now(), p = Math.min(1, (now - s.start) / (s.end - s.start));
+  document.querySelectorAll('.rcSpin .die').forEach(e => { e.textContent = 1 + Math.floor(Math.random() * 20); });
+  if (p >= 1) { // lock in
+    const id = s.id; DICE.spin = null; DICE.flashUntil = Date.now() + 1100; DICE.flashId = id;
+    try { renderRollOverlay(); } catch (e) {} try { if (!IS_PLAYER) renderSide(); } catch (e) {} try { if (IS_DECK) renderDeck(); } catch (e) {}
+    setTimeout(() => { try { renderRollOverlay(); } catch (e) {} }, 1150);
+    return;
+  }
+  s.t = setTimeout(spinTick, 40 + 220 * p * p); // slows down as it settles
+}
+diceThrow = async function () { // replaces the 3D throw
+  const r = state.roll; if (!r) return;
+  diceHold(false);
+  if (DICE.spin) clearTimeout(DICE.spin.t);
+  DICE.spin = { id: r.id, start: Date.now(), end: Date.now() + SPIN_MS };
+  try { renderRollOverlay(); } catch (e) {} try { if (!IS_PLAYER) renderSide(); } catch (e) {} try { if (IS_DECK) renderDeck(); } catch (e) {}
+  spinTick();
+};
+diceLoad = () => Promise.resolve(null); // the 3D libraries aren't needed any more
+/* ---------- v.0119: mishaps are picked at random when a Major or Critical Fail attack is revealed (the GM can Undo) ----------
+   Plus the pieces two of the new Critical Fail mishaps need: "Wide open" Advantage that wears off, and clearing an Ammo jam. */
+revealRoll = (orig => function () {
+  const res = orig.apply(this, arguments), r = state.roll;
+  if (res !== false && r && r.revealed && r.kind === 'attack' && MISHAPS[r.tier] && !r.mishapDone && !IS_PLAYER) {
+    const o = mishapOptions(r); if (o.length) { const pick = o[Math.floor(Math.random() * o.length)]; applyMishap(r, pick.id); r.mishapDone = `${pick.name} (random)`; }
+  }
+  return res;
+})(revealRoll);
+cleanUp = (orig => function () { const r = orig.apply(this, arguments); for (const t of state.tokens) if (t.edgeAuto != null && state.combat.round >= t.edgeAuto) { t.edge = 'none'; delete t.edgeAuto; log(`${t.name}'s Advantage (Wide open) wears off.`); } return r; })(cleanUp);
+function jamOf(c, k) { if (!c || !k) return null; const it = (k.itemId && itemOf(c, k.itemId)) || (k.swapId && itemOf(c, k.swapId)); return it && it.jammed ? it : null; }
+act = (orig => function (name, id, el) {
+  if ((name === 'inspAttack' || name === 'rollAttack') && !IS_PLAYER) {
+    const c = tok(name === 'inspAttack' ? id : (id || state.sel.attacker)), k = c && crawlerAttacks(c)[num(el && el.dataset && el.dataset.k)], it = jamOf(c, k);
+    if (it) {
+      if (state.combat.active && num(c.actions) < 1) { toast(`${c.name}'s ${it.name} is jammed, and clearing it takes an Action.`); return; }
+      if (!fromDeckReq && !confirm(`${c.name}'s ${it.name} is jammed.\n\nClearing it takes 1 Action (no attack this time). Clear it now?`)) return;
+      mutate(() => { if (state.combat.active) c.actions--; delete it.jammed; log(`🔧 ${c.name} clears the jam in ${it.name}${state.combat.active ? ' (1 Action)' : ''}.`); });
+      if (fromDeckReq) deckNote(c, `You cleared the jam in ${it.name} (1 Action). Attack again when ready.`);
+      return;
+    }
+  }
+  return orig.apply(this, arguments);
+})(act);
+if (IS_DECK) { const g = deckSend; deckSend = function (kind, extra) {
+  if (kind === 'deckAtk') { const c = tok(deckClaim()), k = c && crawlerAttacks(c)[num(extra && extra.k)], it = jamOf(c, k); if (it && !confirm(`Your ${it.name} is jammed. Clearing it takes 1 Action (no attack this time). Clear it now?`)) { renderDeck(); return; } }
+  return g.apply(this, arguments); }; }
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0118';
+const APP_VERSION = 'v.0119';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
