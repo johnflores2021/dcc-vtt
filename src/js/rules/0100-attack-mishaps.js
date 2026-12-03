@@ -1,20 +1,16 @@
 /* ---------- Attack mishaps (Major Fail / Critical Fail, p. 80) — GM confirms one or rolls randomly ---------- */
-const MISHAPS = {
+const MISHAPS = { // v.0120 (GM's split): Major Fail = a setback, Critical Fail = it hurts. One is picked at random on reveal.
   'Major Fail': [
-    { id: 'drop', name: 'Drops their weapon', fx: 'It lands at their feet; picking it up costs 10 ft of Move (their Step).' },
-    { id: 'footing', name: 'Loses footing', fx: 'Falls prone (Take Down): attacks against them have Advantage until they use a Step to stand.' },
-    { id: 'stagger', name: 'Overextends', fx: 'Staggered: their next Action can\'t be a Move, an Attack is at Disadvantage, no Step.' },
-    { id: 'ammo', name: 'Runs out of ammunition', fx: 'Ranged weapons only: must Retrieve more ammo (1 Action) before firing again.', ranged: true },
-  ],
-  'Critical Fail': [ // v.0119: the GM's list (bug note); one is picked at random when the roll is revealed
     { id: 'fumble', name: 'Fumble', fx: 'Drops the weapon at their feet; picking it up uses their Step.', weapon: true },
     { id: 'footing', name: 'Off balance', fx: 'Knocked prone (Take Down): attacks against them have Advantage until they use a Step to stand.' },
     { id: 'open', name: 'Wide open', fx: 'The target gets Advantage on its next attack against them.' },
+    { id: 'jam', name: 'Ammo jam', fx: 'The gun or crossbow jams: their next attack with it needs an Action to clear it first.', gun: true },
+  ],
+  'Critical Fail': [
     { id: 'ally', name: 'Friendly fire', fx: 'The attack hits the nearest ally instead; damage is rolled as normal.' },
     { id: 'lose', name: 'Overextended', fx: 'Loses their next Action (Shocked).' },
     { id: 'wrench', name: 'Wrenched', fx: 'Takes 1d4 damage, ignoring DR.' },
     { id: 'backfire', name: 'Spell backfire', fx: 'The Mana is spent and they\'re Stunned.', spell: true },
-    { id: 'jam', name: 'Ammo jam', fx: 'The gun or crossbow jams: their next attack with it needs an Action to clear it first.', gun: true },
   ]
 };
 function mishapOptions(r) {
