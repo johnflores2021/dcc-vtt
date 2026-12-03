@@ -333,3 +333,64 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R8 Round 8 begins.
 
 > **Handled in v.0118 (1:44 PM batch):** 1 damage lands automatically as each Mob attacks (Near Miss/Catch windows still wait) · 3 Edit mode drags anything in any phase · 4 Mobs placed mid-fight start unaware unless a crawler can see them · 5 Mob Move rules (Move + attack, or 2 Moves and no attack) · 6 AI Favor for wimpy attacks (majority of attacks, 3+ rounds, at End) · 7 Mobs walk their path · 8 Spell off the Hotlist = 2 Actions with a warning · 9 hover halo · 11 slower animations · 12 Shield Block · 13 stray lines · 14 deck target buttons · 15 Line of Sight range · 16 bug note buttons at top · 2 and 10 done in v.0119
+
+## 12/3/2026, 3:30:22 PM (4 notes)
+
+### 1. can we move the button to swap between phases up next to were the phases are displayed
+- **When:** 12/3/2026, 3:27:20 PM · v.0124 · johnflores2021.github.io
+- **Situation:** battle map · combat round 2, Step 4: Act · Floor 1 · GM tab: inspect · decks: 0 · online: on
+- **Selected:** 🔫 Gunslinger (crawler L15, HB 10/10, MP 406, Actions 2) → Riff Roughers (mob, HB 1/4)
+- **Last log lines:**
+  - R1 🔫 Gunslinger rolls Handgun vs Riff Roughers: d20 8 → 8 +14 = 22 vs DC 13
+  - R1 🏹 🔫 Gunslinger uses 1 handgun round (98 handgun rounds left).
+  - R1 🔫 Gunslinger — Handgun vs Riff Roughers: Standard Success
+  - R1 🔫 Gunslinger Handgun damage = 11 (3d8: 3d8[2,3,1] + Rank 1d10[5])
+  - R1 Riff Roughers takes 11 → −1 DR = 10 Piercing → 3 slots (slot = 3). HB 1/4.
+  - R2 Round 2 begins.
+  - R2 Declarations revealed: 0. Crawlers may react.
+  - R2 Crawler Action Phase.
+
+### 2. can we make some target dummy mobs for the playground that half some super low dmg attacks and a huge amount of health
+- **When:** 12/3/2026, 3:28:16 PM · v.0124 · johnflores2021.github.io
+- **Situation:** battle map · combat round 2, Step 4: Act · Floor 1 · GM tab: inspect · decks: 0 · online: on
+- **Selected:** 🔥 Blaster (crawler L15, HB 9/10, MP 409, Actions 2, Held)
+- **Open roll:** Handgun vs Gobblin’ Gators → Standard Success
+- **Last log lines:**
+  - R2 Round 2 begins.
+  - R2 Declarations revealed: 0. Crawlers may react.
+  - R2 Crawler Action Phase.
+  - R2 🔫 Gunslinger rolls Handgun vs Gobblin’ Gators: d20 7 → 7 +14 = 21 vs DC 12
+  - R2 🏹 🔫 Gunslinger uses 1 handgun round (97 handgun rounds left).
+  - R2 🔫 Gunslinger — Handgun vs Gobblin’ Gators: Standard Success
+  - R2 🔫 Gunslinger Handgun damage = 22 (3d8: 3d8[5,4,8] + Rank 1d10[5])
+  - R2 Gobblin’ Gators takes 22 → −2 DR = 20 Piercing → 2 slots (slot = 1). HB 0/2. Gobblin’ Gators is defeated.
+
+### 3. can we have the attacks section between divided into 2 tabs that you toggle at the top. one for all skills on the hotbar and another for unslotted skills / spells etc.
+- **When:** 12/3/2026, 3:29:31 PM · v.0124 · johnflores2021.github.io
+- **Situation:** battle map · combat round 2, Step 4: Act · Floor 1 · GM tab: inspect · decks: 0 · online: on
+- **Selected:** 🔥 Blaster (crawler L15, HB 9/10, MP 364, Actions 1, Held) → Scat Thug (mob, HB 0/3)
+- **Open roll:** Fireball (Spell) vs Scat Thug → Amazing Success
+- **Last log lines:**
+  - R2 🔫 Gunslinger — Handgun vs Gobblin’ Gators: Standard Success
+  - R2 🔫 Gunslinger Handgun damage = 22 (3d8: 3d8[5,4,8] + Rank 1d10[5])
+  - R2 Gobblin’ Gators takes 22 → −2 DR = 20 Piercing → 2 slots (slot = 1). HB 0/2. Gobblin’ Gators is defeated.
+  - R2 🔥 Blaster spends 45 Mana on Fireball.
+  - R2 🔥 Blaster rolls Fireball (Spell) vs Scat Thug: d20 17 → 17 +14 = 31 vs DC 14
+  - R2 🔥 Blaster — Fireball (Spell) vs Scat Thug: Amazing Success
+  - R2 🔥 Blaster Fireball (Spell) damage = 27 (3d12: 3d12[6,4,6] +4 + Rank 1d10[6] + F 1)
+  - R2 Scat Thug takes 27 → −1 DR = 26 Fire → 3 slots (slot = 1). HB 0/3. Scat Thug is defeated.
+
+### 4. there is a shine effect for the banner that seems to be floating off to the right of the banner instead of on it
+- **When:** 12/3/2026, 3:30:07 PM · v.0124 · johnflores2021.github.io
+- **Situation:** battle map · combat round 2, Step 4: Act · Floor 1 · GM tab: inspect · decks: 0 · online: on
+- **Selected:** 🔥 Blaster (crawler L15, HB 9/10, MP 364, Actions 1, Held) → Scat Thug (mob, HB 0/3)
+- **Open roll:** Fireball (Spell) vs Scat Thug → Amazing Success
+- **Last log lines:**
+  - R2 🔫 Gunslinger — Handgun vs Gobblin’ Gators: Standard Success
+  - R2 🔫 Gunslinger Handgun damage = 22 (3d8: 3d8[5,4,8] + Rank 1d10[5])
+  - R2 Gobblin’ Gators takes 22 → −2 DR = 20 Piercing → 2 slots (slot = 1). HB 0/2. Gobblin’ Gators is defeated.
+  - R2 🔥 Blaster spends 45 Mana on Fireball.
+  - R2 🔥 Blaster rolls Fireball (Spell) vs Scat Thug: d20 17 → 17 +14 = 31 vs DC 14
+  - R2 🔥 Blaster — Fireball (Spell) vs Scat Thug: Amazing Success
+  - R2 🔥 Blaster Fireball (Spell) damage = 27 (3d12: 3d12[6,4,6] +4 + Rank 1d10[6] + F 1)
+  - R2 Scat Thug takes 27 → −1 DR = 26 Fire → 3 slots (slot = 1). HB 0/3. Scat Thug is defeated.
