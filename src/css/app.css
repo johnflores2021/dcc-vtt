@@ -927,3 +927,15 @@
 /* v.0114: engagement */
 .stBadge.unaware { background: rgba(100,116,139,.85); color: #e2e8f0; }
 .engRow { margin-bottom: 6px; padding: 4px 6px; border-radius: 6px; background: rgba(148,163,184,.08); }
+/* v.0115: trap reveal — huge and ghostly, then it shrinks onto its square */
+.trapReveal{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-50%) scale(1);line-height:1;
+  filter:drop-shadow(0 0 10px var(--oc)) drop-shadow(0 0 24px var(--oc));animation:trapReveal 1.9s cubic-bezier(.2,.75,.25,1) forwards}
+@keyframes trapReveal{0%{transform:translate(-50%,-50%) scale(9);opacity:0;filter:blur(6px) drop-shadow(0 0 30px var(--oc))}
+  15%{opacity:.38}55%{opacity:.6;filter:blur(1px) drop-shadow(0 0 18px var(--oc))}
+  85%{transform:translate(-50%,-50%) scale(.92);opacity:1;filter:drop-shadow(0 0 12px var(--oc))}
+  100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.trapRevealRing{position:absolute;z-index:5;pointer-events:none;transform:translate(-50%,-50%);border:3px solid var(--oc);border-radius:10px;
+  box-shadow:0 0 18px var(--oc),inset 0 0 12px var(--oc);opacity:0;animation:trapRing 2.4s ease-out forwards}
+@keyframes trapRing{0%,60%{opacity:0;transform:translate(-50%,-50%) scale(1.9)}75%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  88%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.4)}}
+@media (prefers-reduced-motion: reduce){.trapReveal,.trapRevealRing{animation-duration:.01s}}
