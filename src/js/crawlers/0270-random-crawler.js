@@ -16,7 +16,7 @@ const BG_HOBBY = [['Collector',['Fabricate','Determine Value','Investigation']],
   ['Music',['Perception','Performance','Sleight of Hand']],['Motorsports',['Driving','Repair','Salvage']],['Climber',['Climbing','Jumping','Endurance']],
   ['Pop Culture',['Determine Value','Investigation','Perception']],['Tinkering',['Engineering','Repair','Salvage']],['Travel',['Endurance','Negotiation','Streetwise']]];
 // Step 2 options (p. 108–109). Lance (mounted only) and Polearm (no stats in the catalog) are left out of the random pick.
-const WEAPON_SKILLS_EXTRA = ['Lance', 'Polearm', 'Great Sword', 'GunLance'];
+const WEAPON_SKILLS_EXTRA = ['Lance', 'Polearm']; // v.0121: the homebrew Great Sword and GunLance skills were pruned (GM)
 const START_WEAPONS = ['Club','Improvised Weapons','Warhammer','Axe','Dagger','Longsword','Rapier','Bow','Crossbow','Handgun','Shotgun','Javelin','Shuriken','Slingshot','Herding Weapons','Quarterstaff'];
 const WEAPON_SKILLS = [...START_WEAPONS, ...WEAPON_SKILLS_EXTRA];
 const START_SPELLS = ['Dirt Clod','Fire Fingers','Frost Scar','Mind Tickle','Shock Treatment','Soul Collector','Vine Porn'];
