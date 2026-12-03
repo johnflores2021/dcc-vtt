@@ -76,7 +76,7 @@ function objAct(name, id, el) {
   switch (name) {
     case 'objHide': mutate(() => { o.hidden = !o.hidden; }); return true;
     case 'objDel': mutate(() => { state.objects = state.objects.filter(x => x !== o); syncObjLight(o); selObj = null; }); return true;
-    case 'trapSet': mutate(() => { o.trap[id] = !o.trap[id]; if (id === 'detected' && o.trap.detected) o.hidden = false; log(`${o.name}: ${id === 'armed' ? (o.trap.armed ? 're-armed' : 'disarmed') : (o.trap.detected ? 'spotted' : 'hidden again')}.`); }); return true;
+    case 'trapSet': mutate(() => { o.trap[id] = !o.trap[id]; if (id === 'detected' && o.trap.detected) o.hidden = false; if (id === 'detected' && !o.trap.detected) delete o.trap.rolled; log(`${o.name}: ${id === 'armed' ? (o.trap.armed ? 're-armed' : 'disarmed') : (o.trap.detected ? 'spotted' : 'hidden again')}.`); }); return true;
     case 'trapCheck': { const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead); if (!crew.length) return toast('No crawlers.'), true;
       const who = (tok(state.sel.attacker) && tok(state.sel.attacker).kind === 'crawler') ? tok(state.sel.attacker) : crew[0], spot = id === 'detect';
       const sk = (effectiveSkills(who) || []).find(s => (spot ? ['perception', 'trap', 'search', 'investigation'] : ['trap', 'lockpicking', 'tinkering', 'sleight']).some(k => low(s.name).includes(k)));

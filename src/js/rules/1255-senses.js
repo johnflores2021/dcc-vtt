@@ -1,7 +1,8 @@
 /* ---------- v.0115: senses — Detect Trap, Acute Ears, and a trap reveal you can't miss ----------
    Detect Trap (Int, p. 191; GM guidance on traps p. 271)
-   • Passive: a crawler with Detect Trap Rank 1+ who comes within 15 ft of a hidden trap they can see gets one check
-     (d20 + Rank + Int Mod vs the trap's Detect DC) for each spot they stand on.
+   • Passive: a crawler with Detect Trap Rank 1+ who comes within 15 ft of a hidden trap they can see gets a check
+     (d20 + Rank + Int Mod vs the trap's Detect DC).
+   • One roll per crawler per trap (v.0116): the passive check or a search, whichever comes first. Missed it = missed it.
    • 🔍 Search for traps: anyone, every hidden trap within 20 ft in sight. Untrained = Disadvantage. In combat it's a
      Make a Check Action (1 Action, Step 4); outside combat it's free.
    Acute Ears (Passive, p. 184): you hear Mobs you can't see — through walls — on your deck's map and minimap.
@@ -21,6 +22,8 @@ function trapSpotted(c, o, how) {
   log(`⚠️ ${c.name} spots a trap: ${o.name}!${how ? ` (${how})` : ''}`);
   if (!IS_PLAYER) toast(`⚠️ ${c.name} spots ${o.name}!`);
 }
+// v.0116 (table ruling): each crawler gets ONE roll per trap, ever — the passive check or a search, whichever comes first.
+function trapFirstRoll(o, c) { o.trap.rolled = o.trap.rolled || []; if (o.trap.rolled.includes(c.id)) return false; o.trap.rolled.push(c.id); return true; }
 function trapSweep() { // passive Detect Trap
   if (IS_PLAYER) return;
   const traps = hiddenTraps(); if (!traps.length) return;
@@ -30,8 +33,7 @@ function trapSweep() { // passive Detect Trap
   const eyes = folded ? (best ? [{ ...best, x: state.party.x, y: state.party.y, size: 1, id: best.id }] : []) : crew.filter(t => inScene(t) && rankOf(t, 'Detect Trap') > 0);
   for (const o of traps) for (const c of eyes) {
     if (distFt(c, trapCell(o)) > TRAP_PASSIVE_FT || !canSeeSpot(c, o)) continue;
-    const key = `${c.id}@${Math.round(c.x)},${Math.round(c.y)}`; o.trap.seen = o.trap.seen || [];
-    if (o.trap.seen.includes(key)) continue; o.trap.seen.push(key); if (o.trap.seen.length > 40) o.trap.seen.splice(0, 10);
+    if (!trapFirstRoll(o, c)) continue;
     const r = trapRoll(c, o, false); o.trap.detLast = `${c.name}: ${r.total} vs ${r.dc} ${r.ok ? '— spotted' : '— missed'}`;
     if (r.ok) { trapSpotted(c, o, `Detect Trap ${r.total} vs ${r.dc}`); break; }
   }
@@ -43,8 +45,8 @@ function trapSearch(c) { // the 🔍 button
   if (typeof exploringParty === 'function' && exploringParty() && state.party && state.party.set) c = { ...c, x: state.party.x, y: state.party.y, size: 1 };
   const rk = rankOf(c, 'Detect Trap'), near = hiddenTraps().filter(o => distFt(c, trapCell(o)) <= TRAP_SEARCH_FT && canSeeSpot(c, o));
   let found = 0;
-  for (const o of near) { const r = trapRoll(c, o, !rk); if (r.ok) { trapSpotted(c, o, `searched: ${r.total} vs ${r.dc}`); found++; } }
-  if (!found) log(`🔍 ${c.name} searches for traps${cb.active ? ' (1 Action)' : ''}${rk ? '' : ' (untrained)'} and finds nothing.`);
+  for (const o of near) { if (!trapFirstRoll(o, c)) continue; const r = trapRoll(c, o, !rk); if (r.ok) { trapSpotted(c, o, `searched: ${r.total} vs ${r.dc}`); found++; } }
+  if (!found) log(`🔍 ${c.name} searches for traps${cb.active ? ' (1 Action)' : ''}${rk ? '' : ' (untrained)'} and finds nothing.`); // traps they already rolled against don't get another try
   else if (cb.active) log(`🔍 ${c.name}'s search took 1 Action.`);
   return '';
 }
@@ -76,7 +78,7 @@ function earsSweep() {
 }
 mutate = (orig => function (fn) { return orig(() => { const r = fn(); if (r !== false) { try { trapSweep(); earsSweep(); } catch (e) { console.error(e); } } return r; }); })(mutate);
 commit = (orig => function () { if (!IS_PLAYER && drag == null) { try { earsSweep(); } catch (e) {} } return orig.apply(this, arguments); })(commit);
-playerState = (orig => function () { const s = orig(); (s.objects || []).forEach(o => { if (o.trap) { delete o.trap.seen; delete o.trap.detLast; } }); return s; })(playerState);
+playerState = (orig => function () { const s = orig(); (s.objects || []).forEach(o => { if (o.trap) { delete o.trap.seen; delete o.trap.rolled; delete o.trap.detLast; } }); return s; })(playerState);
 
 // drawing the blips on the deck's map and minimap
 function myHeard() { if (!IS_DECK) return []; const id = deckClaim(); return (state.heard && state.heard[id]) || []; }

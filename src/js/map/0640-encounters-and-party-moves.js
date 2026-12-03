@@ -110,7 +110,7 @@ function encAct(name, id) {
   const o = objById(selObj);
   switch (name) {
     case 'encFire': if (o && o.enc) mutate(() => triggerEnc(o)); return true;
-    case 'encReset': if (o && o.enc) mutate(() => { o.enc.done = false; if (o.trap) { o.trap.detected = false; o.trap.armed = true; } }); return true;
+    case 'encReset': if (o && o.enc) mutate(() => { o.enc.done = false; if (o.trap) { o.trap.detected = false; o.trap.armed = true; delete o.trap.rolled; } }); return true;
     case 'encRead': if (o && o.enc && o.enc.text) mutate(() => { celebrate(`${(ENC_KINDS[o.enc.kind] || ['❓'])[0]} ${o.name}`, String(o.enc.text).split('\n').filter(Boolean).slice(0, 4), (ENC_KINDS[o.enc.kind] || [])[1]); log(`📣 ${o.name}: ${o.enc.text}`); }); return true;
     case 'encBattle': if (o && o.enc) launchBattle(o); return true;
     case 'encStairs': mutate(() => { state.floor = F() + 1; log(`🪜 The party takes the stairs down to Floor ${state.floor}.`); celebrate('🪜 STAIRS', [`Welcome to Floor ${F()}`], '#e2e8f0'); }); return true;
