@@ -924,3 +924,6 @@
 .tgtBtns { display: flex; flex-wrap: wrap; gap: 4px; }
 .tgtBtn { text-align: left; line-height: 1.2; }
 .tgtBtn .muted { font-size: 10.5px; }
+/* v.0114: engagement */
+.stBadge.unaware { background: rgba(100,116,139,.85); color: #e2e8f0; }
+.engRow { margin-bottom: 6px; padding: 4px 6px; border-radius: 6px; background: rgba(148,163,184,.08); }
