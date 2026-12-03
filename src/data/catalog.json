@@ -2161,22 +2161,6 @@
    "passive": false
   },
   {
-   "n": "Mocking Taunt",
-   "kind": "utility",
-   "eff": "Taunt and enrage an enemy to force combat focus onto yourself",
-   "mod": "Cha",
-   "cd": "Once per Round",
-   "rng": "30 ft",
-   "lim": "Opposed CHA vs target CHA",
-   "r1": "Force target to attack user for 1 round or suffer Disadvantage on attacks against others",
-   "r5": "Target takes 1D6 psychic damage when attacking someone other than user",
-   "r10": "(+1D6 psychic) Target suffers -2 to hit and -2 DR while fixated",
-   "r15": "Target is Enraged; on failure cannot cast non-offensive spells for 2 rounds",
-   "fav": "",
-   "src": "Homebrew",
-   "passive": false
-  },
-  {
    "n": "Bulwark Stance",
    "kind": "utility",
    "eff": "Assume a fortified defensive posture to protect yourself and nearby allies",

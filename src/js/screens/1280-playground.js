@@ -9,10 +9,10 @@ const pgOn = () => PG.on && !IS_PLAYER;
 
 // The archetypes. Skills/Spells not named here are added by rule at build time, so nothing in the catalog is left out.
 const PG_TYPES = [
-  { key: 'guardian', name: '🛡 Guardian', color: '#0ea5e9', stat: 'str', skills: ['Shield Block', 'Shield Bash', 'Shield Throw', 'Shield Riposte', 'Charge', 'Valkyrie Charge', 'Catcher', 'Taunt', 'Longsword', 'Aegis Intercept', 'Bulwark Stance', 'Mocking Taunt', 'Dodge'], gear: [['Tower Shield', 'shield'], ['Longsword', 'Longsword']] },
+  { key: 'guardian', name: '🛡 Guardian', color: '#0ea5e9', stat: 'str', skills: ['Shield Block', 'Shield Bash', 'Shield Throw', 'Shield Riposte', 'Charge', 'Valkyrie Charge', 'Catcher', 'Taunt', 'Longsword', 'Aegis Intercept', 'Bulwark Stance', 'Dodge'], gear: [['Tower Shield', 'shield'], ['Longsword', 'Longsword']] },
   { key: 'warrior', name: '⚔️ Warrior', color: '#ef4444', stat: 'str', skills: ['Axe', 'Warhammer', 'Hammer Smush', 'Club', 'Lance', 'Polearm', 'Quarterstaff', 'Herding Weapons', 'Improvised Weapons', 'Thrash', 'Titan Grip', 'Attack Of Opportunity', 'Zone Of Control'], gear: [['Battle Axe', 'Axe'], ['Warhammer', 'Warhammer'], ['Club', 'Club'], ['Lance', 'Lance'], ['Halberd', 'Polearm'], ['Quarterstaff', 'Quarterstaff'], ["Shepherd's Crook", 'Herding Weapons'], ['Brick', 'Improvised Weapons']] },
-  { key: 'duelist', name: '🤺 Duelist', color: '#f59e0b', stat: 'dex', skills: ['Rapier', 'Dagger', 'Skewer', 'Duelest', 'Dual Blade', 'Spell-Strike', 'Dodge', 'Cat-Like Reflexes'], gear: [['Rapier', 'Rapier'], ['Dagger', 'Dagger'], ['Off-hand Dagger', 'Dagger']] },
-  { key: 'brawler', name: '👊 Brawler', color: '#a16207', stat: 'str', skills: ['Unarmed Combat', 'Pugilism', 'Wrasslin’', 'Foot Soldier', 'Noggin Nocker', 'Bite', 'Back Claw', 'Slice', 'Choke Out', 'Dirty Fighting', 'Iron Punch', 'Powerful Strike', 'Skullcracker', 'Smush', 'Toss', 'Escape Artist', 'Intimidate'], gear: [] },
+  { key: 'duelist', name: '🤺 Duelist', color: '#f59e0b', stat: 'dex', skills: ['Rapier', 'Dagger', 'Skewer', 'Duelest', 'Dual Blade', 'Spell-Strike', 'Dodge', 'Cat-Like Reflexes'], gear: [['Rapier', 'Rapier'], ['Dagger', 'Dagger'], ['Off-hand Dagger', 'Dagger']], spellsList: ['Fire Fingers', 'Shock Treatment', 'Frost Scar'] },
+  { key: 'brawler', name: '👊 Brawler', color: '#a16207', stat: 'str', skills: ['Unarmed Combat', 'Pugilism', 'Wrasslin’', 'Foot Soldier', 'Noggin Nocker', 'Bite', 'Back Claw', 'Slice', 'Choke Out', 'Dirty Fighting', 'Iron Punch', 'Powerful Strike', 'Skullcracker', 'Smush', 'Toss', 'Escape Artist', 'Intimidate', 'beef master'], gear: [] },
   { key: 'ranger', name: '🏹 Ranger', color: '#22c55e', stat: 'dex', skills: ['Bow', 'Crossbow', 'Javelin', 'Shuriken', 'Slingshot', 'Aiming', 'Arrow to the knee', 'Big Boy Shot', 'Wyvern Shot', 'Acute Ears', 'Tracking', 'Perception'], gear: [['Longbow', 'Bow'], ['Crossbow', 'Crossbow'], ['Javelin', 'Javelin'], ['Shuriken', 'Shuriken'], ['Slingshot', 'Slingshot']], ammo: [['Arrows', 99], ['Bolts', 99]] },
   { key: 'gunslinger', name: '🔫 Gunslinger', color: '#64748b', stat: 'dex', skills: ['Handgun', 'Shotgun', 'Double Tap', 'Tactics', 'Throwing'], gear: [['Revolver', 'Handgun'], ['Second Revolver', 'Handgun'], ['Shotgun', 'Shotgun']], ammo: [['Handgun rounds', 99], ['Shotgun shells', 99]] },
   { key: 'rogue', name: '🥷 Rogue', color: '#7c3aed', stat: 'dex', skills: ['Stealth', 'Ambush', 'Hide In Shadows', 'Detect Trap', 'Goblin Explosives', 'Improvised Explosive Device', 'Explosives Handling', 'Lockpicking', 'Sleight Of Hand', 'Dagger'], gear: [['Stiletto', 'Dagger']], extra: [['Goblin Dynamite', 20], ['Explosive Material', 20]] },
@@ -74,7 +74,7 @@ function pgBuild() {
   const leftovers = CATALOG.skills.filter(d => d.kind === 'attack' && !used.has(low(d.n)));
   PG_TYPES.forEach((T, i) => {
     const extra = T.key === 'warrior' ? leftovers.filter(d => (statKey(d.mod || '') || 'str') === 'str').map(d => d.n) : T.key === 'duelist' ? leftovers.filter(d => statKey(d.mod || '') === 'dex').map(d => d.n) : [];
-    const t = pgCrawler({ ...T, skills: [...(T.skills || []), ...extra] }, 2 + (i % 2) * 3, 2 + Math.floor(i / 2) * 4, spellsFor(T.spellsRule));
+    const t = pgCrawler({ ...T, skills: [...(T.skills || []), ...extra] }, 2 + (i % 2) * 3, 2 + Math.floor(i / 2) * 4, [...spellsFor(T.spellsRule), ...(T.spellsList || [])]);
     state.tokens.push(t);
   });
   // Mobs: one of each kind of attack, out in the field; the boss and a second group wait in the room (unaware)
