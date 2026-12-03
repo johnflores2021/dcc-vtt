@@ -949,3 +949,9 @@
 .die.lockFlash.nat20{--lf:#facc15}.die.lockFlash.nat1{--lf:#ef4444}
 @keyframes dieLock{0%{transform:scale(1.6);box-shadow:0 0 0 0 var(--lf,#fbbf24),0 0 30px 10px var(--lf,#fbbf24);background:var(--lf,#fbbf24);color:#111}
   35%{transform:scale(1);box-shadow:0 0 0 6px transparent,0 0 22px 6px var(--lf,#fbbf24)}100%{box-shadow:none}}
+/* v.0122: Playground */
+#pgBanner{position:fixed;left:calc((100% - 420px) / 2);bottom:178px;transform:translateX(-50%);z-index:60;display:flex;gap:8px;align-items:center;padding:6px 12px;border-radius:12px;
+  background:rgba(76,29,149,.92);border:1px solid #a78bfa;box-shadow:0 6px 24px rgba(0,0,0,.5),0 0 18px rgba(167,139,250,.35);color:#ede9fe}
+#pgBanner b{letter-spacing:.06em}
+body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
+.pgSec{border-color:#7c3aed!important}

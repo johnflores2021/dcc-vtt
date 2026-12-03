@@ -28,7 +28,7 @@ mutate = (orig => function (fn) { return orig(() => { const r = fn(); if (r !== 
 actionsMax = (orig => function (t) { const n = orig(t); if (t && t.pet && state.combat.active && !['yes', 'froth'].includes(t.pet.fight)) return 0; return n; })(actionsMax);
 applyDamage = (orig => function (t, amount, opts) { const r = orig(t, amount, opts);
   if (t && t.pet && t.hb <= 0 && !t.dead) { t.dead = true; t.dying = null; return r + ` ${t.name} dies instantly (pets do at 0%, p. 231).`; } return r; })(applyDamage);
-crawlerAttacks = (orig => function (t) { const a = orig(t); if (!t || !t.pet || t.pet.role !== 'Aggressive') return a;
+crawlerAttacks = (orig => function (t) { const a = orig.apply(this, arguments); /* v.0122: pass noSwap through (2+ swap weapons on the Hotlist recursed forever) */ if (!t || !t.pet || t.pet.role !== 'Aggressive') return a;
   return a.map(k => ({ ...k, dmg: `${k.dmg}+${F()}`, name: k.name })); })(crawlerAttacks);
 startCombat = (orig => function (...a) { state.tokens.forEach(t => { if (t.pet) t.pet.fight = ''; }); return orig(...a); })(startCombat);
 
