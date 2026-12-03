@@ -1,7 +1,7 @@
 {
  "app": "dcc-vtt-crawlers",
  "v": 1,
- "savedAt": 1796255928565,
+ "savedAt": 1796256354520,
  "crawlers": [
   {
    "name": "Alyssa",
@@ -1328,14 +1328,14 @@
    }
   },
   {
-   "name": "frank",
-   "savedAt": 1796255928565,
+   "name": "Frank",
+   "savedAt": 1796256354453,
    "level": 5,
    "race": "Human",
    "cls": "",
    "data": {
     "kind": "crawler",
-    "name": "frank",
+    "name": "Frank",
     "size": 1,
     "sizeClass": 4,
     "color": "#2f6fd6",
@@ -1399,18 +1399,270 @@
      null,
      null
     ],
-    "inventory": [],
+    "inventory": [
+     {
+      "slot": "hand",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "On an Amazing Success or Critical Hit it shoots out a crocodile instead of a bullet: coin flip, the target is knocked Prone (Take Down) or gains Sepsis.",
+      "skill": "Handgun",
+      "broken": false,
+      "id": "6ifyk4j",
+      "name": "Flintlock of the Gator",
+      "mods": {},
+      "onHit": [
+       {
+        "k": "coinDebuff",
+        "list": [
+         "Take Down",
+         "Sepsis"
+        ],
+        "minTier": "Amazing Success",
+        "text": "a crocodile bursts out of the barrel!"
+       }
+      ],
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "hand",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "",
+      "skill": "Handgun",
+      "broken": false,
+      "id": "103lzio",
+      "name": "Bronze Gen Pistol",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "hand",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "Reloads itself if it isn't used during a round of combat. Fired as the next Attack after another pistol in the same round: +1 to hit and +1 damage.",
+      "skill": "Handgun",
+      "broken": false,
+      "id": "ncvvn6a",
+      "name": "Flintlock of the Deathroll",
+      "mods": {},
+      "pairBonus": {
+       "skill": "Handgun",
+       "hit": 1,
+       "dmg": 1
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "accessory",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "Double Tap Rank 1 while worn.",
+      "skill": "",
+      "broken": false,
+      "id": "7f4dkuj",
+      "name": "Croc Skin Bandolier",
+      "mods": {
+       "dex": 3
+      },
+      "grantSkills": [
+       {
+        "name": "Double Tap",
+        "rank": 1
+       }
+      ],
+      "grantSpells": []
+     },
+     {
+      "slot": "accessory",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "ring",
+      "consumable": false,
+      "notes": "",
+      "skill": "",
+      "broken": false,
+      "id": "1ljltyb",
+      "name": "Ring of Dex",
+      "mods": {
+       "dex": 2
+      },
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "head",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "Resistance to Acid: Acid damage is halved.",
+      "skill": "",
+      "broken": false,
+      "id": "ddfrwgs",
+      "name": "Acruba Bush Hat",
+      "mods": {},
+      "resist": "Acid",
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 27,
+      "weight": 1,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Handgun ammunition: each Handgun Attack uses one.",
+      "skill": "",
+      "broken": false,
+      "id": "q42a20f",
+      "name": "Bullets",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Casts Rootfoot at Rank 5 once.",
+      "skill": "",
+      "broken": false,
+      "id": "ym6j2gi",
+      "name": "Scroll of Rootfoot (Rank 5)",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "2d6 Bludgeoning, 5ft Blast radius +5ft Splash.",
+      "skill": "",
+      "broken": false,
+      "id": "gq368zu",
+      "name": "Stick of Good Goblin Dynamite",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 3,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Heals 5 Health Bar slots.",
+      "skill": "",
+      "broken": false,
+      "id": "zgtin1a",
+      "name": "Healing Potion",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 2,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Heals 6 Health Bar slots.",
+      "skill": "",
+      "broken": false,
+      "id": "oqcrmvx",
+      "name": "Good Healing Potion",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Spend an Action to remove the Blood Trail Debuff.",
+      "skill": "",
+      "broken": false,
+      "id": "2x0mz07",
+      "name": "Bandage",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 30,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Food.",
+      "skill": "",
+      "broken": false,
+      "id": "j5c3f0m",
+      "name": "Crawler Biscuits",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     }
+    ],
     "equip": {
-     "head": null,
+     "head": "ddfrwgs",
      "torso": null,
      "arms": null,
      "legs": null,
      "feet": null,
-     "handL": null,
-     "handR": null,
+     "handL": "ncvvn6a",
+     "handR": "6ifyk4j",
      "gloves": null,
-     "acc": []
-    }
+     "acc": [
+      "7f4dkuj",
+      "1ljltyb"
+     ]
+    },
+    "buffs": []
    }
   }
  ]

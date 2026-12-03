@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0095</title>
+<title>DCC VTT — Combat Core v.0096</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -2895,7 +2895,7 @@ function inspectCrawler(t) {
   const atks = crawlerAttacks(t), tg = validTargets(t), canAct = !c.active || c.step === 3 || c.round === 0;
   h += `<div class="sec"><h3>Attacks</h3>` + (atks.map((a, i) => {
     const inR = tg.filter(x => distFt(t, x) <= num(a.range, 5));
-    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)}${esc(rankLabel(a))} ${esc(a.type)} · ${num(a.range, 5)} ft</span></div>
+    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)}${esc(rankLabel(a))} ${esc(a.type)} · ${num(a.range, 5)} ft</span></div>
       <div class="row" style="margin-top:4px"><select class="grow" data-cattgt="${i}" ${inR.length ? '' : 'disabled'}>${inR.length ? inR.map(x => `<option value="${x.id}">${esc(x.name)} — ${distFt(t, x)} ft${losOK(t, x) ? '' : ' · ⚠ no line of sight'}${envTags(t, x, a)} · Evade ${evadeOf(x)}${t.advVs.includes(x.id) ? ' · Advantage' : ''}</option>`).join('') : '<option>No one in range</option>'}</select>
         <button class="sm pri" data-act="inspAttack" data-id="${t.id}" data-k="${i}" ${canAct && inR.length && !(state.roll && !state.roll.revealed) && t.dying == null && !t.dead ? '' : 'disabled'}>Attack roll</button></div></div>`;
   }).join('') || '<div class="muted small">No attacks. Learn Attack Skills in the Sheet.</div>') +
@@ -5423,7 +5423,7 @@ function deckHTML() {
     const atks = crawlerAttacks(t);
     body = `${lockable ? `<div class="deckCall ${locked ? 'ok' : ''}"><b>${locked ? '✓ Locked in' : 'Step 2: React'}</b><span class="grow">${incoming.length ? `Incoming: ${incoming.map(esc).join(', ')}` : 'Choose your reaction, then lock in.'}</span>${incoming.length && !locked ? `<button data-deck="rx" data-a="rxEvade" data-id="${t.id}" ${t.actions < 1 ? 'disabled' : ''}>🛡️ Evade</button>` : ''}${deckStepBtn(t, locked)}<button class="${locked ? '' : 'pri'}" data-deck="lock">${locked ? 'Unlock' : 'Lock in'}</button></div>` : ''}
       <div class="deckMapBox"><canvas id="deckMap"></canvas></div>${deckRollHTML(t)}${rxHTML(t, true)}
-      ${atks.map(k => `<div class="deckRow"><div class="grow"><b>${esc(k.name)}</b>${k.fromSkill ? ` <span class="tag atk">R${k.rank}</span>` : ''}${k.viaItem ? ` <span class="tag">✨ ${esc(k.from)} · no Mana</span>` : ''}<div class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)} ${esc(k.type || '')} · ${num(k.range, 5)} ft${k.untrained ? ' · untrained (Disadvantage)' : ''}</div></div><button data-deck="ping" data-text="I attack with ${esc(k.name)}">I attack</button></div>`).join('') || '<div class="muted">No attacks.</div>'}
+      ${atks.map(k => `<div class="deckRow"><div class="grow"><b>${esc(k.name)}</b>${k.fromSkill ? ` <span class="tag atk">R${k.rank}</span>` : ''}${k.viaItem ? ` <span class="tag">✨ ${esc(k.from)} · no Mana</span>` : ''}${k.wname ? ` <span class="tag">${esc(k.wname)}</span>` : ''}<div class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)} ${esc(k.type || '')} · ${num(k.range, 5)} ft${k.untrained ? ' · untrained (Disadvantage)' : ''}</div></div><button data-deck="ping" data-text="I attack with ${esc(k.name)}">I attack</button></div>`).join('') || '<div class="muted">No attacks.</div>'}
       <div class="row chips" style="margin-top:8px">${['I move', 'I use an item', 'I attack'].map(x => `<button class="sm" data-deck="ping" data-text="${x}">${x}</button>`).join('')}</div>`;
   } else if (deckTab === 'skills') body = (effectiveSkills(t) || []).map(s => { const d = skillDef(s.name); return `<div class="deckRow"><div class="grow"><b>${esc(s.name)}</b> <span class="tag ${d && d.kind === 'attack' ? 'atk' : 'util'}">R${s.rank}</span>${s.mark ? ' <span class="advPend" title="You used this Skill: it gets a Skill Advancement roll (d20 ≥ Rank → +1 Rank) at the next Advancement check">📈 Advancement roll pending</span>' : ''}${s.from ? ` <span class="muted small">from ${esc(s.from)}</span>` : ''}
       <div class="muted small">${esc(String(d ? d.r1 : '').split('\n').join(' ').slice(0, 120))}</div></div>${d && !d.passive ? `<button class="sm" data-deck="ping" data-text="I use ${esc(s.name)}">Use</button>` : '<span class="muted small">passive</span>'}</div>`; }).join('');
@@ -11654,7 +11654,7 @@ function dkInspCrawler(me, t) {
   }
   const atks = crawlerAttacks(t), tg = deckTargets(), ok = deckCanAct(t);
   h += `<div class="sec"><h3>Attacks</h3>${atks.map((a, i) => { const inR = tg.filter(x => distFt(t, x) <= num(a.range, 5));
-    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)} ${esc(a.type || '')} · ${num(a.range, 5)} ft</span></div>
+    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)} ${esc(a.type || '')} · ${num(a.range, 5)} ft</span></div>
       ${inR.length ? `<div class="row chips" style="margin-top:4px">${inR.map(x => `<button class="sm ${ok ? 'pri' : ''}" data-dkatk="${i}" data-tgt="${x.id}" ${ok ? '' : 'disabled'}>🎯 ${esc(x.name)} · ${distFt(t, x)} ft${losOK(t, x) ? '' : ' · ⚠ no line of sight'}</button>`).join('')}</div>` : '<div class="muted small">No one in range.</div>'}</div>`; }).join('') || '<div class="muted small">No attacks yet.</div>'}
     ${c.active && !ok ? `<div class="muted small">${!actPhase() ? 'Attacks happen in Step 4 (Act).' : 'No Actions left this round.'}</div>` : ''}</div>`;
   return h;
@@ -13493,8 +13493,70 @@ CAMPAIGN_ITEMS.push(
 );
 CAMPAIGN_KITS.Alyssa = { gold: 1048, items: [['Enchanted Shield of Let\'s Be Reasonable', 1], ['Sneakers of the Swolbard', 1], ['Baseball Helmet', 1], ['Cloak of the Str', 1], ['Silver Ring of Con', 1],
   ['Good Healing Potion', 2], ['Bandage', 1], ['Crawler Biscuits', 9], ['Salvaged Material', 1], ["Small Wendy's Fry", 1], ['Taylor Farm Lettuce', 2]] };
+/* ---------- v.0096: Frank's gear, and the item parts it needed ----------
+   New generic parts:
+   • item.resist = 'Acid' (comma list ok): while equipped, that damage type is halved (the same ½ Resistance mobs use, p. 93).
+   • onHit { k: 'coinDebuff', list: [..], minTier, text }: on a hit at minTier or better, one of the Debuffs at random (a coin flip for two).
+   • Two weapons of the same Skill in hand (two pistols) each get their own Attack card, tagged with the weapon's name.
+   • item.pairBonus = { skill, hit, dmg }: when this weapon attacks right after the crawler attacked with ANOTHER weapon of that
+     Skill in the same combat round, it gets +hit to hit and +dmg damage. */
+// ----- resistance from gear -----
+applyDamage = (orig => function (t, amount, opts) {
+  if (!t || t.kind !== 'crawler') return orig(t, amount, opts);
+  const gear = equippedItems(t).flatMap(i => listOf(i.resist)); if (!gear.length) return orig(t, amount, opts);
+  const was = t.resist; t.resist = [...listOf(was), ...gear].join(', ');
+  try { return orig(t, amount, opts); } finally { t.resist = was; }
+})(applyDamage);
+// ----- each held weapon gets its own card; the weapon's name shows on it -----
+crawlerAttacks = (orig => function (t, noSwap) {
+  const a = orig(t, noSwap); if (!t || t.kind !== 'crawler') return a;
+  const out = [...a];
+  for (const w of heldItems(t)) { if (!w.skill || a.some(k => k.itemId === w.id)) continue;
+    const twin = a.find(k => k.itemId && !k.swapId && low(baseSkillName(k.name)) === low(w.skill) && k.itemId !== w.id);
+    if (twin) out.splice(out.indexOf(twin) + 1, 0, { ...twin, itemId: w.id }); }
+  return out.map(k => { const w = k.itemId && itemOf(t, k.itemId); return w && !k.swapId ? { ...k, wname: w.name } : k; });
+})(crawlerAttacks);
+// ----- the pair bonus, and remembering the last shot -----
+startRoll = (orig => function (opts) {
+  const k = opts && opts.kind === 'attack' && opts.ctx && opts.ctx.attack, c = k ? tok(opts.crawlerId) : null, w = c && k.itemId && itemOf(c, k.itemId), pb = w && w.pairBonus, r = state.combat.round;
+  if (pb && state.combat.active && c.lastShot && c.lastShot.round === r && c.lastShot.itemId !== w.id && low(c.lastShot.skill) === low(pb.skill)) {
+    opts = { ...opts, mod: num(opts.mod) + num(pb.hit), modText: [opts.modText, `+${num(pb.hit)} hit / +${num(pb.dmg)} dmg (${w.name} after another ${pb.skill})`].filter(Boolean).join(' · '),
+      ctx: { ...opts.ctx, attack: { ...k, dmg: `${k.dmg}+${num(pb.dmg)}` } } };
+  }
+  const err = orig(opts);
+  if (!err && c && state.combat.active) c.lastShot = { round: r, itemId: k.itemId || '', skill: baseSkillName(k.name) };
+  return err;
+})(startRoll);
+// ----- coin-flip Debuffs on a good hit -----
+rollCrawlerDamage = (orig => function () {
+  const r = state.roll, ctx = r && r.ctx, c = r && tok(r.crawlerId), t = ctx && tok(ctx.targetId), a = ctx && ctx.attack, tier = r && r.tier;
+  const res = orig(); if (res === false || !r || !c || !t || TIER_RANK(tier) < 0) return res;
+  const w = a && a.itemId && itemOf(c, a.itemId);
+  for (const f of (w && w.onHit) || []) if (f.k === 'coinDebuff' && !t.dead && TIER_RANK(tier) <= TIER_RANK(f.minTier || 'Standard Success')) {
+    const list = (f.list || []).filter(n => DEBUFFS[n]); if (!list.length) continue; const n = list[Math.floor(Math.random() * list.length)];
+    log(`🎲 ${w.name}${f.text ? `: ${f.text}` : ''} ${list.length === 2 ? 'Coin flip' : `d${list.length}`} → ${n}.`); log(addDebuff(t, n));
+    celebrate('🐊 ' + w.name.toUpperCase(), [`${t.name}: ${n}`], '#22c55e');
+  }
+  return res;
+})(rollCrawlerDamage);
+// ----- Frank's items -----
+CAMPAIGN_ITEMS.push(
+  { name: 'Bullets', slot: 'none', consumable: true, qty: 27, weight: 1, mods: {}, notes: 'Handgun ammunition: each Handgun Attack uses one.' },
+  { name: 'Flintlock of the Gator', slot: 'hand', skill: 'Handgun', hands: 1, mods: {}, notes: 'On an Amazing Success or Critical Hit it shoots out a crocodile instead of a bullet: coin flip, the target is knocked Prone (Take Down) or gains Sepsis.',
+    onHit: [{ k: 'coinDebuff', list: ['Take Down', 'Sepsis'], minTier: 'Amazing Success', text: 'a crocodile bursts out of the barrel!' }] },
+  { name: 'Flintlock of the Deathroll', slot: 'hand', skill: 'Handgun', hands: 1, mods: {}, pairBonus: { skill: 'Handgun', hit: 1, dmg: 1 },
+    notes: "Reloads itself if it isn't used during a round of combat. Fired as the next Attack after another pistol in the same round: +1 to hit and +1 damage." },
+  { name: 'Bronze Gen Pistol', slot: 'hand', skill: 'Handgun', hands: 1, mods: {}, notes: '' },
+  { name: 'Croc Skin Bandolier', slot: 'accessory', mods: { dex: 3 }, grantSkills: [{ name: 'Double Tap', rank: 1 }], notes: 'Double Tap Rank 1 while worn.' },
+  { name: 'Ring of Dex', slot: 'accessory', accType: 'ring', mods: { dex: 2 }, notes: '' },
+  { name: 'Acruba Bush Hat', slot: 'head', mods: {}, resist: 'Acid', notes: 'Resistance to Acid: Acid damage is halved.' },
+  { name: 'Scroll of Rootfoot (Rank 5)', slot: 'none', consumable: true, qty: 1, mods: {}, notes: 'Casts Rootfoot at Rank 5 once.' },
+  { name: 'Stick of Good Goblin Dynamite', slot: 'none', consumable: true, qty: 1, mods: {}, notes: '2d6 Bludgeoning, 5ft Blast radius +5ft Splash.' },
+);
+CAMPAIGN_KITS.Frank = { gold: 0, items: [['Flintlock of the Gator', 1], ['Bronze Gen Pistol', 1], ['Flintlock of the Deathroll', 1], ['Croc Skin Bandolier', 1], ['Ring of Dex', 1], ['Acruba Bush Hat', 1],
+  ['Bullets', 27], ['Scroll of Rootfoot (Rank 5)', 1], ['Stick of Good Goblin Dynamite', 1], ['Healing Potion', 3], ['Good Healing Potion', 2], ['Bandage', 1], ['Crawler Biscuits', 30]] };
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0095';
+const APP_VERSION = 'v.0096';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
