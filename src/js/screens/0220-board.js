@@ -76,3 +76,7 @@ function renderBoard() {
   applyView();
 }
 
+// v.0111 (bug note from the table): left-dragging on the map picture started the browser's own image drag (a ghost copy of the
+// map that snapped back) instead of panning. Pictures on the board can't be dragged out by the browser any more.
+document.addEventListener('dragstart', e => { if (e.target && e.target.closest && e.target.closest('#wrap')) e.preventDefault(); });
+document.head.insertAdjacentHTML('beforeend', '<style>#wrap img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}</style>');

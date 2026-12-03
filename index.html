@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0110</title>
+<title>DCC VTT — Combat Core v.0111</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -935,7 +935,7 @@
   <div id="wrap">
     <div id="maptools"></div>
     <div id="board">
-      <img id="mapImg" alt="" />
+      <img id="mapImg" alt="" draggable="false" />
       <div id="props"></div>
       <div id="objects"></div>
       <div id="grid"></div>
@@ -2764,6 +2764,10 @@ function renderBoard() {
   applyView();
 }
 
+// v.0111 (bug note from the table): left-dragging on the map picture started the browser's own image drag (a ghost copy of the
+// map that snapped back) instead of panning. Pictures on the board can't be dragged out by the browser any more.
+document.addEventListener('dragstart', e => { if (e.target && e.target.closest && e.target.closest('#wrap')) e.preventDefault(); });
+document.head.insertAdjacentHTML('beforeend', '<style>#wrap img{-webkit-user-drag:none;user-select:none;-webkit-user-select:none}</style>');
 /* ---------- GM side panel ---------- */
 const TABS = [['inspect', 'Inspect'], ['crawlers', 'Crawlers'], ['sheet', 'Sheet'], ['bestiary', 'Bestiary'], ['objects', 'Objects'], ['traps', 'Traps'], ['library', 'Library'], ['map', 'Map'], ['assets', 'Assets'], ['session', 'Session']];
 function renderSide() {
@@ -13889,7 +13893,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #updBanner.on { display: flex } #updBanner button { margin-left: 4px }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0110';
+const APP_VERSION = 'v.0111';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
