@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0111</title>
+<title>DCC VTT — Combat Core v.0112</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -3539,7 +3539,6 @@ function act(name, id, el) {
     case 'inspAttack': {
       const c = tok(id), i = num(el.dataset.k), k = c && crawlerAttacks(c)[i], sel = !el.dataset.tgt && $(`#panel [data-cattgt="${i}"]`), b = el.dataset.tgt ? tok(el.dataset.tgt) : sel && tok(sel.value); if (!k || !b) return;
       const modes = [], notes = []; const d = b.sizeClass - c.sizeClass; if (d >= 4) { modes.push('adv'); notes.push('much bigger target'); } if (d <= -4) { modes.push('dis'); notes.push('much smaller target'); }
-      if (num(k.range, 5) > 5 && distFt(c, b) <= 5) { modes.push('dis'); notes.push('ranged in melee'); }
       const env = envMods(c, b, k); modes.push(...env.modes); notes.push(...env.notes);
       const sur = surpriseAttack(c); if (!sur.ok) return toast(sur.why); if (sur.kind) { modes.push('adv'); notes.push(sur.note); }
       const spellName = /\s\(Spell\)$/.test(k.name) ? k.name.replace(/\s\(Spell\)$/, '') : '', sd = spellName && spellDef(spellName), cost = sd && !k.viaItem ? parseInt(sd.mana, 10) || 0 : 0; // v.0094: an item's innate Spell costs no Mana
@@ -3656,14 +3655,14 @@ function act(name, id, el) {
     case 'rollAttack': {
       const c = tok(id), k = c && crawlerAttacks(c)[num(el.dataset.k)], b = tok(state.sel.target); if (!k || !b) return;
       const modes = [el.dataset.mode].filter(m => m && m !== 'normal');
-      if (num(k.range, 5) > 5 && distFt(c, b) <= 5) modes.push('dis'); // ranged attack inside melee reach (p. 83)
+      if (rangedInMeleeNote(c, k)) modes.push('dis'); // ranged attack within any enemy's melee reach (p. 83)
       return mutate(() => { const err = startRoll({ crawlerId: c.id, label: `${k.name} vs ${b.name}`, kind: 'attack', dc: evadeOf(b), mod: num(k.hit),
         modText: `+${num(k.hit)} to hit`, modes, ctx: { targetId: b.id, attack: { ...k } } }); if (err) { toast(err); return false; } });
     }
     case 'rollUntrained': {
       const c = tok(id), b = tok(state.sel.target), sel = $('#untrainedAtk'), k = c && sel && untrainedAttack(c, sel.value); if (!k || !b) return;
       const modes = [el.dataset.mode, 'dis'].filter(m => m && m !== 'normal');
-      if (num(k.range, 5) > 5 && distFt(c, b) <= 5) modes.push('dis');
+      if (rangedInMeleeNote(c, k)) modes.push('dis');
       return mutate(() => { const err = startRoll({ crawlerId: c.id, label: `${k.name} (untrained) vs ${b.name}`, kind: 'attack', dc: evadeOf(b), mod: num(k.hit),
         modText: `+${num(k.hit)} (Stat Mod only, untrained)`, modes, ctx: { targetId: b.id, attack: { ...k } } }); if (err) { toast(err); return false; } });
     }
@@ -7503,8 +7502,30 @@ function coverBetween(a, b) {
 }
 const meleeReach = a => num(a && a.range, 5) <= 10 ? Math.max(5, num(a.range, 5)) : 5;
 // Everything the environment adds to a crawler's Attack Skill Check against target b
+// v.0112: Ranged Attacks and ranged Spells made within the melee reach of ANY enemy are at Disadvantage (p. 83) —
+// not only when shooting the adjacent one. An enemy's reach is its longest melee Attack (5 ft, Reach 10 ft).
+const isRangedAtk = a => num(a && a.range, 5) > 10;
+function reachOf(t) {
+  let r = 5;
+  try { const list = t.kind === 'crawler' ? crawlerAttacks(t) : (t.attacks || []); for (const a of list) { const x = num(a && a.range, 5); if (x <= 10) r = Math.max(r, x); } } catch (e) { }
+  return r;
+}
+function meleeThreat(c) { // the nearest enemy whose melee reach covers c (c may be a Mob's declared position)
+  const foe = c.kind === 'crawler' ? 'mob' : 'crawler'; let best = null, bd = 1e9;
+  for (const t of state.tokens) {
+    if (!t || t.id === c.id || t.kind !== foe || t.dead || (t.kind === 'mob' && t.hb <= 0) || t.dying != null || (typeof inScene === 'function' && !inScene(t))) continue;
+    const d = distFt(c, t); if (d <= reachOf(t) && d < bd) { best = t; bd = d; }
+  }
+  return best;
+}
+function rangedInMeleeNote(c, a) { // roll text reaches the TV and decks, so a hidden enemy isn't named
+  if (!isRangedAtk(a)) return '';
+  const t = meleeThreat(c); if (!t) return '';
+  return `ranged in melee (${t.hidden ? 'an enemy' : t.name}, ${distFt(c, t)} ft)`;
+}
 function envMods(c, b, a) {
   const modes = [], notes = [], d = distFt(c, b);
+  { const rm = rangedInMeleeNote(c, a); if (rm) { modes.push('dis'); notes.push(rm); } }
   if (d > meleeReach(a)) { const cv = coverBetween(c, b); if (cv) { modes.push('dis'); notes.push(`cover (${cv})`); } }
   if (lightOf(b) === 'dark' && !seesInDark(c)) { modes.push('dis'); notes.push('target in darkness'); }
   if (c.highGround && !b.highGround) { modes.push('adv'); notes.push('high ground'); }
@@ -13893,7 +13914,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #updBanner.on { display: flex } #updBanner button { margin-left: 4px }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0111';
+const APP_VERSION = 'v.0112';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

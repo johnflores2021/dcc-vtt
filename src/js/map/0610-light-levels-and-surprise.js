@@ -34,8 +34,30 @@ function coverBetween(a, b) {
 }
 const meleeReach = a => num(a && a.range, 5) <= 10 ? Math.max(5, num(a.range, 5)) : 5;
 // Everything the environment adds to a crawler's Attack Skill Check against target b
+// v.0112: Ranged Attacks and ranged Spells made within the melee reach of ANY enemy are at Disadvantage (p. 83) —
+// not only when shooting the adjacent one. An enemy's reach is its longest melee Attack (5 ft, Reach 10 ft).
+const isRangedAtk = a => num(a && a.range, 5) > 10;
+function reachOf(t) {
+  let r = 5;
+  try { const list = t.kind === 'crawler' ? crawlerAttacks(t) : (t.attacks || []); for (const a of list) { const x = num(a && a.range, 5); if (x <= 10) r = Math.max(r, x); } } catch (e) { }
+  return r;
+}
+function meleeThreat(c) { // the nearest enemy whose melee reach covers c (c may be a Mob's declared position)
+  const foe = c.kind === 'crawler' ? 'mob' : 'crawler'; let best = null, bd = 1e9;
+  for (const t of state.tokens) {
+    if (!t || t.id === c.id || t.kind !== foe || t.dead || (t.kind === 'mob' && t.hb <= 0) || t.dying != null || (typeof inScene === 'function' && !inScene(t))) continue;
+    const d = distFt(c, t); if (d <= reachOf(t) && d < bd) { best = t; bd = d; }
+  }
+  return best;
+}
+function rangedInMeleeNote(c, a) { // roll text reaches the TV and decks, so a hidden enemy isn't named
+  if (!isRangedAtk(a)) return '';
+  const t = meleeThreat(c); if (!t) return '';
+  return `ranged in melee (${t.hidden ? 'an enemy' : t.name}, ${distFt(c, t)} ft)`;
+}
 function envMods(c, b, a) {
   const modes = [], notes = [], d = distFt(c, b);
+  { const rm = rangedInMeleeNote(c, a); if (rm) { modes.push('dis'); notes.push(rm); } }
   if (d > meleeReach(a)) { const cv = coverBetween(c, b); if (cv) { modes.push('dis'); notes.push(`cover (${cv})`); } }
   if (lightOf(b) === 'dark' && !seesInDark(c)) { modes.push('dis'); notes.push('target in darkness'); }
   if (c.highGround && !b.highGround) { modes.push('adv'); notes.push('high ground'); }

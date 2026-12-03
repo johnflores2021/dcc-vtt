@@ -87,7 +87,6 @@ function act(name, id, el) {
     case 'inspAttack': {
       const c = tok(id), i = num(el.dataset.k), k = c && crawlerAttacks(c)[i], sel = !el.dataset.tgt && $(`#panel [data-cattgt="${i}"]`), b = el.dataset.tgt ? tok(el.dataset.tgt) : sel && tok(sel.value); if (!k || !b) return;
       const modes = [], notes = []; const d = b.sizeClass - c.sizeClass; if (d >= 4) { modes.push('adv'); notes.push('much bigger target'); } if (d <= -4) { modes.push('dis'); notes.push('much smaller target'); }
-      if (num(k.range, 5) > 5 && distFt(c, b) <= 5) { modes.push('dis'); notes.push('ranged in melee'); }
       const env = envMods(c, b, k); modes.push(...env.modes); notes.push(...env.notes);
       const sur = surpriseAttack(c); if (!sur.ok) return toast(sur.why); if (sur.kind) { modes.push('adv'); notes.push(sur.note); }
       const spellName = /\s\(Spell\)$/.test(k.name) ? k.name.replace(/\s\(Spell\)$/, '') : '', sd = spellName && spellDef(spellName), cost = sd && !k.viaItem ? parseInt(sd.mana, 10) || 0 : 0; // v.0094: an item's innate Spell costs no Mana
@@ -204,14 +203,14 @@ function act(name, id, el) {
     case 'rollAttack': {
       const c = tok(id), k = c && crawlerAttacks(c)[num(el.dataset.k)], b = tok(state.sel.target); if (!k || !b) return;
       const modes = [el.dataset.mode].filter(m => m && m !== 'normal');
-      if (num(k.range, 5) > 5 && distFt(c, b) <= 5) modes.push('dis'); // ranged attack inside melee reach (p. 83)
+      if (rangedInMeleeNote(c, k)) modes.push('dis'); // ranged attack within any enemy's melee reach (p. 83)
       return mutate(() => { const err = startRoll({ crawlerId: c.id, label: `${k.name} vs ${b.name}`, kind: 'attack', dc: evadeOf(b), mod: num(k.hit),
         modText: `+${num(k.hit)} to hit`, modes, ctx: { targetId: b.id, attack: { ...k } } }); if (err) { toast(err); return false; } });
     }
     case 'rollUntrained': {
       const c = tok(id), b = tok(state.sel.target), sel = $('#untrainedAtk'), k = c && sel && untrainedAttack(c, sel.value); if (!k || !b) return;
       const modes = [el.dataset.mode, 'dis'].filter(m => m && m !== 'normal');
-      if (num(k.range, 5) > 5 && distFt(c, b) <= 5) modes.push('dis');
+      if (rangedInMeleeNote(c, k)) modes.push('dis');
       return mutate(() => { const err = startRoll({ crawlerId: c.id, label: `${k.name} (untrained) vs ${b.name}`, kind: 'attack', dc: evadeOf(b), mod: num(k.hit),
         modText: `+${num(k.hit)} (Stat Mod only, untrained)`, modes, ctx: { targetId: b.id, attack: { ...k } } }); if (err) { toast(err); return false; } });
     }
