@@ -358,5 +358,101 @@
   "grp": "poolMid",
   "name": "Claire",
   "g": "f"
+ },
+ "rc_brandon_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Brandon",
+  "g": "m"
+ },
+ "rc_kayla_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Kayla",
+  "g": "f"
+ },
+ "rc_victor_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Victor",
+  "g": "m"
+ },
+ "rc_earl_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Earl",
+  "g": "m"
+ },
+ "rc_tasha_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Tasha",
+  "g": "f"
+ },
+ "rc_riley_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Riley",
+  "g": "m"
+ },
+ "rc_denise_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Denise",
+  "g": "f"
+ },
+ "rc_claire_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Claire",
+  "g": "f"
+ },
+ "rc_hank_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Hank",
+  "g": "m"
+ },
+ "rc_rita_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Rita",
+  "g": "f"
+ },
+ "rc_dale_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Dale",
+  "g": "m"
+ },
+ "rc_owen_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Owen",
+  "g": "m"
+ },
+ "rc_marcus_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Marcus",
+  "g": "m"
+ },
+ "rc_marcy_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Marcy",
+  "g": "f"
+ },
+ "rc_kyle_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Kyle",
+  "g": "m"
+ },
+ "rc_jess_high": {
+  "c": 0.99,
+  "grp": "poolHigh",
+  "name": "Jess",
+  "g": "f"
  }
 }
