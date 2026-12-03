@@ -101,3 +101,233 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R1 Alyssa evades Gobblin’ Gators 4: Bite.
 
 > **Handled in v.0113 (12/3 batch):** 1 Clean Up prompt + Action confirms · 2 drag line, snap square, smoother drag · 3 one-click target buttons · 4 dice tumble (needs a look at the table) · 5 Resolve one Mob at a time, 50% slower · 6 partly: crawlers can only target what they have line of sight to (engagement rule still to decide)
+
+## 12/3/2026, 1:44:21 PM (16 notes)
+
+### 1. is there a reason not to just resolve the dmg in phase 3 when the mobs do there attack to stop the need to approve it by gm
+- **When:** 12/3/2026, 1:21:44 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 3, Step 3: Resolve · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Donny (crawler L6, HB 10/10, MP 2, Actions 1)
+- **Last log lines:**
+  - R3 Declarations revealed: 1. Crawlers may react.
+  - R3 Alyssa rolls Taunt: d20 20/5 (dis) → 5 +2 = 7 vs DC 12
+  - R3 Alyssa Taunts (1 Action): wants Gobblin’ Gators 5's Bite.
+  - R3 Alyssa — Taunt: Standard Fail
+  - R3 Alyssa's Taunt fails (Standard Fail) — the Mobs ignore it.
+  - R3 Donny Evades (1 Action): Gobblin’ Gators 5: Bite d20 13 → 16 vs 14 = Standard Success — locked in
+  - R3 Gobblin’ Gators 5 moves and uses Bite: 1d6+3 = 8 → Donny
+  - R3 Donny's Evade vs Gobblin’ Gators 5: Bite: Standard Success
+
+### 2. breaking a weapon seems extreme for a critical failure lets take that one out. and maybe brain storm a short list of what can happen
+- **When:** 12/3/2026, 1:22:56 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 3, Step 4: Act · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Cody (crawler L6, HB 10/10, MP 4, Actions 1) → Gobblin’ Gators 5 (mob, HB 2/2)
+- **Open roll:** Dirt Clod (Spell) vs Gobblin’ Gators 5 → Critical Fail
+- **Last log lines:**
+  - R3 Donny's Evade vs Gobblin’ Gators 5: Bite: Standard Success
+  - R3 Donny evades Gobblin’ Gators 5: Bite.
+  - R3 Crawler Action Phase.
+  - R3 Cody spends 1 Mana on Dirt Clod.
+  - R3 Cody rolls Dirt Clod (Spell) vs Gobblin’ Gators 5: d20 1 → 1 +10 = 11 vs DC 12
+  - R3 Cody — Dirt Clod (Spell) vs Gobblin’ Gators 5: Critical Fail
+  - R3 Mishap (Critical Fail) — Cody: Weapon breaks. The weapon (or tool) is broken and can't be used until repaired or replaced.
+  - R3 Cody's Enchanted Longsword of the Self-Mutilating Goblin is broken until repaired.
+
+### 3. when i turn on edit mode in combat it should allow me move tokens freely regardless of phase
+- **When:** 12/3/2026, 1:25:07 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 4, Step 1: Declare · ✏️ Edit mode · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Barflie (mob, HB 4/4)
+- **Last log lines:**
+  - R3 Cody — Dirt Clod (Spell) vs Gobblin’ Gators 5: Standard Success
+  - R3 Cody Dirt Clod (Spell) damage = 12 (3d2: 3d2[1,1,2] +3 + Rank 1d6[5])
+  - R3 Gobblin’ Gators 5 takes 12 → −2 DR = 10 Bludgeoning → 2 slots (slot = 1). HB 0/2. Gobblin’ Gators 5 is defeated.
+  - R3 Alyssa moves 15 ft (the Step of their next Action, which then brings no second Step). 5 ft of Steps left.
+  - R3 Donny moves 30 ft (1 Move Action, −1 AP). 10 ft of Steps left.
+  - R3 Alyssa stepped before acting but took no Action: that counts as a Move Action (−1 AP).
+  - R4 Round 4 begins.
+  - R4 ✏️ Edit mode: changes stay on this screen until you publish.
+
+### 4. lets make unaware the standard setting for putting a monster token down unless it is dropped within los of a crawler
+- **When:** 12/3/2026, 1:26:07 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 4, Step 1: Declare · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Barflie 3 (mob, HB 4/4)
+- **Last log lines:**
+  - R3 Alyssa moves 15 ft (the Step of their next Action, which then brings no second Step). 5 ft of Steps left.
+  - R3 Donny moves 30 ft (1 Move Action, −1 AP). 10 ft of Steps left.
+  - R3 Alyssa stepped before acting but took no Action: that counts as a Move Action (−1 AP).
+  - R4 Round 4 begins.
+  - R4 ✏️ Edit mode: changes stay on this screen until you publish.
+  - R4 📢 Published: players now see your changes.
+  - R4 ✅ Edit mode off: everything is live.
+  - R4 🚪 The GM opens a door.
+
+### 5. enemies seem free to make an attack even after doing 2 full movements which it should not be able to do
+- **When:** 12/3/2026, 1:26:57 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 4, Step 1: Declare · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Barflie 2 (mob, HB 4/4)
+- **Last log lines:**
+  - R3 Alyssa stepped before acting but took no Action: that counts as a Move Action (−1 AP).
+  - R4 Round 4 begins.
+  - R4 ✏️ Edit mode: changes stay on this screen until you publish.
+  - R4 📢 Published: players now see your changes.
+  - R4 ✅ Edit mode off: everything is live.
+  - R4 🚪 The GM opens a door.
+  - R4 Barflie declares Backwash → Alyssa.
+  - R4 Barflie 2 declares Backwash → Alyssa.
+
+### 6. spells and skills that should award AI favor for being used do not seem to be giving any. I tested this with dirtclod
+- **When:** 12/3/2026, 1:28:05 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 4, Step 2: React · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Barflie 3 (mob, HB 4/4)
+- **Last log lines:**
+  - R4 ✏️ Edit mode: changes stay on this screen until you publish.
+  - R4 📢 Published: players now see your changes.
+  - R4 ✅ Edit mode off: everything is live.
+  - R4 🚪 The GM opens a door.
+  - R4 Barflie declares Backwash → Alyssa.
+  - R4 Barflie 2 declares Backwash → Alyssa.
+  - R4 Barflie 3 declares Backwash → Donny.
+  - R4 Declarations revealed: 3. Crawlers may react.
+
+### 7. can we adjust enemy movement so they slide along the tiles with correct pathing like no going directly to crawler but instead following an allowed path thru the terrain
+- **When:** 12/3/2026, 1:29:13 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 4, Step 3: Resolve · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Donny (crawler L6, HB 10/10, MP 2, Actions 1)
+- **Last log lines:**
+  - R4 Barflie 2 declares Backwash → Alyssa.
+  - R4 Barflie 3 declares Backwash → Donny.
+  - R4 Declarations revealed: 3. Crawlers may react.
+  - R4 Donny Evades (1 Action): Barflie 3: Backwash d20 4 → 7 vs 13 = Standard Fail — locked in
+  - R4 Barflie moves and uses Backwash: 1d6+2 = 6 → Alyssa
+  - R4 Barflie 2 moves.
+  - R4 Barflie 3 moves and uses Backwash: 1d6+2 = 7 → Donny
+  - R4 Donny's Evade vs Barflie 3: Backwash: Standard Fail
+
+### 8. if a crawler uses an attack or weapon or spell or skill that is not in there hotlist it should cost 2 ap to cast instead of 1. and should pop up a warning telling the crawler as much even if they only have 1 ap it should pop up indicating why they are unable to make the attack
+- **When:** 12/3/2026, 1:30:56 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 4, Step 4: Act · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Donny (crawler L6, HB 7/10, MP 2, Actions 1)
+- **Last log lines:**
+  - R4 Barflie moves and uses Backwash: 1d6+2 = 6 → Alyssa
+  - R4 Barflie 2 moves.
+  - R4 Barflie 3 moves and uses Backwash: 1d6+2 = 7 → Donny
+  - R4 Donny's Evade vs Barflie 3: Backwash: Standard Fail
+  - R4 Alyssa takes 6 → −1 DR = 5 Poison → 1 slot (slot = 4). HB 9/10.
+  - R4 Donny takes 7 → −1 DR = 6 Poison → 3 slots (slot = 2). HB 7/10.
+  - R4 Crawler Action Phase.
+  - R4 Donny moves 10 ft (free Step). 0 ft of Steps left.
+
+### 9. is it possible that when a crawler or the GM controller a crawler mouses over a button for a certain target it puts a small halo or highlighting effect on that token for clarity
+- **When:** 12/3/2026, 1:31:43 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 4, Step 4: Act · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Donny (crawler L6, HB 7/10, MP 2, Actions 1)
+- **Last log lines:**
+  - R4 Barflie moves and uses Backwash: 1d6+2 = 6 → Alyssa
+  - R4 Barflie 2 moves.
+  - R4 Barflie 3 moves and uses Backwash: 1d6+2 = 7 → Donny
+  - R4 Donny's Evade vs Barflie 3: Backwash: Standard Fail
+  - R4 Alyssa takes 6 → −1 DR = 5 Poison → 1 slot (slot = 4). HB 9/10.
+  - R4 Donny takes 7 → −1 DR = 6 Poison → 3 slots (slot = 2). HB 7/10.
+  - R4 Crawler Action Phase.
+  - R4 Donny moves 10 ft (free Step). 0 ft of Steps left.
+
+### 10. The dice effect still looks bad can we discuss an alternative
+- **When:** 12/3/2026, 1:32:24 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 4, Step 4: Act · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Donny (crawler L6, HB 7/10, MP 2, Actions 0) → Barflie 3 (mob, HB 4/4)
+- **Open roll:** Bow vs Barflie 3
+- **Last log lines:**
+  - R4 Barflie 3 moves and uses Backwash: 1d6+2 = 7 → Donny
+  - R4 Donny's Evade vs Barflie 3: Backwash: Standard Fail
+  - R4 Alyssa takes 6 → −1 DR = 5 Poison → 1 slot (slot = 4). HB 9/10.
+  - R4 Donny takes 7 → −1 DR = 6 Poison → 3 slots (slot = 2). HB 7/10.
+  - R4 Crawler Action Phase.
+  - R4 Donny moves 10 ft (free Step). 0 ft of Steps left.
+  - R4 Donny rolls Bow vs Barflie 3: d20 16 → 16 +4 = 20 vs DC 13
+  - R4 🏹 Donny uses 1 arrow (15 arrows left).
+
+### 11. can we slow down the attack animations a bit to make it easier to see whats going on
+- **When:** 12/3/2026, 1:33:39 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 4, Step 4: Act · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Cody (crawler L6, HB 10/10, MP 1, Actions 0) → Barflie (mob, HB 0/4)
+- **Open roll:** Dirt Clod (Spell) vs Barflie → Amazing Success
+- **Last log lines:**
+  - R4 Cody — Dirt Clod (Spell) vs Barflie 3: Amazing Success
+  - R4 Cody Dirt Clod (Spell) damage = 13 (3d2: 3d2[1,1,1] +3 + Rank 1d6[6] + F 1)
+  - R4 Barflie 3 takes 13 → −1 DR = 12 Bludgeoning → 3 slots (slot = 2). HB 0/4. Barflie 3 is defeated.
+  - R4 Cody spends 1 Mana on Dirt Clod.
+  - R4 Cody rolls Dirt Clod (Spell) vs Barflie: d20 13 → 13 +10 = 23 vs DC 13
+  - R4 Cody — Dirt Clod (Spell) vs Barflie: Amazing Success
+  - R4 Cody Dirt Clod (Spell) damage = 15 (3d2: 3d2[2,2,2] +3 + Rank 1d6[5] + F 1)
+  - R4 Barflie takes 15 → −1 DR = 14 Bludgeoning → 4 slots (slot = 2). HB 0/4. Barflie is defeated.
+
+### 12. Shield block is not appearing as an interrupt during the reaction phase
+- **When:** 12/3/2026, 1:35:54 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 5, Step 2: React · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Alyssa (crawler L5, HB 9/10, MP 4, Actions 1)
+- **Open roll:** Evade ×1
+- **Last log lines:**
+  - R4 Alyssa Club damage = 7 (1d6: 1d6[3] +3 + Rank +1)
+  - R4 Barflie 2 takes 7 → −1 DR = 6 Bludgeoning → 3 slots (slot = 2). HB 1/4.
+  - R4 Alyssa rolls Club vs Barflie 2: d20 8 → 8 +4 = 12 vs DC 13
+  - R4 Alyssa — Club vs Barflie 2: Near Miss (allies may Intervene)
+  - R5 Round 5 begins.
+  - R5 Barflie 2 declares Backwash → Alyssa.
+  - R5 Declarations revealed: 1. Crawlers may react.
+  - R5 Alyssa Evades (1 Action): Barflie 2: Backwash d20 16 → 18 vs 13 = Standard Success — locked in
+
+### 13. seems like sometimes crawlers will have dotted lines connecting them to mobs alive or dead during there movement phases
+- **When:** 12/3/2026, 1:38:19 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 6, Step 4: Act · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Alyssa (crawler L5, HB 9/10, MP 4, Actions 2)
+- **Last log lines:**
+  - R5 Donny moves 10 ft (free Step). 0 ft of Steps left.
+  - R5 ⚠️ Donny sets off Spike Pit Trap! 1d6+F = 2 Piercing (1d6[1] +1). Evade DC 13.
+  - R5 Donny Evades Spike Pit Trap: d20 3 +3 = 6 vs 13 → Standard Fail, 2 damage.
+  - R5 Donny takes 2 → −1 DR = 1 Piercing → 0 slots (slot = 2). HB 7/10.
+  - R5 Donny gains Take Down.
+  - R5 All visible Mobs are down. Combat can end.
+  - R6 Round 6 begins.
+  - R6 🌙 Quiet round 6: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped).
+
+### 14. on crawler page they just have an attack button instead of the target buttons
+- **When:** 12/3/2026, 1:40:38 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 7, Step 4: Act · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Cody (crawler L6, HB 10/10, MP 0, Actions 2)
+- **Last log lines:**
+  - R7 Canidna moves and uses Bite: 1d6+2 = 6 → Donny
+  - R7 Donny's Evade vs Canidna 2: Bite: Critical Hit
+  - R7 Donny's Natural 20 Evade: Advantage on the next Attack against Canidna 2.
+  - R7 Donny's Evade vs Canidna: Bite: Standard Success
+  - R7 Donny evades Canidna 2: Bite.
+  - R7 Donny evades Canidna: Bite.
+  - R7 Crawler Action Phase.
+  - R7 Cody moves 10 ft (the Step of their next Action, which then brings no second Step). 0 ft of Steps left.
+
+### 15. magic missile shows a range of 5ft and def should be higher than that
+- **When:** 12/3/2026, 1:41:06 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 7, Step 4: Act · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Cody (crawler L6, HB 10/10, MP 0, Actions 2)
+- **Last log lines:**
+  - R7 Canidna moves and uses Bite: 1d6+2 = 6 → Donny
+  - R7 Donny's Evade vs Canidna 2: Bite: Critical Hit
+  - R7 Donny's Natural 20 Evade: Advantage on the next Attack against Canidna 2.
+  - R7 Donny's Evade vs Canidna: Bite: Standard Success
+  - R7 Donny evades Canidna 2: Bite.
+  - R7 Donny evades Canidna: Bite.
+  - R7 Crawler Action Phase.
+  - R7 Cody moves 10 ft (the Step of their next Action, which then brings no second Step). 0 ft of Steps left.
+
+### 16. can we move the save and send to git buttons on the bug note next to the save note at the top so i dont have to scroll to the bottom each time
+- **When:** 12/3/2026, 1:44:16 PM · v.0117 · johnflores2021.github.io
+- **Situation:** battle map · combat round 8, Step 1: Declare · Floor 1 · GM tab: inspect · decks: 1 · online: on
+- **Selected:** Cody (crawler L6, HB 10/10, MP 0, Actions 2) → Canidna (mob, HB 0/3)
+- **Last log lines:**
+  - R7 Alyssa rolls Club vs Canidna: d20 20 → 20 +4 = 24 vs DC 14
+  - R7 Alyssa — Club vs Canidna: Critical Hit
+  - R7 Alyssa Club damage = 12 (2d6: 2d6[4,4] +3 + Rank +1)
+  - R7 Canidna takes 12 → −1 DR = 11 Bludgeoning → 1 slot (slot = 2). HB 0/3. Canidna is defeated.
+  - R7 Alyssa moves 5 ft (free Step). 5 ft of Steps left.
+  - R7 Alyssa moves 5 ft (free Step). 0 ft of Steps left.
+  - R7 Cody moves 30 ft (1 Move Action, −1 AP). 0 ft of Steps left.
+  - R8 Round 8 begins.
