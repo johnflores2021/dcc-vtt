@@ -413,3 +413,5 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R4 Crawler Action Phase.
   - R4 🔥 Blaster spends 1 Mana on Dirt Clod.
   - R4 🔥 Blaster rolls Dirt Clod (Spell) vs Trash Princess: d20 8 → 8 +14 = 22 vs DC 13
+
+> **v.0128 (4:04 PM note):** with 🎲 Dice on the GM screen, the roll window over the map kept the spinning card after the spin ended (a random number, no total). It now refreshes when the dice lock in.

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0127</title>
+<title>DCC VTT — Combat Core v.0128</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -14601,8 +14601,7 @@ function spinTick() {
   document.querySelectorAll('.rcSpin .die').forEach(e => { e.textContent = 1 + Math.floor(Math.random() * 20); });
   if (p >= 1) { // lock in
     const id = s.id; DICE.spin = null; DICE.flashUntil = Date.now() + 1100; DICE.flashId = id;
-    try { renderRollOverlay(); } catch (e) {} try { if (!IS_PLAYER) renderSide(); } catch (e) {} try { if (IS_DECK) renderDeck(); } catch (e) {}
-    setTimeout(() => { try { renderRollOverlay(); } catch (e) {} }, 1150);
+    spinRefresh(); setTimeout(spinRefresh, 1150); // v.0128: every place the card shows (the GM's roll window too) gets the real numbers back
     return;
   }
   s.t = setTimeout(spinTick, 40 + 220 * p * p); // slows down as it settles
@@ -14612,10 +14611,16 @@ diceThrow = async function () { // replaces the 3D throw
   diceHold(false);
   if (DICE.spin) clearTimeout(DICE.spin.t);
   DICE.spin = { id: r.id, start: Date.now(), end: Date.now() + SPIN_MS };
-  try { renderRollOverlay(); } catch (e) {} try { if (!IS_PLAYER) renderSide(); } catch (e) {} try { if (IS_DECK) renderDeck(); } catch (e) {}
-  spinTick();
+  spinRefresh(); spinTick();
 };
 diceLoad = () => Promise.resolve(null); // the 3D libraries aren't needed any more
+function spinRefresh() {
+  try { renderRollOverlay(); } catch (e) {}
+  if (!IS_PLAYER) { try { renderRollDock(); } catch (e) {} try { renderSide(); } catch (e) {} }
+  if (IS_DECK) { try { renderDeck(); } catch (e) {} }
+}
+// a safety net: if a spin is somehow left behind (a missed timer, a hidden tab), it ends on the next render instead of hiding the result
+setInterval(() => { if (DICE.spin && Date.now() > DICE.spin.end + 400) { clearTimeout(DICE.spin.t); DICE.spin = null; spinRefresh(); } }, 1000);
 /* ---------- v.0119: mishaps are picked at random when a Major or Critical Fail attack is revealed (the GM can Undo) ----------
    Plus the pieces two of the new Critical Fail mishaps need: "Wide open" Advantage that wears off, and clearing an Ammo jam. */
 revealRoll = (orig => function () {
@@ -15200,7 +15205,7 @@ playAtkSfx = (orig => function (kind) {
   sfxNoise(ac, out, t + S * DIRT_FLY, .35, 1600, 300, .35, 'lowpass', 1);                                    // crunch and patter
 })(playAtkSfx);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0127';
+const APP_VERSION = 'v.0128';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

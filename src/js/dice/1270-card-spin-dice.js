@@ -20,8 +20,7 @@ function spinTick() {
   document.querySelectorAll('.rcSpin .die').forEach(e => { e.textContent = 1 + Math.floor(Math.random() * 20); });
   if (p >= 1) { // lock in
     const id = s.id; DICE.spin = null; DICE.flashUntil = Date.now() + 1100; DICE.flashId = id;
-    try { renderRollOverlay(); } catch (e) {} try { if (!IS_PLAYER) renderSide(); } catch (e) {} try { if (IS_DECK) renderDeck(); } catch (e) {}
-    setTimeout(() => { try { renderRollOverlay(); } catch (e) {} }, 1150);
+    spinRefresh(); setTimeout(spinRefresh, 1150); // v.0128: every place the card shows (the GM's roll window too) gets the real numbers back
     return;
   }
   s.t = setTimeout(spinTick, 40 + 220 * p * p); // slows down as it settles
@@ -31,7 +30,13 @@ diceThrow = async function () { // replaces the 3D throw
   diceHold(false);
   if (DICE.spin) clearTimeout(DICE.spin.t);
   DICE.spin = { id: r.id, start: Date.now(), end: Date.now() + SPIN_MS };
-  try { renderRollOverlay(); } catch (e) {} try { if (!IS_PLAYER) renderSide(); } catch (e) {} try { if (IS_DECK) renderDeck(); } catch (e) {}
-  spinTick();
+  spinRefresh(); spinTick();
 };
 diceLoad = () => Promise.resolve(null); // the 3D libraries aren't needed any more
+function spinRefresh() {
+  try { renderRollOverlay(); } catch (e) {}
+  if (!IS_PLAYER) { try { renderRollDock(); } catch (e) {} try { renderSide(); } catch (e) {} }
+  if (IS_DECK) { try { renderDeck(); } catch (e) {} }
+}
+// a safety net: if a spin is somehow left behind (a missed timer, a hidden tab), it ends on the next render instead of hiding the result
+setInterval(() => { if (DICE.spin && Date.now() > DICE.spin.end + 400) { clearTimeout(DICE.spin.t); DICE.spin = null; spinRefresh(); } }, 1000);
