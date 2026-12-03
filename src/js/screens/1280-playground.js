@@ -16,8 +16,8 @@ const PG_TYPES = [
   { key: 'ranger', name: '🏹 Ranger', color: '#22c55e', stat: 'dex', skills: ['Bow', 'Crossbow', 'Javelin', 'Shuriken', 'Slingshot', 'Aiming', 'Arrow to the knee', 'Big Boy Shot', 'Wyvern Shot', 'Acute Ears', 'Tracking', 'Perception'], gear: [['Longbow', 'Bow'], ['Crossbow', 'Crossbow'], ['Javelin', 'Javelin'], ['Shuriken', 'Shuriken'], ['Slingshot', 'Slingshot']], ammo: [['Arrows', 99], ['Bolts', 99]] },
   { key: 'gunslinger', name: '🔫 Gunslinger', color: '#64748b', stat: 'dex', skills: ['Handgun', 'Shotgun', 'Double Tap', 'Tactics', 'Throwing'], gear: [['Revolver', 'Handgun'], ['Second Revolver', 'Handgun'], ['Shotgun', 'Shotgun']], ammo: [['Handgun rounds', 99], ['Shotgun shells', 99]] },
   { key: 'rogue', name: '🥷 Rogue', color: '#7c3aed', stat: 'dex', skills: ['Stealth', 'Ambush', 'Hide In Shadows', 'Detect Trap', 'Goblin Explosives', 'Improvised Explosive Device', 'Explosives Handling', 'Lockpicking', 'Sleight Of Hand', 'Dagger'], gear: [['Stiletto', 'Dagger']], extra: [['Goblin Dynamite', 20], ['Explosive Material', 20]] },
-  { key: 'blaster', name: '🔥 Blaster', color: '#f97316', stat: 'int', spellsRule: 'attackStandard' },
-  { key: 'arcanist', name: '🌀 Arcanist', color: '#06b6d4', stat: 'int', spellsRule: 'attackHomebrew' },
+  { key: 'blaster', name: '🔥 Blaster', color: '#f97316', stat: 'int', skills: ['Leyline Anchor', 'Spell Siphon'], spellsRule: 'attackStandard' },
+  { key: 'arcanist', name: '🌀 Arcanist', color: '#06b6d4', stat: 'int', skills: ['Spell Siphon', 'Leyline Anchor'], spellsRule: 'attackHomebrew' },
   { key: 'healer', name: '✨ Healer', color: '#facc15', stat: 'int', skills: ['First Aid', 'Tactics'], spellsRule: 'support' },
 ];
 const PG_MOB_PICKS = [ // [what, how to find it]
@@ -26,6 +26,7 @@ const PG_MOB_PICKS = [ // [what, how to find it]
   ['area', e => e.tier === 'Mob' && (e.attacks || []).some(a => /blast|burst/i.test(a.area || ''))],
   ['cone', e => e.tier === 'Mob' && (e.attacks || []).some(a => /cone|line/i.test(a.area || ''))],
   ['boss', e => /Neighborhood Boss/.test(e.tier) && num(e.floor) <= 2],
+  ['caster', e => e.tier === 'Mob' && (e.attacks || []).some(a => /spell/i.test(a.name || ''))],
 ];
 function pgItem(name, skill, qty) {
   const it = { id: uid(), name, slot: skill ? 'hand' : 'none', mods: {}, qty: qty || 1 };
@@ -78,7 +79,7 @@ function pgBuild() {
     state.tokens.push(t);
   });
   // Mobs: one of each kind of attack, out in the field; the boss and a second group wait in the room (unaware)
-  const spots = { melee: [16, 3], ranged: [18, 15], area: [16, 18], cone: [19, 6], boss: [28, 6] };
+  const spots = { melee: [16, 3], ranged: [18, 15], area: [16, 18], cone: [19, 6], boss: [28, 6], caster: [17, 10] };
   for (const [what, fit] of PG_MOB_PICKS) {
     const e = BESTIARY.find(fit); if (!e) continue;
     const before = state.tokens.length; spawnFromBestiary(e, 1);
