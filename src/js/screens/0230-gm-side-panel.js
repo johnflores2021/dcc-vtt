@@ -293,9 +293,10 @@ function artOptions(sel) {
   return `${crew.length ? `<optgroup label="Your crawlers">${crew.map(o).join('')}</optgroup>` : ''}${pool.length ? `<optgroup label="Random crawler portraits">${pool.map(o).join('')}</optgroup>` : ''}<optgroup label="Mobs & other art">${rest.map(o).join('')}</optgroup>`;
 }
 // Random crawlers get a portrait from the random-crawler sheet: an unused one if possible, and the portrait's first name
-function givePortrait(t, level) { // v.0101: Level 1-3 crawlers get the fresh-off-the-street portraits first (poolLow); higher Levels the battle-worn ones
+const LOW_LEVEL_MAX = 14; // v.0102: crawlers under Level 15 (Floors 1-3 territory) get the fresh-off-the-street portraits
+function givePortrait(t, level) { // Level 1-14: the poolLow portraits first; Level 15+: the battle-worn ones
   const lv = num(level != null ? level : t.level, 1), used = new Set(state.tokens.filter(x => x !== t && x.kind === 'crawler').map(x => x.art));
-  const keys = g => Object.keys(tokenArt).filter(k => artGroup(k) === g), first = lv <= 3 ? keys('poolLow') : keys('pool'), second = lv <= 3 ? keys('pool') : keys('poolLow');
+  const keys = g => Object.keys(tokenArt).filter(k => artGroup(k) === g), first = lv <= LOW_LEVEL_MAX ? keys('poolLow') : keys('pool'), second = lv <= LOW_LEVEL_MAX ? keys('pool') : keys('poolLow');
   const pool = first.filter(k => !used.has(k)).length ? first : second.filter(k => !used.has(k)).length ? second : [...first, ...second]; if (!pool.length) return;
   const free = pool.filter(k => !used.has(k));
   const k = pickOne(free.length ? free : pool), info = DEFAULT_ART[k] || {};
