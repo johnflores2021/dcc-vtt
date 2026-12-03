@@ -289,13 +289,15 @@ const artGroup = k => (DEFAULT_ART[k] || {}).grp || (/^rc_/.test(k) ? 'pool' : '
 const artLabel = k => (DEFAULT_ART[k] || {}).name || k.replace(/^rc_/, '').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 function artOptions(sel) {
   const keys = Object.keys(tokenArt).sort(), o = k => `<option value="${esc(k)}" ${sel === k ? 'selected' : ''}>${esc(artLabel(k))}</option>`;
-  const crew = keys.filter(k => artGroup(k) === 'crew'), pool = keys.filter(k => artGroup(k) === 'pool'), rest = keys.filter(k => !artGroup(k));
+  const crew = keys.filter(k => artGroup(k) === 'crew'), pool = keys.filter(k => artGroup(k) === 'pool' || artGroup(k) === 'poolLow'), rest = keys.filter(k => !artGroup(k));
   return `${crew.length ? `<optgroup label="Your crawlers">${crew.map(o).join('')}</optgroup>` : ''}${pool.length ? `<optgroup label="Random crawler portraits">${pool.map(o).join('')}</optgroup>` : ''}<optgroup label="Mobs & other art">${rest.map(o).join('')}</optgroup>`;
 }
 // Random crawlers get a portrait from the random-crawler sheet: an unused one if possible, and the portrait's first name
-function givePortrait(t) {
-  const pool = Object.keys(tokenArt).filter(k => artGroup(k) === 'pool'); if (!pool.length) return;
-  const used = new Set(state.tokens.filter(x => x !== t && x.kind === 'crawler').map(x => x.art)), free = pool.filter(k => !used.has(k));
+function givePortrait(t, level) { // v.0101: Level 1-3 crawlers get the fresh-off-the-street portraits first (poolLow); higher Levels the battle-worn ones
+  const lv = num(level != null ? level : t.level, 1), used = new Set(state.tokens.filter(x => x !== t && x.kind === 'crawler').map(x => x.art));
+  const keys = g => Object.keys(tokenArt).filter(k => artGroup(k) === g), first = lv <= 3 ? keys('poolLow') : keys('pool'), second = lv <= 3 ? keys('pool') : keys('poolLow');
+  const pool = first.filter(k => !used.has(k)).length ? first : second.filter(k => !used.has(k)).length ? second : [...first, ...second]; if (!pool.length) return;
+  const free = pool.filter(k => !used.has(k));
   const k = pickOne(free.length ? free : pool), info = DEFAULT_ART[k] || {};
   t.art = k;
   if (info.name) { const last = String(randomCrawlerName()).split(' ').slice(1).join(' ') || pickOne(NAME_LAST); t.name = `${info.name} ${last}`; }

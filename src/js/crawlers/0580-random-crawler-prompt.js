@@ -13,7 +13,7 @@ function randHTML() {
 function makeRandom(level, focus) {
   const t = tokenDefaults('crawler'), p = viewCenterCell(), n = state.tokens.filter(x => x.kind === 'crawler').length + 1;
   Object.assign(t, { name: randomCrawlerName(), x: p.x + (n % 3), y: p.y, color: ['#2f6fd6', '#2a9d8f', '#7b4fd6', '#d6862f', '#3fa34d'][(n - 1) % 5] });
-  const ch = randomChoicesFor(focus); buildCrawler(t, ch); givePortrait(t); levelUpTo(t, level, ch.focus, combatSkillsOf(ch.combat));
+  const ch = randomChoicesFor(focus); buildCrawler(t, ch); givePortrait(t, level); levelUpTo(t, level, ch.focus, combatSkillsOf(ch.combat));
   t.actions = state.combat.active ? actionsMax(t) : 0; state.tokens.push(t); return t;
 }
 

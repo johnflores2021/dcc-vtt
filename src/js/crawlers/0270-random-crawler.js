@@ -293,7 +293,7 @@ function act(name, id, el) {
     case 'rmAtk': return mutate(() => { const t = tok(id); if (!t) return false; t.attacks.splice(num(el.dataset.k), 1); });
     case 'edit': openTok = openTok === id ? null : id; return renderSide();
     case 'pick': return mutate(() => { state.sel.attacker = id; });
-    case 'rerollCrawler': return mutate(() => { const t = tok(id); if (!t) return false; const L = num(t.level, 1); generateCrawler(t); levelUpTo(t, L, 'auto', t.skills.filter(s => num(s.rank) === 3 && s.name !== 'Unarmed Combat' && WEAPON_SKILLS.concat(START_H2H.flat()).some(w => low(w) === low(s.name))).map(s => s.name)); t.actions = state.combat.active ? actionsMax(t) : 0; log(`${t.name} rerolled by the book.`); });
+    case 'rerollCrawler': return mutate(() => { const t = tok(id); if (!t) return false; const L = num(t.level, 1); generateCrawler(t); if (L > 3) givePortrait(t, L); levelUpTo(t, L, 'auto', t.skills.filter(s => num(s.rank) === 3 && s.name !== 'Unarmed Combat' && WEAPON_SKILLS.concat(START_H2H.flat()).some(w => low(w) === low(s.name))).map(s => s.name)); t.actions = state.combat.active ? actionsMax(t) : 0; log(`${t.name} rerolled by the book.`); });
     case 'clone': return mutate(() => {
       const t = tok(id); if (!t) return false;
       const base = t.name.replace(/\s+\d+$/, ''), n = state.tokens.filter(x => x.name.replace(/\s+\d+$/, '') === base).length + 1;

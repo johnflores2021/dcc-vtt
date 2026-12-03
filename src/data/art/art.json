@@ -166,5 +166,53 @@
   "grp": "pool",
   "name": "Thorn",
   "g": "m"
+ },
+ "rc_milo": {
+  "c": 0.99,
+  "grp": "poolLow",
+  "name": "Milo",
+  "g": "m"
+ },
+ "rc_gus": {
+  "c": 0.99,
+  "grp": "poolLow",
+  "name": "Gus",
+  "g": "m"
+ },
+ "rc_dana": {
+  "c": 0.99,
+  "grp": "poolLow",
+  "name": "Dana",
+  "g": "f"
+ },
+ "rc_walt": {
+  "c": 0.99,
+  "grp": "poolLow",
+  "name": "Walt",
+  "g": "m"
+ },
+ "rc_priya": {
+  "c": 0.99,
+  "grp": "poolLow",
+  "name": "Priya",
+  "g": "f"
+ },
+ "rc_tyler": {
+  "c": 0.99,
+  "grp": "poolLow",
+  "name": "Tyler",
+  "g": "m"
+ },
+ "rc_ray": {
+  "c": 0.99,
+  "grp": "poolLow",
+  "name": "Ray",
+  "g": "m"
+ },
+ "rc_rosa": {
+  "c": 0.99,
+  "grp": "poolLow",
+  "name": "Rosa",
+  "g": "f"
  }
 }
