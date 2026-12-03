@@ -46,7 +46,7 @@ function meleeThreat(c) { // the nearest enemy whose melee reach covers c (c may
   const foe = c.kind === 'crawler' ? 'mob' : 'crawler'; let best = null, bd = 1e9;
   for (const t of state.tokens) {
     if (!t || t.id === c.id || t.kind !== foe || t.dead || (t.kind === 'mob' && t.hb <= 0) || t.dying != null || (typeof inScene === 'function' && !inScene(t))) continue;
-    const d = distFt(c, t); if (d <= reachOf(t) && d < bd) { best = t; bd = d; }
+    const d = distFt(c, t); if (d <= reachOf(t) && d < bd && losOK(c, t)) { best = t; bd = d; } // a wall between you means it can't reach you
   }
   return best;
 }

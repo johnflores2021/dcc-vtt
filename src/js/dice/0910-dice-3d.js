@@ -85,7 +85,7 @@ function diceScene({ THREE, CANNON }, dice, color, run) {
   const tl = hit(-1, 1), br = hit(1, -1), bl = hit(-1, -1), m = RR * 1.1;
   const X0 = (Math.max(tl.x, bl.x) + m) * .72, X1 = -X0, Zc = (tl.z + br.z) / 2, Zh = (br.z - tl.z) / 2 - m, tz = dice.length > 2 ? .88 : .62, Z0 = Zc - Zh * tz, Z1 = Zc + Zh * tz; // a tray in the middle of the screen (v.0067: deeper for 3+ dice)
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -60, 0) }); world.allowSleep = true;
-  world.defaultContactMaterial.friction = .25; world.defaultContactMaterial.restitution = .42;
+  world.defaultContactMaterial.friction = .6; world.defaultContactMaterial.restitution = .38; // v.0113: enough grip that the dice tumble instead of skating
   const wall = (pos, axis, ang) => { const b = new CANNON.Body({ mass: 0, shape: new CANNON.Plane() }); b.position.set(...pos); b.quaternion.setFromAxisAngle(new CANNON.Vec3(...axis), ang); world.addBody(b); };
   wall([0, 0, 0], [1, 0, 0], -Math.PI / 2); wall([X0, 0, 0], [0, 1, 0], Math.PI / 2); wall([X1, 0, 0], [0, 1, 0], -Math.PI / 2); wall([0, 0, Z0], [0, 1, 0], 0); wall([0, 0, Z1], [0, 1, 0], Math.PI);
   const shape = new CANNON.ConvexPolyhedron({ vertices: G.verts.map(v => new CANNON.Vec3(v[0] * S, v[1] * S, v[2] * S)), faces: G.faces });
@@ -94,9 +94,12 @@ function diceScene({ THREE, CANNON }, dice, color, run) {
     const b = new CANNON.Body({ mass: 1, shape, linearDamping: .08, angularDamping: .12, sleepSpeedLimit: .25, sleepTimeLimit: .3 });
     // v.0067: dice start further apart, enter one after another, and fan outward, so they don't end up in a clump
     const lane = i - (n - 1) / 2, zs = (Z1 - Z0) * .8 / Math.max(1, n), z = (Z0 + Z1) / 2 + lane * Math.min(5.5, zs) + (Math.random() - .5);
-    b.position.set((fromLeft ? X0 + 1.5 : X1 - 1.5) + (fromLeft ? 1 : -1) * Math.abs(lane) * 1.8, 5 + Math.random() * 2, z);
-    b.velocity.set((fromLeft ? 1 : -1) * (24 + Math.random() * 10), -2, n > 1 ? lane * (n > 2 ? 7 : 5) + (Math.random() - .5) * 4 : (Math.random() - .5) * 12);
-    b.angularVelocity.set((Math.random() - .5) * 30, (Math.random() - .5) * 30, (Math.random() - .5) * 30);
+    b.position.set((fromLeft ? X0 + 1.5 : X1 - 1.5) + (fromLeft ? 1 : -1) * Math.abs(lane) * 1.8, 7 + Math.random() * 3, z);
+    const vx = (fromLeft ? 1 : -1) * (22 + Math.random() * 10), vz = n > 1 ? lane * (n > 2 ? 7 : 5) + (Math.random() - .5) * 4 : (Math.random() - .5) * 12;
+    b.velocity.set(vx, 3 + Math.random() * 4, vz); // v.0113: tossed in an arc, not slid along the floor
+    // spinning the way it's travelling (like a real throw), plus some wobble, so it rolls over its faces when it lands
+    const spin = (1.1 + Math.random() * .5) / RR;
+    b.angularVelocity.set(vz * spin + (Math.random() - .5) * 8, (Math.random() - .5) * 10, -vx * spin + (Math.random() - .5) * 8);
     b.quaternion.setFromEuler(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3);
     b.addEventListener('collide', e => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 2.5) hits.push({ f: frames.length, v }); });
     world.addBody(b); return b;

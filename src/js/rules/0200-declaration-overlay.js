@@ -76,7 +76,10 @@ function declsSVG() {
   // move-mode hover ghost
   if (boardMode && boardMode.kind === 'move' && boardMode.hover && !(boardMode.dragging && !boardMode.movedOnce)) {
     const d = state.decls.find(x => x.id === boardMode.declId), mob = d && tok(d.mobId);
-    if (mob) { const p = cellForMove(mob, boardMode.hover); g += `<rect x="${X(p.x)}" y="${Y(p.y)}" width="${mob.size * c}" height="${mob.size * c}" rx="${c * .5}" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-dasharray="4 4"/>`; }
+    if (mob) { const p = cellForMove(mob, boardMode.hover), st = plannedPos(mob), h = boardMode.hover; g += `<rect x="${X(p.x)}" y="${Y(p.y)}" width="${mob.size * c}" height="${mob.size * c}" rx="${c * .5}" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-dasharray="4 4"/>`;
+      // v.0113: a smooth ghost under the pointer, tied back to where the mob starts; it snaps to the dashed square on drop
+      g += `<line x1="${X(st.x + mob.size / 2)}" y1="${Y(st.y + mob.size / 2)}" x2="${X(h.x)}" y2="${Y(h.y)}" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>`;
+      g += `<circle cx="${X(h.x)}" cy="${Y(h.y)}" r="${mob.size * c * .42}" fill="${esc(mob.color || '#ef4444')}" fill-opacity=".35" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>`; }
   }
   return g;
 }

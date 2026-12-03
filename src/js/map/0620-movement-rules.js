@@ -138,6 +138,15 @@ function renderMoveLayers() {
   }
   // the path under a token being dragged (combat only)
   let dg = null; try { dg = drag; } catch (e) {}
+  // v.0113 (bug note): any token being dragged shows a line back to where it started and the square it will snap to
+  if ((!IS_PLAYER || (dg && dg.deck)) && dg && dg.moved && (dg.id || dg.partyTok)) {
+    const t = dg.partyTok ? { x: state.party.x, y: state.party.y, size: 1 } : tok(dg.id);
+    if (t) { const sz = t.size || 1, [x0, y0] = ctr(dg.start.x, dg.start.y, sz), [x1, y1] = ctr(t.x, t.y, sz), sx = Math.round(t.x), sy = Math.round(t.y);
+      g.save(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.setLineDash([]); g.beginPath(); g.arc(x0, y0, 4, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.7)'; g.fill();
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      g.setLineDash([5, 4]); g.strokeStyle = 'rgba(255,255,255,.8)'; g.strokeRect(m.offX + sx * c + 1, m.offY + sy * c + 1, sz * c - 2, sz * c - 2);
+      g.globalAlpha = .25; g.beginPath(); g.arc(m.offX + (dg.start.x + sz / 2) * c, m.offY + (dg.start.y + sz / 2) * c, sz * c * .42, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.restore(); }
+  }
   if ((!IS_PLAYER || (dg && dg.deck)) && dg && dg.id && dg.moved && state.mode === 'combat') { const drag = dg;
     const t = tok(drag.id); if (!t) return;
     const to = { x: Math.round(t.x), y: Math.round(t.y) }, p = findPath(t, { x: Math.round(drag.start.x), y: Math.round(drag.start.y) }, to), react = state.combat.active && state.combat.step === 1 && t.kind === 'crawler';

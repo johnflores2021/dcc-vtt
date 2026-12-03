@@ -920,3 +920,7 @@
   /* v.0080: unnoticed (Stealth) crawlers */
   .token.sneaking .disc{opacity:.7;box-shadow:0 0 0 2px #a78bfa,0 0 12px rgba(167,139,250,.7)}
   .token.sneaking::after{content:'🥷';position:absolute;top:-10px;left:-10px;font-size:15px;filter:drop-shadow(0 1px 2px #000);pointer-events:none}
+/* v.0113: one-click target buttons */
+.tgtBtns { display: flex; flex-wrap: wrap; gap: 4px; }
+.tgtBtn { text-align: left; line-height: 1.2; }
+.tgtBtn .muted { font-size: 10.5px; }

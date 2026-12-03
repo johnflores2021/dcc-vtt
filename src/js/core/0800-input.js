@@ -55,6 +55,8 @@ wrap.addEventListener('pointerdown', e => {
   }
   if (e.button === 0 || e.button === 1) { pan = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty }; wrap.setPointerCapture(e.pointerId); wrap.classList.add('panning'); }
 });
+// v.0113: while dragging, redraw once per animation frame (smooth, and no work piling up on slow screens)
+function dragRender() { if (dragRender.q) return; dragRender.q = requestAnimationFrame(() => { dragRender.q = 0; renderBoard(); }); }
 wrap.addEventListener('pointermove', e => {
   if (painting) { paintAt(e); return; }
   if (boardMode && boardMode.kind === 'paint') return;
@@ -62,19 +64,19 @@ wrap.addEventListener('pointermove', e => {
   if (rulerMove(e)) return;
   if (objPointerMove(e)) return;
   if (boardMode && boardMode.kind === 'props') return;
-  if (boardMode) { if (boardMode.dragging && Math.hypot(e.clientX - boardMode.startX, e.clientY - boardMode.startY) > 6) boardMode.movedOnce = true; const b = toBoard(e), m = state.map; boardMode.hover = { x: (b.x - m.offX) / m.cell, y: (b.y - m.offY) / m.cell }; if (!boardMode.dragging || Math.hypot(e.clientX - boardMode.startX, e.clientY - boardMode.startY) > 6) renderBoard(); return; }
+  if (boardMode) { if (boardMode.dragging && Math.hypot(e.clientX - boardMode.startX, e.clientY - boardMode.startY) > 6) boardMode.movedOnce = true; const b = toBoard(e), m = state.map; boardMode.hover = { x: (b.x - m.offX) / m.cell, y: (b.y - m.offY) / m.cell }; if (!boardMode.dragging || Math.hypot(e.clientX - boardMode.startX, e.clientY - boardMode.startY) > 6) dragRender(); return; }
   if (drag && drag.partyTok) {
     const b = toBoard(e), m = state.map;
     const first = !drag.moved; // v.0047: the TV keeps the token at its start square until the drop, so only the first move needs sending
     state.party.x = (b.x - drag.dx - m.offX) / m.cell; state.party.y = (b.y - drag.dy - m.offY) / m.cell; drag.moved = true;
-    renderBoard(); if (first) broadcast({ t: 'state', state }); return;
+    dragRender(); if (first) broadcast({ t: 'state', state }); return;
   }
   if (drag) {
     const t = tok(drag.id); if (!t) return;
     const b = toBoard(e), m = state.map, first = !drag.moved;
     t.x = (b.x - drag.dx - m.offX) / m.cell; t.y = (b.y - drag.dy - m.offY) / m.cell; drag.moved = true;
     (drag.party || []).forEach(p => { const o = tok(p.id); if (o) { o.x = t.x + p.ox; o.y = t.y + p.oy; } });
-    renderBoard(); if (first) broadcast({ t: 'state', state });
+    dragRender(); if (first) broadcast({ t: 'state', state });
   } else if (pan) { view.tx = pan.tx + (e.clientX - pan.x); view.ty = pan.ty + (e.clientY - pan.y); applyView(); }
 });
 function endPointer(e) {

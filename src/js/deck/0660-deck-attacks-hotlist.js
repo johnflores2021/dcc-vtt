@@ -2,7 +2,7 @@
 const DEV_KEY = 'dccvtt.deck.dev', CLAIM_AT = 'dccvtt.deck.claimAt';
 const DEV = (() => { try { let d = sessionStorage.getItem(DEV_KEY); if (!d) { d = uid(); sessionStorage.setItem(DEV_KEY, d); } return d; } catch (e) { return uid(); } })();
 let deckTgt = '', claimPing = 0;
-const deckTargets = () => state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden);
+const deckTargets = () => { const me = tok(deckClaim()); return state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && (!me || losOK(me, m))); }; // v.0113: only what your crawler can see
 function deckCanAct(t) { const c = state.combat; return !t.dead && t.dying == null && (!c.active || (actPhase() && t.actions > 0)); }
 function deckAtkHTML(t) { // target picker + the Hotlist, above the attack list
   const ts = deckTargets(); if (!ts.some(m => m.id === deckTgt)) deckTgt = ts.length === 1 ? ts[0].id : '';

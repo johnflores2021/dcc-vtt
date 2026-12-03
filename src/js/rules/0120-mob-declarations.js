@@ -123,7 +123,8 @@ function interveneEvade(p, tg, helperId) { // Phase 3: Intervene on a revealed E
 }
 // Who an attacker may target: never the dead; allies only when Mind-controlled; crawlers can't target unseen (hidden) Mobs
 function validTargets(att) {
-  return state.tokens.filter(t => t.id !== att.id && !t.dead && inScene(t) && (att.mindControlled || t.kind !== att.kind) && !(att.kind === 'crawler' && t.hidden));
+  return state.tokens.filter(t => t.id !== att.id && !t.dead && inScene(t) && (att.mindControlled || t.kind !== att.kind) && !(att.kind === 'crawler' && t.hidden)
+    && !(att.kind === 'crawler' && !losOK(att, t))); // v.0113: a crawler can only pick targets it has line of sight to (no attacking through walls)
 }
 function plannedPos(m) { // a mob's position after all of its declared (unresolved) moves
   let p = { x: m.x, y: m.y }; for (const d of declsOf(m.id)) if (!d.resolved && d.moveTo) p = { ...d.moveTo };

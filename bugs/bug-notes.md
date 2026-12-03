@@ -99,3 +99,5 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R1 Donny evades Gobblin’ Gators 5: Bite.
   - R1 Cody evades Gobblin’ Gators 6: Bite.
   - R1 Alyssa evades Gobblin’ Gators 4: Bite.
+
+> **Handled in v.0113 (12/3 batch):** 1 Clean Up prompt + Action confirms · 2 drag line, snap square, smoother drag · 3 one-click target buttons · 4 dice tumble (needs a look at the table) · 5 Resolve one Mob at a time, 50% slower · 6 partly: crawlers can only target what they have line of sight to (engagement rule still to decide)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0112</title>
+<title>DCC VTT — Combat Core v.0113</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -928,6 +928,10 @@
   /* v.0080: unnoticed (Stealth) crawlers */
   .token.sneaking .disc{opacity:.7;box-shadow:0 0 0 2px #a78bfa,0 0 12px rgba(167,139,250,.7)}
   .token.sneaking::after{content:'🥷';position:absolute;top:-10px;left:-10px;font-size:15px;filter:drop-shadow(0 1px 2px #000);pointer-events:none}
+/* v.0113: one-click target buttons */
+.tgtBtns { display: flex; flex-wrap: wrap; gap: 4px; }
+.tgtBtn { text-align: left; line-height: 1.2; }
+.tgtBtn .muted { font-size: 10.5px; }
 </style>
 </head>
 <body>
@@ -2043,7 +2047,8 @@ function interveneEvade(p, tg, helperId) { // Phase 3: Intervene on a revealed E
 }
 // Who an attacker may target: never the dead; allies only when Mind-controlled; crawlers can't target unseen (hidden) Mobs
 function validTargets(att) {
-  return state.tokens.filter(t => t.id !== att.id && !t.dead && inScene(t) && (att.mindControlled || t.kind !== att.kind) && !(att.kind === 'crawler' && t.hidden));
+  return state.tokens.filter(t => t.id !== att.id && !t.dead && inScene(t) && (att.mindControlled || t.kind !== att.kind) && !(att.kind === 'crawler' && t.hidden)
+    && !(att.kind === 'crawler' && !losOK(att, t))); // v.0113: a crawler can only pick targets it has line of sight to (no attacking through walls)
 }
 function plannedPos(m) { // a mob's position after all of its declared (unresolved) moves
   let p = { x: m.x, y: m.y }; for (const d of declsOf(m.id)) if (!d.resolved && d.moveTo) p = { ...d.moveTo };
@@ -2603,7 +2608,10 @@ function declsSVG() {
   // move-mode hover ghost
   if (boardMode && boardMode.kind === 'move' && boardMode.hover && !(boardMode.dragging && !boardMode.movedOnce)) {
     const d = state.decls.find(x => x.id === boardMode.declId), mob = d && tok(d.mobId);
-    if (mob) { const p = cellForMove(mob, boardMode.hover); g += `<rect x="${X(p.x)}" y="${Y(p.y)}" width="${mob.size * c}" height="${mob.size * c}" rx="${c * .5}" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-dasharray="4 4"/>`; }
+    if (mob) { const p = cellForMove(mob, boardMode.hover), st = plannedPos(mob), h = boardMode.hover; g += `<rect x="${X(p.x)}" y="${Y(p.y)}" width="${mob.size * c}" height="${mob.size * c}" rx="${c * .5}" fill="#fff" fill-opacity=".12" stroke="#fff" stroke-dasharray="4 4"/>`;
+      // v.0113: a smooth ghost under the pointer, tied back to where the mob starts; it snaps to the dashed square on drop
+      g += `<line x1="${X(st.x + mob.size / 2)}" y1="${Y(st.y + mob.size / 2)}" x2="${X(h.x)}" y2="${Y(h.y)}" stroke="#fff" stroke-opacity=".55" stroke-width="2"/>`;
+      g += `<circle cx="${X(h.x)}" cy="${Y(h.y)}" r="${mob.size * c * .42}" fill="${esc(mob.color || '#ef4444')}" fill-opacity=".35" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>`; }
   }
   return g;
 }
@@ -2864,8 +2872,8 @@ function inspectMob(m) {
       ${swarmOn(m) ? `<div class="small flag">🌊 Swarm ×${swarmAlive(m)}: hits every crawler within ${num(a.range, 5)} ft — no target needed.</div>` : ''}
       <div class="row" style="margin-top:4px">${ar
         ? `<span class="muted small grow">${ar.shape === 'Burst' ? 'Centered on the mob' : 'Aim on the map after declaring'}</span><button class="sm pri" data-act="inspDeclare" data-id="${m.id}" data-k="${i}" ${phase1 ? '' : 'disabled'}>${ar.shape === 'Burst' ? 'Declare' : 'Declare & aim'}</button>`
-        : `<select class="grow" data-insptgt="${i}" ${inR.length ? '' : 'disabled'}>${inR.length ? inR.map(t => `<option value="${t.id}">${esc(t.name)} — ${distFt(pos, t)} ft${t.dying != null ? ' (Dying)' : ''}${envTags(pos, t, a)}${losOK(pos, t) ? '' : ' · ⚠ no line of sight'}</option>`).join('') : '<option>No one in range</option>'}</select>
-           <button class="sm pri" data-act="inspDeclare" data-id="${m.id}" data-k="${i}" ${phase1 && inR.length ? '' : 'disabled'}>Declare</button>`}</div>
+        : (inR.length ? `<div class="tgtBtns grow">${inR.map(t => { const env = envTags(pos, t, a), los = losOK(pos, t);
+            return `<button class="sm tgtBtn${los ? '' : ' warn'}" data-act="inspDeclare" data-id="${m.id}" data-k="${i}" data-tgt="${t.id}" ${phase1 ? '' : 'disabled'} title="Declare ${esc(a.name)} → ${esc(t.name)}${env ? esc(env) : ''}${los ? '' : ' · no line of sight'}">${esc(t.name)} <span class="muted">${distFt(pos, t)} ft${t.dying != null ? ' · Dying' : ''}${env ? ' ·' + esc(env.replace(/^ ·/, '')) : ''}${los ? '' : ' · ⚠'}</span></button>`; }).join('')}</div>` : '<span class="muted small grow">No one in range</span>')}</div>
       ${!ar && outN ? `<div class="muted small">${outN} more out of range${phase1 ? ' — drag to move closer first' : ''}</div>` : ''}</div>`;
   }).join('') || '<div class="muted small">No attacks. Use Edit to add some.</div>') + (!phase1 && c.active ? '<div class="muted small">Declarations happen in Phase 1.</div>' : !c.active ? '<div class="muted small">Start combat to declare.</div>' : '') + `</div>`;
   return h;
@@ -2900,8 +2908,9 @@ function inspectCrawler(t) {
   h += `<div class="sec"><h3>Attacks</h3>` + (atks.map((a, i) => {
     const inR = tg.filter(x => distFt(t, x) <= num(a.range, 5));
     return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)}${esc(rankLabel(a))} ${esc(a.type)} · ${num(a.range, 5)} ft</span></div>
-      <div class="row" style="margin-top:4px"><select class="grow" data-cattgt="${i}" ${inR.length ? '' : 'disabled'}>${inR.length ? inR.map(x => `<option value="${x.id}">${esc(x.name)} — ${distFt(t, x)} ft${losOK(t, x) ? '' : ' · ⚠ no line of sight'}${envTags(t, x, a)} · Evade ${evadeOf(x)}${t.advVs.includes(x.id) ? ' · Advantage' : ''}</option>`).join('') : '<option>No one in range</option>'}</select>
-        <button class="sm pri" data-act="inspAttack" data-id="${t.id}" data-k="${i}" ${canAct && inR.length && !(state.roll && !state.roll.revealed) && t.dying == null && !t.dead ? '' : 'disabled'}>Attack roll</button></div></div>`;
+      ${(() => { const ok = canAct && !(state.roll && !state.roll.revealed) && t.dying == null && !t.dead;
+        return `<div class="row" style="margin-top:4px">${inR.length ? `<div class="tgtBtns grow">${inR.map(x => { const env = envTags(t, x, a), los = losOK(t, x), adv = t.advVs.includes(x.id);
+          return `<button class="sm tgtBtn${los ? '' : ' warn'}" data-act="inspAttack" data-id="${t.id}" data-k="${i}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="Attack roll: ${esc(a.name)} → ${esc(x.name)} · Evade ${evadeOf(x)}${env ? esc(env) : ''}${los ? '' : ' · no line of sight'}${adv ? ' · Advantage' : ''}">${esc(x.name)} <span class="muted">${distFt(t, x)} ft · Ev ${evadeOf(x)}${env ? ' ·' + esc(env.replace(/^ ·/, '')) : ''}${adv ? ' · Adv' : ''}${los ? '' : ' · ⚠'}</span></button>`; }).join('')}</div>` : '<span class="muted small grow">No one in range</span>'}</div></div>`; })()}`;
   }).join('') || '<div class="muted small">No attacks. Learn Attack Skills in the Sheet.</div>') +
     (c.active && !canAct ? '<div class="muted small">Crawlers attack in Phase 4 (Act).</div>' : '') + `</div>`;
   return h;
@@ -3532,7 +3541,7 @@ function act(name, id, el) {
       const m = tok(id), i = num(el.dataset.k), a = m && m.attacks[i]; if (!a) return;
       const ar = atkArea(a), sel = $(`#panel [data-insptgt="${i}"]`);
       let made = null;
-      mutate(() => { made = declareAttack(m, i, ar ? null : (sel && sel.value) || null); if (!made) return false; log(`${m.name} declares ${a.name}${!ar && made.targetId ? ' → ' + tok(made.targetId).name : ''}.`); });
+      mutate(() => { made = declareAttack(m, i, ar ? null : el.dataset.tgt || (sel && sel.value) || null); if (!made) return false; log(`${m.name} declares ${a.name}${!ar && made.targetId ? ' → ' + tok(made.targetId).name : ''}.`); });
       if (made && ar && ar.shape !== 'Burst') { boardMode = { kind: 'aim', declId: made.id, hover: null }; setBanner(); }
       return;
     }
@@ -7514,7 +7523,7 @@ function meleeThreat(c) { // the nearest enemy whose melee reach covers c (c may
   const foe = c.kind === 'crawler' ? 'mob' : 'crawler'; let best = null, bd = 1e9;
   for (const t of state.tokens) {
     if (!t || t.id === c.id || t.kind !== foe || t.dead || (t.kind === 'mob' && t.hb <= 0) || t.dying != null || (typeof inScene === 'function' && !inScene(t))) continue;
-    const d = distFt(c, t); if (d <= reachOf(t) && d < bd) { best = t; bd = d; }
+    const d = distFt(c, t); if (d <= reachOf(t) && d < bd && losOK(c, t)) { best = t; bd = d; } // a wall between you means it can't reach you
   }
   return best;
 }
@@ -7729,6 +7738,15 @@ function renderMoveLayers() {
   }
   // the path under a token being dragged (combat only)
   let dg = null; try { dg = drag; } catch (e) {}
+  // v.0113 (bug note): any token being dragged shows a line back to where it started and the square it will snap to
+  if ((!IS_PLAYER || (dg && dg.deck)) && dg && dg.moved && (dg.id || dg.partyTok)) {
+    const t = dg.partyTok ? { x: state.party.x, y: state.party.y, size: 1 } : tok(dg.id);
+    if (t) { const sz = t.size || 1, [x0, y0] = ctr(dg.start.x, dg.start.y, sz), [x1, y1] = ctr(t.x, t.y, sz), sx = Math.round(t.x), sy = Math.round(t.y);
+      g.save(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2; g.setLineDash([]); g.beginPath(); g.arc(x0, y0, 4, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.7)'; g.fill();
+      g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      g.setLineDash([5, 4]); g.strokeStyle = 'rgba(255,255,255,.8)'; g.strokeRect(m.offX + sx * c + 1, m.offY + sy * c + 1, sz * c - 2, sz * c - 2);
+      g.globalAlpha = .25; g.beginPath(); g.arc(m.offX + (dg.start.x + sz / 2) * c, m.offY + (dg.start.y + sz / 2) * c, sz * c * .42, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.restore(); }
+  }
   if ((!IS_PLAYER || (dg && dg.deck)) && dg && dg.id && dg.moved && state.mode === 'combat') { const drag = dg;
     const t = tok(drag.id); if (!t) return;
     const to = { x: Math.round(t.x), y: Math.round(t.y) }, p = findPath(t, { x: Math.round(drag.start.x), y: Math.round(drag.start.y) }, to), react = state.combat.active && state.combat.step === 1 && t.kind === 'crawler';
@@ -8135,7 +8153,7 @@ function rcAct(name, id) {
 const DEV_KEY = 'dccvtt.deck.dev', CLAIM_AT = 'dccvtt.deck.claimAt';
 const DEV = (() => { try { let d = sessionStorage.getItem(DEV_KEY); if (!d) { d = uid(); sessionStorage.setItem(DEV_KEY, d); } return d; } catch (e) { return uid(); } })();
 let deckTgt = '', claimPing = 0;
-const deckTargets = () => state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden);
+const deckTargets = () => { const me = tok(deckClaim()); return state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && (!me || losOK(me, m))); }; // v.0113: only what your crawler can see
 function deckCanAct(t) { const c = state.combat; return !t.dead && t.dying == null && (!c.active || (actPhase() && t.actions > 0)); }
 function deckAtkHTML(t) { // target picker + the Hotlist, above the attack list
   const ts = deckTargets(); if (!ts.some(m => m.id === deckTgt)) deckTgt = ts.length === 1 ? ts[0].id : '';
@@ -9953,6 +9971,8 @@ wrap.addEventListener('pointerdown', e => {
   }
   if (e.button === 0 || e.button === 1) { pan = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty }; wrap.setPointerCapture(e.pointerId); wrap.classList.add('panning'); }
 });
+// v.0113: while dragging, redraw once per animation frame (smooth, and no work piling up on slow screens)
+function dragRender() { if (dragRender.q) return; dragRender.q = requestAnimationFrame(() => { dragRender.q = 0; renderBoard(); }); }
 wrap.addEventListener('pointermove', e => {
   if (painting) { paintAt(e); return; }
   if (boardMode && boardMode.kind === 'paint') return;
@@ -9960,19 +9980,19 @@ wrap.addEventListener('pointermove', e => {
   if (rulerMove(e)) return;
   if (objPointerMove(e)) return;
   if (boardMode && boardMode.kind === 'props') return;
-  if (boardMode) { if (boardMode.dragging && Math.hypot(e.clientX - boardMode.startX, e.clientY - boardMode.startY) > 6) boardMode.movedOnce = true; const b = toBoard(e), m = state.map; boardMode.hover = { x: (b.x - m.offX) / m.cell, y: (b.y - m.offY) / m.cell }; if (!boardMode.dragging || Math.hypot(e.clientX - boardMode.startX, e.clientY - boardMode.startY) > 6) renderBoard(); return; }
+  if (boardMode) { if (boardMode.dragging && Math.hypot(e.clientX - boardMode.startX, e.clientY - boardMode.startY) > 6) boardMode.movedOnce = true; const b = toBoard(e), m = state.map; boardMode.hover = { x: (b.x - m.offX) / m.cell, y: (b.y - m.offY) / m.cell }; if (!boardMode.dragging || Math.hypot(e.clientX - boardMode.startX, e.clientY - boardMode.startY) > 6) dragRender(); return; }
   if (drag && drag.partyTok) {
     const b = toBoard(e), m = state.map;
     const first = !drag.moved; // v.0047: the TV keeps the token at its start square until the drop, so only the first move needs sending
     state.party.x = (b.x - drag.dx - m.offX) / m.cell; state.party.y = (b.y - drag.dy - m.offY) / m.cell; drag.moved = true;
-    renderBoard(); if (first) broadcast({ t: 'state', state }); return;
+    dragRender(); if (first) broadcast({ t: 'state', state }); return;
   }
   if (drag) {
     const t = tok(drag.id); if (!t) return;
     const b = toBoard(e), m = state.map, first = !drag.moved;
     t.x = (b.x - drag.dx - m.offX) / m.cell; t.y = (b.y - drag.dy - m.offY) / m.cell; drag.moved = true;
     (drag.party || []).forEach(p => { const o = tok(p.id); if (o) { o.x = t.x + p.ox; o.y = t.y + p.oy; } });
-    renderBoard(); if (first) broadcast({ t: 'state', state });
+    dragRender(); if (first) broadcast({ t: 'state', state });
   } else if (pan) { view.tx = pan.tx + (e.clientX - pan.x); view.ty = pan.ty + (e.clientY - pan.y); applyView(); }
 });
 function endPointer(e) {
@@ -11112,7 +11132,7 @@ function diceScene({ THREE, CANNON }, dice, color, run) {
   const tl = hit(-1, 1), br = hit(1, -1), bl = hit(-1, -1), m = RR * 1.1;
   const X0 = (Math.max(tl.x, bl.x) + m) * .72, X1 = -X0, Zc = (tl.z + br.z) / 2, Zh = (br.z - tl.z) / 2 - m, tz = dice.length > 2 ? .88 : .62, Z0 = Zc - Zh * tz, Z1 = Zc + Zh * tz; // a tray in the middle of the screen (v.0067: deeper for 3+ dice)
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -60, 0) }); world.allowSleep = true;
-  world.defaultContactMaterial.friction = .25; world.defaultContactMaterial.restitution = .42;
+  world.defaultContactMaterial.friction = .6; world.defaultContactMaterial.restitution = .38; // v.0113: enough grip that the dice tumble instead of skating
   const wall = (pos, axis, ang) => { const b = new CANNON.Body({ mass: 0, shape: new CANNON.Plane() }); b.position.set(...pos); b.quaternion.setFromAxisAngle(new CANNON.Vec3(...axis), ang); world.addBody(b); };
   wall([0, 0, 0], [1, 0, 0], -Math.PI / 2); wall([X0, 0, 0], [0, 1, 0], Math.PI / 2); wall([X1, 0, 0], [0, 1, 0], -Math.PI / 2); wall([0, 0, Z0], [0, 1, 0], 0); wall([0, 0, Z1], [0, 1, 0], Math.PI);
   const shape = new CANNON.ConvexPolyhedron({ vertices: G.verts.map(v => new CANNON.Vec3(v[0] * S, v[1] * S, v[2] * S)), faces: G.faces });
@@ -11121,9 +11141,12 @@ function diceScene({ THREE, CANNON }, dice, color, run) {
     const b = new CANNON.Body({ mass: 1, shape, linearDamping: .08, angularDamping: .12, sleepSpeedLimit: .25, sleepTimeLimit: .3 });
     // v.0067: dice start further apart, enter one after another, and fan outward, so they don't end up in a clump
     const lane = i - (n - 1) / 2, zs = (Z1 - Z0) * .8 / Math.max(1, n), z = (Z0 + Z1) / 2 + lane * Math.min(5.5, zs) + (Math.random() - .5);
-    b.position.set((fromLeft ? X0 + 1.5 : X1 - 1.5) + (fromLeft ? 1 : -1) * Math.abs(lane) * 1.8, 5 + Math.random() * 2, z);
-    b.velocity.set((fromLeft ? 1 : -1) * (24 + Math.random() * 10), -2, n > 1 ? lane * (n > 2 ? 7 : 5) + (Math.random() - .5) * 4 : (Math.random() - .5) * 12);
-    b.angularVelocity.set((Math.random() - .5) * 30, (Math.random() - .5) * 30, (Math.random() - .5) * 30);
+    b.position.set((fromLeft ? X0 + 1.5 : X1 - 1.5) + (fromLeft ? 1 : -1) * Math.abs(lane) * 1.8, 7 + Math.random() * 3, z);
+    const vx = (fromLeft ? 1 : -1) * (22 + Math.random() * 10), vz = n > 1 ? lane * (n > 2 ? 7 : 5) + (Math.random() - .5) * 4 : (Math.random() - .5) * 12;
+    b.velocity.set(vx, 3 + Math.random() * 4, vz); // v.0113: tossed in an arc, not slid along the floor
+    // spinning the way it's travelling (like a real throw), plus some wobble, so it rolls over its faces when it lands
+    const spin = (1.1 + Math.random() * .5) / RR;
+    b.angularVelocity.set(vz * spin + (Math.random() - .5) * 8, (Math.random() - .5) * 10, -vx * spin + (Math.random() - .5) * 8);
     b.quaternion.setFromEuler(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3);
     b.addEventListener('collide', e => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 2.5) hits.push({ f: frames.length, v }); });
     world.addBody(b); return b;
@@ -13913,8 +13936,130 @@ document.head.insertAdjacentHTML('beforeend', `<style>
     background: #0f2a1a; border: 1px solid #22c55e; border-radius: 12px; color: #dcfce7; font-size: 13px; box-shadow: 0 6px 24px #0008 }
   #updBanner.on { display: flex } #updBanner button { margin-left: 4px }
 </style>`);
+/* ---------- v.0113 (bug notes): "are you sure?" before spending Actions ----------
+   1. Moving on to Step 5 (Clean Up) while crawlers still have Actions: the GM confirms.
+   2. Things that quietly spend an Action (Hotlist use, Retrieve, readying a Spell, handing an item over, a heal):
+      only the person who clicks is asked. A deck asks its player before sending; the GM is never asked about a deck's request. */
+function actionCostText(t, kind, a) { // what this spends an Action on, or '' if it's free right now
+  const c = state.combat; if (!c || !c.active || !t || t.kind !== 'crawler') return '';
+  a = a || {};
+  if (kind === 'deckHot' || kind === 'hbUse') {
+    const h = (t.hotbar || [])[num(a.k)]; if (!h) return '';
+    if (h.type === 'spell') return `Casting ${h.ref}`;
+    if (h.type === 'skill') return `Using ${h.ref}`;
+    const it = itemOf(t, h.ref); return `Using ${it ? it.name : 'that item'}`;
+  }
+  if (kind === 'deckHotSet') { const p = hotPickParse(a.v); return p.type === 'spell' ? `Readying ${p.ref} on the Hotlist` : ''; }
+  if (kind === 'invToBar' || kind === 'spToBar') return kind === 'spToBar' ? `Readying ${a.ref} on the Hotlist` : `Retrieving ${(itemOf(t, a.ref) || {}).name || 'that item'} to the Hotlist`;
+  if (kind === 'inv') {
+    const it = a.itemId ? itemOf(t, a.itemId) : null, nm = it ? it.name : 'that item';
+    if (a.op === 'hot') return `Retrieving ${nm} to the Hotlist`;
+    if (a.op === 'equip' && it && it.slot === 'hand') return `Taking ${nm} into a hand`;
+    if (a.op === 'use' && it && (t.hotbar || []).some(x => x && x.type === 'item' && x.ref === it.id)) return `Using ${nm}`;
+    if (a.op === 'give') return `Handing ${nm} over`;
+    return '';
+  }
+  if (kind === 'deckHeal') return `Casting ${a.spell || 'a heal'}`;
+  return '';
+}
+function actionConfirm(t, what) {
+  if (!what || !t || num(t.actions) < 1) return true; // with no Actions left the GM side refuses with its own message
+  return confirm(`${what} uses 1 Action. ${t.name} has ${t.actions} left.\n\nGo ahead?`);
+}
+if (IS_DECK) {
+  const guard = send => function (kind, extra) {
+    const t = tok(deckClaim()), what = actionCostText(t, kind, extra);
+    if (what && !actionConfirm(t, what)) { renderDeck(); return; }
+    return send.apply(this, arguments);
+  };
+  deckSend = guard(deckSend);
+  dkSend = guard(dkSend);
+}
+act = (orig => function (name, id, el) {
+  if (!IS_DECK && !IS_PLAYER) {
+    if (name === 'nextStep' && state.combat.active && state.combat.step === 3) {
+      const left = state.tokens.filter(t => t.kind === 'crawler' && inScene(t) && !t.dead && t.dying == null && num(t.actions) > 0);
+      if (left.length && !confirm(`Still have Actions:\n${left.map(t => `• ${t.name}: ${t.actions}`).join('\n')}\n\nGo to Step 5 (Clean Up) anyway? Unused Actions are lost.`)) return;
+    }
+    const t = typeof sUI !== 'undefined' && tok(sUI.id);
+    if (t && (name === 'hbUse' || name === 'invToBar' || name === 'spToBar')) {
+      const what = actionCostText(t, name, name === 'hbUse' ? { k: id } : { ref: id });
+      if (what && !actionConfirm(t, what)) return;
+    }
+  }
+  return orig.apply(this, arguments);
+})(act);
+
+/* v.0113 (bug note): no attacking what your crawler can't see. Decks only list targets in line of sight;
+   the GM double-checks a deck's attack request so an old screen can't attack through a wall. */
+handleRequest = (orig => function (m) {
+  if (m && m.kind === 'deckAtk') {
+    const t = tok(m.crawlerId || m.id), tg = tok(m.target);
+    if (t && tg && t.kind === 'crawler' && !losOK(t, tg)) { deckNote(t, `${t.name} can't see that target from here.`); return; }
+  }
+  return orig(m);
+})(handleRequest);
+/* ---------- v.0113 (bug note): Step 3 (Resolve) plays out one Mob at a time, and Mob attack animations run 50% slower ----------
+   The rules still resolve all at once (damage, Evade outcomes, the log). Only the show is spread out: each Mob slides to its
+   declared square, then attacks, then the next Mob goes. The GM drives it with timers and every client just follows the state.
+   Moving on (next Step), Skip animation, or a reload finishes the show at once. */
+const MOB_FX_SLOW = 1.5, RESOLVE_MOVE_MS = 750, RESOLVE_ATK_MS = 2300, RESOLVE_PAUSE_MS = 350;
+let resolveTimers = [];
+function resolveSlotRun(slot, quiet) {
+  const m = tok(slot.mobId); if (!m) return;
+  if (slot.to) { m.x = slot.to.x; m.y = slot.to.y; }
+  if (quiet || !slot.calls.length) return;
+  const ids = [];
+  for (const c of slot.calls) {
+    const before = new Set((state.vfxq || []).map(e => e.id));
+    fxMobAttack(m, c.atk, c.targets, c.declId);
+    for (const e of state.vfxq || []) if (!before.has(e.id)) e.mob = 1; // slowed down on every screen
+    ids.push(...c.targets.map(x => x.id));
+  }
+  state.fx = { ids, color: '#ff8a5b', t: Date.now() };
+}
+function resolveFlush(quiet = true) { // finish every Mob still waiting its turn
+  resolveTimers.forEach(clearTimeout); resolveTimers = [];
+  const q = state.resolveQ; if (!q) return false;
+  delete state.resolveQ; for (const s of q) resolveSlotRun(s, quiet); return true;
+}
+function resolveSlotStep(mobId, phase) { // GM timer: 'move' slides the Mob, 'atk' plays its attacks
+  const q = state.resolveQ; if (!q) return;
+  const i = q.findIndex(s => s.mobId === mobId); if (i < 0) return;
+  const s = q[i], m = tok(mobId);
+  if (phase === 'move') { if (m && s.to) { m.x = s.to.x; m.y = s.to.y; } s.moved = true; if (!s.calls.length) { q.splice(i, 1); if (!q.length) delete state.resolveQ; } }
+  else { q.splice(i, 1); if (!q.length) delete state.resolveQ; resolveSlotRun({ ...s, to: null }, false); }
+  commit();
+}
+resolveAll = (orig => function () {
+  if (IS_PLAYER) return orig();
+  resolveFlush();
+  const from = {};
+  for (const d of state.decls) if (!d.resolved) { const m = tok(d.mobId); if (m && !m.dead && !(m.id in from)) from[m.id] = { x: m.x, y: m.y }; }
+  const calls = [], real = fxMobAttack;
+  fxMobAttack = (m, a, targets, declId) => { calls.push({ mobId: m.id, atk: a, targets: targets.map(x => ({ id: x.id, zone: x.zone })), declId }); };
+  try { orig(); } finally { fxMobAttack = real; }
+  if (state.fxOff) { calls.forEach(c => { const m = tok(c.mobId); if (m) real(m, c.atk, c.targets, c.declId); }); return; }
+  const slots = Object.keys(from).map(id => { const m = tok(id), f = from[id], moved = m && (m.x !== f.x || m.y !== f.y);
+    return { mobId: id, to: moved ? { x: m.x, y: m.y } : null, calls: calls.filter(c => c.mobId === id) }; }).filter(s => s.to || s.calls.length);
+  if (!slots.length) return;
+  for (const s of slots) if (s.to) { const m = tok(s.mobId); m.x = from[s.mobId].x; m.y = from[s.mobId].y; } // wait for their turn
+  state.fx = null; state.resolveQ = slots;
+  let at = 60;
+  for (const s of slots) {
+    if (s.to) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.mobId, 'move'), at)); at += RESOLVE_MOVE_MS; }
+    if (s.calls.length) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.mobId, 'atk'), at)); at += RESOLVE_ATK_MS; }
+    at += RESOLVE_PAUSE_MS;
+  }
+})(resolveAll);
+nextStep = (orig => function () { resolveFlush(); return orig.apply(this, arguments); })(nextStep);
+skipAnims = (orig => function () { const had = resolveFlush(); orig(); if (had && !IS_PLAYER) commit(); })(skipAnims);
+undo = (orig => function () { resolveTimers.forEach(clearTimeout); resolveTimers = []; return orig.apply(this, arguments); })(undo);
+playerState = (orig => function () { const s = orig(); delete s.resolveQ; return s; })(playerState); // what's coming next stays with the GM
+spawnVfx = (orig => function (ev) { orig(ev); const v = FXI[FXI.length - 1]; if (ev && ev.mob && v && v.id === ev.id) v.durationMs *= MOB_FX_SLOW; })(spawnVfx);
+if (!IS_PLAYER) setTimeout(() => { if (state.resolveQ && !resolveTimers.length) { resolveFlush(); commit(); } }, 1500); // a reload mid-show: put everyone where they belong
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0112';
+const APP_VERSION = 'v.0113';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

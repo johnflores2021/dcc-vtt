@@ -80,7 +80,7 @@ function act(name, id, el) {
       const m = tok(id), i = num(el.dataset.k), a = m && m.attacks[i]; if (!a) return;
       const ar = atkArea(a), sel = $(`#panel [data-insptgt="${i}"]`);
       let made = null;
-      mutate(() => { made = declareAttack(m, i, ar ? null : (sel && sel.value) || null); if (!made) return false; log(`${m.name} declares ${a.name}${!ar && made.targetId ? ' → ' + tok(made.targetId).name : ''}.`); });
+      mutate(() => { made = declareAttack(m, i, ar ? null : el.dataset.tgt || (sel && sel.value) || null); if (!made) return false; log(`${m.name} declares ${a.name}${!ar && made.targetId ? ' → ' + tok(made.targetId).name : ''}.`); });
       if (made && ar && ar.shape !== 'Burst') { boardMode = { kind: 'aim', declId: made.id, hover: null }; setBanner(); }
       return;
     }
