@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0104</title>
+<title>DCC VTT — Combat Core v.0105</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -13834,8 +13834,28 @@ if (!IS_PLAYER) document.addEventListener('keydown', e => {
   if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'b' || e.key === 'B' || e.code === 'KeyB')) { e.preventDefault(); bugOpen(); return; }
   if (e.target && e.target.id === 'bugText' && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); bugSave(); }
 }, true);
+/* ---------- v.0105: a random crawler's portrait grows with them ----------
+   Portraits that come in versions (rc_kyle → rc_kyle_mid → rc_kyle_high) follow the crawler's Level: 1-14 street clothes,
+   15-50 geared up, 51+ the top version if there is one. It switches by itself whenever their Level crosses a tier (up or down).
+   Only portraits the app handed out: once the GM picks a different picture for a crawler, it's left alone. */
+givePortrait = (orig => function (t, level) { orig(t, level); if (t) t.portraitAuto = t.art; })(givePortrait);
+function portraitFor(base, lv) {
+  const tiers = [base, base + '_mid', base + '_high'], want = lv <= LOW_LEVEL_MAX ? 0 : lv <= MID_LEVEL_MAX ? 1 : 2;
+  for (let i = want; i >= 0; i--) if (tokenArt[tiers[i]]) return tiers[i];
+  return tokenArt[base] ? base : '';
+}
+tidy = (orig => function () {
+  orig(); if (IS_PLAYER) return;
+  for (const t of state.tokens) {
+    if (t.kind !== 'crawler' || !t.art || !/^rc_/.test(t.art)) continue;
+    if (t.portraitAuto == null) t.portraitAuto = t.art; // crawlers rolled before this version
+    if (t.portraitAuto !== t.art) continue; // the GM chose this picture: leave it
+    const base = t.art.replace(/_(mid|high)$/, ''), next = portraitFor(base, num(t.level, 1));
+    if (next && next !== t.art) { const up = /_high$/.test(next) || (/_mid$/.test(next) && !/_high$/.test(t.art)); t.art = next; t.portraitAuto = next; log(`✨ ${t.name}'s look ${up ? 'levels up' : 'changes back'} (Level ${t.level}).`); }
+  }
+})(tidy);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0104';
+const APP_VERSION = 'v.0105';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
