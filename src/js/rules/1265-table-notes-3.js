@@ -6,6 +6,10 @@
 const mobMoveFt = m => num(m && m.move, 20) || 20;
 function mobMoveWhy(m, d, ft, attacking) {
   const mv = mobMoveFt(m), two = m.tier === 'mob' && !attacking;
+  if (m.tier !== 'mob') { // v.0154 (table ruling): Elites and Bosses — each Action is a Move or an attack, with a free 10 ft Step alongside either
+    if (attacking) return ft <= 10 ? '' : `${m.name} can take a 10 ft Step and attack in one Action (a Move is its own Action). That path is ${ft} ft.`;
+    return ft <= mv + 10 ? '' : `${m.name} can move at most ${mv + 10} ft in one Action (its Move + a 10 ft Step). That path is ${ft} ft.`;
+  }
   if (ft <= mv) return '';
   if (two && ft <= mv * 2) return '';
   if (attacking) return `${m.name} can move ${mv} ft and still attack. Moving ${ft} ft uses both its Actions on Moves, so it can't attack (p. 81).`;
@@ -18,7 +22,7 @@ mobMoveOK = (orig => function (mob, d, p) {
 })(mobMoveOK);
 declareAttack = (orig => function (m, atkIdx, targetId) {
   const d = declsOf(m.id).filter(x => !x.resolved).find(x => x.atkIdx < 0);
-  if (d && d.moveTo && num(d.moveFt) > mobMoveFt(m)) { toast(mobMoveWhy(m, d, num(d.moveFt), true)); return null; }
+  if (d && d.moveTo && num(d.moveFt) > (m.tier === 'mob' ? mobMoveFt(m) : 10)) { toast(mobMoveWhy(m, d, num(d.moveFt), true)); return null; }
   return orig.apply(this, arguments);
 })(declareAttack);
 

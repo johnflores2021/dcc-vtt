@@ -101,8 +101,10 @@ function aiBestSpot(m, c, a, spots, reserved, prefFar) { // where to stand to hi
   }
   return best;
 }
-function aiPlanOne(m, reserved) {
-  const p = aiPersona(m), mv = aiMove(m), why = [AI_PERSONAS[p]];
+function aiPlanOne(m, reserved, opts = {}) {
+  const p = aiPersona(m), why = [AI_PERSONAS[p]], big = m.tier !== 'mob', avoid = opts.avoid || new Set();
+  // v.0154: Elites/Bosses: an attack Action allows a 10 ft Step; a Move Action goes Move + 10 ft. Ordinary Mobs: Move + attack, or 2 Moves.
+  const mv = big ? Math.min(10, aiMove(m) ? 10 : 0) : aiMove(m), runFt = big ? (aiMove(m) ? aiMove(m) + 10 : 0) : aiMove(m) * 2;
   const crew = state.tokens.filter(c => c.kind === 'crawler' && !c.dead && inScene(c) && !c.sneak);
   if (!crew.length) return null;
   const home = m.aiHome || (m.aiHome = { x: m.x, y: m.y });
@@ -110,7 +112,7 @@ function aiPlanOne(m, reserved) {
   if (p === 'coward') {
     const base = String(m.name).replace(/\s+\d+$/, ''), grp = state.tokens.filter(o => o.kind === 'mob' && inScene(o) && String(o.name).replace(/\s+\d+$/, '') === base);
     if ((m.hbSlots && m.hb / m.hbSlots <= .25) || (grp.length > 1 && grp.filter(o => o.dead).length * 2 >= grp.length)) {
-      const spots = aiField(m, m.tier === 'mob' ? mv * 2 : mv).filter(s => s.cost === 0 || !aiTaken(m, s.x, s.y, reserved));
+      const spots = aiField(m, runFt).filter(s => s.cost === 0 || !aiTaken(m, s.x, s.y, reserved));
       const sc = s => { const pos = { ...m, x: s.x, y: s.y }; return crew.reduce((v, c) => Math.min(v, distFt(pos, c)), 999) + (crew.some(c => losOK(pos, c)) ? 0 : 60); };
       const to = spots.sort((a, b) => sc(b) - sc(a))[0];
       return { moveTo: to && to.cost ? to : null, cost: to ? to.cost : 0, atkIdx: -1, why: [...why, 'flees'].join(' · ') };
@@ -134,26 +136,27 @@ function aiPlanOne(m, reserved) {
       }
       if (!plan || exp > plan.exp) plan = { spot, atkIdx: i, exp, aim };
     }
-    cands.push({ c, plan, dying, eng: aiEngaged(c, m), score: aiScore(p, m, c, plan ? plan.exp : 0) });
+    cands.push({ c, plan, dying, eng: aiEngaged(c, m), score: aiScore(p, m, c, plan ? plan.exp : 0) - 12 * num((opts.hits || {})[c.id]) }); // spread a Boss's hits around
   }
   if (!cands.length) return null;
   const liveReach = cands.some(x => x.plan && !x.dying);
-  const tierOf_ = x => (x.dying ? (liveReach ? -1 : 0) : 0) + (x.plan ? 2 : 0) + (x.plan && !x.eng && p !== 'mindless' ? 1 : 0);
+  const tierOf_ = x => (x.dying ? (liveReach ? -1 : 0) : 0) + (x.plan ? 2 : 0) + (x.plan && !x.eng && p !== 'mindless' ? 1 : 0) - (x.plan && avoid.has(x.c.id) ? 1.5 : 0); // v.0154: a Boss switches targets after each hit when it can
   cands.sort((a, b) => tierOf_(b) - tierOf_(a) || b.score - a.score);
   let pick = cands[0];
   if (!state.mobAiNoChaos && cands[1] && Math.random() < 1 / 6 && (!!cands[1].plan === !!pick.plan)) { pick = cands[1]; why.push('wild pick'); }
   if (pick.dying && p === 'hunter') why.push(`finishing ${pick.c.name}`);
+  if (pick.plan && avoid.has(pick.c.id)) why.push('nobody else within a Step');
   const c = pick.c;
   if (!pick.plan) { // nobody in reach: close in with both Moves (ordinary Mobs) or one Move (Elites, Bosses)
     if (p === 'guard') return { moveTo: null, cost: 0, atkIdx: -1, why: [...why, 'holds its post'].join(' · ') };
-    const far = aiField(m, m.tier === 'mob' ? mv * 2 : mv).filter(s => s.cost > 0 && !aiTaken(m, s.x, s.y, reserved));
+    const far = aiField(m, runFt).filter(s => s.cost > 0 && !aiTaken(m, s.x, s.y, reserved));
     const to = far.sort((a, b) => distFt({ ...m, x: a.x, y: a.y }, c) - distFt({ ...m, x: b.x, y: b.y }, c) || a.cost - b.cost)[0];
     return to ? { moveTo: to, cost: to.cost, atkIdx: -1, targetName: c.name, why: [...why, `closing on ${c.name}`].join(' · ') } : null;
   }
   why.push(pick.eng ? `${c.name} (already engaged)` : `${c.name} (unengaged)`);
   if (c.hbSlots && c.hb / c.hbSlots <= .4 && !pick.dying) why.push('wounded');
   if (m.aiGrudge === c.id) why.push('grudge');
-  const out = { moveTo: pick.plan.spot.cost ? pick.plan.spot : null, cost: pick.plan.spot.cost, atkIdx: pick.plan.atkIdx, targetId: pick.plan.aim ? null : c.id,
+  const out = { focusId: c.id, moveTo: pick.plan.spot.cost ? pick.plan.spot : null, cost: pick.plan.spot.cost, atkIdx: pick.plan.atkIdx, targetId: pick.plan.aim ? null : c.id,
     aim: pick.plan.aim && pick.plan.aim !== 'burst' ? pick.plan.aim : null, why: why.join(' · '), exp: pick.plan.exp };
   if (pick.plan.aim) { out.why += ` · ${m.attacks[pick.plan.atkIdx].name} (area)`; return out; }
   // an area attack from the same spot, if it catches 2+ crawlers and no Mobs and beats the single hit
@@ -169,7 +172,7 @@ function aiDeclare(m, plan) {
   newDecl(m.id); const d = state.decls[state.decls.length - 1];
   if (plan.moveTo) { d.moveTo = { x: plan.moveTo.x, y: plan.moveTo.y }; d.moveFt = plan.cost; }
   if (plan.atkIdx >= 0) { setDeclAttack(d, plan.atkIdx); if (plan.aim) d.aim = plan.aim; else d.targetId = plan.targetId || null; }
-  d.aiWhy = plan.why; d.ai = 1;
+  d.aiWhy = plan.why; d.ai = 1; if (plan.focusId) d.aiFocus = plan.focusId;
   return d;
 }
 function mobAiPlanAll(only) {
@@ -187,7 +190,10 @@ function mobAiPlanAll(only) {
     let did = 0;
     for (let k = 0; k < acts; k++) {
       const at = plannedPos(m); m.x = at.x; m.y = at.y; // plan from where the previous Action ends
-      let plan = null; try { plan = aiPlanOne(m, reserved); } catch (e) { console.warn('mob ai', m.name, e); }
+      const hit = declsOf(m.id).filter(d => !d.resolved && (d.targetId || d.aiFocus)).map(d => d.targetId || d.aiFocus), hits = {};
+      hit.forEach(id => { hits[id] = (hits[id] || 0) + 1; });
+      const avoid = new Set(hit.length ? [hit[hit.length - 1]] : []); // switch away from the one it just hit, if anyone else is within a Step; spread the rest
+      let plan = null; try { plan = aiPlanOne(m, reserved, { avoid, hits }); } catch (e) { console.warn('mob ai', m.name, e); }
       m.x = home.x; m.y = home.y;
       if (!plan || (!plan.moveTo && plan.atkIdx < 0)) break;
       if (acts > 1) plan.why = `Action ${k + 1}/${acts} · ` + plan.why;

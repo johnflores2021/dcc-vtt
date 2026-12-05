@@ -22,10 +22,10 @@ function resolveFlush(quiet = true) { // finish every Mob still waiting its turn
   const q = state.resolveQ; if (!q) return false;
   delete state.resolveQ; for (const s of q) resolveSlotRun(s, quiet); return true;
 }
-function resolveSlotStep(mobId, phase) { // GM timer: 'move' slides the Mob, 'atk' plays its attacks
+function resolveSlotStep(sid, phase) { // GM timer: 'move' slides the Mob, 'atk' plays its attacks (v.0154: one slot per Boss/Elite Action)
   const q = state.resolveQ; if (!q) return;
-  const i = q.findIndex(s => s.mobId === mobId); if (i < 0) return;
-  const s = q[i], m = tok(mobId);
+  const i = q.findIndex(s => (s.sid || s.mobId) === sid); if (i < 0) return;
+  const s = q[i], mobId = s.mobId, m = tok(mobId);
   if (phase === 'move') { // v.0118: walk the path one square at a time (around walls), not a straight slide
     const cells = s.path && s.path.length > 1 ? s.path.slice(1) : s.to ? [s.to] : [];
     if (m) m.walking = true;
@@ -43,21 +43,30 @@ function resolveSlotStep(mobId, phase) { // GM timer: 'move' slides the Mob, 'at
 resolveAll = (orig => function () {
   if (IS_PLAYER) return orig();
   resolveFlush();
-  const from = {};
-  for (const d of state.decls) if (!d.resolved) { const m = tok(d.mobId); if (m && !m.dead && !(m.id in from)) from[m.id] = { x: m.x, y: m.y }; }
+  const from = {}, order = [];
+  for (const d of state.decls) if (!d.resolved) { const m = tok(d.mobId); if (m && !m.dead) { if (!(m.id in from)) from[m.id] = { x: m.x, y: m.y }; order.push({ mobId: m.id, declId: d.id, moveTo: d.moveTo ? { x: d.moveTo.x, y: d.moveTo.y } : null }); } }
   const calls = [], real = fxMobAttack;
   fxMobAttack = (m, a, targets, declId) => { calls.push({ mobId: m.id, atk: a, targets: targets.map(x => ({ id: x.id, zone: x.zone })), declId }); };
   try { orig(); } finally { fxMobAttack = real; }
   if (state.fxOff) { calls.forEach(c => { const m = tok(c.mobId); if (m) real(m, c.atk, c.targets, c.declId); }); return; }
-  const slots = Object.keys(from).map(id => { const m = tok(id), f = from[id], moved = m && (m.x !== f.x || m.y !== f.y);
-    return { mobId: id, to: moved ? { x: m.x, y: m.y } : null, calls: calls.filter(c => c.mobId === id) }; }).filter(s => s.to || s.calls.length);
+  const slots = [];
+  for (const id of Object.keys(from)) {
+    const m = tok(id), f = from[id], mine = order.filter(o => o.mobId === id); if (!m) continue;
+    if (m.tier === 'mob' || mine.length < 2) { const moved = m.x !== f.x || m.y !== f.y; slots.push({ sid: id, mobId: id, from: f, to: moved ? { x: m.x, y: m.y } : null, calls: calls.filter(c => c.mobId === id) }); continue; }
+    // v.0154: an Elite or Boss plays each Action on its own: its Step or Move, then that Action's attack, then the next
+    let cur = f;
+    mine.forEach((o, k) => { const to = o.moveTo && (o.moveTo.x !== cur.x || o.moveTo.y !== cur.y) ? o.moveTo : null;
+      slots.push({ sid: `${id}#${k}`, mobId: id, from: cur, to, calls: calls.filter(c => c.declId === o.declId) }); if (to) cur = to; });
+  }
+  for (let i = slots.length - 1; i >= 0; i--) if (!slots[i].to && !slots[i].calls.length) slots.splice(i, 1);
   if (!slots.length) return;
-  for (const s of slots) if (s.to) { const m = tok(s.mobId); let p = null; try { p = findPath(m, from[s.mobId], s.to); } catch (e) {} s.path = p && p.path ? p.path.map(c => ({ x: c.x, y: c.y })) : null; m.x = from[s.mobId].x; m.y = from[s.mobId].y; } // wait for their turn
+  for (const s of slots) if (s.to) { const m = tok(s.mobId); let p = null; try { p = findPath(m, s.from, s.to); } catch (e) {} s.path = p && p.path ? p.path.map(c => ({ x: c.x, y: c.y })) : null; }
+  for (const id of Object.keys(from)) if (slots.some(s => s.mobId === id)) { const m = tok(id); m.x = from[id].x; m.y = from[id].y; } // wait for their turn
   state.fx = null; state.resolveQ = slots;
   let at = 60;
   for (const s of slots) {
-    if (s.to) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.mobId, 'move'), at)); at += Math.max(RESOLVE_MOVE_MS, ((s.path ? s.path.length - 1 : 1) * WALK_MS) + 450); }
-    if (s.calls.length) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.mobId, 'atk'), at)); at += RESOLVE_ATK_MS; }
+    if (s.to) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.sid, 'move'), at)); at += Math.max(RESOLVE_MOVE_MS, ((s.path ? s.path.length - 1 : 1) * WALK_MS) + 450); }
+    if (s.calls.length) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.sid, 'atk'), at)); at += RESOLVE_ATK_MS; }
     at += RESOLVE_PAUSE_MS;
   }
 })(resolveAll);
