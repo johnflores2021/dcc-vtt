@@ -10,7 +10,7 @@ favorReroll = function (idx) {
   if (!r || r.batch || r.revealed || r.rerolled || r.nat === 1 || !c || c.favor < 1) return false;
   const i = clamp(Math.round(num(idx, r.dice.indexOf(r.kept))), 0, r.dice.length - 1), was = r.dice[i];
   c.favor--; r.dice = r.dice.slice(); r.dice[i] = d20();
-  r.kept = r.nat = favPickKept(r.dice, r.mode); r.total = r.kept + r.mod + r.intervene.reduce((a, b) => a + b.v, 0); r.rerolled = true; r.rerollPick = { slot: i, n: uid() };
+  r.kept = r.nat = favPickKept(r.dice, r.mode); r.total = r.kept + r.mod + r.intervene.reduce((a, b) => a + b.v, 0); r.rerolled = true; r.rerollPick = { slot: i, n: uid(), was, now: r.dice[i] };
   log(`${c.name} spends AI Favor to reroll one die: ${was} → ${r.dice[i]}${r.dice.length > 1 ? ` (dice ${r.dice.join('/')}, keeps ${r.kept})` : ''} = ${r.total}`);
 };
 rerollEvade = function (key, idx) {
@@ -18,7 +18,7 @@ rerollEvade = function (key, idx) {
   if (!e || !c || e.rerolled || e.nat === 1 || c.favor < 1 || state.combat.step !== 1) return false;
   const mode = favEvMode(e), i = clamp(Math.round(num(idx, e.dice.indexOf(e.nat))), 0, e.dice.length - 1), was = e.dice[i];
   c.favor--; e.dice = e.dice.slice(); e.dice[i] = d20(); e.nat = favPickKept(e.dice, mode); e.total = e.nat + e.mod; e.tier = tierOf(e.nat, e.total, e.dc); e.rerolled = true;
-  const r = state.roll; if (r && r.batch && (r.items || []).includes(key)) { let slot = 0; for (const k of r.items) { if (k === key) break; slot += ((state.evades[k] || {}).dice || []).length; } r.rerollPick = { slot: slot + i, key, n: uid() }; }
+  const r = state.roll; if (r && r.batch && (r.items || []).includes(key)) { let slot = 0; for (const k of r.items) { if (k === key) break; slot += ((state.evades[k] || {}).dice || []).length; } r.rerollPick = { slot: slot + i, key, n: uid(), was, now: e.dice[i] }; }
   log(`${c.name} spends AI Favor to reroll one Evade die vs ${e.label}: ${was} → ${e.dice[i]} = ${e.total} ${e.tier} (locked in)`);
 };
 // which dice to throw on screen: everything for a new roll, only the rerolled die after AI Favor

@@ -17,7 +17,7 @@ function rollCardHTML(r, gm) {
   let h = `<div class="rc-head"><span class="rc-kind">${kind}</span><span class="rc-who" style="--cc:${esc((c && c.color) || '#f4b940')}"><b>${esc(name)}</b></span><span class="rc-what">${esc(r.label)}</span>${r.mode !== 'normal' ? `<span class="rc-mode ${r.mode}">${r.mode === 'adv' ? '▲ Advantage' : '▼ Disadvantage'}</span>` : ''}</div>
     <div class="rc-dice">${dice}${rollPartsHTML(r)}<span class="rc-eq">=</span><span class="rc-total ${rollPlateTone(r)}"><i>Total</i><b>${r.total}</b></span></div>`;
   const notes = (r.notes || []).filter(Boolean); if (notes.length) h += `<div class="rc-notes">${notes.map(n => `<span>${esc(n)}</span>`).join('')}</div>`;
-  if (r.rerolled) h += `<div class="muted small">★ AI Favor reroll used</div>`;
+  if (r.rerolled) { const p = r.rerollPick; h += `<div class="muted small rc-rr">★ AI Favor reroll${p && p.was != null && !spinActive(r) ? `: ${p.was} → ${p.now}${p.was === p.now ? ' (same number)' : ''}` : ' used'}</div>`; }
   h += r.revealed ? `<div class="rc-tier ${SUCCESS_TIERS.includes(r.tier) ? 'ok' : r.tier === 'Near Miss' ? 'near' : 'bad'}">${r.tier}</div>`
                   : `<div class="muted" style="margin-top:4px">Result pending…</div>`;
   if (r.mishapDone && r.mishapDone !== 'none (GM)') h += `<div class="small bad" style="margin-top:4px">Mishap: ${esc(r.mishapDone)}</div>`;

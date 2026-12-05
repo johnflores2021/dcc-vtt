@@ -16,7 +16,7 @@ function diceFromRoll(r) { // the d20s of the open roll: [{ v, kept }]
     .flatMap(e => (e.dice || []).map((d, i) => ({ v: d, kept: e.dice.length === 1 || (d === e.nat && e.dice.indexOf(e.nat) === i) }))).slice(0, 8);
   return (r.dice || []).map((d, i) => ({ v: d, kept: r.dice.length === 1 || (d === r.kept && r.dice.indexOf(r.kept) === i) }));
 }
-const diceKey = r => { const ds = diceFromRoll(r); return ds.length ? `${r.id}|${ds.map(d => d.v).join(',')}` : ''; };
+const diceKey = r => { const ds = diceFromRoll(r); return ds.length ? `${r.id}|${ds.map(d => d.v).join(',')}|${(r.rerollPick && r.rerollPick.n) || ''}` : ''; }; // v.0146: an AI Favor reroll always plays, even when it lands on the same number
 function diceWatch() {
   const k = diceKey(state.roll);
   if (DICE.seen === null) { DICE.seen = new Set(k ? [k] : []); if (diceOn()) diceLoad(); return; } // v.0075: the 3D libraries only load on screens that show dice // a roll already open when this screen loads isn't replayed
