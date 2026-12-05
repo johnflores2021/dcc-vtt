@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0151</title>
+<title>DCC VTT — Combat Core v.0152</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -5549,7 +5549,7 @@ function wizAct(name, id) {
       break; }
     case 'wizCreate': { if (wizProblems().length) return true; let made;
       mutate(() => { const t = tokenDefaults('crawler'), p = viewCenterCell(); Object.assign(t, { name: W.name.trim(), color: W.color, x: p.x, y: p.y });
-        buildCrawler(t, W); // v.0151: wizard crawlers always start at Level 1 (the GM gifts levels afterwards) t.actions = state.combat.active ? actionsMax(t) : 0; state.tokens.push(t); openTok = t.id; state.sel.attacker = t.id; made = t;
+        buildCrawler(t, W); /* v.0151: wizard crawlers always start at Level 1 (the GM gifts levels afterwards) */ t.actions = state.combat.active ? actionsMax(t) : 0; state.tokens.push(t); openTok = t.id; state.sel.attacker = t.id; made = t;
         log(`New crawler: ${t.name} (built with the wizard, Level ${t.level} Human).`); });
       closeModal(); wiz = null; if (made) { tab = 'sheet'; renderSide(); celebrate('NEW CRAWLER', [made.name, 'Welcome to the dungeon'], '#22d3ee'); } return true; }
   }
@@ -12309,7 +12309,7 @@ act = (orig => function (name, id, el) {
   let made = null;
   mutate(() => {
     const W = q.W, t = tokenDefaults('crawler'), p = viewCenterCell(); Object.assign(t, { name: String(W.name).trim().slice(0, 60), color: W.color || '#2f6fd6', x: p.x, y: p.y });
-    buildCrawler(t, W); // v.0151: new crawlers always start at Level 1 (the GM gifts levels afterwards)
+    buildCrawler(t, W); /* v.0151: new crawlers always start at Level 1 (the GM gifts levels afterwards) */
     t.actions = state.combat.active ? actionsMax(t) : 0; state.tokens.push(t); made = t;
     (state.claims = state.claims || {})[t.id] = { dev: q.dev, at: Date.now(), fbUid: q.fbUid || null };
     (state.crawlerDone = state.crawlerDone || {})[q.rid] = t.id; state.crawlerReqs = L.filter(x => x !== q);
@@ -15813,7 +15813,7 @@ inspectMob = (orig => function (m) {
   return h + `<div class="sec"><h3>👑 Actions this round: ${actionsMax(m)}</h3><div class="muted small">One per crawler on the battle map.</div></div>`;
 })(inspectMob);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0151';
+const APP_VERSION = 'v.0152';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

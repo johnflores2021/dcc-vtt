@@ -57,7 +57,7 @@ act = (orig => function (name, id, el) {
   let made = null;
   mutate(() => {
     const W = q.W, t = tokenDefaults('crawler'), p = viewCenterCell(); Object.assign(t, { name: String(W.name).trim().slice(0, 60), color: W.color || '#2f6fd6', x: p.x, y: p.y });
-    buildCrawler(t, W); // v.0151: new crawlers always start at Level 1 (the GM gifts levels afterwards)
+    buildCrawler(t, W); /* v.0151: new crawlers always start at Level 1 (the GM gifts levels afterwards) */
     t.actions = state.combat.active ? actionsMax(t) : 0; state.tokens.push(t); made = t;
     (state.claims = state.claims || {})[t.id] = { dev: q.dev, at: Date.now(), fbUid: q.fbUid || null };
     (state.crawlerDone = state.crawlerDone || {})[q.rid] = t.id; state.crawlerReqs = L.filter(x => x !== q);
