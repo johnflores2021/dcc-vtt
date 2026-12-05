@@ -65,6 +65,7 @@ function renderTopbar() {
         tbItem('wizOpen', '🧙 Crawler Creation Wizard'), tbItem('enOpen', '✍️ Enter an existing crawler'), tbItem('rcOpenSel', '🧬 Race, Class & Deity'), tbItem('mbOpen', '🛠️ Mob Builder'), tbItem('openTool', '🎁 Loot Box Generator', 'loot'), tbItem('imOpen', '🧰 Item Maker'), tbItem('openTool', '📈 Advancement & Grinding', 'adv'), tbItem('openTool', '🛠️ Crafting & Enchanting', 'craft'), tbItem('openTool', '🛒 Shops', 'shop'), tbItem('openTool', '🗺️ Campaign Deck', 'camp'), '<div class="tb-div"></div>',
         tbItem('sfMenu', '💾 Campaign save file…'), tbItem('export', '💾 Save encounter (.json)'), tbItem('saveSetup', '🗺️ Save this map\'s setup'),
         state.cover.on ? tbItem('coverReveal', '👁️ Reveal the TV') : tbItem('coverOn', '🙈 Cover the TV'), tbItem('openPlayer', '📺 Open the TV window'), tbItem('openDeck', '🎭 Open a player deck'),
+        PG.on ? tbItem('pgLeave', '🚪 Leave the Playground') : tbItem('pgEnter', '🧪 Open the Playground (test map, nothing saved)'),
         tbItem('undo', '↶ Undo last change')])}
       ${tbMenu('toggles', '⚙️ Toggles', [
         tbItem('diceSize', `🎲 Dice size: ${Math.round(diceScaleOf() * 100)}%`), tbItem('geomShow', '🧱 Show walls & lights', '', showGeom), tbItem('gridToggle', '# Grid', '', !!state.map.showGrid),

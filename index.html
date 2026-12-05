@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0135</title>
+<title>DCC VTT — Combat Core v.0136</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -4577,6 +4577,7 @@ function renderTopbar() {
         tbItem('wizOpen', '🧙 Crawler Creation Wizard'), tbItem('enOpen', '✍️ Enter an existing crawler'), tbItem('rcOpenSel', '🧬 Race, Class & Deity'), tbItem('mbOpen', '🛠️ Mob Builder'), tbItem('openTool', '🎁 Loot Box Generator', 'loot'), tbItem('imOpen', '🧰 Item Maker'), tbItem('openTool', '📈 Advancement & Grinding', 'adv'), tbItem('openTool', '🛠️ Crafting & Enchanting', 'craft'), tbItem('openTool', '🛒 Shops', 'shop'), tbItem('openTool', '🗺️ Campaign Deck', 'camp'), '<div class="tb-div"></div>',
         tbItem('sfMenu', '💾 Campaign save file…'), tbItem('export', '💾 Save encounter (.json)'), tbItem('saveSetup', '🗺️ Save this map\'s setup'),
         state.cover.on ? tbItem('coverReveal', '👁️ Reveal the TV') : tbItem('coverOn', '🙈 Cover the TV'), tbItem('openPlayer', '📺 Open the TV window'), tbItem('openDeck', '🎭 Open a player deck'),
+        PG.on ? tbItem('pgLeave', '🚪 Leave the Playground') : tbItem('pgEnter', '🧪 Open the Playground (test map, nothing saved)'),
         tbItem('undo', '↶ Undo last change')])}
       ${tbMenu('toggles', '⚙️ Toggles', [
         tbItem('diceSize', `🎲 Dice size: ${Math.round(diceScaleOf() * 100)}%`), tbItem('geomShow', '🧱 Show walls & lights', '', showGeom), tbItem('gridToggle', '# Grid', '', !!state.map.showGrid),
@@ -14850,13 +14851,7 @@ act = (orig => function (name) {
   if (name === 'pgTv') { PG.tv = !PG.tv; pgBanner(); if (PG.tv) { broadcast({ t: 'map', img: mapImage }); broadcast({ t: 'state', state }); } else toast('📺 The TV and decks are back on your real game\'s last view.'); return; }
   return orig.apply(this, arguments);
 })(act);
-// the way in: the Crawlers tab
-crawlersTab = (orig => function () {
-  const h = orig.apply(this, arguments);
-  const box = `<div class="sec pgSec"><h3>🧪 Playground</h3><div class="muted small" style="margin-bottom:6px">A throwaway combat map with one crawler per archetype (every attack Skill and Spell in the catalog, Rank 10, full gear) and Mobs of every attack type, to try rules and animations. Nothing is saved; your game comes back exactly as it was.</div>
-    <div class="row">${PG.on ? '<button class="sm warn" data-act="pgLeave">🚪 Leave the Playground</button><button class="sm" data-act="pgRefill">♻ Refill</button>' : '<button class="sm pri" data-act="pgEnter">🧪 Open the Playground</button>'}</div></div>`;
-  return box + h;
-})(crawlersTab);
+// the way in: GM Tools → 🧪 Open the Playground (v.0136: moved from the Crawlers tab)
 
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#pgBanner [data-act]'); if (b) act(b.dataset.act); }); // the banner sits outside the panels the main click handler watches
 rosterWrite = (orig => function () { if (pgOn()) { toast('🧪 Playground crawlers aren\'t saved. Leave the Playground first.'); return false; } return orig.apply(this, arguments); })(rosterWrite);
@@ -15436,7 +15431,7 @@ rollCardHTML = (orig => function (r, gm) {
   return `<div class="rcTally">${h}</div>`;
 })(rollCardHTML);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0135';
+const APP_VERSION = 'v.0136';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

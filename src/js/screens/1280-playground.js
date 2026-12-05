@@ -138,13 +138,7 @@ act = (orig => function (name) {
   if (name === 'pgTv') { PG.tv = !PG.tv; pgBanner(); if (PG.tv) { broadcast({ t: 'map', img: mapImage }); broadcast({ t: 'state', state }); } else toast('📺 The TV and decks are back on your real game\'s last view.'); return; }
   return orig.apply(this, arguments);
 })(act);
-// the way in: the Crawlers tab
-crawlersTab = (orig => function () {
-  const h = orig.apply(this, arguments);
-  const box = `<div class="sec pgSec"><h3>🧪 Playground</h3><div class="muted small" style="margin-bottom:6px">A throwaway combat map with one crawler per archetype (every attack Skill and Spell in the catalog, Rank 10, full gear) and Mobs of every attack type, to try rules and animations. Nothing is saved; your game comes back exactly as it was.</div>
-    <div class="row">${PG.on ? '<button class="sm warn" data-act="pgLeave">🚪 Leave the Playground</button><button class="sm" data-act="pgRefill">♻ Refill</button>' : '<button class="sm pri" data-act="pgEnter">🧪 Open the Playground</button>'}</div></div>`;
-  return box + h;
-})(crawlersTab);
+// the way in: GM Tools → 🧪 Open the Playground (v.0136: moved from the Crawlers tab)
 
 document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#pgBanner [data-act]'); if (b) act(b.dataset.act); }); // the banner sits outside the panels the main click handler watches
 rosterWrite = (orig => function () { if (pgOn()) { toast('🧪 Playground crawlers aren\'t saved. Leave the Playground first.'); return false; } return orig.apply(this, arguments); })(rosterWrite);
