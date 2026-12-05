@@ -188,7 +188,7 @@ function aiDeclare(m, plan) {
 }
 function mobAiPlanAll(only) {
   if (IS_PLAYER || !aiOn()) return 0;
-  const c = state.combat; if (!c.active || c.round < 1 || c.step !== 0) return 0;
+  const c = state.combat; if (!c.active || c.setup || c.round < 1 || c.step !== 0) return 0;
   const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t));
   const mobs = (only ? [only] : state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && !m.unaware && !m.aiOff && !/NPC \(non-hostile/.test(m.notes || '')
     && !declsOf(m.id).some(d => !d.resolved)))

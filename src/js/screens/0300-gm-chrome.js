@@ -34,14 +34,15 @@ function renderTopbar() {
   const el = $('#topbar'); if (!el) return;
   const c = state.combat, ex = state.mode === 'explore', h = state.hood || {};
   const openMenu = (el.querySelector('details[open]') || {}).dataset; const keepOpen = openMenu ? openMenu.menu : null;
-  const pills = STEP_SHORT.map((n, i) => `<span class="tb-pill ${c.active && c.round > 0 ? (i === c.step ? 'on' : i < c.step ? 'done' : '') : ''}" title="${esc(STEP_INFO[i][1])}">${i + 1}: ${n}</span>`).join('');
+  const pills = `<span class="tb-pill ${c.active && c.setup ? 'on' : c.active ? 'done' : ''}" title="Set up the board. The Mobs plan when you move on to Declare.">0: Setup</span>` // v.0159
+    + STEP_SHORT.map((n, i) => `<span class="tb-pill ${c.active && c.round > 0 && !c.setup ? (i === c.step ? 'on' : i < c.step ? 'done' : '') : ''}" title="${esc(STEP_INFO[i][1])}">${i + 1}: ${n}</span>`).join('');
   const allLocked = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && t.dying == null).every(isLocked);
-  const nextLabel = !c.active ? '' : c.round === 0 ? 'Begin round 1 ▸' : c.step === 4 ? 'Next round ▸' : `${STEP_SHORT[c.step + 1]} ▸`;
+  const nextLabel = !c.active ? '' : c.setup ? (c.round === 0 ? 'Surprise round ▸' : 'Declare ▸') : c.round === 0 ? 'Begin round 1 ▸' : c.step === 4 ? 'Next round ▸' : `${STEP_SHORT[c.step + 1]} ▸`;
   const combatBtns = ex ? '' : c.paused && !c.active
     ? `<button class="tb-btn amber" data-act="combatResume" title="Back to Round ${c.paused.round}, ${esc(STEP_SHORT[c.paused.step] || '')}">▶ Resume combat</button><span class="tb-btn" style="pointer-events:none;opacity:.85">⏸ Paused: free movement</span><button class="tb-btn rose" data-act="endCombat">End</button>`
     : !c.active
     ? `<button class="tb-btn" data-act="startSurprise">Surprise round</button>`
-    : `<button class="tb-btn" data-act="undo" title="Undo (Ctrl+Z)">↶</button><button class="tb-btn" data-act="resetRound" title="Reset this round to step 1">⟲</button><button class="tb-btn" data-act="combatPause" title="Pause: crawlers move freely (no Steps, no Actions) until you resume or someone attacks">⏸ Pause</button><button class="tb-btn rose" data-act="endCombat">End</button>`;
+    : `<button class="tb-btn" data-act="undo" title="Undo (Ctrl+Z)">↶</button>${c.setup ? '' : `<button class="tb-btn" data-act="combatSetup" title="Back to Step 0: Setup. This round's declarations are cleared and Actions given back; the Mobs plan again when you move on to Declare.">⏮ Setup</button>`}<button class="tb-btn" data-act="resetRound" title="Reset this round to step 1">⟲</button><button class="tb-btn" data-act="combatPause" title="Pause: crawlers move freely (no Steps, no Actions) until you resume or someone attacks">⏸ Pause</button><button class="tb-btn rose" data-act="endCombat">End</button>`;
   // v.0125 (bug note): the main phase button sits right next to the phase pills
   const phaseBtn = ex || (c.paused && !c.active) ? '' : !c.active ? `<button class="tb-btn amber tb-next" data-act="startCombat">⚔️ Start combat</button>`
     : `<button class="tb-btn amber tb-next ${c.step === 1 && allLocked ? 'allSet' : ''}" data-act="nextStep" title="Advance and run the next step">${nextLabel}${c.step === 1 && allLocked ? ' ✓' : ''}</button>`;
@@ -135,13 +136,14 @@ function renderDock() {
 /* Phase announcements on both screens */
 let annKey = null, annT = 0;
 function checkAnnounce() {
-  const c = state.combat, key = `${state.mode}|${c.active ? 1 : 0}|${c.round}|${c.step}`;
+  const c = state.combat, key = `${state.mode}|${c.active ? 1 : 0}|${c.round}|${c.step}|${c.setup ? 1 : 0}`;
   if (annKey === null) { annKey = key; return; }
   if (key === annKey) return;
   const was = annKey.split('|'); annKey = key;
   let title, sub, tag;
-  if (c.active && was[1] === '0') { title = c.round === 0 ? '⚡ SURPRISE ROUND' : '⚔️ BATTLE BEGINS'; sub = c.round === 0 ? 'Act before the enemy can react.' : `Round ${c.round} · Step 1: ${STEP_SHORT[0]} — ${STEP_INFO[0][1]}`; tag = 'ROUND ' + (c.round || 'S'); }
+  if (c.active && was[1] === '0') { title = c.round === 0 ? '⚡ SURPRISE ROUND' : '⚔️ BATTLE BEGINS'; sub = c.setup ? 'Step 0: Setup. Arrange the board, then move on.' : c.round === 0 ? 'Act before the enemy can react.' : `Round ${c.round} · Step 1: ${STEP_SHORT[0]} — ${STEP_INFO[0][1]}`; tag = 'ROUND ' + (c.round || 'S'); }
   else if (!c.active && was[1] === '1') { title = '🏁 COMBAT OVER'; sub = 'Clean up, loot and catch your breath.'; tag = 'BATTLE END'; }
+  else if (c.active && c.setup) { title = 'STEP 0: SETUP'; sub = 'Arrange the board, then move on.'; tag = `ROUND ${c.round} · SETUP`; }
   else if (c.active) { title = `ROUND ${c.round} — STEP ${c.step + 1}: ${STEP_SHORT[c.step].toUpperCase()}`; sub = STEP_INFO[c.step][1]; tag = `ROUND ${c.round} · ${STEP_SHORT[c.step].toUpperCase()}`; }
   else if (state.mode !== was[0]) { title = state.mode === 'explore' ? '🧭 EXPLORATION MODE' : '⚔️ BATTLE MAP'; sub = state.mode === 'explore' ? 'Free movement and role-play. Time passes as you travel.' : 'The battle map is up. Start combat when the fight begins.'; tag = state.mode === 'explore' ? 'EXPLORE' : 'BATTLE'; }
   else return;

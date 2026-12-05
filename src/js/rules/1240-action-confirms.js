@@ -39,7 +39,7 @@ if (IS_DECK) {
 }
 act = (orig => function (name, id, el) {
   if (!IS_DECK && !IS_PLAYER) {
-    if (name === 'nextStep' && state.combat.active && state.combat.step === 3) {
+    if (name === 'nextStep' && state.combat.active && state.combat.step === 3 && !state.combat.setup) {
       const left = state.tokens.filter(t => t.kind === 'crawler' && inScene(t) && !t.dead && t.dying == null && num(t.actions) > 0);
       if (left.length && !confirm(`Still have Actions:\n${left.map(t => `• ${t.name}: ${t.actions}`).join('\n')}\n\nGo to Step 5 (Clean Up) anyway? Unused Actions are lost.`)) return;
     }

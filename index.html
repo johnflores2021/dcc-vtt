@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0158</title>
+<title>DCC VTT — Combat Core v.0159</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -2883,7 +2883,7 @@ function renderPhaseBar() {
     : `<div class="seg" role="group" aria-label="Mode"><button data-act="setMode" data-id="explore" class="${ex ? 'on' : ''}">Explore</button><button data-act="setMode" data-id="combat" class="${ex ? '' : 'on'}">Combat</button></div>`;
   if (ex) return renderExploreBar(bar, chips);
   bar.classList.toggle('idle', !c.active || c.round === 0); bar.classList.toggle('nocombat', !c.active);
-  bar.querySelector('.pb-round').innerHTML = `<span>${!c.active ? 'No combat' : c.round === 0 ? 'Surprise!' : `Round ${c.round}${c.quiet ? ' · 🌙 Quiet' : ''}`}</span>${IS_PLAYER ? '' : `<span class="floorTag" title="Floor (F) used in DCs and damage">F <button class="sm" data-act="floorAdj" data-id="-1" aria-label="Floor down">−</button>${F()}<button class="sm" data-act="floorAdj" data-id="1" aria-label="Floor up">+</button></span>`}`;
+  bar.querySelector('.pb-round').innerHTML = `<span>${!c.active ? 'No combat' : c.setup ? 'Setting up' : c.round === 0 ? 'Surprise!' : `Round ${c.round}${c.quiet ? ' · 🌙 Quiet' : ''}`}</span>${IS_PLAYER ? '' : `<span class="floorTag" title="Floor (F) used in DCs and damage">F <button class="sm" data-act="floorAdj" data-id="-1" aria-label="Floor down">−</button>${F()}<button class="sm" data-act="floorAdj" data-id="1" aria-label="Floor up">+</button></span>`}`;
   bar.querySelector('.pb-hl').style.transform = `translateX(${(c.active && c.round > 0 ? c.step : 0) * 100}%)`;
   bar.querySelectorAll('.pb-step').forEach((el, i) => { el.classList.toggle('on', c.active && c.round > 0 && i === c.step); el.classList.toggle('done', c.active && c.round > 0 && i < c.step); });
   const allLocked = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && t.dying == null).every(isLocked);
@@ -4645,14 +4645,15 @@ function renderTopbar() {
   const el = $('#topbar'); if (!el) return;
   const c = state.combat, ex = state.mode === 'explore', h = state.hood || {};
   const openMenu = (el.querySelector('details[open]') || {}).dataset; const keepOpen = openMenu ? openMenu.menu : null;
-  const pills = STEP_SHORT.map((n, i) => `<span class="tb-pill ${c.active && c.round > 0 ? (i === c.step ? 'on' : i < c.step ? 'done' : '') : ''}" title="${esc(STEP_INFO[i][1])}">${i + 1}: ${n}</span>`).join('');
+  const pills = `<span class="tb-pill ${c.active && c.setup ? 'on' : c.active ? 'done' : ''}" title="Set up the board. The Mobs plan when you move on to Declare.">0: Setup</span>` // v.0159
+    + STEP_SHORT.map((n, i) => `<span class="tb-pill ${c.active && c.round > 0 && !c.setup ? (i === c.step ? 'on' : i < c.step ? 'done' : '') : ''}" title="${esc(STEP_INFO[i][1])}">${i + 1}: ${n}</span>`).join('');
   const allLocked = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && t.dying == null).every(isLocked);
-  const nextLabel = !c.active ? '' : c.round === 0 ? 'Begin round 1 ▸' : c.step === 4 ? 'Next round ▸' : `${STEP_SHORT[c.step + 1]} ▸`;
+  const nextLabel = !c.active ? '' : c.setup ? (c.round === 0 ? 'Surprise round ▸' : 'Declare ▸') : c.round === 0 ? 'Begin round 1 ▸' : c.step === 4 ? 'Next round ▸' : `${STEP_SHORT[c.step + 1]} ▸`;
   const combatBtns = ex ? '' : c.paused && !c.active
     ? `<button class="tb-btn amber" data-act="combatResume" title="Back to Round ${c.paused.round}, ${esc(STEP_SHORT[c.paused.step] || '')}">▶ Resume combat</button><span class="tb-btn" style="pointer-events:none;opacity:.85">⏸ Paused: free movement</span><button class="tb-btn rose" data-act="endCombat">End</button>`
     : !c.active
     ? `<button class="tb-btn" data-act="startSurprise">Surprise round</button>`
-    : `<button class="tb-btn" data-act="undo" title="Undo (Ctrl+Z)">↶</button><button class="tb-btn" data-act="resetRound" title="Reset this round to step 1">⟲</button><button class="tb-btn" data-act="combatPause" title="Pause: crawlers move freely (no Steps, no Actions) until you resume or someone attacks">⏸ Pause</button><button class="tb-btn rose" data-act="endCombat">End</button>`;
+    : `<button class="tb-btn" data-act="undo" title="Undo (Ctrl+Z)">↶</button>${c.setup ? '' : `<button class="tb-btn" data-act="combatSetup" title="Back to Step 0: Setup. This round's declarations are cleared and Actions given back; the Mobs plan again when you move on to Declare.">⏮ Setup</button>`}<button class="tb-btn" data-act="resetRound" title="Reset this round to step 1">⟲</button><button class="tb-btn" data-act="combatPause" title="Pause: crawlers move freely (no Steps, no Actions) until you resume or someone attacks">⏸ Pause</button><button class="tb-btn rose" data-act="endCombat">End</button>`;
   // v.0125 (bug note): the main phase button sits right next to the phase pills
   const phaseBtn = ex || (c.paused && !c.active) ? '' : !c.active ? `<button class="tb-btn amber tb-next" data-act="startCombat">⚔️ Start combat</button>`
     : `<button class="tb-btn amber tb-next ${c.step === 1 && allLocked ? 'allSet' : ''}" data-act="nextStep" title="Advance and run the next step">${nextLabel}${c.step === 1 && allLocked ? ' ✓' : ''}</button>`;
@@ -4746,13 +4747,14 @@ function renderDock() {
 /* Phase announcements on both screens */
 let annKey = null, annT = 0;
 function checkAnnounce() {
-  const c = state.combat, key = `${state.mode}|${c.active ? 1 : 0}|${c.round}|${c.step}`;
+  const c = state.combat, key = `${state.mode}|${c.active ? 1 : 0}|${c.round}|${c.step}|${c.setup ? 1 : 0}`;
   if (annKey === null) { annKey = key; return; }
   if (key === annKey) return;
   const was = annKey.split('|'); annKey = key;
   let title, sub, tag;
-  if (c.active && was[1] === '0') { title = c.round === 0 ? '⚡ SURPRISE ROUND' : '⚔️ BATTLE BEGINS'; sub = c.round === 0 ? 'Act before the enemy can react.' : `Round ${c.round} · Step 1: ${STEP_SHORT[0]} — ${STEP_INFO[0][1]}`; tag = 'ROUND ' + (c.round || 'S'); }
+  if (c.active && was[1] === '0') { title = c.round === 0 ? '⚡ SURPRISE ROUND' : '⚔️ BATTLE BEGINS'; sub = c.setup ? 'Step 0: Setup. Arrange the board, then move on.' : c.round === 0 ? 'Act before the enemy can react.' : `Round ${c.round} · Step 1: ${STEP_SHORT[0]} — ${STEP_INFO[0][1]}`; tag = 'ROUND ' + (c.round || 'S'); }
   else if (!c.active && was[1] === '1') { title = '🏁 COMBAT OVER'; sub = 'Clean up, loot and catch your breath.'; tag = 'BATTLE END'; }
+  else if (c.active && c.setup) { title = 'STEP 0: SETUP'; sub = 'Arrange the board, then move on.'; tag = `ROUND ${c.round} · SETUP`; }
   else if (c.active) { title = `ROUND ${c.round} — STEP ${c.step + 1}: ${STEP_SHORT[c.step].toUpperCase()}`; sub = STEP_INFO[c.step][1]; tag = `ROUND ${c.round} · ${STEP_SHORT[c.step].toUpperCase()}`; }
   else if (state.mode !== was[0]) { title = state.mode === 'explore' ? '🧭 EXPLORATION MODE' : '⚔️ BATTLE MAP'; sub = state.mode === 'explore' ? 'Free movement and role-play. Time passes as you travel.' : 'The battle map is up. Start combat when the fight begins.'; tag = state.mode === 'explore' ? 'EXPLORE' : 'BATTLE'; }
   else return;
@@ -14206,7 +14208,7 @@ if (IS_DECK) {
 }
 act = (orig => function (name, id, el) {
   if (!IS_DECK && !IS_PLAYER) {
-    if (name === 'nextStep' && state.combat.active && state.combat.step === 3) {
+    if (name === 'nextStep' && state.combat.active && state.combat.step === 3 && !state.combat.setup) {
       const left = state.tokens.filter(t => t.kind === 'crawler' && inScene(t) && !t.dead && t.dying == null && num(t.actions) > 0);
       if (left.length && !confirm(`Still have Actions:\n${left.map(t => `• ${t.name}: ${t.actions}`).join('\n')}\n\nGo to Step 5 (Clean Up) anyway? Unused Actions are lost.`)) return;
     }
@@ -15848,7 +15850,7 @@ function aiDeclare(m, plan) {
 }
 function mobAiPlanAll(only) {
   if (IS_PLAYER || !aiOn()) return 0;
-  const c = state.combat; if (!c.active || c.round < 1 || c.step !== 0) return 0;
+  const c = state.combat; if (!c.active || c.setup || c.round < 1 || c.step !== 0) return 0;
   const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t));
   const mobs = (only ? [only] : state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && !m.unaware && !m.aiOff && !/NPC \(non-hostile/.test(m.notes || '')
     && !declsOf(m.id).some(d => !d.resolved)))
@@ -15990,8 +15992,38 @@ act = (orig => function (name, id, el) {
     log('🎯 (test) The kept die is set to a Natural 20.');
   });
 })(act);
+/* ---------- v.0159 (GM request): Step 0: Setup — every fight opens here ----------
+   Starting combat (button, encounter, spotted sneak, reveal) now lands on Step 0: Setup instead of Step 1: Declare, so the GM
+   can place, reveal and wake Mobs first. Moving on (Declare ▸, or Surprise round ▸ for a surprise) checks who can see whom and
+   lets the Mob AI plan every Mob that's in the fight — so Mobs set up after combat opened aren't skipped.
+   ⏮ Setup on the top bar goes back to Setup at any point: this round's declarations are cleared and Actions given back;
+   HP, Debuffs and positions stay. Undo brings it back. */
+startCombat = (orig => function () {
+  if (!IS_PLAYER) state.combat.setup = true; // set before the rest runs, so nothing plans for the Mobs yet
+  return orig.apply(this, arguments);
+})(startCombat);
+nextStep = (orig => function () {
+  const c = state.combat;
+  if (!IS_PLAYER && c.active && c.setup) {
+    delete c.setup;
+    try { engageScan(false); } catch (e) {}
+    log(c.round === 0 ? 'Setup done. Surprise round: each crawler gets 1 free Action.' : `Setup done. Round ${c.round}, Step 1: Declare.`);
+    if (c.round >= 1 && c.step === 0) mobAiPlanAll();
+    return;
+  }
+  return orig.apply(this, arguments);
+})(nextStep);
+act = (orig => function (name, id, el) {
+  if (name === 'combatSetup') {
+    const c = state.combat; if (!c.active) return;
+    return mutate(() => { c.setup = true; if (c.round >= 1) { c.step = 0; newRoundState(); } log('⏮ Back to Step 0: Setup.'); });
+  }
+  const r = orig.apply(this, arguments);
+  if (name === 'endCombat') delete state.combat.setup;
+  return r;
+})(act);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0158';
+const APP_VERSION = 'v.0159';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
