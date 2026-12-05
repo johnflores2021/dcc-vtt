@@ -139,20 +139,25 @@ function rollCrawlerDamage() { // Critical Hit doubles base dice (not the Rank d
   if (r.tier === 'Critical Hit') { baseDice = doubleDice(baseDice); bonus.unshift('Critical Hit: base dice ×2'); }
   const sur = r.ctx.surprise; if (sur && sur.kind === 'Stealth' && sur.rank >= 15) { baseDice = doubleDice(baseDice); bonus.push('Stealth R15 surprise: base dice ×2'); }
   const b = rollExpr(baseDice || '0'); if (!b) { toast(`Can't read damage "${a.dmg}".`); return false; }
+  const bd = { dice: b.dice.map(d => ({ ...d, l: 'base' })), chips: [], notes: [] }; // v.0161: the damage card's breakdown
+  if (ps > 1) bd.chips.push({ label: `Powerful ×${ps}`, v: b.total * (ps - 1) });
+  if (parts.flat) bd.chips.push({ label: 'Weapon', v: parts.flat });
   let total = b.total * (ps || 1) + parts.flat, detail = `${baseDice}: ${b.detail}${ps ? ` ×${ps}` : ''}${parts.flat ? ` ${parts.flat > 0 ? '+' : ''}${parts.flat}` : ''}`;
   if (a.rankDie && rankN > 0) {
     const rolls = Array.from({ length: rankN }, () => rollExpr(a.rankDie)).filter(Boolean), rt = rolls.reduce((x, y) => x + y.total, 0);
-    total += rt; detail += ` + Rank ${rolls.map(x => x.detail).join(' + ')}`;
+    total += rt; detail += ` + Rank ${rolls.map(x => x.detail).join(' + ')}`; rolls.forEach(x => x.dice.forEach(d => bd.dice.push({ ...d, l: 'rank' })));
     if (rankN > 1) bonus.push(`${rankN} Rank dice (${rankN}× ${a.rankDie})`);
   }
-  if (r.tier === 'Amazing Success') { total += F(); detail += ` + F ${F()}`; bonus.push(`Amazing +${F()}`); }
-  if (sur && sur.kind === 'Ambush' && sur.rank >= 5) { const x = rollExpr(rankDie(sur.rank)); if (x) { total += x.total; detail += ` + Ambush ${x.detail}`; bonus.push(`Ambush +${rankDie(sur.rank)}`); } }
-  if (tacticsBonus(c, 'damage')) { total += tacticsBonus(c, 'damage'); detail += ` + Tactics ${tacticsBonus(c, 'damage')}`; bonus.push(`Tactics +${tacticsBonus(c, 'damage')}`); }
-  if (r.playDmg) { total += r.playDmg; detail += ` + Called Play ${r.playDmg}`; bonus.push(`Called Play +${r.playDmg}`); }
-  if (mult > 1) { total *= mult; detail = `(${detail}) ×${mult}`; }
+  if (r.tier === 'Amazing Success') { total += F(); detail += ` + F ${F()}`; bd.chips.push({ label: 'Amazing', v: F() }); bonus.push(`Amazing +${F()}`); }
+  if (sur && sur.kind === 'Ambush' && sur.rank >= 5) { const x = rollExpr(rankDie(sur.rank)); if (x) { total += x.total; detail += ` + Ambush ${x.detail}`; x.dice.forEach(d => bd.dice.push({ ...d, l: 'ambush' })); bonus.push(`Ambush +${rankDie(sur.rank)}`); } }
+  if (tacticsBonus(c, 'damage')) { bd.chips.push({ label: 'Tactics', v: tacticsBonus(c, 'damage') }); total += tacticsBonus(c, 'damage'); detail += ` + Tactics ${tacticsBonus(c, 'damage')}`; bonus.push(`Tactics +${tacticsBonus(c, 'damage')}`); }
+  if (r.playDmg) { bd.chips.push({ label: 'Called Play', v: r.playDmg }); total += r.playDmg; detail += ` + Called Play ${r.playDmg}`; bonus.push(`Called Play +${r.playDmg}`); }
+  if (mult > 1) { bd.chips.push({ label: `${fxName || 'Damage'} ×${mult}`, v: total * (mult - 1) }); total *= mult; detail = `(${detail}) ×${mult}`; }
+  if (r.tier === 'Critical Hit') bd.notes.push('Critical Hit: base dice ×2'); if (sur && sur.kind === 'Stealth' && sur.rank >= 15) bd.notes.push('Stealth surprise: base dice ×2');
   debuffs.forEach(n => { if (!bonus.some(x => x.includes(n))) bonus.push(`${n} Debuff`); });
   log(`${c.name} ${a.name}${fe ? ` + ${fxName}` : ''} damage = ${total} (${detail})`);
-  log(applyDamage(t, total, { type: a.type, ap: /armor-piercing/i.test(a.notes || '') }));
+  const dealt = applyDamage(t, total, { type: a.type, ap: /armor-piercing/i.test(a.notes || '') }); log(dealt);
+  r.dmg = { id: uid(), name: a.name, type: a.type || '', target: t.name, total, dice: bd.dice, chips: bd.chips, notes: bd.notes, dealt: String(dealt || '') };
   if (!t.dead) debuffs.forEach(n => log(addDebuff(t, n)));
   if (/^wrasslin/i.test(a.name) && !toss && !t.dead) log(addDebuff(t, 'Held'));
   if (toss && !t.dead) { t.debuffs = t.debuffs.filter(x => x.name !== 'Held'); pushAway(c, t, toss); }

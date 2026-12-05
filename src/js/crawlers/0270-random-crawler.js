@@ -100,9 +100,9 @@ function act(name, id, el) {
         if (err) { toast(err); return false; } });
     }
     case 'declAdd': return mutate(() => newDecl(id));
-    case 'resetRound':
-      if (!confirm('Reset this round to Step 1 and give everyone their Actions back? HP, Debuffs and positions stay as they are. Undo can bring it back.')) return;
-      return mutate(() => { state.combat.step = 0; if (state.combat.round === 0) state.combat.round = 1; newRoundState(); log('Round reset to Phase 1.'); });
+    case 'resetRound': // v.0162 (GM request): restarts the whole combat track — Round 1, Step 0: Setup
+      if (!confirm('Restart the combat track: back to Round 1, Step 0: Setup, with this round\'s declarations cleared and everyone\'s Actions given back? HP, Debuffs and positions stay as they are. Undo can bring it back.')) return;
+      return mutate(() => { const keep = state.log.slice(); startCombat(false); state.log = keep; log('⟲ Combat track restarted: Round 1, Step 0: Setup.'); });
     case 'endCombat': return mutate(() => { state.combat.active = false; swapScene('explore'); state.tokens.forEach(t => { t.advVs = []; }); reviveDowned(); log('Combat ended.'); });
     case 'actAdj': return mutate(() => { const t = tok(id); if (!t) return false; t.actions = Math.max(0, t.actions + num(el.dataset.d)); });
     case 'favorAction': return mutate(() => { const t = tok(id); if (!t || t.favor < 1 || t.favorUsed) return false; t.favor--; t.favorUsed = true; t.actions++; log(`${t.name} spends AI Favor for an extra non-Attack Action.`); });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0160</title>
+<title>DCC VTT — Combat Core v.0162</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1115,6 +1115,36 @@ body.rollUp #announce,body.rollUp #celebBanner,body.rollUp #celebFlash{opacity:0
 /* v.0160: defeated Mobs folded by type on the player screen */
 .hudDeadH{margin:8px 0 3px;letter-spacing:.08em;text-transform:uppercase;font-size:10px}
 .hudRow.hudDead{opacity:.55;padding-top:3px;padding-bottom:3px} .hudRow.hudDead .hudArt{filter:grayscale(1)} .hudN{color:#fca5a5}
+/* ---------- v.0161: damage dice on the roll card — each die in its own shape ---------- */
+.rc-dmg{margin-top:10px;padding-top:9px;border-top:1px dashed rgba(248,113,113,.35)}
+.rc-dmgH{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;margin-bottom:6px}
+.rc-kind.dmgK{background:#ef4444;color:#fff}
+.rc-dmg.wait{display:flex;gap:8px;align-items:center;justify-content:center;opacity:.7}
+.rc-dmg .die{width:46px;height:50px;font-size:17px}
+.rc-dmg .die.dd4{padding-top:14px} .rc-dmg .die.dd10{padding-bottom:6px}
+.rc-total.dmgP{border-color:#ef4444;background:linear-gradient(180deg,#2c1010,#170909);--tc:#fecaca;box-shadow:inset 0 2px 10px rgba(0,0,0,.55),0 0 14px rgba(239,68,68,.3)}
+.rc-total.dmgP.done{box-shadow:inset 0 2px 10px rgba(0,0,0,.55),0 0 24px rgba(239,68,68,.55)} .rc-total.dmgP i{color:#f8a5a5}
+.rc-total.dmgP.wait{border-color:rgba(239,68,68,.35)}
+.rc-dmg .die.kept.dd2{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Ccircle cx='50' cy='55' r='44' fill='%23f4b940' stroke='%23a06a0c' stroke-width='3'/%3E%3C/svg%3E")}
+.rc-dmg .die.spinning.dd2{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Ccircle cx='50' cy='55' r='44' fill='%233a2c0c' stroke='%23f4b940' stroke-width='3'/%3E%3C/svg%3E")}
+.rc-dmg .die.kept.dd4{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 6L96 98H4Z' fill='%23f4b940' stroke='%23a06a0c' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.spinning.dd4{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 6L96 98H4Z' fill='%233a2c0c' stroke='%23f4b940' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.kept.dd6{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Crect x='9' y='14' width='82' height='82' rx='11' fill='%23f4b940' stroke='%23a06a0c' stroke-width='3'/%3E%3C/svg%3E")}
+.rc-dmg .die.spinning.dd6{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Crect x='9' y='14' width='82' height='82' rx='11' fill='%233a2c0c' stroke='%23f4b940' stroke-width='3'/%3E%3C/svg%3E")}
+.rc-dmg .die.kept.dd8{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 3L95 55L50 107L5 55Z' fill='%23f4b940' stroke='%23a06a0c' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.spinning.dd8{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 3L95 55L50 107L5 55Z' fill='%233a2c0c' stroke='%23f4b940' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.kept.dd10{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 3L95 47L50 107L5 47Z' fill='%23f4b940' stroke='%23a06a0c' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.spinning.dd10{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 3L95 47L50 107L5 47Z' fill='%233a2c0c' stroke='%23f4b940' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.kept.dd12{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 5L96 38L78 100H22L4 38Z' fill='%23f4b940' stroke='%23a06a0c' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.spinning.dd12{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 5L96 38L78 100H22L4 38Z' fill='%233a2c0c' stroke='%23f4b940' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.kept.dd20{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 3L95 29V81L50 107L5 81V29Z' fill='%23f4b940' stroke='%23a06a0c' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.spinning.dd20{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 3L95 29V81L50 107L5 81V29Z' fill='%233a2c0c' stroke='%23f4b940' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+/* v.0161: keep the damage row on one line */
+.rc-dmg .rc-dice{flex-wrap:nowrap;gap:5px}
+.rc-dmg .die{width:38px;height:42px;font-size:14px} .rc-dmg .die.dd4{padding-top:11px}
+.rc-dmg .rcp{min-width:36px;padding:2px 5px 3px} .rc-dmg .rcp b{font-size:13px} .rc-dmg .rcp i{font-size:8px}
+.rc-dmg .rc-total{min-width:56px;padding:3px 8px 4px} .rc-dmg .rc-total b{font-size:22px} .rc-dmg .rc-total i{font-size:8.5px}
+.rc-dmg .rc-eq{font-size:18px}
 </style>
 </head>
 <body>
@@ -1427,7 +1457,7 @@ function rollExpr(expr) {
   const src = String(expr || '').replace(/\s+/g, '').replace(/F/gi, String(F()));
   if (!src) return null;
   const terms = src.match(/[+-]?[^+-]+/g); if (!terms) return null;
-  let total = 0; const parts = [];
+  let total = 0; const parts = [], dice = []; // v.0161: dice keeps every die rolled (sides + value) for the damage card
   for (const term of terms) {
     const sign = term[0] === '-' ? -1 : 1, body = term.replace(/^[+-]/, '');
     const m = /^(\d*)d(\d+)$/i.exec(body);
@@ -1435,11 +1465,11 @@ function rollExpr(expr) {
       const n = Math.min(100, parseInt(m[1] || '1', 10)), sides = parseInt(m[2], 10);
       if (!sides) return null;
       const rolls = []; for (let i = 0; i < n; i++) rolls.push(1 + Math.floor(Math.random() * sides));
-      const sum = rolls.reduce((a, b) => a + b, 0); total += sign * sum; parts.push(`${sign < 0 ? '−' : ''}${n}d${sides}[${rolls.join(',')}]`);
+      const sum = rolls.reduce((a, b) => a + b, 0); total += sign * sum; rolls.forEach(v => dice.push({ s: sides, v, neg: sign < 0 })); parts.push(`${sign < 0 ? '−' : ''}${n}d${sides}[${rolls.join(',')}]`);
     } else if (/^\d+$/.test(body)) { total += sign * parseInt(body, 10); parts.push(`${sign < 0 ? '−' : '+'}${body}`); }
     else return null;
   }
-  return { expr: String(expr), total: Math.max(0, total), detail: parts.join(' ') };
+  return { expr: String(expr), total: Math.max(0, total), detail: parts.join(' '), dice };
 }
 
 /* ---------- Damage & healing (p. 93–94) ---------- */
@@ -1701,20 +1731,25 @@ function rollCrawlerDamage() { // Critical Hit doubles base dice (not the Rank d
   if (r.tier === 'Critical Hit') { baseDice = doubleDice(baseDice); bonus.unshift('Critical Hit: base dice ×2'); }
   const sur = r.ctx.surprise; if (sur && sur.kind === 'Stealth' && sur.rank >= 15) { baseDice = doubleDice(baseDice); bonus.push('Stealth R15 surprise: base dice ×2'); }
   const b = rollExpr(baseDice || '0'); if (!b) { toast(`Can't read damage "${a.dmg}".`); return false; }
+  const bd = { dice: b.dice.map(d => ({ ...d, l: 'base' })), chips: [], notes: [] }; // v.0161: the damage card's breakdown
+  if (ps > 1) bd.chips.push({ label: `Powerful ×${ps}`, v: b.total * (ps - 1) });
+  if (parts.flat) bd.chips.push({ label: 'Weapon', v: parts.flat });
   let total = b.total * (ps || 1) + parts.flat, detail = `${baseDice}: ${b.detail}${ps ? ` ×${ps}` : ''}${parts.flat ? ` ${parts.flat > 0 ? '+' : ''}${parts.flat}` : ''}`;
   if (a.rankDie && rankN > 0) {
     const rolls = Array.from({ length: rankN }, () => rollExpr(a.rankDie)).filter(Boolean), rt = rolls.reduce((x, y) => x + y.total, 0);
-    total += rt; detail += ` + Rank ${rolls.map(x => x.detail).join(' + ')}`;
+    total += rt; detail += ` + Rank ${rolls.map(x => x.detail).join(' + ')}`; rolls.forEach(x => x.dice.forEach(d => bd.dice.push({ ...d, l: 'rank' })));
     if (rankN > 1) bonus.push(`${rankN} Rank dice (${rankN}× ${a.rankDie})`);
   }
-  if (r.tier === 'Amazing Success') { total += F(); detail += ` + F ${F()}`; bonus.push(`Amazing +${F()}`); }
-  if (sur && sur.kind === 'Ambush' && sur.rank >= 5) { const x = rollExpr(rankDie(sur.rank)); if (x) { total += x.total; detail += ` + Ambush ${x.detail}`; bonus.push(`Ambush +${rankDie(sur.rank)}`); } }
-  if (tacticsBonus(c, 'damage')) { total += tacticsBonus(c, 'damage'); detail += ` + Tactics ${tacticsBonus(c, 'damage')}`; bonus.push(`Tactics +${tacticsBonus(c, 'damage')}`); }
-  if (r.playDmg) { total += r.playDmg; detail += ` + Called Play ${r.playDmg}`; bonus.push(`Called Play +${r.playDmg}`); }
-  if (mult > 1) { total *= mult; detail = `(${detail}) ×${mult}`; }
+  if (r.tier === 'Amazing Success') { total += F(); detail += ` + F ${F()}`; bd.chips.push({ label: 'Amazing', v: F() }); bonus.push(`Amazing +${F()}`); }
+  if (sur && sur.kind === 'Ambush' && sur.rank >= 5) { const x = rollExpr(rankDie(sur.rank)); if (x) { total += x.total; detail += ` + Ambush ${x.detail}`; x.dice.forEach(d => bd.dice.push({ ...d, l: 'ambush' })); bonus.push(`Ambush +${rankDie(sur.rank)}`); } }
+  if (tacticsBonus(c, 'damage')) { bd.chips.push({ label: 'Tactics', v: tacticsBonus(c, 'damage') }); total += tacticsBonus(c, 'damage'); detail += ` + Tactics ${tacticsBonus(c, 'damage')}`; bonus.push(`Tactics +${tacticsBonus(c, 'damage')}`); }
+  if (r.playDmg) { bd.chips.push({ label: 'Called Play', v: r.playDmg }); total += r.playDmg; detail += ` + Called Play ${r.playDmg}`; bonus.push(`Called Play +${r.playDmg}`); }
+  if (mult > 1) { bd.chips.push({ label: `${fxName || 'Damage'} ×${mult}`, v: total * (mult - 1) }); total *= mult; detail = `(${detail}) ×${mult}`; }
+  if (r.tier === 'Critical Hit') bd.notes.push('Critical Hit: base dice ×2'); if (sur && sur.kind === 'Stealth' && sur.rank >= 15) bd.notes.push('Stealth surprise: base dice ×2');
   debuffs.forEach(n => { if (!bonus.some(x => x.includes(n))) bonus.push(`${n} Debuff`); });
   log(`${c.name} ${a.name}${fe ? ` + ${fxName}` : ''} damage = ${total} (${detail})`);
-  log(applyDamage(t, total, { type: a.type, ap: /armor-piercing/i.test(a.notes || '') }));
+  const dealt = applyDamage(t, total, { type: a.type, ap: /armor-piercing/i.test(a.notes || '') }); log(dealt);
+  r.dmg = { id: uid(), name: a.name, type: a.type || '', target: t.name, total, dice: bd.dice, chips: bd.chips, notes: bd.notes, dealt: String(dealt || '') };
   if (!t.dead) debuffs.forEach(n => log(addDebuff(t, n)));
   if (/^wrasslin/i.test(a.name) && !toss && !t.dead) log(addDebuff(t, 'Held'));
   if (toss && !t.dead) { t.debuffs = t.debuffs.filter(x => x.name !== 'Held'); pushAway(c, t, toss); }
@@ -3781,9 +3816,9 @@ function act(name, id, el) {
         if (err) { toast(err); return false; } });
     }
     case 'declAdd': return mutate(() => newDecl(id));
-    case 'resetRound':
-      if (!confirm('Reset this round to Step 1 and give everyone their Actions back? HP, Debuffs and positions stay as they are. Undo can bring it back.')) return;
-      return mutate(() => { state.combat.step = 0; if (state.combat.round === 0) state.combat.round = 1; newRoundState(); log('Round reset to Phase 1.'); });
+    case 'resetRound': // v.0162 (GM request): restarts the whole combat track — Round 1, Step 0: Setup
+      if (!confirm('Restart the combat track: back to Round 1, Step 0: Setup, with this round\'s declarations cleared and everyone\'s Actions given back? HP, Debuffs and positions stay as they are. Undo can bring it back.')) return;
+      return mutate(() => { const keep = state.log.slice(), c = state.combat, wasSurprise = c.surprise; startCombat(false); state.log = keep; c.surprise = wasSurprise && false; log('⟲ Combat track restarted: Round 1, Step 0: Setup.'); });
     case 'endCombat': return mutate(() => { state.combat.active = false; swapScene('explore'); state.tokens.forEach(t => { t.advVs = []; }); reviveDowned(); log('Combat ended.'); });
     case 'actAdj': return mutate(() => { const t = tok(id); if (!t) return false; t.actions = Math.max(0, t.actions + num(el.dataset.d)); });
     case 'favorAction': return mutate(() => { const t = tok(id); if (!t || t.favor < 1 || t.favorUsed) return false; t.favor--; t.favorUsed = true; t.actions++; log(`${t.name} spends AI Favor for an extra non-Attack Action.`); });
@@ -4666,7 +4701,7 @@ function renderTopbar() {
     ? `<button class="tb-btn amber" data-act="combatResume" title="Back to Round ${c.paused.round}, ${esc(STEP_SHORT[c.paused.step] || '')}">▶ Resume combat</button><span class="tb-btn" style="pointer-events:none;opacity:.85">⏸ Paused: free movement</span><button class="tb-btn rose" data-act="endCombat">End</button>`
     : !c.active
     ? `<button class="tb-btn" data-act="startSurprise">Surprise round</button>`
-    : `<button class="tb-btn" data-act="undo" title="Undo (Ctrl+Z)">↶</button>${c.setup ? '' : `<button class="tb-btn" data-act="combatSetup" title="Back to Step 0: Setup. This round's declarations are cleared and Actions given back; the Mobs plan again when you move on to Declare.">⏮ Setup</button>`}<button class="tb-btn" data-act="resetRound" title="Reset this round to step 1">⟲</button><button class="tb-btn" data-act="combatPause" title="Pause: crawlers move freely (no Steps, no Actions) until you resume or someone attacks">⏸ Pause</button><button class="tb-btn rose" data-act="endCombat">End</button>`;
+    : `<button class="tb-btn" data-act="undo" title="Undo (Ctrl+Z)">↶</button>${c.setup ? '' : `<button class="tb-btn" data-act="combatSetup" title="Back to Step 0: Setup. This round's declarations are cleared and Actions given back; the Mobs plan again when you move on to Declare.">⏮ Setup</button>`}<button class="tb-btn" data-act="resetRound" title="Restart the combat track: Round 1, Step 0: Setup">⟲</button><button class="tb-btn" data-act="combatPause" title="Pause: crawlers move freely (no Steps, no Actions) until you resume or someone attacks">⏸ Pause</button><button class="tb-btn rose" data-act="endCombat">End</button>`;
   // v.0125 (bug note): the main phase button sits right next to the phase pills
   const phaseBtn = ex || (c.paused && !c.active) ? '' : !c.active ? `<button class="tb-btn amber tb-next" data-act="startCombat">⚔️ Start combat</button>`
     : `<button class="tb-btn amber tb-next ${c.step === 1 && allLocked ? 'allSet' : ''}" data-act="nextStep" title="Advance and run the next step">${nextLabel}${c.step === 1 && allLocked ? ' ✓' : ''}</button>`;
@@ -16035,8 +16070,64 @@ act = (orig => function (name, id, el) {
   if (name === 'endCombat') delete state.combat.setup;
   return r;
 })(act);
+/* ---------- v.0161 (GM request): damage on the dice card ----------
+   When a crawler's hit is revealed and its damage rolled, a DAMAGE section appears under the hit and plays the same show as
+   the d20: every damage die in its own shape (d4 triangle, d6 square, d8 diamond, d10 kite, d12 pentagon, d20 hexagon) spins
+   with the number flicker, locks in, waits a beat, then the Damage plate counts up one piece a second — the dice, then each
+   extra (Weapon, Rank dice, Amazing +F, Tactics, Called Play, ×-multipliers like Smush). Notes (Critical: dice ×2) and what the
+   target actually lost show once it's done. Each screen starts its own show once the d20's show has finished. */
+const DMG_SPIN_MS = 2000, DMG_LEAD_MS = 750, DMG_STEP_MS = 1000;
+const DMG = { id: null, start: 0, T: [] };
+const dmgShape = s => ({ 2: 'dd2', 3: 'dd2', 4: 'dd4', 6: 'dd6', 8: 'dd8', 10: 'dd10', 12: 'dd12', 20: 'dd20' })[s] || 'dd20';
+function dmgChips(d) { // the extras, plus anything a kit or rule added that isn't labelled, so the chips add up
+  const out = (d.chips || []).map(c => ({ ...c })), dice = (d.dice || []).reduce((x, k) => x + (k.neg ? -k.v : k.v), 0);
+  const rest = num(d.total) - dice - out.reduce((x, c) => x + num(c.v), 0); if (rest) out.push({ label: 'Bonus', v: rest });
+  return out.filter(c => num(c.v));
+}
+function dmgBusyD20(r) { // the d20's own show still running on this screen?
+  return (typeof spinActive === 'function' && spinActive(r)) || (typeof tallyNow === 'function' && tallyNow(r)) || (DICE.flashId === r.id && Date.now() < DICE.flashUntil);
+}
+function dmgStart(d) {
+  DMG.id = d.id; DMG.start = Date.now(); DMG.T.forEach(clearTimeout); DMG.T = [];
+  const steps = 1 + dmgChips(d).length;
+  dmgTick();
+  DMG.T.push(setTimeout(spinRefresh, DMG_SPIN_MS + 5));
+  for (let k = 0; k <= steps; k++) DMG.T.push(setTimeout(spinRefresh, DMG_SPIN_MS + DMG_LEAD_MS + k * DMG_STEP_MS + 5));
+}
+function dmgTick() { // number flicker + one tilt per tick, slowing as it settles (same as the d20)
+  const el = Date.now() - DMG.start; if (el >= DMG_SPIN_MS) return;
+  const p = el / DMG_SPIN_MS, dt = 40 + 220 * p * p;
+  document.querySelectorAll('.rc-dmg .die.spinning').forEach(e => {
+    e.textContent = 1 + Math.floor(Math.random() * num(e.dataset.s, 6));
+    const dir = (e.__tilt = -(e.__tilt || 1)), amp = 9 - 4 * p;
+    e.style.transition = `transform ${Math.round(dt)}ms ease-in-out`; e.style.transform = `rotate(${(dir * amp).toFixed(1)}deg) scale(${(1 + .045 * dir * (1 - p * .5)).toFixed(3)})`;
+  });
+  DMG.T.push(setTimeout(dmgTick, dt));
+}
+function dmgHTML(r) {
+  const d = r.dmg; if (!d || !(d.dice || []).length && !num(d.total)) return '';
+  if (d.id !== DMG.id) { if (dmgBusyD20(r)) return `<div class="rc-dmg wait"><span class="rc-kind dmgK">Damage</span> <span class="muted small">rolling after the hit…</span></div>`; dmgStart(d); }
+  const el = Date.now() - DMG.start, chips = dmgChips(d), diceSum = (d.dice || []).reduce((x, k) => x + (k.neg ? -k.v : k.v), 0);
+  const spinning = el < DMG_SPIN_MS, lock = !spinning && el < DMG_SPIN_MS + 1100, lead = !spinning && el < DMG_SPIN_MS + DMG_LEAD_MS;
+  const step = spinning || lead ? -1 : Math.floor((el - DMG_SPIN_MS - DMG_LEAD_MS) / DMG_STEP_MS), into = step < 0 ? 0 : (el - DMG_SPIN_MS - DMG_LEAD_MS) - step * DMG_STEP_MS;
+  const counting = spinning || lead || step <= chips.length;
+  const dice = (d.dice || []).map(k => `<span class="die kept ${dmgShape(k.s)}${spinning ? ' spinning' : lock ? ' lockFlash' : ''}" data-s="${k.s}" title="d${k.s}${k.l === 'rank' ? ' · Rank die' : k.l === 'ambush' ? ' · Ambush' : ''}"${lock ? ` style="animation-delay:-${el - DMG_SPIN_MS}ms"` : ''}>${spinning ? 1 + Math.floor(Math.random() * k.s) : (k.neg ? '−' : '') + k.v}</span>`).join('');
+  const parts = chipsHTML(chips, counting ? step - 1 : -1, into, counting);
+  const shown = diceSum + chips.slice(0, Math.max(0, step)).reduce((x, c) => x + num(c.v), 0);
+  const plate = spinning ? '' : lead ? `<span class="rc-total dmgP wait"><i>Damage</i><b>–</b></span>`
+    : counting ? `<span class="rc-total dmgP tPulse" style="animation-delay:-${into}ms"><i>Damage</i><b>${Math.min(shown, num(d.total))}</b></span>`
+    : `<span class="rc-total dmgP done"><i>Damage</i><b>${num(d.total)}</b></span>`;
+  const notes = counting ? '' : [...(d.notes || []), d.dealt].filter(Boolean).map(n => `<span>${esc(n)}</span>`).join('');
+  return `<div class="rc-dmg${spinning ? ' dSpin' : ''}"><div class="rc-dmgH"><span class="rc-kind dmgK">Damage</span><span class="rc-what">${esc(d.name)} → <b>${esc(d.target)}</b>${d.type ? ` <span class="muted small">${esc(d.type)}</span>` : ''}</span></div>
+    <div class="rc-dice">${dice}${parts}<span class="rc-eq"${spinning ? ' style="visibility:hidden"' : ''}>=</span>${plate}</div>${notes ? `<div class="rc-notes">${notes}</div>` : ''}</div>`;
+}
+rollCardHTML = (orig => function (r, gm) {
+  const h = orig(r, gm); if (!r || r.batch || !r.dmg) return h;
+  const sec = dmgHTML(r); if (!sec) return h;
+  return h.includes('<div class="rc-gm">') ? h.replace('<div class="rc-gm">', sec + '<div class="rc-gm">') : h + sec;
+})(rollCardHTML);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0160';
+const APP_VERSION = 'v.0162';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

@@ -1107,3 +1107,33 @@ body.rollUp #announce,body.rollUp #celebBanner,body.rollUp #celebFlash{opacity:0
 /* v.0160: defeated Mobs folded by type on the player screen */
 .hudDeadH{margin:8px 0 3px;letter-spacing:.08em;text-transform:uppercase;font-size:10px}
 .hudRow.hudDead{opacity:.55;padding-top:3px;padding-bottom:3px} .hudRow.hudDead .hudArt{filter:grayscale(1)} .hudN{color:#fca5a5}
+/* ---------- v.0161: damage dice on the roll card — each die in its own shape ---------- */
+.rc-dmg{margin-top:10px;padding-top:9px;border-top:1px dashed rgba(248,113,113,.35)}
+.rc-dmgH{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 8px;margin-bottom:6px}
+.rc-kind.dmgK{background:#ef4444;color:#fff}
+.rc-dmg.wait{display:flex;gap:8px;align-items:center;justify-content:center;opacity:.7}
+.rc-dmg .die{width:46px;height:50px;font-size:17px}
+.rc-dmg .die.dd4{padding-top:14px} .rc-dmg .die.dd10{padding-bottom:6px}
+.rc-total.dmgP{border-color:#ef4444;background:linear-gradient(180deg,#2c1010,#170909);--tc:#fecaca;box-shadow:inset 0 2px 10px rgba(0,0,0,.55),0 0 14px rgba(239,68,68,.3)}
+.rc-total.dmgP.done{box-shadow:inset 0 2px 10px rgba(0,0,0,.55),0 0 24px rgba(239,68,68,.55)} .rc-total.dmgP i{color:#f8a5a5}
+.rc-total.dmgP.wait{border-color:rgba(239,68,68,.35)}
+.rc-dmg .die.kept.dd2{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Ccircle cx='50' cy='55' r='44' fill='%23f4b940' stroke='%23a06a0c' stroke-width='3'/%3E%3C/svg%3E")}
+.rc-dmg .die.spinning.dd2{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Ccircle cx='50' cy='55' r='44' fill='%233a2c0c' stroke='%23f4b940' stroke-width='3'/%3E%3C/svg%3E")}
+.rc-dmg .die.kept.dd4{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 6L96 98H4Z' fill='%23f4b940' stroke='%23a06a0c' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.spinning.dd4{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 6L96 98H4Z' fill='%233a2c0c' stroke='%23f4b940' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.kept.dd6{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Crect x='9' y='14' width='82' height='82' rx='11' fill='%23f4b940' stroke='%23a06a0c' stroke-width='3'/%3E%3C/svg%3E")}
+.rc-dmg .die.spinning.dd6{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Crect x='9' y='14' width='82' height='82' rx='11' fill='%233a2c0c' stroke='%23f4b940' stroke-width='3'/%3E%3C/svg%3E")}
+.rc-dmg .die.kept.dd8{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 3L95 55L50 107L5 55Z' fill='%23f4b940' stroke='%23a06a0c' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.spinning.dd8{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 3L95 55L50 107L5 55Z' fill='%233a2c0c' stroke='%23f4b940' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.kept.dd10{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 3L95 47L50 107L5 47Z' fill='%23f4b940' stroke='%23a06a0c' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.spinning.dd10{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 3L95 47L50 107L5 47Z' fill='%233a2c0c' stroke='%23f4b940' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.kept.dd12{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 5L96 38L78 100H22L4 38Z' fill='%23f4b940' stroke='%23a06a0c' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.spinning.dd12{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 5L96 38L78 100H22L4 38Z' fill='%233a2c0c' stroke='%23f4b940' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.kept.dd20{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 3L95 29V81L50 107L5 81V29Z' fill='%23f4b940' stroke='%23a06a0c' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.rc-dmg .die.spinning.dd20{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 3L95 29V81L50 107L5 81V29Z' fill='%233a2c0c' stroke='%23f4b940' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")}
+/* v.0161: keep the damage row on one line */
+.rc-dmg .rc-dice{flex-wrap:nowrap;gap:5px}
+.rc-dmg .die{width:38px;height:42px;font-size:14px} .rc-dmg .die.dd4{padding-top:11px}
+.rc-dmg .rcp{min-width:36px;padding:2px 5px 3px} .rc-dmg .rcp b{font-size:13px} .rc-dmg .rcp i{font-size:8px}
+.rc-dmg .rc-total{min-width:56px;padding:3px 8px 4px} .rc-dmg .rc-total b{font-size:22px} .rc-dmg .rc-total i{font-size:8.5px}
+.rc-dmg .rc-eq{font-size:18px}
