@@ -27,7 +27,7 @@ if (IS_DECK) {
 function crawlerReqOK(m) { const W = m && m.W; return !!(W && typeof W === 'object' && typeof W.name === 'string' && W.stats && Array.isArray(W.bg) && W.combat && m.rid && m.dev); }
 function crawlerReqHTML(q) {
   const W = q.W, bgs = (W.bg || []).flatMap(b => (b && b.picks) || []), stats = ['str', 'int', 'con', 'dex', 'cha'].map(k => `${k[0].toUpperCase() + k.slice(1)} ${num((W.stats || {})[k])}`).join(' · ');
-  return `<div class="sec"><div class="row"><b class="grow">✨ ${esc(W.name)}</b><span class="tag">Level ${Math.max(1, num(W.level, 1))}</span></div>
+  return `<div class="sec"><div class="row"><b class="grow">✨ ${esc(W.name)}</b><span class="tag">Level 1</span></div>
     <div class="muted small">${esc(stats)}<br>Combat: ${esc(W.combat.kind === 'spell' ? 'Spell' : W.combat.kind === 'weapon' ? 'Weapon' : 'Hand to hand')}: ${esc(W.combat.choice || '')}${bgs.length ? `<br>Background Skills: ${bgs.map(esc).join(', ')}` : ''}</div>
     <div class="row" style="margin-top:6px"><button class="sm pri" data-act="crwApprove" data-id="${esc(q.rid)}">Add to the game</button><button class="sm warn" data-act="crwDecline" data-id="${esc(q.rid)}">Decline</button></div></div>`;
 }
@@ -57,7 +57,7 @@ act = (orig => function (name, id, el) {
   let made = null;
   mutate(() => {
     const W = q.W, t = tokenDefaults('crawler'), p = viewCenterCell(); Object.assign(t, { name: String(W.name).trim().slice(0, 60), color: W.color || '#2f6fd6', x: p.x, y: p.y });
-    buildCrawler(t, W); if (num(W.level, 1) > 1) levelUpTo(t, clamp(num(W.level, 1), 1, 30), W.combat.kind === 'spell' ? 'caster' : 'auto', combatSkillsOf(W.combat));
+    buildCrawler(t, W); // v.0151: new crawlers always start at Level 1 (the GM gifts levels afterwards)
     t.actions = state.combat.active ? actionsMax(t) : 0; state.tokens.push(t); made = t;
     (state.claims = state.claims || {})[t.id] = { dev: q.dev, at: Date.now(), fbUid: q.fbUid || null };
     (state.crawlerDone = state.crawlerDone || {})[q.rid] = t.id; state.crawlerReqs = L.filter(x => x !== q);

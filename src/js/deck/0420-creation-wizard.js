@@ -92,7 +92,7 @@ function wizHTML() {
     <div class="wizBody">${body}</div>
     ${probs.length ? `<div class="flag small" style="margin-top:8px">${probs.map(esc).join('<br>')}</div>` : ''}
     <div class="row" style="margin-top:10px"><button data-act="wizStep" data-id="${Math.max(1, W.step - 1)}" ${W.step === 1 ? 'disabled' : ''}>← Back</button><span class="grow"></span>
-      ${W.step < 4 ? `<button class="pri" data-act="wizStep" data-id="${W.step + 1}">Next →</button>` : ''}<label class="small" style="width:auto">Start at Level</label><select data-mf="wiz.level" title="Above 1: Stat points, Skill advancement and a few extra Skills/Spells are added by the book's rules">${Array.from({ length: 20 }, (_, i) => i + 1).map(n => `<option ${num(W.level, 1) === n ? 'selected' : ''}>${n}</option>`).join('')}</select><button class="${W.step === 4 ? 'pri' : ''}" data-act="wizCreate" ${probs.length ? 'disabled' : ''}>✔ Create crawler</button></div>`;
+      ${W.step < 4 ? `<button class="pri" data-act="wizStep" data-id="${W.step + 1}">Next →</button>` : ''}<button class="${W.step === 4 ? 'pri' : ''}" data-act="wizCreate" ${probs.length ? 'disabled' : ''}>✔ Create crawler</button></div>`;
 }
 function wizAct(name, id) {
   if (!name.startsWith('wiz')) return false;
@@ -113,7 +113,7 @@ function wizAct(name, id) {
       break; }
     case 'wizCreate': { if (wizProblems().length) return true; let made;
       mutate(() => { const t = tokenDefaults('crawler'), p = viewCenterCell(); Object.assign(t, { name: W.name.trim(), color: W.color, x: p.x, y: p.y });
-        buildCrawler(t, W); if (num(W.level, 1) > 1) levelUpTo(t, num(W.level, 1), W.combat.kind === 'spell' ? 'caster' : 'auto', combatSkillsOf(W.combat)); t.actions = state.combat.active ? actionsMax(t) : 0; state.tokens.push(t); openTok = t.id; state.sel.attacker = t.id; made = t;
+        buildCrawler(t, W); // v.0151: wizard crawlers always start at Level 1 (the GM gifts levels afterwards) t.actions = state.combat.active ? actionsMax(t) : 0; state.tokens.push(t); openTok = t.id; state.sel.attacker = t.id; made = t;
         log(`New crawler: ${t.name} (built with the wizard, Level ${t.level} Human).`); });
       closeModal(); wiz = null; if (made) { tab = 'sheet'; renderSide(); celebrate('NEW CRAWLER', [made.name, 'Welcome to the dungeon'], '#22d3ee'); } return true; }
   }
