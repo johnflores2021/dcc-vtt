@@ -8,11 +8,11 @@ function rollCardHTML(r, gm) {
     // v.0156: every Evade row gets the attack card's show — chips, a Total plate, the count-up, and the Natural 20 finish
     return `<div class="rc-head"><span class="rc-kind">Evade</span><span class="rc-who" style="--cc:${esc((c && c.color) || '#f4b940')}"><b>${esc(c ? c.name : '?')}</b></span><span class="rc-what">Evade ×${recs.length}</span>${r.mode === 'dis' ? '<span class="rc-mode dis">▼ Disadvantage</span>' : ''}</div>` +
       recs.map(e => {
-        const chips = evadeRowChips(c, e), nat = e.nat === 20 && !spinning, since = tn ? tn.step * TALLY_STEP_MS + tn.into : 0;
+        const chips = evadeRowChips(c, e), nat = (e.nat === 20 || e.nat === 1) && !spinning, since = tn ? tn.step * TALLY_STEP_MS + tn.into : 0;
         const dice = e.dice.map((d, i) => favDieWrap(`<span class="die ${e.dice.length === 1 || (d === e.nat && e.dice.indexOf(e.nat) === i) ? 'kept' : ''} ${favKeep(r, (r.items || []).indexOf(e.key || ''), i, e)}" style="font-size:17px;min-width:30px">${d}</span>`, favEvadeBtn(r, e, i, gm))).join('');
         let parts, plate, cls = '';
         if (nat && !(tn && tn.step < 0)) {
-          plate = `<span class="rc-total sm nat"><i>Natural</i><b>20</b></span>`;
+          plate = `<span class="rc-total sm nat${e.nat === 1 ? ' nat1' : ''}"><i>Natural</i><b>${e.nat}</b></span>`;
           if (tn) { parts = chipsHTML(chips) + '<span class="rc-eq">=</span>'; cls = ' nat20Fin'; } else { parts = ''; cls = ' nat20Done'; }
         } else if (tn) {
           const shown = num(e.nat) + chips.slice(0, Math.max(0, tn.step)).reduce((x, p) => x + p.v, 0), pulsing = tn.step >= 0 && tn.step <= chips.length;

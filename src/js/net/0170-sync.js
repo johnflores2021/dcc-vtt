@@ -27,7 +27,7 @@ function playerState() {
   }
   s.hood = { name: state.hood && state.hood.name || '' }; // the TV only gets the neighborhood's name
   s.objects = (s.objects || []).map(o => o.enc && !o.enc.done ? { id: o.id, x: o.x, y: o.y, cat: 'Encounter', name: '?', icon: '❓', color: '#fbbf24', light: 0, notes: '', enc: { done: false } } : o).filter(o => !o.hidden && (!o.trap || o.trap.detected)).map(o => o.trap ? { ...o, trap: { armed: o.trap.armed, detected: true } } : o);
-  if (s.roll) { delete s.roll.dc; delete s.roll.modText; if (s.roll.sealed) { s.roll.tier = 'Locked in'; } }
+  if (s.roll) { delete s.roll.dc; delete s.roll.modText; if (s.roll.dmg) { s.roll.dmg = { ...s.roll.dmg }; delete s.roll.dmg.dealt; delete s.roll.dmg.before; } /* v.0163: no Mob DR/HB on players cards */ if (s.roll.sealed) { s.roll.tier = 'Locked in'; } }
   if (s.roll && s.roll.batch) {
     s.roll.view = {};
     for (const k of s.roll.items || []) { const e = state.evades[k]; if (e) s.roll.view[k] = { label: e.label, dice: e.dice, nat: e.nat, mod: e.mod, total: e.total, rerolled: e.rerolled, tier: s.roll.sealed ? 'Locked in' : e.tier }; }

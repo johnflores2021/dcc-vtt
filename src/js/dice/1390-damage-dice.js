@@ -45,7 +45,7 @@ function dmgHTML(r) {
   const plate = spinning ? '' : lead ? `<span class="rc-total dmgP wait"><i>Damage</i><b>–</b></span>`
     : counting ? `<span class="rc-total dmgP tPulse" style="animation-delay:-${into}ms"><i>Damage</i><b>${Math.min(shown, num(d.total))}</b></span>`
     : `<span class="rc-total dmgP done"><i>Damage</i><b>${num(d.total)}</b></span>`;
-  const notes = counting ? '' : [...(d.notes || []), d.dealt].filter(Boolean).map(n => `<span>${esc(n)}</span>`).join('');
+  const notes = counting ? '' : [...(d.notes || []), IS_PLAYER ? '' : d.dealt].filter(Boolean).map(n => `<span>${esc(n)}</span>`).join(''); // v.0163: what the target lost is GM-only
   return `<div class="rc-dmg${spinning ? ' dSpin' : ''}"><div class="rc-dmgH"><span class="rc-kind dmgK">Damage</span><span class="rc-what">${esc(d.name)} → <b>${esc(d.target)}</b>${d.type ? ` <span class="muted small">${esc(d.type)}</span>` : ''}</span></div>
     <div class="rc-dice">${dice}${parts}<span class="rc-eq"${spinning ? ' style="visibility:hidden"' : ''}>=</span>${plate}</div>${notes ? `<div class="rc-notes">${notes}</div>` : ''}</div>`;
 }
@@ -54,3 +54,31 @@ rollCardHTML = (orig => function (r, gm) {
   const sec = dmgHTML(r); if (!sec) return h;
   return h.includes('<div class="rc-gm">') ? h.replace('<div class="rc-gm">', sec + '<div class="rc-gm">') : h + sec;
 })(rollCardHTML);
+// ---------- v.0163 (bug note): the hit lands when the damage count finishes ----------
+// Damage is applied when the hit is revealed, but every screen keeps showing the target as it was (Health Bar, Dying, defeated,
+// Debuffs) until its own damage count ends. The GM's screen plays the swing / bite / bolt animation at that moment too.
+const dmgShowMs = d => DMG_SPIN_MS + DMG_LEAD_MS + (1 + dmgChips(d).length) * DMG_STEP_MS + 150;
+function dmgHolding() { // the damage on the open roll hasn't finished showing on this screen yet
+  const r = state.roll, d = r && !r.batch && r.dmg; if (!d || !d.before) return null;
+  if (d.id !== DMG.id) return d; // not started yet (the d20 is still showing)
+  return Date.now() < DMG.start + dmgShowMs(d) ? d : null;
+}
+function withHeld(fn) {
+  const d = dmgHolding(), t = d && tok(d.before.id); if (!t) return fn();
+  const now = { hb: t.hb, dead: t.dead, dying: t.dying, debuffs: t.debuffs };
+  t.hb = d.before.hb; t.dead = d.before.dead; if (d.before.dying == null) delete t.dying; else t.dying = d.before.dying; t.debuffs = d.before.debuffs || t.debuffs;
+  try { return fn(); } finally { t.hb = now.hb; t.dead = now.dead; if (now.dying == null) delete t.dying; else t.dying = now.dying; t.debuffs = now.debuffs; }
+}
+renderBoard = (orig => function () { return withHeld(() => orig.apply(this, arguments)); })(renderBoard);
+renderSide = (orig => function () { return withHeld(() => orig.apply(this, arguments)); })(renderSide);
+if (typeof renderHud === 'function') renderHud = (orig => function () { return withHeld(() => orig.apply(this, arguments)); })(renderHud);
+dmgStart = (orig => function (d) {
+  orig.apply(this, arguments);
+  const r = state.roll;
+  DMG.T.push(setTimeout(() => { // the count is done: show the real target, and (GM) play the hit
+    renderBoard(); renderSide(); if (IS_PLAYER && typeof renderHud === 'function') renderHud();
+    if (!IS_PLAYER && r && r.dmgVfx && !r.vfxDone) { const v = r.dmgVfx, c = tok(v.c), t = tok(v.t); r.vfxDone = true; if (c && t) mutate(() => { pushVfx(c, t, v.o); }); }
+  }, dmgShowMs(d)));
+})(dmgStart);
+// a roll closed before its count finished still gets its swing
+closeRoll = (orig => function () { const r = state.roll; if (!IS_PLAYER && r && r.dmgVfx && !r.vfxDone) { r.vfxDone = true; const v = r.dmgVfx, c = tok(v.c), t = tok(v.t); if (c && t) pushVfx(c, t, v.o); } return orig.apply(this, arguments); })(closeRoll);

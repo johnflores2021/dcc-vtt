@@ -15,12 +15,13 @@ function tallyNow(r) { // { step, into } while this roll's count is running, els
   const step = Math.floor(el / TALLY_STEP_MS);
   return step >= t.steps ? null : { step, into: el - step * TALLY_STEP_MS };
 }
-const isNat20 = r => !!r && !r.batch && num(r.kept) === 20;
+const natOf = r => !!r && !r.batch && (num(r.kept) === 20 || num(r.kept) === 1) ? num(r.kept) : 0; // v.0163: a Natural 1 gets the same finish as a 20
+const isNat20 = r => natOf(r) > 0;
 function tallyStart(r) {
   if (!r) return;
   let steps;
   if (r.batch) { const recs = (r.items || []).map(k => state.evades[k] || (r.view || {})[k]).filter(Boolean), c = tok(r.crawlerId); if (!recs.length) return;
-    steps = 1 + Math.max(1, ...recs.map(e => e.nat === 20 ? 1 : evadeRowChips(c, e).length)); }
+    steps = 1 + Math.max(1, ...recs.map(e => e.nat === 20 || e.nat === 1 ? 1 : evadeRowChips(c, e).length)); }
   else steps = isNat20(r) ? 2 : 1 + rollChips(r).length; // v.0156: a Natural 20 gets its finish instead of the count
   const start = Date.now() + TALLY_LEAD_MS;
   DICE.tally = { id: r.id, start, steps };
@@ -38,7 +39,7 @@ rollCardHTML = (orig => function (r, gm) {
   const tn = tallyNow(r);
   if (isNat20(r) && !(typeof spinActive === 'function' && spinActive(r)) && !(tn && tn.step < 0)) { // v.0156: Natural 20 — the bonuses fall away and the die and the plate come together
     const since = tn ? tn.step * TALLY_STEP_MS + tn.into : 0;
-    h = h.replace(/<span class="rc-total[^"]*"><i>Total<\/i><b>-?\d+<\/b><\/span>/, '<span class="rc-total nat"><i>Natural</i><b>20</b></span>');
+    h = h.replace(/<span class="rc-total[^"]*"><i>Total<\/i><b>-?\d+<\/b><\/span>/, `<span class="rc-total nat${natOf(r) === 1 ? ' nat1' : ''}"><i>Natural</i><b>${natOf(r)}</b></span>`);
     if (!tn) h = h.replace(/<span class="rc-parts">[^]*?(?=<span class="rc-eq">)/, '').replace('<span class="rc-eq">=</span>', '');
     h = h.replace('<div class="rc-dice">', `<div class="rc-dice ${tn ? 'nat20Fin' : 'nat20Done'}" style="--nd:-${since}ms">`);
     return tn ? `<div class="rcTally">${h}</div>` : h;

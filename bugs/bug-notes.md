@@ -512,3 +512,5 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R2 Barflie 6 is now a ×2 swarm (1×1 squares).
   - R2 Barflie 6 is now a ×1 swarm (1×1 squares).
   - R2 Alyssa rolls Club vs The Bar Render: d20 1 → 1 +4 = 5 vs DC 15
+
+> **Handled in v.0163 (4:14 PM batch):** 1 a Natural 1 gets the Natural 20 finish (chips tumble away, the die meets a red NATURAL 1 plate), on single rolls and Evade rows · 2 what a hit did to a Mob (DR, slots, Health Bar) is GM-only on the damage card; players see their dice and damage total · 3 the hit lands when the damage count finishes: every screen keeps showing the target as it was (Health Bar, Dying, defeated, Debuffs) until its count ends, and the swing animation plays then

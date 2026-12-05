@@ -33,7 +33,7 @@ spawnVfx = (orig => function (ev) {
 rollCrawlerDamage = (orig => function () { // a crawler's hit gets its swing / bite / bolt animation too
   const r = state.roll, c = r && tok(r.crawlerId), t = r && r.ctx && tok(r.ctx.targetId), a = r && r.ctx && (r.ctx.attack || (c && c.attacks[r.ctx.attackIdx]));
   const res = orig.apply(this, arguments);
-  if (r && r.damageDone && c && t && a && !r.vfxDone) { r.vfxDone = true; pushVfx(c, t, { name: a.name, range: a.range, dmgType: a.type }); }
+  if (r && r.damageDone && c && t && a && !r.vfxDone) { if (r.dmg) r.dmgVfx = { c: c.id, t: t.id, o: { name: a.name, range: a.range, dmgType: a.type } }; else { r.vfxDone = true; pushVfx(c, t, { name: a.name, range: a.range, dmgType: a.type }); } } // v.0163: with a damage card, the swing plays when the count finishes
   return res;
 })(rollCrawlerDamage);
 dodgeStyle = (orig => function (t) {

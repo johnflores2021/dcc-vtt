@@ -156,8 +156,9 @@ function rollCrawlerDamage() { // Critical Hit doubles base dice (not the Rank d
   if (r.tier === 'Critical Hit') bd.notes.push('Critical Hit: base dice ×2'); if (sur && sur.kind === 'Stealth' && sur.rank >= 15) bd.notes.push('Stealth surprise: base dice ×2');
   debuffs.forEach(n => { if (!bonus.some(x => x.includes(n))) bonus.push(`${n} Debuff`); });
   log(`${c.name} ${a.name}${fe ? ` + ${fxName}` : ''} damage = ${total} (${detail})`);
+  const before = { id: t.id, hb: t.hb, dead: !!t.dead, dying: t.dying, debuffs: JSON.parse(JSON.stringify(t.debuffs || [])) }; // v.0163: screens show this until the damage count finishes
   const dealt = applyDamage(t, total, { type: a.type, ap: /armor-piercing/i.test(a.notes || '') }); log(dealt);
-  r.dmg = { id: uid(), name: a.name, type: a.type || '', target: t.name, total, dice: bd.dice, chips: bd.chips, notes: bd.notes, dealt: String(dealt || '') };
+  r.dmg = { id: uid(), name: a.name, type: a.type || '', target: t.name, total, dice: bd.dice, chips: bd.chips, notes: bd.notes, dealt: String(dealt || ''), before, from: c.id };
   if (!t.dead) debuffs.forEach(n => log(addDebuff(t, n)));
   if (/^wrasslin/i.test(a.name) && !toss && !t.dead) log(addDebuff(t, 'Held'));
   if (toss && !t.dead) { t.debuffs = t.debuffs.filter(x => x.name !== 'Held'); pushAway(c, t, toss); }
