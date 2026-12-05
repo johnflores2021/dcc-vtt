@@ -30,8 +30,18 @@ spinTick = (orig => function () {
 rollCardHTML = (orig => function (r, gm) {
   let h = orig(r, gm); const tn = r && !r.batch && tallyNow(r); if (!tn) return h;
   const chips = rollChips(r), shown = num(r.kept) + chips.slice(0, tn.step).reduce((x, c) => x + c.v, 0), d = tn.into;
-  h = h.replace(/<span class="rc-parts">[^]*?(?=<span class="rc-eq">)/, rollPartsHTML(r, tn.step - 1, d)); // the chip being added pulses
+  h = h.replace(/<span class="rc-parts">[^]*?(?=<span class="rc-eq">)/, rollPartsHTML(r, tn.step - 1, d, true)); // the chip being added pulses
   h = h.replace(/<span class="rc-total[^"]*"><i>Total<\/i><b>-?\d+<\/b><\/span>/, `<span class="rc-total tPulse" style="animation-delay:-${d}ms"><i>Total</i><b>${shown}</b></span>`);
   if (tn.step === 0) h = h.replace(/class="die ([^"]*\bkept\b[^"]*)"/, `class="die tPulse $1" style="animation-delay:-${d}ms"`);
   return `<div class="rcTally">${h}</div>`;
+})(rollCardHTML);
+// v.0138: with Advantage / Disadvantage the die that doesn't count falls away when the roll locks in, then rests sunk and dark
+const FALL_MS = 1100;
+rollCardHTML = (orig => function (r, gm) {
+  let h = orig(r, gm); if (!r || r.batch && !r.items) return h;
+  if (DICE.flashId === r.id && Date.now() < DICE.flashUntil) {
+    const since = Math.max(0, Date.now() - (DICE.flashUntil - FALL_MS));
+    h = h.replace(/class="die (?![^"]*\b(?:kept|spinning)\b)([^"]*)"/g, `class="die dropFall $1" style="animation-delay:-${since}ms"`);
+  }
+  return h;
 })(rollCardHTML);

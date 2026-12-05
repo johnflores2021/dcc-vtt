@@ -45,8 +45,8 @@ function rollChips(r) { // the chips in order: labelled parts, Intervene/Plays, 
   if (rest) out.push({ v: rest, label: 'Bonus', cls: '' });
   return out;
 }
-function rollPartsHTML(r, pulse = -1, delay = 0) {
-  const h = rollChips(r).map((c, i) => `<span class="rcp ${c.cls} ${c.v < 0 ? 'neg' : ''}${i === pulse ? ' tPulse' : ''}"${i === pulse ? ` style="animation-delay:-${delay}ms"` : ''}><b>${c.v < 0 ? '−' : '+'}${Math.abs(c.v)}</b><i>${esc(c.label)}</i></span>`).join('');
+function rollPartsHTML(r, pulse = -1, delay = 0, tally = false) { // v.0138: during the count, chips not added yet are greyed; added ones stay lit
+  const h = rollChips(r).map((c, i) => `<span class="rcp ${c.cls} ${c.v < 0 ? 'neg' : ''}${i === pulse ? ' tPulse' : ''}${tally && i > pulse ? ' dim' : ''}"${i === pulse ? ` style="animation-delay:-${delay}ms"` : ''}><b>${c.v < 0 ? '−' : '+'}${Math.abs(c.v)}</b><i>${esc(c.label)}</i></span>`).join('');
   return h ? `<span class="rc-parts">${h}</span>` : '';
 }
 applyHelp = (orig => function () { // Help (p. 64) lands after the roll starts: its own chip

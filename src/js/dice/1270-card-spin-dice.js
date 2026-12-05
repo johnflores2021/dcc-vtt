@@ -2,7 +2,7 @@
    The 3D dice are retired. When a roll comes in, each die box on the roll card spins through numbers — fast, then slowing —
    locks onto the result and flashes (gold on a natural 20, red on a 1). The total and the result stay hidden until it locks.
    Same on the GM screen (when 🎲 Dice is on), the TV and the decks. */
-const SPIN_MS = 1500;
+const SPIN_MS = 2000; // v.0138: half a second longer
 DICE.spin = null; DICE.flashUntil = 0;
 function spinActive(r) { return !!(DICE.spin && r && DICE.spin.id === r.id && Date.now() < DICE.spin.end); }
 rollCardHTML = (orig => function (r, gm) {
