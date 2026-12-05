@@ -3,7 +3,7 @@
    declared square, then attacks, then the next Mob goes. The GM drives it with timers and every client just follows the state.
    Moving on (next Step), Skip animation, or a reload finishes the show at once. */
 const MOB_FX_SLOW = 2, CRAWLER_FX_SLOW = 1.5, RESOLVE_MOVE_MS = 750, RESOLVE_ATK_MS = 3000, RESOLVE_PAUSE_MS = 450, WALK_MS = 190; // v.0118: slower again; Mobs walk their path square by square
-let resolveTimers = [];
+let resolveTimers = []; const BOSS_PACE = 0.7;
 function resolveSlotRun(slot, quiet) {
   const m = tok(slot.mobId); if (!m) return;
   if (slot.to) { m.x = slot.to.x; m.y = slot.to.y; } delete m.walking;
@@ -27,13 +27,13 @@ function resolveSlotStep(sid, phase) { // GM timer: 'move' slides the Mob, 'atk'
   const i = q.findIndex(s => (s.sid || s.mobId) === sid); if (i < 0) return;
   const s = q[i], mobId = s.mobId, m = tok(mobId);
   if (phase === 'move') { // v.0118: walk the path one square at a time (around walls), not a straight slide
-    const cells = s.path && s.path.length > 1 ? s.path.slice(1) : s.to ? [s.to] : [];
+    const cells = s.path && s.path.length > 1 ? s.path.slice(1) : s.to ? [s.to] : [], wk = String(s.sid || '').includes('#') ? WALK_MS * BOSS_PACE : WALK_MS;
     if (m) m.walking = true;
     cells.forEach((p, k) => resolveTimers.push(setTimeout(() => {
       const mm = tok(mobId); if (!mm || !state.resolveQ) return; mm.x = p.x; mm.y = p.y;
       if (k === cells.length - 1) { delete mm.walking; s.moved = true; if (!s.calls.length) { const j = state.resolveQ.indexOf(s); if (j >= 0) state.resolveQ.splice(j, 1); if (!state.resolveQ.length) delete state.resolveQ; } }
       commit();
-    }, k * WALK_MS)));
+    }, k * wk)));
     if (!cells.length) commit();
     return;
   }
@@ -65,9 +65,10 @@ resolveAll = (orig => function () {
   state.fx = null; state.resolveQ = slots;
   let at = 60;
   for (const s of slots) {
-    if (s.to) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.sid, 'move'), at)); at += Math.max(RESOLVE_MOVE_MS, ((s.path ? s.path.length - 1 : 1) * WALK_MS) + 450); }
-    if (s.calls.length) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.sid, 'atk'), at)); at += RESOLVE_ATK_MS; }
-    at += RESOLVE_PAUSE_MS;
+    const f = String(s.sid || '').includes('#') ? BOSS_PACE : 1; // v.0155: an Elite's or Boss's Actions play 30% faster
+    if (s.to) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.sid, 'move'), at)); at += Math.max(RESOLVE_MOVE_MS * f, ((s.path ? s.path.length - 1 : 1) * WALK_MS * f) + 450 * f); }
+    if (s.calls.length) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.sid, 'atk'), at)); at += RESOLVE_ATK_MS * f; }
+    at += RESOLVE_PAUSE_MS * f;
   }
 })(resolveAll);
 nextStep = (orig => function () { resolveFlush(); return orig.apply(this, arguments); })(nextStep);

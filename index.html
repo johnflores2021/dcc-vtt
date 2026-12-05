@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0154</title>
+<title>DCC VTT — Combat Core v.0155</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -14183,7 +14183,7 @@ handleRequest = (orig => function (m) {
    declared square, then attacks, then the next Mob goes. The GM drives it with timers and every client just follows the state.
    Moving on (next Step), Skip animation, or a reload finishes the show at once. */
 const MOB_FX_SLOW = 2, CRAWLER_FX_SLOW = 1.5, RESOLVE_MOVE_MS = 750, RESOLVE_ATK_MS = 3000, RESOLVE_PAUSE_MS = 450, WALK_MS = 190; // v.0118: slower again; Mobs walk their path square by square
-let resolveTimers = [];
+let resolveTimers = []; const BOSS_PACE = 0.7;
 function resolveSlotRun(slot, quiet) {
   const m = tok(slot.mobId); if (!m) return;
   if (slot.to) { m.x = slot.to.x; m.y = slot.to.y; } delete m.walking;
@@ -14207,13 +14207,13 @@ function resolveSlotStep(sid, phase) { // GM timer: 'move' slides the Mob, 'atk'
   const i = q.findIndex(s => (s.sid || s.mobId) === sid); if (i < 0) return;
   const s = q[i], mobId = s.mobId, m = tok(mobId);
   if (phase === 'move') { // v.0118: walk the path one square at a time (around walls), not a straight slide
-    const cells = s.path && s.path.length > 1 ? s.path.slice(1) : s.to ? [s.to] : [];
+    const cells = s.path && s.path.length > 1 ? s.path.slice(1) : s.to ? [s.to] : [], wk = String(s.sid || '').includes('#') ? WALK_MS * BOSS_PACE : WALK_MS;
     if (m) m.walking = true;
     cells.forEach((p, k) => resolveTimers.push(setTimeout(() => {
       const mm = tok(mobId); if (!mm || !state.resolveQ) return; mm.x = p.x; mm.y = p.y;
       if (k === cells.length - 1) { delete mm.walking; s.moved = true; if (!s.calls.length) { const j = state.resolveQ.indexOf(s); if (j >= 0) state.resolveQ.splice(j, 1); if (!state.resolveQ.length) delete state.resolveQ; } }
       commit();
-    }, k * WALK_MS)));
+    }, k * wk)));
     if (!cells.length) commit();
     return;
   }
@@ -14245,9 +14245,10 @@ resolveAll = (orig => function () {
   state.fx = null; state.resolveQ = slots;
   let at = 60;
   for (const s of slots) {
-    if (s.to) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.sid, 'move'), at)); at += Math.max(RESOLVE_MOVE_MS, ((s.path ? s.path.length - 1 : 1) * WALK_MS) + 450); }
-    if (s.calls.length) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.sid, 'atk'), at)); at += RESOLVE_ATK_MS; }
-    at += RESOLVE_PAUSE_MS;
+    const f = String(s.sid || '').includes('#') ? BOSS_PACE : 1; // v.0155: an Elite's or Boss's Actions play 30% faster
+    if (s.to) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.sid, 'move'), at)); at += Math.max(RESOLVE_MOVE_MS * f, ((s.path ? s.path.length - 1 : 1) * WALK_MS * f) + 450 * f); }
+    if (s.calls.length) { resolveTimers.push(setTimeout(() => resolveSlotStep(s.sid, 'atk'), at)); at += RESOLVE_ATK_MS * f; }
+    at += RESOLVE_PAUSE_MS * f;
   }
 })(resolveAll);
 nextStep = (orig => function () { resolveFlush(); return orig.apply(this, arguments); })(nextStep);
@@ -15751,6 +15752,17 @@ function aiPlanOne(m, reserved, opts = {}) {
   }
   return out;
 }
+// v.0155 (table ruling): a Boss opens every round with a full Move (Move + 10 ft) toward a crawler it didn't attack last round,
+// so one crawler can't wall themselves off and tank the whole fight. Its attacks then start on that crawler.
+function aiBossOpening(m, reserved, prev) {
+  const crew = state.tokens.filter(c => c.kind === 'crawler' && !c.dead && c.dying == null && inScene(c) && !c.sneak); if (!crew.length) return null;
+  const ft = aiMove(m) ? aiMove(m) + 10 : 0;
+  const pick = crew.map(c => ({ c, v: (prev.has(c.id) ? -1000 : 0) + aiScore('boss', m, c, 0) })).sort((a, b) => b.v - a.v)[0].c;
+  const spots = aiField(m, ft).filter(s => s.cost === 0 || !aiTaken(m, s.x, s.y, reserved));
+  const to = spots.sort((a, b) => distFt({ ...m, x: a.x, y: a.y }, pick) - distFt({ ...m, x: b.x, y: b.y }, pick) || a.cost - b.cost)[0];
+  return { moveTo: to && to.cost ? to : null, cost: to ? to.cost : 0, atkIdx: -1, focusId: pick.id,
+    why: `${AI_PERSONAS.boss} · opening Move toward ${pick.name}${prev.has(pick.id) ? ' (nobody new to go after)' : ' (new target)'}` };
+}
 function aiDeclare(m, plan) {
   newDecl(m.id); const d = state.decls[state.decls.length - 1];
   if (plan.moveTo) { d.moveTo = { x: plan.moveTo.x, y: plan.moveTo.y }; d.moveFt = plan.cost; }
@@ -15771,10 +15783,17 @@ function mobAiPlanAll(only) {
     // last one left them: move up to their Move and attack if someone is in reach, otherwise spend the Action closing in.
     const acts = m.tier === 'mob' ? 1 : Math.max(1, maxDecls(m) - declsOf(m.id).filter(d => !d.resolved).length), home = { x: m.x, y: m.y };
     let did = 0;
+    const prev = new Set(m.aiPrevTargets || []), opening = isBoss(m) && acts > 1 && !m.aiOff;
     for (let k = 0; k < acts; k++) {
+      if (k === 0 && opening) { // the Boss's first Action: a full Move toward someone new
+        let plan = null; try { plan = aiBossOpening(m, reserved, prev); } catch (e) { console.warn('mob ai', m.name, e); }
+        if (plan) { plan.why = `Action 1/${acts} · ` + plan.why; if (plan.moveTo) { aiDeclare(m, plan); did++; } else m.aiOpenFocus = plan.focusId; }
+        continue;
+      }
       const at = plannedPos(m); m.x = at.x; m.y = at.y; // plan from where the previous Action ends
-      const hit = declsOf(m.id).filter(d => !d.resolved && (d.targetId || d.aiFocus)).map(d => d.targetId || d.aiFocus), hits = {};
+      const hit = declsOf(m.id).filter(d => !d.resolved && (d.targetId || d.aiFocus) && d.atkIdx >= 0).map(d => d.targetId || d.aiFocus), hits = {};
       hit.forEach(id => { hits[id] = (hits[id] || 0) + 1; });
+      if (opening && !hit.length) prev.forEach(id => { hits[id] = (hits[id] || 0) + 1; }); // first swing after the opening Move: someone it didn't hit last round
       const avoid = new Set(hit.length ? [hit[hit.length - 1]] : []); // switch away from the one it just hit, if anyone else is within a Step; spread the rest
       let plan = null; try { plan = aiPlanOne(m, reserved, { avoid, hits }); } catch (e) { console.warn('mob ai', m.name, e); }
       m.x = home.x; m.y = home.y;
@@ -15782,13 +15801,15 @@ function mobAiPlanAll(only) {
       if (acts > 1) plan.why = `Action ${k + 1}/${acts} · ` + plan.why;
       aiDeclare(m, plan); did++;
     }
+    delete m.aiOpenFocus;
+    m.aiPrevTargets = [...new Set(declsOf(m.id).filter(d => !d.resolved && d.atkIdx >= 0 && (d.targetId || d.aiFocus)).map(d => d.targetId || d.aiFocus))];
     if (did) { n++; const end = plannedPos(m); if (end.x !== m.x || end.y !== m.y) reserved.push({ x: end.x, y: end.y, size: m.size || 1 }); }
   }
   if (n) log(`🤖 ${n} Mob${n === 1 ? '' : 's'} planned ${n === 1 ? 'its' : 'their'} turn${n === 1 ? '' : 's'}. Adjust anything, then move on.`);
   return n;
 }
 // when it runs: the start of every Declare step
-startCombat = (orig => function () { const r = orig.apply(this, arguments); if (!IS_PLAYER) { state.tokens.forEach(t => { if (t.kind === 'mob') t.aiHome = { x: t.x, y: t.y }; }); mobAiPlanAll(); } return r; })(startCombat);
+startCombat = (orig => function () { if (!IS_PLAYER) state.tokens.forEach(t => { delete t.aiPrevTargets; }); const r = orig.apply(this, arguments); if (!IS_PLAYER) { state.tokens.forEach(t => { if (t.kind === 'mob') t.aiHome = { x: t.x, y: t.y }; }); mobAiPlanAll(); } return r; })(startCombat);
 nextStep = (orig => function () {
   const c = state.combat, was = `${c.round}|${c.step}`, r = orig.apply(this, arguments);
   if (!IS_PLAYER && c.active && c.step === 0 && `${c.round}|${c.step}` !== was) mobAiPlanAll();
@@ -15796,7 +15817,7 @@ nextStep = (orig => function () {
 })(nextStep);
 // grudges: the crawler whose attack last hurt a Mob
 applyDamage = (orig => function (t) { const r = orig.apply(this, arguments); try { const rr = state.roll; if (t && t.kind === 'mob' && rr && rr.kind === 'attack' && rr.crawlerId) t.aiGrudge = rr.crawlerId; } catch (e) {} return r; })(applyDamage);
-playerState = (orig => function () { const s = orig.apply(this, arguments); (s.decls || []).forEach(d => { delete d.aiWhy; }); (s.tokens || []).forEach(t => { delete t.aiPersona; delete t.aiGrudge; delete t.aiHome; delete t.aiOff; }); return s; })(playerState);
+playerState = (orig => function () { const s = orig.apply(this, arguments); (s.decls || []).forEach(d => { delete d.aiWhy; }); (s.tokens || []).forEach(t => { delete t.aiPersona; delete t.aiGrudge; delete t.aiHome; delete t.aiOff; delete t.aiPrevTargets; }); return s; })(playerState);
 
 // ----- GM controls: Inspect → 🤖 Mob AI; Toggles → Mob AI on/off and the wild pick -----
 inspectMob = (orig => function (m) {
@@ -15861,7 +15882,7 @@ act = (orig => function (name, id, el) {
   return orig.apply(this, arguments);
 })(act);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0154';
+const APP_VERSION = 'v.0155';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
