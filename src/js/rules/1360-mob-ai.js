@@ -172,20 +172,6 @@ function aiDeclare(m, plan) {
   d.aiWhy = plan.why; d.ai = 1;
   return d;
 }
-function aiExtraActions(m) { // Elites and Bosses: one declaration per Action; extra ones attack from where they stand
-  const p = aiPersona(m); let n = maxDecls(m) - declsOf(m.id).filter(d => !d.resolved).length;
-  while (n-- > 0) {
-    const pos = plannedPos(m), crew = state.tokens.filter(c => c.kind === 'crawler' && !c.dead && inScene(c) && !c.sneak && c.dying == null);
-    let best = null;
-    for (const c of crew) for (let i = 0; i < (m.attacks || []).length; i++) {
-      const a = m.attacks[i]; if (atkArea(a) || distFt(pos, c) > num(a.range, 5) || !losOK(pos, c)) continue;
-      const v = aiExpDmg(m, a, c) + aiScore(p, pos, c, 0) * .05 + (aiEngaged(c, m) ? 0 : 3);
-      if (!best || v > best.v) best = { c, i, v };
-    }
-    if (!best) break;
-    aiDeclare(m, { atkIdx: best.i, targetId: best.c.id, why: `${AI_PERSONAS[p]} · extra Action on ${best.c.name}` });
-  }
-}
 function mobAiPlanAll(only) {
   if (IS_PLAYER || !aiOn()) return 0;
   const c = state.combat; if (!c.active || c.round < 1 || c.step !== 0) return 0;
@@ -195,11 +181,19 @@ function mobAiPlanAll(only) {
     .sort((a, b) => crew.reduce((v, t) => Math.min(v, distFt(a, t)), 999) - crew.reduce((v, t) => Math.min(v, distFt(b, t)), 999));
   const reserved = []; let n = 0;
   for (const m of mobs) {
-    let plan = null; try { plan = aiPlanOne(m, reserved); } catch (e) { console.warn('mob ai', m.name, e); }
-    if (!plan) continue;
-    aiDeclare(m, plan); n++;
-    if (plan.moveTo) reserved.push({ x: plan.moveTo.x, y: plan.moveTo.y, size: m.size || 1 });
-    if (plan.atkIdx >= 0 && m.tier !== 'mob') aiExtraActions(m);
+    // v.0149: an ordinary Mob plans once (Move + attack, or 2 Moves). Elites and Bosses plan each Action from where the
+    // last one left them: move up to their Move and attack if someone is in reach, otherwise spend the Action closing in.
+    const acts = m.tier === 'mob' ? 1 : Math.max(1, maxDecls(m) - declsOf(m.id).filter(d => !d.resolved).length), home = { x: m.x, y: m.y };
+    let did = 0;
+    for (let k = 0; k < acts; k++) {
+      const at = plannedPos(m); m.x = at.x; m.y = at.y; // plan from where the previous Action ends
+      let plan = null; try { plan = aiPlanOne(m, reserved); } catch (e) { console.warn('mob ai', m.name, e); }
+      m.x = home.x; m.y = home.y;
+      if (!plan || (!plan.moveTo && plan.atkIdx < 0)) break;
+      if (acts > 1) plan.why = `Action ${k + 1}/${acts} · ` + plan.why;
+      aiDeclare(m, plan); did++;
+    }
+    if (did) { n++; const end = plannedPos(m); if (end.x !== m.x || end.y !== m.y) reserved.push({ x: end.x, y: end.y, size: m.size || 1 }); }
   }
   if (n) log(`🤖 ${n} Mob${n === 1 ? '' : 's'} planned ${n === 1 ? 'its' : 'their'} turn${n === 1 ? '' : 's'}. Adjust anything, then move on.`);
   return n;
