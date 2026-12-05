@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0136</title>
+<title>DCC VTT — Combat Core v.0137</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1028,6 +1028,9 @@ body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
 .rcp.tPulse{border-color:#fde68a;background:rgba(253,230,138,.16)}
 .die.kept.tPulse{filter:drop-shadow(0 0 14px rgba(253,230,138,.95))}
 @media (prefers-reduced-motion: reduce){.tPulse,.rc-total.crit{animation:none!important}}
+/* v.0137 TEMPORARY: the 🔁 Replay test button on the GM's roll card */
+.rcReplay{justify-content:center;margin-top:8px} .rcReplay button{pointer-events:auto;opacity:.75} .rcReplay button:hover{opacity:1}
+.rcSpin .rcReplay,.rcTally .rcReplay{visibility:hidden}
 </style>
 </head>
 <body>
@@ -15430,8 +15433,23 @@ rollCardHTML = (orig => function (r, gm) {
   if (tn.step === 0) h = h.replace(/class="die ([^"]*\bkept\b[^"]*)"/, `class="die tPulse $1" style="animation-delay:-${d}ms"`);
   return `<div class="rcTally">${h}</div>`;
 })(rollCardHTML);
+/* ---------- v.0137 TEMPORARY (GM request, for testing): 🔁 Replay on the GM's roll card ----------
+   Replays the whole show on this screen only (d20 spin → lock-in → Total count-up → result colour) with the same numbers.
+   Nothing in the game changes and nothing is sent to the TV or decks. Delete this file to remove the button. */
+rollCardHTML = (orig => function (r, gm) {
+  const h = orig(r, gm); if (!gm || IS_PLAYER || !r || r.batch) return h;
+  return h + `<div class="row rcBtns rcReplay"><button class="sm" data-replay="1" title="Testing: replay the dice, count-up and result on this screen (same numbers)">🔁 Replay</button></div>`;
+})(rollCardHTML);
+document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('[data-replay]')) e.stopPropagation(); }, true); // not a map pan
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-replay]'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const r = state.roll; if (!r) return;
+  (DICE.tallyT || []).forEach(clearTimeout); DICE.tally = null; DICE.flashUntil = 0;
+  diceThrow();
+}, true);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0136';
+const APP_VERSION = 'v.0137';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

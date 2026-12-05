@@ -1020,3 +1020,6 @@ body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
 .rcp.tPulse{border-color:#fde68a;background:rgba(253,230,138,.16)}
 .die.kept.tPulse{filter:drop-shadow(0 0 14px rgba(253,230,138,.95))}
 @media (prefers-reduced-motion: reduce){.tPulse,.rc-total.crit{animation:none!important}}
+/* v.0137 TEMPORARY: the 🔁 Replay test button on the GM's roll card */
+.rcReplay{justify-content:center;margin-top:8px} .rcReplay button{pointer-events:auto;opacity:.75} .rcReplay button:hover{opacity:1}
+.rcSpin .rcReplay,.rcTally .rcReplay{visibility:hidden}
