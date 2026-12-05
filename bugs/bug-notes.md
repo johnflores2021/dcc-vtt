@@ -462,3 +462,6 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R1 ✨ Healer casts Heal Others (Rank 10) −6 Mana.
 
 > **Handled in v.0129 (4:39 PM batch):** 1 aim lines clear when the panel redraws, the pointer leaves, or you click elsewhere · 2 drag shows only the start point and the dotted path to the drop square · 3 "Attacks" is now "Actions" and lists heals (a button per ally in range) and every other Spell (Cast)
+
+> **v.0130 (12/5, reported in chat):** after a crawler attacked, the white dashed "X ft" line stayed tied to that mob and jumped to whichever crawler was selected next (only picking the mob up cleared it). The target now clears when another token is selected, and no line goes to a defeated token.
+> **v.0131 (12/5, GM request):** target buttons show just a 2-letter abbreviation and the mob's number (e.g. GG 2); the full name and details are in the tooltip.

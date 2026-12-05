@@ -36,7 +36,7 @@ deckHTML = (orig => function () {
   // v.0118 (bug note): one button per target in range, like the GM's Inspect tab, instead of one Attack button + the dropdown
   const atks = crawlerAttacks(mine), ts = deckTargets();
   h = h.replace(/§ATK(\d+)§/g, (m0, ki) => { const k = +ki, a = atks[k], inR = a ? ts.filter(x => distFt(mine, x) <= num(a.range, 5)) : [];
-    return inR.length ? `<span class="tgtBtns">${inR.map(x => `<button class="sm tgtBtn ${ok ? 'pri' : ''}" data-deck="atk" data-k="${k}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="Attack ${esc(x.name)} with ${esc(a.name)}">🎯 ${esc(x.name)} <span class="muted">${distFt(mine, x)} ft</span></button>`).join('')}</span>`
+    return inR.length ? `<span class="tgtBtns">${inR.map(x => `<button class="sm tgtBtn ${ok ? 'pri' : ''}" data-deck="atk" data-k="${k}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="Attack ${esc(x.name)} with ${esc(a.name)} · ${distFt(mine, x)} ft">${tgtAbbr(x)}</button>`).join('')}</span>`
       : `<span class="muted small">${ts.length ? 'No one in range' : 'No targets in view'}</span>`; });
   return h.replace('<div class="deckMapBox">', `${state.combat.active || deckTargets().length ? deckAtkHTML(mine) : ''}<div class="deckMapBox">`);
 })(deckHTML);

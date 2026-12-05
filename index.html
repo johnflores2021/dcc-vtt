@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0129</title>
+<title>DCC VTT — Combat Core v.0131</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -931,6 +931,7 @@
 /* v.0113: one-click target buttons */
 .tgtBtns { display: flex; flex-wrap: wrap; gap: 4px; }
 .tgtBtn { text-align: left; line-height: 1.2; }
+.tgtBtn[data-tgt] { min-width: 3.2em; text-align: center; font-weight: 700; letter-spacing: .03em; } /* v.0131: short "GG 2" labels */
 .tgtBtn .muted { font-size: 10.5px; }
 /* v.0114: engagement */
 .stBadge.unaware { background: rgba(100,116,139,.85); color: #e2e8f0; }
@@ -2956,7 +2957,7 @@ function inspectCrawler(t) {
     return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)}${esc(rankLabel(a))} ${esc(a.type)} · ${rangeLabel(a)}</span></div>
       ${(() => { const ok = canAct && !(state.roll && !state.roll.revealed) && t.dying == null && !t.dead;
         return `<div class="row" style="margin-top:4px">${inR.length ? `<div class="tgtBtns grow">${inR.map(x => { const env = envTags(t, x, a), los = losOK(t, x), adv = t.advVs.includes(x.id);
-          return `<button class="sm tgtBtn${los ? '' : ' warn'}" data-act="inspAttack" data-id="${t.id}" data-k="${i}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="Attack roll: ${esc(a.name)} → ${esc(x.name)} · Evade ${evadeOf(x)}${env ? esc(env) : ''}${los ? '' : ' · no line of sight'}${adv ? ' · Advantage' : ''}">${esc(x.name)} <span class="muted">${distFt(t, x)} ft · Ev ${evadeOf(x)}${env ? ' ·' + esc(env.replace(/^ ·/, '')) : ''}${adv ? ' · Adv' : ''}${los ? '' : ' · ⚠'}</span></button>`; }).join('')}</div>` : '<span class="muted small grow">No one in range</span>'}</div></div>`; })()}`;
+          return `<button class="sm tgtBtn${los ? '' : ' warn'}" data-act="inspAttack" data-id="${t.id}" data-k="${i}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="Attack roll: ${esc(a.name)} → ${esc(x.name)} · Evade ${evadeOf(x)}${env ? esc(env) : ''} · ${distFt(t, x)} ft${los ? '' : ' · no line of sight'}${adv ? ' · Advantage' : ''}">${tgtAbbr(x)}</button>`; }).join('')}</div>` : '<span class="muted small grow">No one in range</span>'}</div></div>`; })()}`;
   }).join('') || '<div class="muted small">No attacks. Learn Attack Skills in the Sheet.</div>') +
     spellActionRowsHTML(t) + (c.active && !canAct ? '<div class="muted small">Crawlers attack in Phase 4 (Act).</div>' : '') + `</div>`;
   return h;
@@ -8235,7 +8236,7 @@ deckHTML = (orig => function () {
   // v.0118 (bug note): one button per target in range, like the GM's Inspect tab, instead of one Attack button + the dropdown
   const atks = crawlerAttacks(mine), ts = deckTargets();
   h = h.replace(/§ATK(\d+)§/g, (m0, ki) => { const k = +ki, a = atks[k], inR = a ? ts.filter(x => distFt(mine, x) <= num(a.range, 5)) : [];
-    return inR.length ? `<span class="tgtBtns">${inR.map(x => `<button class="sm tgtBtn ${ok ? 'pri' : ''}" data-deck="atk" data-k="${k}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="Attack ${esc(x.name)} with ${esc(a.name)}">🎯 ${esc(x.name)} <span class="muted">${distFt(mine, x)} ft</span></button>`).join('')}</span>`
+    return inR.length ? `<span class="tgtBtns">${inR.map(x => `<button class="sm tgtBtn ${ok ? 'pri' : ''}" data-deck="atk" data-k="${k}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="Attack ${esc(x.name)} with ${esc(a.name)} · ${distFt(mine, x)} ft">${tgtAbbr(x)}</button>`).join('')}</span>`
       : `<span class="muted small">${ts.length ? 'No one in range' : 'No targets in view'}</span>`; });
   return h.replace('<div class="deckMapBox">', `${state.combat.active || deckTargets().length ? deckAtkHTML(mine) : ''}<div class="deckMapBox">`);
 })(deckHTML);
@@ -11761,7 +11762,7 @@ function dkInspCrawler(me, t) {
   const atks = crawlerAttacks(t), tg = deckTargets(), ok = deckCanAct(t);
   h += `<div class="sec"><h3>Actions</h3>${atks.map((a, i) => { const inR = tg.filter(x => distFt(t, x) <= num(a.range, 5));
     return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)} ${esc(a.type || '')} · ${rangeLabel(a)}</span></div>
-      ${inR.length ? `<div class="row chips" style="margin-top:4px">${inR.map(x => `<button class="sm ${ok ? 'pri' : ''}" data-dkatk="${i}" data-tgt="${x.id}" ${ok ? '' : 'disabled'}>🎯 ${esc(x.name)} · ${distFt(t, x)} ft${losOK(t, x) ? '' : ' · ⚠ no line of sight'}</button>`).join('')}</div>` : '<div class="muted small">No one in range.</div>'}</div>`; }).join('') || '<div class="muted small">No attacks yet.</div>'}
+      ${inR.length ? `<div class="row chips" style="margin-top:4px">${inR.map(x => `<button class="sm tgtBtn ${ok ? 'pri' : ''}${losOK(t, x) ? '' : ' warn'}" data-dkatk="${i}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="${esc(x.name)} · ${distFt(t, x)} ft${losOK(t, x) ? '' : ' · no line of sight'}">${tgtAbbr(x)}</button>`).join('')}</div>` : '<div class="muted small">No one in range.</div>'}</div>`; }).join('') || '<div class="muted small">No attacks yet.</div>'}
     ${c.active && !ok ? `<div class="muted small">${!actPhase() ? 'Attacks happen in Step 4 (Act).' : 'No Actions left this round.'}</div>` : ''}</div>`;
   return h;
 }
@@ -15255,8 +15256,33 @@ function aimHoverCheck() {
 renderSide = (orig => function () { const r = orig.apply(this, arguments); aimHoverCheck(); return r; })(renderSide);
 document.addEventListener('mouseleave', () => { if (aimHover) { aimHover = null; try { renderMoveLayers(); } catch (e) {} } });
 document.addEventListener('pointerdown', e => { if (aimHover && !(e.target.closest && e.target.closest('[data-tgt]'))) { aimHover = null; try { renderMoveLayers(); } catch (x) {} } }, true);
+/* ---------- v.0130 (bug report): the white dashed "X ft" line to a mob no longer sticks ----------
+   Attacking a mob makes it the selected target, and the map draws a distance line from whoever is selected to it.
+   Selecting a different crawler kept that old target, so the line jumped to the new crawler and stayed there
+   (only picking the mob up cleared it). Now the target only lasts while the same token stays selected:
+   selecting someone else drops it (Shift-click still picks a target on purpose), and no line goes to a defeated token. */
+let selSeen = { attacker: null, target: null };
+function selTargetTidy() {
+  const s = state.sel; if (!s) return;
+  if (s.target && s.attacker !== selSeen.attacker && s.target === selSeen.target) s.target = null; // a new token selected, old target left over
+  const tg = tok(s.target); if (s.target && (!tg || tg.dead)) s.target = null;
+  selSeen = { attacker: s.attacker, target: s.target };
+}
+commit = (orig => function () { if (!IS_PLAYER) selTargetTidy(); return orig.apply(this, arguments); })(commit);
+renderBoard = (orig => function () { if (!IS_PLAYER) selTargetTidy(); return orig.apply(this, arguments); })(renderBoard);
+/* ---------- v.0131 (GM request): short target buttons ----------
+   A Mob target button shows only a 2-letter abbreviation and the Mob's number, the same number as on its token base
+   (Gobblin' Gators 2 → "GG 2"). Hovering the button still haloes the token on the map, and the tooltip keeps the full name
+   and details. Crawler targets (heals, Mob declarations) keep their names. */
+function tgtAbbr(x) {
+  if (!x || x.kind !== 'mob') return esc((x && x.name) || '?');
+  const base = String(x.name || '').replace(/\s+\d+$/, ''), n = tokNum(x);
+  const w = base.replace(/[^\p{L}\p{N}\s'’-]/gu, ' ').split(/\s+/).filter(v => /\p{L}/u.test(v)); // emoji and symbols don't count
+  const ab = w.length > 1 ? Array.from(w[0])[0] + Array.from(w[1])[0] : Array.from(w[0] || '?').slice(0, 2).join('');
+  return esc(ab.toUpperCase() + (n ? ' ' + n : ''));
+}
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0129';
+const APP_VERSION = 'v.0131';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

@@ -923,6 +923,7 @@
 /* v.0113: one-click target buttons */
 .tgtBtns { display: flex; flex-wrap: wrap; gap: 4px; }
 .tgtBtn { text-align: left; line-height: 1.2; }
+.tgtBtn[data-tgt] { min-width: 3.2em; text-align: center; font-weight: 700; letter-spacing: .03em; } /* v.0131: short "GG 2" labels */
 .tgtBtn .muted { font-size: 10.5px; }
 /* v.0114: engagement */
 .stBadge.unaware { background: rgba(100,116,139,.85); color: #e2e8f0; }
