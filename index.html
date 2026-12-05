@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0156</title>
+<title>DCC VTT — Combat Core v.0157</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1098,6 +1098,8 @@ body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
 .rc-row .rc-parts{flex-wrap:nowrap}
 #announce,#celebBanner,#celebFlash{transition:opacity .25s ease}
 body.rollUp #announce,body.rollUp #celebBanner,body.rollUp #celebFlash{opacity:0!important;pointer-events:none!important}
+/* v.0157 TEMPORARY: the 🎯 Test Nat 20 button */
+#rollCard .rcCtl .rcTest{margin-bottom:6px} #rollCard .rcCtl .rcTest button{opacity:.8}
 </style>
 </head>
 <body>
@@ -15946,8 +15948,33 @@ renderRollOverlay = (orig => function () {
   try { const up = !!state.roll && getComputedStyle($('#rollCard')).display !== 'none'; document.body.classList.toggle('rollUp', up); } catch (e) {}
   return r;
 })(renderRollOverlay);
+/* ---------- v.0157 TEMPORARY (GM request, for testing): 🎯 Test Nat 20 on the GM's roll card ----------
+   Turns the open roll's kept die (or the first Evade row's) into a 20 and replays it like a reroll on every screen, so you can
+   watch the Natural 20 finish. It doesn't spend AI Favor. Delete this file to remove the button. */
+rollControlsHTML = (orig => function () {
+  const h = orig.apply(this, arguments), r = state.roll; if (!r || IS_PLAYER) return h;
+  const btn = `<div class="row rcTest"><button class="sm" data-act="testNat20" title="Testing: make the kept die a 20 and replay it">🎯 Test Nat 20</button></div>`;
+  return h ? h.replace('<div class="rcCtl">', '<div class="rcCtl">' + btn) : `<div class="rcCtl">${btn}</div>`;
+})(rollControlsHTML);
+act = (orig => function (name, id, el) {
+  if (name !== 'testNat20') return orig.apply(this, arguments);
+  const r = state.roll; if (!r) return;
+  mutate(() => {
+    if (r.batch) {
+      const k = (r.items || []).find(x => state.evades[x]), e = k && state.evades[k]; if (!e) return false;
+      const i = Math.max(0, e.dice.indexOf(e.nat)), was = e.dice[i]; e.dice = e.dice.slice(); e.dice[i] = 20; e.nat = 20; e.total = 20 + num(e.mod); e.tier = tierOf(e.nat, e.total, e.dc);
+      let slot = 0; for (const x of r.items) { if (x === k) break; slot += ((state.evades[x] || {}).dice || []).length; }
+      r.rerollPick = { slot: slot + i, key: k, n: uid(), was, now: 20 };
+    } else {
+      const i = Math.max(0, r.dice.indexOf(r.kept)), was = r.dice[i]; r.dice = r.dice.slice(); r.dice[i] = 20; r.kept = r.nat = 20;
+      r.total = 20 + num(r.mod) + (r.intervene || []).reduce((a, b) => a + num(b.v), 0); if (r.revealed) r.tier = tierOf(r.nat, r.total, r.dc);
+      r.rerollPick = { slot: i, n: uid(), was, now: 20 };
+    }
+    log('🎯 (test) The kept die is set to a Natural 20.');
+  });
+})(act);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0156';
+const APP_VERSION = 'v.0157';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

@@ -1090,3 +1090,5 @@ body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
 .rc-row .rc-parts{flex-wrap:nowrap}
 #announce,#celebBanner,#celebFlash{transition:opacity .25s ease}
 body.rollUp #announce,body.rollUp #celebBanner,body.rollUp #celebFlash{opacity:0!important;pointer-events:none!important}
+/* v.0157 TEMPORARY: the 🎯 Test Nat 20 button */
+#rollCard .rcCtl .rcTest{margin-bottom:6px} #rollCard .rcCtl .rcTest button{opacity:.8}
