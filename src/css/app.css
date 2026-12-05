@@ -1059,3 +1059,10 @@ body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
 .rc-total.wait{border-color:rgba(244,185,64,.35);box-shadow:inset 0 2px 10px rgba(0,0,0,.55)} .rc-total.wait b{color:#5b6475;text-shadow:none}
 /* v.0143: the 📜 Recap button by the Explore/Battle switch */
 .tb-recap{height:26px;margin-left:6px;border:1px solid #334155;color:#cbd5e1!important} .tb-recap.on{background:#3b2a07;border-color:#f4b940;color:#fde68a!important}
+/* v.0144: the GM's roll controls under the roll card */
+#rollCard .rcCtl{pointer-events:auto;margin-top:10px;padding-top:9px;border-top:1px dashed rgba(244,185,64,.35);text-align:left;font-size:13px}
+#rollCard .rcCtl .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center}
+#rollCard .rcCtl .rcChips{margin-bottom:8px} #rollCard .rcCtl .pend{text-align:left}
+#rollCard .rcCtl select,#rollCard .rcCtl button,#rollCard .rcCtl input,#rollCard .rcCtl label{pointer-events:auto}
+#rollCard{max-width:min(560px,92%)}
+.rcSpin ~ .rcCtl,.rcTally ~ .rcCtl{opacity:.45}
