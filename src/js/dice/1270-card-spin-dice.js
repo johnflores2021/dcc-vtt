@@ -21,13 +21,18 @@ rollCardHTML = (orig => function (r, gm) {
 function spinTick() {
   const s = DICE.spin; if (!s) return;
   const now = Date.now(), p = Math.min(1, (now - s.start) / (s.end - s.start));
-  document.querySelectorAll('.rcSpin .die.spinning').forEach(e => { e.textContent = 1 + Math.floor(Math.random() * 20); });
+  const dt = 40 + 220 * p * p; // v.0158: the shake keeps time with the numbers — one tilt per new number, slowing as they do
+  document.querySelectorAll('.rcSpin .die.spinning').forEach(e => {
+    e.textContent = 1 + Math.floor(Math.random() * 20);
+    const dir = (e.__tilt = -(e.__tilt || 1)), amp = 9 - 4 * p;
+    e.style.transition = `transform ${Math.round(dt)}ms ease-in-out`; e.style.transform = `rotate(${(dir * amp).toFixed(1)}deg) scale(${(1 + .045 * dir * (1 - p * .5)).toFixed(3)})`;
+  });
   if (p >= 1) { // lock in
     const id = s.id; DICE.spin = null; DICE.flashUntil = Date.now() + 1100; DICE.flashId = id;
     spinRefresh(); setTimeout(spinRefresh, 1150); // v.0128: every place the card shows (the GM's roll window too) gets the real numbers back
     return;
   }
-  s.t = setTimeout(spinTick, 40 + 220 * p * p); // slows down as it settles
+  s.t = setTimeout(spinTick, dt); // slows down as it settles
 }
 diceThrow = async function () { // replaces the 3D throw
   const r = state.roll; if (!r) return;

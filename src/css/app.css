@@ -1092,3 +1092,15 @@ body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
 body.rollUp #announce,body.rollUp #celebBanner,body.rollUp #celebFlash{opacity:0!important;pointer-events:none!important}
 /* v.0157 TEMPORARY: the 🎯 Test Nat 20 button */
 #rollCard .rcCtl .rcTest{margin-bottom:6px} #rollCard .rcCtl .rcTest button{opacity:.8}
+/* ---------- v.0158: the spin's shake is driven by the number ticks (no fixed-speed wobble) ---------- */
+.die.spinning{animation:none!important}
+/* Natural 20: each chip and the "=" tumble away on their own, one after another, then the gap closes */
+.nat20Fin .rc-parts,.nat20Fin .rc-eq{animation:none!important;overflow:visible}
+.nat20Fin .rc-parts{animation:natCollapse 1.5s cubic-bezier(.45,0,.3,1) both!important;animation-delay:var(--nd,0ms)!important;display:inline-flex}
+.nat20Fin .rc-parts .rcp{animation:natChip .75s cubic-bezier(.5,0,.75,.3) both;animation-delay:calc(var(--nd,0ms) + var(--ci,0) * 160ms)}
+.nat20Fin .rc-parts .rcp:nth-child(1){--ci:0;--rx:-22deg;--tx:-10px}.nat20Fin .rc-parts .rcp:nth-child(2){--ci:1;--rx:18deg;--tx:6px}
+.nat20Fin .rc-parts .rcp:nth-child(3){--ci:2;--rx:-14deg;--tx:-4px}.nat20Fin .rc-parts .rcp:nth-child(4){--ci:3;--rx:26deg;--tx:12px}
+.nat20Fin .rc-parts .rcp:nth-child(5){--ci:4;--rx:-30deg;--tx:-8px}.nat20Fin .rc-parts .rcp:nth-child(n+6){--ci:5;--rx:20deg;--tx:8px}
+.nat20Fin .rc-eq{animation:natChip .6s cubic-bezier(.5,0,.75,.3) both,natCollapse 1.5s cubic-bezier(.45,0,.3,1) both!important;animation-delay:calc(var(--nd,0ms) + 600ms),var(--nd,0ms)!important;--rx:40deg;--tx:4px;display:inline-block;overflow:visible}
+@keyframes natChip{0%{transform:none;opacity:1}15%{transform:translate(0,-6px) rotate(calc(var(--rx) * -.2))}100%{transform:translate(var(--tx),46px) rotate(var(--rx));opacity:0}}
+@keyframes natCollapse{0%,62%{max-width:400px}100%{max-width:0;margin:0 -6px}}
