@@ -1055,3 +1055,5 @@ body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
 @media (prefers-reduced-motion: reduce){.die.cracked.crackAnim::before,.die.cracked.crackAnim::after{animation:none}}
 /* v.0140: the cracked die is only its two halves — no whole-die silhouette left behind them */
 .die.cracked:not(.kept):not(.spinning),.rc-dice .die.cracked[style*="font-size"]{background:none!important}
+/* v.0142: the Total plate waits, empty and dim, for a beat after the die lands */
+.rc-total.wait{border-color:rgba(244,185,64,.35);box-shadow:inset 0 2px 10px rgba(0,0,0,.55)} .rc-total.wait b{color:#5b6475;text-shadow:none}
