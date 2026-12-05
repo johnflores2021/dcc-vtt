@@ -1053,3 +1053,5 @@ body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
 @keyframes crackR{0%,12%{transform:none;filter:brightness(1.6)}22%{transform:translate(3px,1px) rotate(3deg)}30%{transform:translate(1px,0) rotate(1deg)}
   70%{transform:translate(2px,8px) rotate(12deg)}85%{transform:translate(2px,5px) rotate(9deg)}100%{transform:translate(2px,6px) rotate(10deg);filter:none}}
 @media (prefers-reduced-motion: reduce){.die.cracked.crackAnim::before,.die.cracked.crackAnim::after{animation:none}}
+/* v.0140: the cracked die is only its two halves — no whole-die silhouette left behind them */
+.die.cracked:not(.kept):not(.spinning),.rc-dice .die.cracked[style]{background:none!important}
