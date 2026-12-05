@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0140</title>
+<title>DCC VTT — Combat Core v.0141</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1001,8 +1001,8 @@ body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
 .die:not(.kept){opacity:.7}
 .die.kept{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 3L95 29V81L50 107L5 81V29Z' fill='%23f4b940' stroke='%23a06a0c' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");color:#241a05;filter:drop-shadow(0 0 9px rgba(244,185,64,.55))}
 .die.spinning{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 3L95 29V81L50 107L5 81V29Z' fill='%233a2c0c' stroke='%23f4b940' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E");opacity:1;color:#fde68a;filter:drop-shadow(0 0 8px rgba(251,191,36,.6))}
-.rc-dice .die[style]{width:38px!important;height:42px;min-width:0!important;padding-top:0;font-size:13px!important}
-.rc-dice > span:has(> .die[style], > .dieCol){display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.rc-dice .die[style*="font-size"]{width:38px!important;height:42px;min-width:0!important;padding-top:0;font-size:13px!important}
+.rc-dice > span:has(> .die[style*="font-size"], > .dieCol){display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .die.lockFlash{animation:dieLock2 1.1s ease-out}
 .die.lockFlash.nat20{--lf:#facc15}.die.lockFlash.nat1{--lf:#ef4444}
 @keyframes dieLock2{0%{transform:scale(1.6) rotate(-12deg);filter:drop-shadow(0 0 22px var(--lf,#fbbf24)) brightness(1.5)}60%{transform:scale(.95)}100%{transform:scale(1);filter:drop-shadow(0 0 9px rgba(244,185,64,.55))}}
@@ -1062,7 +1062,7 @@ body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
   70%{transform:translate(2px,8px) rotate(12deg)}85%{transform:translate(2px,5px) rotate(9deg)}100%{transform:translate(2px,6px) rotate(10deg);filter:none}}
 @media (prefers-reduced-motion: reduce){.die.cracked.crackAnim::before,.die.cracked.crackAnim::after{animation:none}}
 /* v.0140: the cracked die is only its two halves — no whole-die silhouette left behind them */
-.die.cracked:not(.kept):not(.spinning),.rc-dice .die.cracked[style]{background:none!important}
+.die.cracked:not(.kept):not(.spinning),.rc-dice .die.cracked[style*="font-size"]{background:none!important}
 </style>
 </head>
 <body>
@@ -15462,18 +15462,23 @@ rollCardHTML = (orig => function (r, gm) {
   const chips = rollChips(r), shown = num(r.kept) + chips.slice(0, tn.step).reduce((x, c) => x + c.v, 0), d = tn.into;
   h = h.replace(/<span class="rc-parts">[^]*?(?=<span class="rc-eq">)/, rollPartsHTML(r, tn.step - 1, d, true)); // the chip being added pulses
   h = h.replace(/<span class="rc-total[^"]*"><i>Total<\/i><b>-?\d+<\/b><\/span>/, `<span class="rc-total tPulse" style="animation-delay:-${d}ms"><i>Total</i><b>${shown}</b></span>`);
-  if (tn.step === 0) h = h.replace(/class="die ([^"]*\bkept\b[^"]*)"/, `class="die tPulse $1" style="animation-delay:-${d}ms"`);
+  // v.0141: the kept die's lock-in pop is its pulse for step 0 (no second pulse on top)
   return `<div class="rcTally">${h}</div>`;
 })(rollCardHTML);
 // v.0139: with Advantage / Disadvantage the die that doesn't count cracks in half at lock-in, and its right half sags.
 // It stays cracked (no strike-through). The two halves are drawn from data-n, so the number splits along the crack too.
+// v.0141: the lock-in pop and the crack keep their place when the card redraws mid-animation (no restart, no size jump)
 const CRACK_MS = 1100;
+function tagDelay(tag, ms) { // add an animation delay to one die tag, keeping any inline style it already has
+  return /style="/.test(tag) ? tag.replace('style="', `style="--cd:-${ms}ms;animation-delay:-${ms}ms;`) : tag.replace(/>$/, ` style="--cd:-${ms}ms;animation-delay:-${ms}ms">`);
+}
 rollCardHTML = (orig => function (r, gm) {
   let h = orig(r, gm); if (!r) return h;
   const anim = DICE.flashId === r.id && Date.now() < DICE.flashUntil, since = anim ? Math.max(0, Date.now() - (DICE.flashUntil - CRACK_MS)) : 0;
-  return h.replace(/<span class="die (?![^"]*\b(?:kept|spinning)\b)([^"]*)"([^>]*)>(\d+)<\/span>/g,
-    (m, cls, rest, n) => `<span class="die cracked${anim ? ' crackAnim' : ''} ${cls}"${rest} data-n="${n}"${anim ? ` data-cd="1"` : ''}>${n}</span>`)
-    .replace(/data-cd="1"/g, `data-cd="1" style="--cd:-${since}ms"`);
+  h = h.replace(/<span class="die (?![^"]*\b(?:kept|spinning)\b)([^"]*)"([^>]*)>(\d+)<\/span>/g,
+    (m, cls, rest, n) => `<span class="die cracked${anim ? ' crackAnim' : ''} ${cls}"${rest} data-n="${n}">${n}</span>`);
+  if (anim) h = h.replace(/<span class="die [^"]*\b(?:lockFlash|crackAnim)\b[^"]*"[^>]*>/g, tag => tagDelay(tag, since));
+  return h;
 })(rollCardHTML);
 /* ---------- v.0137 TEMPORARY (GM request, for testing): 🔁 Replay on the GM's roll card ----------
    Replays the whole show on this screen only (d20 spin → lock-in → Total count-up → result colour) with the same numbers.
@@ -15491,7 +15496,7 @@ document.addEventListener('click', e => {
   diceThrow();
 }, true);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0140';
+const APP_VERSION = 'v.0141';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

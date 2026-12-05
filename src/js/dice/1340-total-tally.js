@@ -32,16 +32,21 @@ rollCardHTML = (orig => function (r, gm) {
   const chips = rollChips(r), shown = num(r.kept) + chips.slice(0, tn.step).reduce((x, c) => x + c.v, 0), d = tn.into;
   h = h.replace(/<span class="rc-parts">[^]*?(?=<span class="rc-eq">)/, rollPartsHTML(r, tn.step - 1, d, true)); // the chip being added pulses
   h = h.replace(/<span class="rc-total[^"]*"><i>Total<\/i><b>-?\d+<\/b><\/span>/, `<span class="rc-total tPulse" style="animation-delay:-${d}ms"><i>Total</i><b>${shown}</b></span>`);
-  if (tn.step === 0) h = h.replace(/class="die ([^"]*\bkept\b[^"]*)"/, `class="die tPulse $1" style="animation-delay:-${d}ms"`);
+  // v.0141: the kept die's lock-in pop is its pulse for step 0 (no second pulse on top)
   return `<div class="rcTally">${h}</div>`;
 })(rollCardHTML);
 // v.0139: with Advantage / Disadvantage the die that doesn't count cracks in half at lock-in, and its right half sags.
 // It stays cracked (no strike-through). The two halves are drawn from data-n, so the number splits along the crack too.
+// v.0141: the lock-in pop and the crack keep their place when the card redraws mid-animation (no restart, no size jump)
 const CRACK_MS = 1100;
+function tagDelay(tag, ms) { // add an animation delay to one die tag, keeping any inline style it already has
+  return /style="/.test(tag) ? tag.replace('style="', `style="--cd:-${ms}ms;animation-delay:-${ms}ms;`) : tag.replace(/>$/, ` style="--cd:-${ms}ms;animation-delay:-${ms}ms">`);
+}
 rollCardHTML = (orig => function (r, gm) {
   let h = orig(r, gm); if (!r) return h;
   const anim = DICE.flashId === r.id && Date.now() < DICE.flashUntil, since = anim ? Math.max(0, Date.now() - (DICE.flashUntil - CRACK_MS)) : 0;
-  return h.replace(/<span class="die (?![^"]*\b(?:kept|spinning)\b)([^"]*)"([^>]*)>(\d+)<\/span>/g,
-    (m, cls, rest, n) => `<span class="die cracked${anim ? ' crackAnim' : ''} ${cls}"${rest} data-n="${n}"${anim ? ` data-cd="1"` : ''}>${n}</span>`)
-    .replace(/data-cd="1"/g, `data-cd="1" style="--cd:-${since}ms"`);
+  h = h.replace(/<span class="die (?![^"]*\b(?:kept|spinning)\b)([^"]*)"([^>]*)>(\d+)<\/span>/g,
+    (m, cls, rest, n) => `<span class="die cracked${anim ? ' crackAnim' : ''} ${cls}"${rest} data-n="${n}">${n}</span>`);
+  if (anim) h = h.replace(/<span class="die [^"]*\b(?:lockFlash|crackAnim)\b[^"]*"[^>]*>/g, tag => tagDelay(tag, since));
+  return h;
 })(rollCardHTML);
