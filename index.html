@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0159</title>
+<title>DCC VTT — Combat Core v.0160</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1112,6 +1112,9 @@ body.rollUp #announce,body.rollUp #celebBanner,body.rollUp #celebFlash{opacity:0
 .nat20Fin .rc-eq{animation:natChip .6s cubic-bezier(.5,0,.75,.3) both,natCollapse 1.5s cubic-bezier(.45,0,.3,1) both!important;animation-delay:calc(var(--nd,0ms) + 600ms),var(--nd,0ms)!important;--rx:40deg;--tx:4px;display:inline-block;overflow:visible}
 @keyframes natChip{0%{transform:none;opacity:1}15%{transform:translate(0,-6px) rotate(calc(var(--rx) * -.2))}100%{transform:translate(var(--tx),46px) rotate(var(--rx));opacity:0}}
 @keyframes natCollapse{0%,62%{max-width:400px}100%{max-width:0;margin:0 -6px}}
+/* v.0160: defeated Mobs folded by type on the player screen */
+.hudDeadH{margin:8px 0 3px;letter-spacing:.08em;text-transform:uppercase;font-size:10px}
+.hudRow.hudDead{opacity:.55;padding-top:3px;padding-bottom:3px} .hudRow.hudDead .hudArt{filter:grayscale(1)} .hudN{color:#fca5a5}
 </style>
 </head>
 <body>
@@ -3640,12 +3643,22 @@ function renderHud() {
     <div class="sec"><h3>Floor ${F()} · collapse in</h3><div class="clockVal">${fmtCollapse()}</div>
       ${state.clock.note ? `<div class="muted">${esc(state.clock.note)}</div>` : ''}</div>
     ${c.active ? `<div class="sec"><h3>${c.round === 0 ? 'Surprise round' : 'Round ' + c.round}</h3>
-      <div style="font-weight:700;color:var(--accent)">${c.round === 0 ? 'Crawlers: 1 free Action' : (c.step + 1) + '. ' + STEPS[c.step][0]}</div></div>` : ''}
-    <div class="sec"><h3>Mobs</h3>${vis.filter(t => t.kind === 'mob').map(row).join('') || '<div class="muted">None</div>'}</div>
+      <div style="font-weight:700;color:var(--accent)">${c.setup ? '0. Setup' : c.round === 0 ? 'Crawlers: 1 free Action' : (c.step + 1) + '. ' + STEPS[c.step][0]}</div></div>` : ''}
+    <div class="sec"><h3>Mobs</h3>${mobRowsHUD(vis.filter(t => t.kind === 'mob'), row) || '<div class="muted">None</div>'}</div>
     <div class="sec"><h3>Crawlers</h3>${vis.filter(t => t.kind === 'crawler').map(row).join('') || '<div class="muted">None</div>'}</div>
     <button data-act="fit" style="width:100%">Fit map</button>`;
 }
 
+
+// v.0160 (GM request): on the player screen, defeated Mobs of the same type fold into one row (×N) to cut the clutter
+function mobRowsHUD(mobs, row) {
+  const live = mobs.filter(t => !t.dead), groups = new Map();
+  for (const t of mobs.filter(t => t.dead)) { const k = String(t.name || '?').replace(/\s+\d+$/, ''); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
+  const dead = [...groups].map(([name, ts]) => { const a = artFor(ts[0]);
+    return `<div class="hudRow hudDead"><div class="top">${a ? `<span class="hudArt" style="background-image:url(${a});background-size:${artZoom(ts[0])}%"></span>` : `<span class="dot" style="background:${esc(ts[0].color)}"></span>`}
+      <span class="grow">${esc(name)}${ts.length > 1 ? ` <b class="hudN">×${ts.length}</b>` : ''}</span><span class="bad small">✕ defeated</span></div></div>`; }).join('');
+  return live.map(row).join('') + (dead ? `<div class="hudDeadH muted small">Defeated</div>${dead}` : '');
+}
 /* ---------- Actions ---------- */
 function viewCenterCell() {
   const r = $('#wrap').getBoundingClientRect(), m = state.map;
@@ -16023,7 +16036,7 @@ act = (orig => function (name, id, el) {
   return r;
 })(act);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0159';
+const APP_VERSION = 'v.0160';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

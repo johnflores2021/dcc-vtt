@@ -1104,3 +1104,6 @@ body.rollUp #announce,body.rollUp #celebBanner,body.rollUp #celebFlash{opacity:0
 .nat20Fin .rc-eq{animation:natChip .6s cubic-bezier(.5,0,.75,.3) both,natCollapse 1.5s cubic-bezier(.45,0,.3,1) both!important;animation-delay:calc(var(--nd,0ms) + 600ms),var(--nd,0ms)!important;--rx:40deg;--tx:4px;display:inline-block;overflow:visible}
 @keyframes natChip{0%{transform:none;opacity:1}15%{transform:translate(0,-6px) rotate(calc(var(--rx) * -.2))}100%{transform:translate(var(--tx),46px) rotate(var(--rx));opacity:0}}
 @keyframes natCollapse{0%,62%{max-width:400px}100%{max-width:0;margin:0 -6px}}
+/* v.0160: defeated Mobs folded by type on the player screen */
+.hudDeadH{margin:8px 0 3px;letter-spacing:.08em;text-transform:uppercase;font-size:10px}
+.hudRow.hudDead{opacity:.55;padding-top:3px;padding-bottom:3px} .hudRow.hudDead .hudArt{filter:grayscale(1)} .hudN{color:#fca5a5}

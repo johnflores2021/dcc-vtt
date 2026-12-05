@@ -13,9 +13,19 @@ function renderHud() {
     <div class="sec"><h3>Floor ${F()} · collapse in</h3><div class="clockVal">${fmtCollapse()}</div>
       ${state.clock.note ? `<div class="muted">${esc(state.clock.note)}</div>` : ''}</div>
     ${c.active ? `<div class="sec"><h3>${c.round === 0 ? 'Surprise round' : 'Round ' + c.round}</h3>
-      <div style="font-weight:700;color:var(--accent)">${c.round === 0 ? 'Crawlers: 1 free Action' : (c.step + 1) + '. ' + STEPS[c.step][0]}</div></div>` : ''}
-    <div class="sec"><h3>Mobs</h3>${vis.filter(t => t.kind === 'mob').map(row).join('') || '<div class="muted">None</div>'}</div>
+      <div style="font-weight:700;color:var(--accent)">${c.setup ? '0. Setup' : c.round === 0 ? 'Crawlers: 1 free Action' : (c.step + 1) + '. ' + STEPS[c.step][0]}</div></div>` : ''}
+    <div class="sec"><h3>Mobs</h3>${mobRowsHUD(vis.filter(t => t.kind === 'mob'), row) || '<div class="muted">None</div>'}</div>
     <div class="sec"><h3>Crawlers</h3>${vis.filter(t => t.kind === 'crawler').map(row).join('') || '<div class="muted">None</div>'}</div>
     <button data-act="fit" style="width:100%">Fit map</button>`;
 }
 
+
+// v.0160 (GM request): on the player screen, defeated Mobs of the same type fold into one row (×N) to cut the clutter
+function mobRowsHUD(mobs, row) {
+  const live = mobs.filter(t => !t.dead), groups = new Map();
+  for (const t of mobs.filter(t => t.dead)) { const k = String(t.name || '?').replace(/\s+\d+$/, ''); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); }
+  const dead = [...groups].map(([name, ts]) => { const a = artFor(ts[0]);
+    return `<div class="hudRow hudDead"><div class="top">${a ? `<span class="hudArt" style="background-image:url(${a});background-size:${artZoom(ts[0])}%"></span>` : `<span class="dot" style="background:${esc(ts[0].color)}"></span>`}
+      <span class="grow">${esc(name)}${ts.length > 1 ? ` <b class="hudN">×${ts.length}</b>` : ''}</span><span class="bad small">✕ defeated</span></div></div>`; }).join('');
+  return live.map(row).join('') + (dead ? `<div class="hudDeadH muted small">Defeated</div>${dead}` : '');
+}
