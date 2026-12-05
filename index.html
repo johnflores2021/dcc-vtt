@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0144</title>
+<title>DCC VTT — Combat Core v.0145</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1074,6 +1074,10 @@ body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
 #rollCard .rcCtl select,#rollCard .rcCtl button,#rollCard .rcCtl input,#rollCard .rcCtl label{pointer-events:auto}
 #rollCard{max-width:min(560px,92%)}
 .rcSpin ~ .rcCtl,.rcTally ~ .rcCtl{opacity:.45}
+/* v.0145: during an AI Favor reroll the die that isn't rerolled snaps back together and waits, whole and neutral */
+.die.mended{--d20:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 110'%3E%3Cpath d='M50 3L95 29V81L50 107L5 81V29Z' fill='%232a2d3d' stroke='%2394a3b8' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+  color:#cbd5e1!important;opacity:1!important;text-decoration:none!important;filter:none!important;transform:none;animation:mendSnap .45s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes mendSnap{0%{transform:translateY(7px) rotate(11deg) scale(.86);filter:brightness(.6)}55%{transform:scale(1.08);filter:brightness(1.4)}100%{transform:none;filter:none}}
 </style>
 </head>
 <body>
@@ -14697,7 +14701,11 @@ DICE.spin = null; DICE.flashUntil = 0;
 function spinActive(r) { return !!(DICE.spin && r && DICE.spin.id === r.id && Date.now() < DICE.spin.end); }
 rollCardHTML = (orig => function (r, gm) {
   let h = orig(r, gm); if (!r) return h;
-  if (spinActive(r)) return `<div class="rcSpin">${h.replace(/class="die /g, 'class="die spinning ')}</div>`;
+  if (spinActive(r)) { // v.0145: after an AI Favor reroll only the rerolled die spins; the other one waits, whole again (not cracked, not marked kept)
+    h = r.rerollPick ? h.replace(/class="die ([^"]*)"/g, (m, cls) => /\bkeepShown\b/.test(cls) ? `class="die mended ${cls.replace(/\bkept\b/, '')}"` : `class="die spinning ${cls}"`)
+                     : h.replace(/class="die /g, 'class="die spinning ');
+    return `<div class="rcSpin">${h}</div>`;
+  }
   if (Date.now() < DICE.flashUntil && DICE.flashId === r.id) {
     const nat = r.batch ? null : r.kept;
     h = h.replace(/class="die ([^"]*kept[^"]*)"/g, `class="die lockFlash ${nat === 20 ? 'nat20' : nat === 1 ? 'nat1' : ''} $1"`);
@@ -14707,7 +14715,7 @@ rollCardHTML = (orig => function (r, gm) {
 function spinTick() {
   const s = DICE.spin; if (!s) return;
   const now = Date.now(), p = Math.min(1, (now - s.start) / (s.end - s.start));
-  document.querySelectorAll('.rcSpin .die').forEach(e => { e.textContent = 1 + Math.floor(Math.random() * 20); });
+  document.querySelectorAll('.rcSpin .die.spinning').forEach(e => { e.textContent = 1 + Math.floor(Math.random() * 20); });
   if (p >= 1) { // lock in
     const id = s.id; DICE.spin = null; DICE.flashUntil = Date.now() + 1100; DICE.flashId = id;
     spinRefresh(); setTimeout(spinRefresh, 1150); // v.0128: every place the card shows (the GM's roll window too) gets the real numbers back
@@ -15488,7 +15496,7 @@ function tagDelay(tag, ms) { // add an animation delay to one die tag, keeping a
 rollCardHTML = (orig => function (r, gm) {
   let h = orig(r, gm); if (!r) return h;
   const anim = DICE.flashId === r.id && Date.now() < DICE.flashUntil, since = anim ? Math.max(0, Date.now() - (DICE.flashUntil - CRACK_MS)) : 0;
-  h = h.replace(/<span class="die (?![^"]*\b(?:kept|spinning)\b)([^"]*)"([^>]*)>(\d+)<\/span>/g,
+  h = h.replace(/<span class="die (?![^"]*\b(?:kept|spinning|mended)\b)([^"]*)"([^>]*)>(\d+)<\/span>/g,
     (m, cls, rest, n) => `<span class="die cracked${anim ? ' crackAnim' : ''} ${cls}"${rest} data-n="${n}">${n}</span>`);
   if (anim) h = h.replace(/<span class="die [^"]*\b(?:lockFlash|crackAnim)\b[^"]*"[^>]*>/g, tag => tagDelay(tag, since));
   return h;
@@ -15577,7 +15585,7 @@ if (!IS_PLAYER) {
   document.addEventListener('change', e => { const el = e.target; if (el && el.closest && el.closest('#rollCard .rcCtl') && el.dataset.fxsel && state.roll) mutate(() => { state.roll.ctx.effect = el.value; }); });
 }
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0144';
+const APP_VERSION = 'v.0145';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

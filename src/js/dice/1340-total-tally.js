@@ -47,7 +47,7 @@ function tagDelay(tag, ms) { // add an animation delay to one die tag, keeping a
 rollCardHTML = (orig => function (r, gm) {
   let h = orig(r, gm); if (!r) return h;
   const anim = DICE.flashId === r.id && Date.now() < DICE.flashUntil, since = anim ? Math.max(0, Date.now() - (DICE.flashUntil - CRACK_MS)) : 0;
-  h = h.replace(/<span class="die (?![^"]*\b(?:kept|spinning)\b)([^"]*)"([^>]*)>(\d+)<\/span>/g,
+  h = h.replace(/<span class="die (?![^"]*\b(?:kept|spinning|mended)\b)([^"]*)"([^>]*)>(\d+)<\/span>/g,
     (m, cls, rest, n) => `<span class="die cracked${anim ? ' crackAnim' : ''} ${cls}"${rest} data-n="${n}">${n}</span>`);
   if (anim) h = h.replace(/<span class="die [^"]*\b(?:lockFlash|crackAnim)\b[^"]*"[^>]*>/g, tag => tagDelay(tag, since));
   return h;

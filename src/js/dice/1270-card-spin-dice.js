@@ -7,7 +7,11 @@ DICE.spin = null; DICE.flashUntil = 0;
 function spinActive(r) { return !!(DICE.spin && r && DICE.spin.id === r.id && Date.now() < DICE.spin.end); }
 rollCardHTML = (orig => function (r, gm) {
   let h = orig(r, gm); if (!r) return h;
-  if (spinActive(r)) return `<div class="rcSpin">${h.replace(/class="die /g, 'class="die spinning ')}</div>`;
+  if (spinActive(r)) { // v.0145: after an AI Favor reroll only the rerolled die spins; the other one waits, whole again (not cracked, not marked kept)
+    h = r.rerollPick ? h.replace(/class="die ([^"]*)"/g, (m, cls) => /\bkeepShown\b/.test(cls) ? `class="die mended ${cls.replace(/\bkept\b/, '')}"` : `class="die spinning ${cls}"`)
+                     : h.replace(/class="die /g, 'class="die spinning ');
+    return `<div class="rcSpin">${h}</div>`;
+  }
   if (Date.now() < DICE.flashUntil && DICE.flashId === r.id) {
     const nat = r.batch ? null : r.kept;
     h = h.replace(/class="die ([^"]*kept[^"]*)"/g, `class="die lockFlash ${nat === 20 ? 'nat20' : nat === 1 ? 'nat1' : ''} $1"`);
@@ -17,7 +21,7 @@ rollCardHTML = (orig => function (r, gm) {
 function spinTick() {
   const s = DICE.spin; if (!s) return;
   const now = Date.now(), p = Math.min(1, (now - s.start) / (s.end - s.start));
-  document.querySelectorAll('.rcSpin .die').forEach(e => { e.textContent = 1 + Math.floor(Math.random() * 20); });
+  document.querySelectorAll('.rcSpin .die.spinning').forEach(e => { e.textContent = 1 + Math.floor(Math.random() * 20); });
   if (p >= 1) { // lock in
     const id = s.id; DICE.spin = null; DICE.flashUntil = Date.now() + 1100; DICE.flashId = id;
     spinRefresh(); setTimeout(spinRefresh, 1150); // v.0128: every place the card shows (the GM's roll window too) gets the real numbers back
