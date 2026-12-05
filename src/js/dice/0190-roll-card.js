@@ -11,17 +11,19 @@ function rollCardHTML(r, gm) {
       (r.sealed ? `<div class="muted small">${gm ? 'Locked in — players see results in Phase 3' : 'Results revealed in Phase 3'}</div>` : '');
   }
   const c = tok(r.crawlerId), name = c ? c.name : '?';
-  const ivSum = r.intervene.reduce((a, b) => a + b.v, 0);
   const dice = r.dice.map((d, i) => favDieWrap(`<span class="die ${r.dice.length === 1 || d === r.kept && r.dice.indexOf(r.kept) === i ? 'kept' : ''} ${r.rerollPick && r.rerollPick.slot !== i ? 'keepShown' : ''}">${d}</span>`, favRollBtn(r, i, gm))).join('');
-  let h = `<div class="rc-head"><b>${esc(name)}</b> · ${esc(r.label)}${r.mode !== 'normal' ? ` <span class="muted">(${r.mode === 'adv' ? 'Advantage' : 'Disadvantage'})</span>` : ''}</div>
-    <div class="rc-dice">${dice}<span class="muted">${r.mod >= 0 ? '+' : '−'}${Math.abs(r.mod)}${ivSum ? ` + Intervene ${ivSum}` : ''}</span><span class="rc-total">= ${r.total}</span></div>`;
+  // v.0132: the numbers added to the d20, each with what it is (Dex, Rank, Gear, Intervene …)
+  const kind = { attack: 'Attack', check: 'Check', evade: 'Evade', save: 'Save' }[r.kind] || 'Roll';
+  let h = `<div class="rc-head"><span class="rc-kind">${kind}</span><span class="rc-who" style="--cc:${esc((c && c.color) || '#f4b940')}"><b>${esc(name)}</b></span><span class="rc-what">${esc(r.label)}</span>${r.mode !== 'normal' ? `<span class="rc-mode ${r.mode}">${r.mode === 'adv' ? '▲ Advantage' : '▼ Disadvantage'}</span>` : ''}</div>
+    <div class="rc-dice">${dice}${rollPartsHTML(r)}<span class="rc-total">= ${r.total}</span></div>`;
+  const notes = (r.notes || []).filter(Boolean); if (notes.length) h += `<div class="rc-notes">${notes.map(n => `<span>${esc(n)}</span>`).join('')}</div>`;
   if (r.rerolled) h += `<div class="muted small">★ AI Favor reroll used</div>`;
   h += r.revealed ? `<div class="rc-tier ${SUCCESS_TIERS.includes(r.tier) ? 'ok' : r.tier === 'Near Miss' ? 'near' : 'bad'}">${r.tier}</div>`
                   : `<div class="muted" style="margin-top:4px">Result pending…</div>`;
   if (r.mishapDone && r.mishapDone !== 'none (GM)') h += `<div class="small bad" style="margin-top:4px">Mishap: ${esc(r.mishapDone)}</div>`;
   if (!gm && r.sealed) h = h.replace(/<div class="rc-tier[^]*?<\/div>/, '<div class="rc-tier near">Locked in</div><div class="muted small">Result revealed in Phase 3</div>');
   if (gm && r.sealed) h += `<div class="small flag">Locked in — players see this in Phase 3</div>`;
-  if (gm) h += `<div class="small muted" style="margin-top:4px">DC ${r.dc} · margin ${r.total - r.dc >= 0 ? '+' : ''}${r.total - r.dc}${r.modText ? ' · ' + esc(r.modText) : ''}</div>`;
+  if (gm) h += `<div class="rc-gm">GM · DC ${r.dc} · margin ${r.total - r.dc >= 0 ? '+' : ''}${r.total - r.dc}</div>`;
   if (gm && r.hints && r.hints.length) h += `<div class="small flag">Check Debuffs: ${r.hints.map(esc).join(', ')}</div>`;
   return h;
 }

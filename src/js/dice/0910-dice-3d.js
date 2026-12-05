@@ -4,7 +4,7 @@
 // so the physics stays natural and the result never changes. three.js and cannon-es load from jsdelivr; if they can't load, the numbers flicker instead.
 const DICE_LIBS = { three: 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js', cannon: 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js' };
 const DICE = { lib: null, loading: null, failed: false, seen: null, gfx: null, run: 0 };
-const diceOn = () => !state.fxOff && !state.diceOff && (IS_PLAYER || !!state.diceGM); // v.0075: the GM screen skips the 3D dice unless turned on (Toggles → 🎲 Dice on my GM screen)
+const diceOn = () => !state.fxOff && !state.diceOff && (IS_PLAYER || !state.gmDiceOff); // v.0132: the GM screen rolls them too (Toggles → 🎲 Dice on my GM screen turns them off); v.0075: the GM screen skipped the 3D dice unless turned on (Toggles → 🎲 Dice on my GM screen)
 function diceLoad() {
   if (DICE.lib || DICE.failed) return Promise.resolve(DICE.lib);
   return DICE.loading || (DICE.loading = Promise.all([import(DICE_LIBS.three), import(DICE_LIBS.cannon)])
