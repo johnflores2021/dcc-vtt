@@ -1020,9 +1020,6 @@ body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
 .rcp.tPulse{border-color:#fde68a;background:rgba(253,230,138,.16)}
 .die.kept.tPulse{filter:drop-shadow(0 0 14px rgba(253,230,138,.95))}
 @media (prefers-reduced-motion: reduce){.tPulse,.rc-total.crit{animation:none!important}}
-/* v.0137 TEMPORARY: the 🔁 Replay test button on the GM's roll card */
-.rcReplay{justify-content:center;margin-top:8px} .rcReplay button{pointer-events:auto;opacity:.75} .rcReplay button:hover{opacity:1}
-.rcSpin .rcReplay,.rcTally .rcReplay{visibility:hidden}
 /* ---------- v.0138: chips greyed until the count adds them (then they stay lit); the unused Advantage/Disadvantage die falls away ---------- */
 .rcp{border-color:rgba(244,185,64,.7);background:rgba(244,185,64,.11);box-shadow:0 0 10px rgba(244,185,64,.28);transition:border-color .3s,background .3s,box-shadow .3s}
 .rcp b{color:#fde68a;transition:color .3s} .rcp i{color:#d6c08e;transition:color .3s}
