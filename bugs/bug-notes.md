@@ -465,3 +465,50 @@ Added from the GM app (🐞). Newest batch at the bottom.
 
 > **v.0130 (12/5, reported in chat):** after a crawler attacked, the white dashed "X ft" line stayed tied to that mob and jumped to whichever crawler was selected next (only picking the mob up cleared it). The target now clears when another token is selected, and no line goes to a defeated token.
 > **v.0131 (12/5, GM request):** target buttons show just a 2-letter abbreviation and the mob's number (e.g. GG 2); the full name and details are in the tooltip.
+
+## 12/5/2026, 4:14:25 PM (3 notes)
+
+### 1. on a nat 1 the game should follow the same animatin and rules as a nat 20 for rolling
+- **When:** 12/5/2026, 4:13:41 PM · v.0162 · johnflores2021.github.io
+- **Situation:** battle map · combat round 2, Step 4: Act · Floor 1 · GM tab: inspect · decks: 2 · online: on
+- **Selected:** Alyssa (crawler L5, HB 3/10, MP 4, Actions 1) → The Bar Render (mob, HB 5/11)
+- **Open roll:** Club vs The Bar Render
+- **Last log lines:**
+  - R2 Barflie 6 is now a ×7 swarm (2×2 squares).
+  - R2 Barflie 6 is now a ×6 swarm (2×2 squares).
+  - R2 Barflie 6 is now a ×5 swarm (2×2 squares).
+  - R2 Barflie 6 is now a ×4 swarm (2×2 squares).
+  - R2 Barflie 6 is now a ×3 swarm (2×2 squares).
+  - R2 Barflie 6 is now a ×2 swarm (1×1 squares).
+  - R2 Barflie 6 is now a ×1 swarm (1×1 squares).
+  - R2 Alyssa rolls Club vs The Bar Render: d20 1 → 1 +4 = 5 vs DC 15
+
+### 2. crawlers are seeing mob stats on the dice roll banner
+- **When:** 12/5/2026, 4:14:00 PM · v.0162 · johnflores2021.github.io
+- **Situation:** battle map · combat round 2, Step 4: Act · Floor 1 · GM tab: inspect · decks: 2 · online: on
+- **Selected:** Alyssa (crawler L5, HB 3/10, MP 4, Actions 1) → The Bar Render (mob, HB 5/11)
+- **Open roll:** Club vs The Bar Render
+- **Last log lines:**
+  - R2 Barflie 6 is now a ×7 swarm (2×2 squares).
+  - R2 Barflie 6 is now a ×6 swarm (2×2 squares).
+  - R2 Barflie 6 is now a ×5 swarm (2×2 squares).
+  - R2 Barflie 6 is now a ×4 swarm (2×2 squares).
+  - R2 Barflie 6 is now a ×3 swarm (2×2 squares).
+  - R2 Barflie 6 is now a ×2 swarm (1×1 squares).
+  - R2 Barflie 6 is now a ×1 swarm (1×1 squares).
+  - R2 Alyssa rolls Club vs The Bar Render: d20 1 → 1 +4 = 5 vs DC 15
+
+### 3. attack animations are going off and resolving before the damage roll is completed on the dice banner
+- **When:** 12/5/2026, 4:14:21 PM · v.0162 · johnflores2021.github.io
+- **Situation:** battle map · combat round 2, Step 4: Act · Floor 1 · GM tab: inspect · decks: 2 · online: on
+- **Selected:** Alyssa (crawler L5, HB 3/10, MP 4, Actions 1) → The Bar Render (mob, HB 5/11)
+- **Open roll:** Club vs The Bar Render
+- **Last log lines:**
+  - R2 Barflie 6 is now a ×7 swarm (2×2 squares).
+  - R2 Barflie 6 is now a ×6 swarm (2×2 squares).
+  - R2 Barflie 6 is now a ×5 swarm (2×2 squares).
+  - R2 Barflie 6 is now a ×4 swarm (2×2 squares).
+  - R2 Barflie 6 is now a ×3 swarm (2×2 squares).
+  - R2 Barflie 6 is now a ×2 swarm (1×1 squares).
+  - R2 Barflie 6 is now a ×1 swarm (1×1 squares).
+  - R2 Alyssa rolls Club vs The Bar Render: d20 1 → 1 +4 = 5 vs DC 15
