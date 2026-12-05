@@ -15,9 +15,14 @@ function tallyNow(r) { // { step, into } while this roll's count is running, els
   const step = Math.floor(el / TALLY_STEP_MS);
   return step >= t.steps ? null : { step, into: el - step * TALLY_STEP_MS };
 }
+const isNat20 = r => !!r && !r.batch && num(r.kept) === 20;
 function tallyStart(r) {
-  if (!r || r.batch) return;
-  const steps = 1 + rollChips(r).length, start = Date.now() + TALLY_LEAD_MS;
+  if (!r) return;
+  let steps;
+  if (r.batch) { const recs = (r.items || []).map(k => state.evades[k] || (r.view || {})[k]).filter(Boolean), c = tok(r.crawlerId); if (!recs.length) return;
+    steps = 1 + Math.max(1, ...recs.map(e => e.nat === 20 ? 1 : evadeRowChips(c, e).length)); }
+  else steps = isNat20(r) ? 2 : 1 + rollChips(r).length; // v.0156: a Natural 20 gets its finish instead of the count
+  const start = Date.now() + TALLY_LEAD_MS;
   DICE.tally = { id: r.id, start, steps };
   (DICE.tallyT || []).forEach(clearTimeout);
   DICE.tallyT = Array.from({ length: steps + 1 }, (_, k) => setTimeout(() => { if (DICE.tally && DICE.tally.id === r.id) spinRefresh(); }, TALLY_LEAD_MS + k * TALLY_STEP_MS + 5));
@@ -29,7 +34,16 @@ spinTick = (orig => function () {
   if (s && !DICE.spin && r && r.id === s.id) tallyStart(r);
 })(spinTick);
 rollCardHTML = (orig => function (r, gm) {
-  let h = orig(r, gm); const tn = r && !r.batch && tallyNow(r); if (!tn) return h;
+  let h = orig(r, gm); if (!r || r.batch) return h;
+  const tn = tallyNow(r);
+  if (isNat20(r) && !(typeof spinActive === 'function' && spinActive(r)) && !(tn && tn.step < 0)) { // v.0156: Natural 20 — the bonuses fall away and the die and the plate come together
+    const since = tn ? tn.step * TALLY_STEP_MS + tn.into : 0;
+    h = h.replace(/<span class="rc-total[^"]*"><i>Total<\/i><b>-?\d+<\/b><\/span>/, '<span class="rc-total nat"><i>Natural</i><b>20</b></span>');
+    if (!tn) h = h.replace(/<span class="rc-parts">[^]*?(?=<span class="rc-eq">)/, '').replace('<span class="rc-eq">=</span>', '');
+    h = h.replace('<div class="rc-dice">', `<div class="rc-dice ${tn ? 'nat20Fin' : 'nat20Done'}" style="--nd:-${since}ms">`);
+    return tn ? `<div class="rcTally">${h}</div>` : h;
+  }
+  if (!tn) return h;
   const chips = rollChips(r), shown = num(r.kept) + chips.slice(0, tn.step).reduce((x, c) => x + c.v, 0), d = tn.into;
   h = h.replace(/<span class="rc-parts">[^]*?(?=<span class="rc-eq">)/, rollPartsHTML(r, tn.step - 1, d, true)); // the chip being added pulses
   h = h.replace(/<span class="rc-total[^"]*"><i>Total<\/i><b>-?\d+<\/b><\/span>/, tn.step < 0 ? `<span class="rc-total wait"><i>Total</i><b>–</b></span>`

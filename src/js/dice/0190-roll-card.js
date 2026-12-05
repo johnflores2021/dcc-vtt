@@ -3,11 +3,26 @@ function rollCardHTML(r, gm) {
   if (!r) return '';
   if (r.batch) {
     const c = tok(r.crawlerId), recs = (r.items || []).map(k => { const e = state.evades[k] || (r.view || {})[k]; return e ? { ...e, key: k } : null; }).filter(Boolean);
-    return `<div class="rc-head"><b>${esc(c ? c.name : '?')}</b> · Evade ×${recs.length}${r.mode === 'dis' ? ' <span class="muted">(Disadvantage)</span>' : ''}</div>` +
-      recs.map(e => `<div class="rc-dice" style="justify-content:space-between;gap:10px;margin:3px 0"><span class="small" style="text-align:left">${esc(e.label)}</span>
-        <span>${e.dice.map((d, i) => favDieWrap(`<span class="die ${e.dice.length === 1 || (d === e.nat && e.dice.indexOf(e.nat) === i) ? 'kept' : ''} ${favKeep(r, (r.items || []).indexOf(e.key || '') , i, e)}" style="font-size:17px;min-width:30px">${d}</span>`, favEvadeBtn(r, e, i, gm))).join('')}
-        <span class="muted">${e.mod >= 0 ? '+' : '−'}${Math.abs(e.mod)}</span> <b>= ${e.total}</b>${e.rerolled ? ' ★' : ''}</span>
-        <span class="small ${!gm && r.sealed ? 'flag' : SUCCESS_TIERS.includes(e.tier) ? 'ok' : 'bad'}" style="min-width:96px;text-align:right">${!gm && r.sealed ? 'Locked in' : esc(e.tier)}${gm ? ` <span class="muted">DC ${e.dc}</span>` : ''}</span></div>`).join('') +
+    const tn = typeof tallyNow === 'function' ? tallyNow(r) : null, spinning = typeof spinActive === 'function' && spinActive(r);
+    const rowTone = e => (!gm && r.sealed) || !e.tier ? '' : e.tier === 'Critical Hit' ? 'crit' : e.tier === 'Amazing Success' ? 'great' : SUCCESS_TIERS.includes(e.tier) ? 'ok' : e.tier === 'Near Miss' ? 'near' : 'bad';
+    // v.0156: every Evade row gets the attack card's show — chips, a Total plate, the count-up, and the Natural 20 finish
+    return `<div class="rc-head"><span class="rc-kind">Evade</span><span class="rc-who" style="--cc:${esc((c && c.color) || '#f4b940')}"><b>${esc(c ? c.name : '?')}</b></span><span class="rc-what">Evade ×${recs.length}</span>${r.mode === 'dis' ? '<span class="rc-mode dis">▼ Disadvantage</span>' : ''}</div>` +
+      recs.map(e => {
+        const chips = evadeRowChips(c, e), nat = e.nat === 20 && !spinning, since = tn ? tn.step * TALLY_STEP_MS + tn.into : 0;
+        const dice = e.dice.map((d, i) => favDieWrap(`<span class="die ${e.dice.length === 1 || (d === e.nat && e.dice.indexOf(e.nat) === i) ? 'kept' : ''} ${favKeep(r, (r.items || []).indexOf(e.key || ''), i, e)}" style="font-size:17px;min-width:30px">${d}</span>`, favEvadeBtn(r, e, i, gm))).join('');
+        let parts, plate, cls = '';
+        if (nat && !(tn && tn.step < 0)) {
+          plate = `<span class="rc-total sm nat"><i>Natural</i><b>20</b></span>`;
+          if (tn) { parts = chipsHTML(chips) + '<span class="rc-eq">=</span>'; cls = ' nat20Fin'; } else { parts = ''; cls = ' nat20Done'; }
+        } else if (tn) {
+          const shown = num(e.nat) + chips.slice(0, Math.max(0, tn.step)).reduce((x, p) => x + p.v, 0), pulsing = tn.step >= 0 && tn.step <= chips.length;
+          parts = chipsHTML(chips, tn.step - 1, tn.into, true) + '<span class="rc-eq">=</span>';
+          plate = tn.step < 0 ? `<span class="rc-total sm wait"><i>Total</i><b>–</b></span>` : `<span class="rc-total sm${pulsing ? ' tPulse' : ''}"${pulsing ? ` style="animation-delay:-${tn.into}ms"` : ''}><i>Total</i><b>${Math.min(shown, num(e.total))}</b></span>`;
+          cls = ' counting';
+        } else { parts = chipsHTML(chips) + '<span class="rc-eq">=</span>'; plate = `<span class="rc-total sm ${rowTone(e)}"><i>Total</i><b>${e.total}</b></span>`; }
+        return `<div class="rc-row${cls}" style="--nd:-${since}ms"><span class="rc-rl small">${esc(e.label)}${e.rerolled ? ' ★' : ''}</span><span class="rc-dice">${dice}${parts}${plate}</span>
+          <span class="rc-rt small ${!gm && r.sealed ? 'flag' : SUCCESS_TIERS.includes(e.tier) ? 'ok' : 'bad'}">${!gm && r.sealed ? 'Locked in' : esc(e.tier)}${gm ? ` <span class="muted">DC ${e.dc}</span>` : ''}</span></div>`;
+      }).join('') +
       (r.sealed ? `<div class="muted small">${gm ? 'Locked in — players see results in Phase 3' : 'Results revealed in Phase 3'}</div>` : '');
   }
   const c = tok(r.crawlerId), name = c ? c.name : '?';

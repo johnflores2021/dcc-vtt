@@ -45,9 +45,16 @@ function rollChips(r) { // the chips in order: labelled parts, Intervene/Plays, 
   if (rest) out.push({ v: rest, label: 'Bonus', cls: '' });
   return out;
 }
-function rollPartsHTML(r, pulse = -1, delay = 0, tally = false) { // v.0138: during the count, chips not added yet are greyed; added ones stay lit
-  const h = rollChips(r).map((c, i) => `<span class="rcp ${c.cls} ${c.v < 0 ? 'neg' : ''}${i === pulse ? ' tPulse' : ''}${tally && i > pulse ? ' dim' : ''}"${i === pulse ? ` style="animation-delay:-${delay}ms"` : ''}><b>${c.v < 0 ? '−' : '+'}${Math.abs(c.v)}</b><i>${esc(c.label)}</i></span>`).join('');
+function chipsHTML(list, pulse = -1, delay = 0, tally = false) { // v.0156: shared by single rolls and Evade rows
+  const h = list.map((c, i) => `<span class="rcp ${c.cls || ''} ${c.v < 0 ? 'neg' : ''}${i === pulse ? ' tPulse' : ''}${tally && i > pulse ? ' dim' : ''}"${i === pulse ? ` style="animation-delay:-${delay}ms"` : ''}><b>${c.v < 0 ? '−' : '+'}${Math.abs(c.v)}</b><i>${esc(c.label)}</i></span>`).join('');
   return h ? `<span class="rc-parts">${h}</span>` : '';
+}
+function rollPartsHTML(r, pulse = -1, delay = 0, tally = false) { return chipsHTML(rollChips(r), pulse, delay, tally); } // v.0138: during the count, chips not added yet are greyed; added ones stay lit
+function evadeRowChips(c, e) { // an Evade row's d20 + Dex + gear (+ anything else, e.g. an Intervene)
+  const out = [], add = (label, v) => { v = num(v); if (v) out.push({ label, v, cls: '' }); };
+  if (c) { const woozy = (c.debuffs || []).some(d => d.name === 'Woozy'); add('Dex', woozy ? 0 : statMod(st(c, 'dex'))); add('Gear', gearMod(c, 'evade')); }
+  add('Bonus', num(e.total) - num(e.nat) - out.reduce((x, p) => x + p.v, 0));
+  return out;
 }
 applyHelp = (orig => function () { // Help (p. 64) lands after the roll starts: its own chip
   const r = state.roll, m0 = r ? num(r.mod) : 0, res = orig.apply(this, arguments);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0155</title>
+<title>DCC VTT — Combat Core v.0156</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1077,6 +1077,27 @@ body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
 @keyframes mendSnap{0%{transform:translateY(7px) rotate(11deg) scale(.86);filter:brightness(.6)}55%{transform:scale(1.08);filter:brightness(1.4)}100%{transform:none;filter:none}}
 /* v.0148: Mob AI section in a Mob's Inspect panel */
 .aiSec .aiWhy{margin-top:4px;padding:3px 6px;border-left:2px solid #f4b940;background:rgba(244,185,64,.06);color:#e2e8f0}
+/* ---------- v.0156: Evade rows look like the attack card; the Natural 20 finish ---------- */
+.rc-row{display:grid;grid-template-columns:minmax(90px,auto) 1fr auto;align-items:center;gap:10px;margin:5px 0;text-align:left}
+.rc-row .rc-dice{justify-content:flex-start;gap:6px;flex-wrap:nowrap}
+.rc-row .rc-rt{min-width:96px;text-align:right}
+.rc-row.counting .rc-rt{visibility:hidden}
+.rc-total.sm{min-width:54px;padding:3px 8px 4px;border-radius:7px} .rc-total.sm b{font-size:20px} .rc-total.sm i{font-size:8.5px;margin-bottom:2px}
+.rc-row .rcp{min-width:38px;padding:2px 6px 3px} .rc-row .rcp b{font-size:14px} .rc-row .rcp i{font-size:8.5px}
+.rcSpin .rc-row .rc-rt{visibility:hidden}
+/* Natural 20: the chips and "=" tumble away and collapse, so the die and the plate meet; the plate becomes NATURAL 20 */
+.rc-total.nat{--tc:#a5f3fc;border-color:#22d3ee;background:linear-gradient(180deg,#0b2b33,#06161b);box-shadow:inset 0 2px 10px rgba(0,0,0,.55),0 0 34px rgba(34,211,238,.75)}
+.rc-total.nat i{color:#67e8f9}
+.nat20Fin .rc-parts,.nat20Fin .rc-eq{animation:natFall 1s cubic-bezier(.45,0,.3,1) both;animation-delay:var(--nd,0ms);overflow:hidden;white-space:nowrap}
+.nat20Fin .rc-total.nat{animation:natMeet 1.1s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--nd,0ms)}
+.nat20Done .rc-total.nat{animation:plateCrit 1.6s ease-in-out infinite}
+@keyframes natFall{0%{transform:none;opacity:1;max-width:400px}45%{transform:translateY(26px) rotate(14deg);opacity:0;max-width:400px;margin:0}100%{transform:translateY(30px) rotate(16deg);opacity:0;max-width:0;margin:0 -5px;padding:0;border-width:0}}
+@keyframes natMeet{0%,40%{transform:scale(1);filter:none}70%{transform:scale(1.25);filter:brightness(1.6) drop-shadow(0 0 20px #22d3ee)}100%{transform:scale(1);filter:none}}
+@media (prefers-reduced-motion: reduce){.nat20Fin .rc-parts,.nat20Fin .rc-eq,.nat20Fin .rc-total.nat,.nat20Done .rc-total.nat{animation:none}}
+/* v.0156: banners fade out of the way while a roll card is up */
+.rc-row .rc-parts{flex-wrap:nowrap}
+#announce,#celebBanner,#celebFlash{transition:opacity .25s ease}
+body.rollUp #announce,body.rollUp #celebBanner,body.rollUp #celebFlash{opacity:0!important;pointer-events:none!important}
 </style>
 </head>
 <body>
@@ -2630,11 +2651,26 @@ function rollCardHTML(r, gm) {
   if (!r) return '';
   if (r.batch) {
     const c = tok(r.crawlerId), recs = (r.items || []).map(k => { const e = state.evades[k] || (r.view || {})[k]; return e ? { ...e, key: k } : null; }).filter(Boolean);
-    return `<div class="rc-head"><b>${esc(c ? c.name : '?')}</b> · Evade ×${recs.length}${r.mode === 'dis' ? ' <span class="muted">(Disadvantage)</span>' : ''}</div>` +
-      recs.map(e => `<div class="rc-dice" style="justify-content:space-between;gap:10px;margin:3px 0"><span class="small" style="text-align:left">${esc(e.label)}</span>
-        <span>${e.dice.map((d, i) => favDieWrap(`<span class="die ${e.dice.length === 1 || (d === e.nat && e.dice.indexOf(e.nat) === i) ? 'kept' : ''} ${favKeep(r, (r.items || []).indexOf(e.key || '') , i, e)}" style="font-size:17px;min-width:30px">${d}</span>`, favEvadeBtn(r, e, i, gm))).join('')}
-        <span class="muted">${e.mod >= 0 ? '+' : '−'}${Math.abs(e.mod)}</span> <b>= ${e.total}</b>${e.rerolled ? ' ★' : ''}</span>
-        <span class="small ${!gm && r.sealed ? 'flag' : SUCCESS_TIERS.includes(e.tier) ? 'ok' : 'bad'}" style="min-width:96px;text-align:right">${!gm && r.sealed ? 'Locked in' : esc(e.tier)}${gm ? ` <span class="muted">DC ${e.dc}</span>` : ''}</span></div>`).join('') +
+    const tn = typeof tallyNow === 'function' ? tallyNow(r) : null, spinning = typeof spinActive === 'function' && spinActive(r);
+    const rowTone = e => (!gm && r.sealed) || !e.tier ? '' : e.tier === 'Critical Hit' ? 'crit' : e.tier === 'Amazing Success' ? 'great' : SUCCESS_TIERS.includes(e.tier) ? 'ok' : e.tier === 'Near Miss' ? 'near' : 'bad';
+    // v.0156: every Evade row gets the attack card's show — chips, a Total plate, the count-up, and the Natural 20 finish
+    return `<div class="rc-head"><span class="rc-kind">Evade</span><span class="rc-who" style="--cc:${esc((c && c.color) || '#f4b940')}"><b>${esc(c ? c.name : '?')}</b></span><span class="rc-what">Evade ×${recs.length}</span>${r.mode === 'dis' ? '<span class="rc-mode dis">▼ Disadvantage</span>' : ''}</div>` +
+      recs.map(e => {
+        const chips = evadeRowChips(c, e), nat = e.nat === 20 && !spinning, since = tn ? tn.step * TALLY_STEP_MS + tn.into : 0;
+        const dice = e.dice.map((d, i) => favDieWrap(`<span class="die ${e.dice.length === 1 || (d === e.nat && e.dice.indexOf(e.nat) === i) ? 'kept' : ''} ${favKeep(r, (r.items || []).indexOf(e.key || ''), i, e)}" style="font-size:17px;min-width:30px">${d}</span>`, favEvadeBtn(r, e, i, gm))).join('');
+        let parts, plate, cls = '';
+        if (nat && !(tn && tn.step < 0)) {
+          plate = `<span class="rc-total sm nat"><i>Natural</i><b>20</b></span>`;
+          if (tn) { parts = chipsHTML(chips) + '<span class="rc-eq">=</span>'; cls = ' nat20Fin'; } else { parts = ''; cls = ' nat20Done'; }
+        } else if (tn) {
+          const shown = num(e.nat) + chips.slice(0, Math.max(0, tn.step)).reduce((x, p) => x + p.v, 0), pulsing = tn.step >= 0 && tn.step <= chips.length;
+          parts = chipsHTML(chips, tn.step - 1, tn.into, true) + '<span class="rc-eq">=</span>';
+          plate = tn.step < 0 ? `<span class="rc-total sm wait"><i>Total</i><b>–</b></span>` : `<span class="rc-total sm${pulsing ? ' tPulse' : ''}"${pulsing ? ` style="animation-delay:-${tn.into}ms"` : ''}><i>Total</i><b>${Math.min(shown, num(e.total))}</b></span>`;
+          cls = ' counting';
+        } else { parts = chipsHTML(chips) + '<span class="rc-eq">=</span>'; plate = `<span class="rc-total sm ${rowTone(e)}"><i>Total</i><b>${e.total}</b></span>`; }
+        return `<div class="rc-row${cls}" style="--nd:-${since}ms"><span class="rc-rl small">${esc(e.label)}${e.rerolled ? ' ★' : ''}</span><span class="rc-dice">${dice}${parts}${plate}</span>
+          <span class="rc-rt small ${!gm && r.sealed ? 'flag' : SUCCESS_TIERS.includes(e.tier) ? 'ok' : 'bad'}">${!gm && r.sealed ? 'Locked in' : esc(e.tier)}${gm ? ` <span class="muted">DC ${e.dc}</span>` : ''}</span></div>`;
+      }).join('') +
       (r.sealed ? `<div class="muted small">${gm ? 'Locked in — players see results in Phase 3' : 'Results revealed in Phase 3'}</div>` : '');
   }
   const c = tok(r.crawlerId), name = c ? c.name : '?';
@@ -15451,9 +15487,16 @@ function rollChips(r) { // the chips in order: labelled parts, Intervene/Plays, 
   if (rest) out.push({ v: rest, label: 'Bonus', cls: '' });
   return out;
 }
-function rollPartsHTML(r, pulse = -1, delay = 0, tally = false) { // v.0138: during the count, chips not added yet are greyed; added ones stay lit
-  const h = rollChips(r).map((c, i) => `<span class="rcp ${c.cls} ${c.v < 0 ? 'neg' : ''}${i === pulse ? ' tPulse' : ''}${tally && i > pulse ? ' dim' : ''}"${i === pulse ? ` style="animation-delay:-${delay}ms"` : ''}><b>${c.v < 0 ? '−' : '+'}${Math.abs(c.v)}</b><i>${esc(c.label)}</i></span>`).join('');
+function chipsHTML(list, pulse = -1, delay = 0, tally = false) { // v.0156: shared by single rolls and Evade rows
+  const h = list.map((c, i) => `<span class="rcp ${c.cls || ''} ${c.v < 0 ? 'neg' : ''}${i === pulse ? ' tPulse' : ''}${tally && i > pulse ? ' dim' : ''}"${i === pulse ? ` style="animation-delay:-${delay}ms"` : ''}><b>${c.v < 0 ? '−' : '+'}${Math.abs(c.v)}</b><i>${esc(c.label)}</i></span>`).join('');
   return h ? `<span class="rc-parts">${h}</span>` : '';
+}
+function rollPartsHTML(r, pulse = -1, delay = 0, tally = false) { return chipsHTML(rollChips(r), pulse, delay, tally); } // v.0138: during the count, chips not added yet are greyed; added ones stay lit
+function evadeRowChips(c, e) { // an Evade row's d20 + Dex + gear (+ anything else, e.g. an Intervene)
+  const out = [], add = (label, v) => { v = num(v); if (v) out.push({ label, v, cls: '' }); };
+  if (c) { const woozy = (c.debuffs || []).some(d => d.name === 'Woozy'); add('Dex', woozy ? 0 : statMod(st(c, 'dex'))); add('Gear', gearMod(c, 'evade')); }
+  add('Bonus', num(e.total) - num(e.nat) - out.reduce((x, p) => x + p.v, 0));
+  return out;
 }
 applyHelp = (orig => function () { // Help (p. 64) lands after the roll starts: its own chip
   const r = state.roll, m0 = r ? num(r.mod) : 0, res = orig.apply(this, arguments);
@@ -15477,9 +15520,14 @@ function tallyNow(r) { // { step, into } while this roll's count is running, els
   const step = Math.floor(el / TALLY_STEP_MS);
   return step >= t.steps ? null : { step, into: el - step * TALLY_STEP_MS };
 }
+const isNat20 = r => !!r && !r.batch && num(r.kept) === 20;
 function tallyStart(r) {
-  if (!r || r.batch) return;
-  const steps = 1 + rollChips(r).length, start = Date.now() + TALLY_LEAD_MS;
+  if (!r) return;
+  let steps;
+  if (r.batch) { const recs = (r.items || []).map(k => state.evades[k] || (r.view || {})[k]).filter(Boolean), c = tok(r.crawlerId); if (!recs.length) return;
+    steps = 1 + Math.max(1, ...recs.map(e => e.nat === 20 ? 1 : evadeRowChips(c, e).length)); }
+  else steps = isNat20(r) ? 2 : 1 + rollChips(r).length; // v.0156: a Natural 20 gets its finish instead of the count
+  const start = Date.now() + TALLY_LEAD_MS;
   DICE.tally = { id: r.id, start, steps };
   (DICE.tallyT || []).forEach(clearTimeout);
   DICE.tallyT = Array.from({ length: steps + 1 }, (_, k) => setTimeout(() => { if (DICE.tally && DICE.tally.id === r.id) spinRefresh(); }, TALLY_LEAD_MS + k * TALLY_STEP_MS + 5));
@@ -15491,7 +15539,16 @@ spinTick = (orig => function () {
   if (s && !DICE.spin && r && r.id === s.id) tallyStart(r);
 })(spinTick);
 rollCardHTML = (orig => function (r, gm) {
-  let h = orig(r, gm); const tn = r && !r.batch && tallyNow(r); if (!tn) return h;
+  let h = orig(r, gm); if (!r || r.batch) return h;
+  const tn = tallyNow(r);
+  if (isNat20(r) && !(typeof spinActive === 'function' && spinActive(r)) && !(tn && tn.step < 0)) { // v.0156: Natural 20 — the bonuses fall away and the die and the plate come together
+    const since = tn ? tn.step * TALLY_STEP_MS + tn.into : 0;
+    h = h.replace(/<span class="rc-total[^"]*"><i>Total<\/i><b>-?\d+<\/b><\/span>/, '<span class="rc-total nat"><i>Natural</i><b>20</b></span>');
+    if (!tn) h = h.replace(/<span class="rc-parts">[^]*?(?=<span class="rc-eq">)/, '').replace('<span class="rc-eq">=</span>', '');
+    h = h.replace('<div class="rc-dice">', `<div class="rc-dice ${tn ? 'nat20Fin' : 'nat20Done'}" style="--nd:-${since}ms">`);
+    return tn ? `<div class="rcTally">${h}</div>` : h;
+  }
+  if (!tn) return h;
   const chips = rollChips(r), shown = num(r.kept) + chips.slice(0, tn.step).reduce((x, c) => x + c.v, 0), d = tn.into;
   h = h.replace(/<span class="rc-parts">[^]*?(?=<span class="rc-eq">)/, rollPartsHTML(r, tn.step - 1, d, true)); // the chip being added pulses
   h = h.replace(/<span class="rc-total[^"]*"><i>Total<\/i><b>-?\d+<\/b><\/span>/, tn.step < 0 ? `<span class="rc-total wait"><i>Total</i><b>–</b></span>`
@@ -15881,8 +15938,16 @@ act = (orig => function (name, id, el) {
   }
   return orig.apply(this, arguments);
 })(act);
+/* ---------- v.0156 (GM request): while the dice card is up, other banners get out of its way ----------
+   The phase announcements (SYSTEM AI // COMBAT …) and System notification banners fade out quickly whenever a roll card
+   is showing, on every screen, so they never cover the dice. They come back as normal once the card closes. */
+renderRollOverlay = (orig => function () {
+  const r = orig.apply(this, arguments);
+  try { const up = !!state.roll && getComputedStyle($('#rollCard')).display !== 'none'; document.body.classList.toggle('rollUp', up); } catch (e) {}
+  return r;
+})(renderRollOverlay);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0155';
+const APP_VERSION = 'v.0156';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
