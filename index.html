@@ -3818,7 +3818,7 @@ function act(name, id, el) {
     case 'declAdd': return mutate(() => newDecl(id));
     case 'resetRound': // v.0162 (GM request): restarts the whole combat track — Round 1, Step 0: Setup
       if (!confirm('Restart the combat track: back to Round 1, Step 0: Setup, with this round\'s declarations cleared and everyone\'s Actions given back? HP, Debuffs and positions stay as they are. Undo can bring it back.')) return;
-      return mutate(() => { const keep = state.log.slice(), c = state.combat, wasSurprise = c.surprise; startCombat(false); state.log = keep; c.surprise = wasSurprise && false; log('⟲ Combat track restarted: Round 1, Step 0: Setup.'); });
+      return mutate(() => { const keep = state.log.slice(); startCombat(false); state.log = keep; log('⟲ Combat track restarted: Round 1, Step 0: Setup.'); });
     case 'endCombat': return mutate(() => { state.combat.active = false; swapScene('explore'); state.tokens.forEach(t => { t.advVs = []; }); reviveDowned(); log('Combat ended.'); });
     case 'actAdj': return mutate(() => { const t = tok(id); if (!t) return false; t.actions = Math.max(0, t.actions + num(el.dataset.d)); });
     case 'favorAction': return mutate(() => { const t = tok(id); if (!t || t.favor < 1 || t.favorUsed) return false; t.favor--; t.favorUsed = true; t.actions++; log(`${t.name} spends AI Favor for an extra non-Attack Action.`); });
