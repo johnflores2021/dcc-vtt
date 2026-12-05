@@ -1,0 +1,37 @@
+/* ---------- v.0135 (GM request): the Total plate adds the roll up, one piece a second ----------
+   After the d20 spins and locks in, the Total plate starts at the die's number and pulses with the die. Then, once a second,
+   the next bonus chip pulses and its value lands on the plate, until the plate reaches the full total. Once the result is
+   revealed, the plate takes the result's colour (green success, gold Amazing, cyan Critical, amber Near Miss, red fail).
+   Each screen runs its own count right after its own spin, so the TV, decks and GM screen all show the same build-up. */
+const TALLY_STEP_MS = 1000;
+DICE.tally = null; // { id, start, steps }
+function rollPlateTone(r) {
+  if (!r || !r.revealed || r.sealed || !r.tier || r.tier === 'Locked in') return '';
+  return r.tier === 'Critical Hit' ? 'crit' : r.tier === 'Amazing Success' ? 'great' : SUCCESS_TIERS.includes(r.tier) ? 'ok' : r.tier === 'Near Miss' ? 'near' : 'bad';
+}
+function tallyNow(r) { // { step, into } while this roll's count is running, else null
+  const t = DICE.tally; if (!t || !r || t.id !== r.id) return null;
+  const el = Date.now() - t.start, step = Math.floor(el / TALLY_STEP_MS);
+  return step >= t.steps ? null : { step, into: el - step * TALLY_STEP_MS };
+}
+function tallyStart(r) {
+  if (!r || r.batch) return;
+  const steps = 1 + rollChips(r).length, start = Date.now();
+  DICE.tally = { id: r.id, start, steps };
+  (DICE.tallyT || []).forEach(clearTimeout);
+  DICE.tallyT = Array.from({ length: steps }, (_, k) => setTimeout(() => { if (DICE.tally && DICE.tally.id === r.id) spinRefresh(); }, (k + 1) * TALLY_STEP_MS + 5));
+  spinRefresh();
+}
+// the spin's lock-in starts the count (the die's lock pop is step 0)
+spinTick = (orig => function () {
+  const s = DICE.spin, r = state.roll; orig.apply(this, arguments);
+  if (s && !DICE.spin && r && r.id === s.id) tallyStart(r);
+})(spinTick);
+rollCardHTML = (orig => function (r, gm) {
+  let h = orig(r, gm); const tn = r && !r.batch && tallyNow(r); if (!tn) return h;
+  const chips = rollChips(r), shown = num(r.kept) + chips.slice(0, tn.step).reduce((x, c) => x + c.v, 0), d = tn.into;
+  h = h.replace(/<span class="rc-parts">[^]*?(?=<span class="rc-eq">)/, rollPartsHTML(r, tn.step - 1, d)); // the chip being added pulses
+  h = h.replace(/<span class="rc-total[^"]*"><i>Total<\/i><b>-?\d+<\/b><\/span>/, `<span class="rc-total tPulse" style="animation-delay:-${d}ms"><i>Total</i><b>${shown}</b></span>`);
+  if (tn.step === 0) h = h.replace(/class="die ([^"]*\bkept\b[^"]*)"/, `class="die tPulse $1" style="animation-delay:-${d}ms"`);
+  return `<div class="rcTally">${h}</div>`;
+})(rollCardHTML);

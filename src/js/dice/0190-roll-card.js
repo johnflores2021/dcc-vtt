@@ -15,7 +15,7 @@ function rollCardHTML(r, gm) {
   // v.0132: the numbers added to the d20, each with what it is (Dex, Rank, Gear, Intervene …)
   const kind = { attack: 'Attack', check: 'Check', evade: 'Evade', save: 'Save' }[r.kind] || 'Roll';
   let h = `<div class="rc-head"><span class="rc-kind">${kind}</span><span class="rc-who" style="--cc:${esc((c && c.color) || '#f4b940')}"><b>${esc(name)}</b></span><span class="rc-what">${esc(r.label)}</span>${r.mode !== 'normal' ? `<span class="rc-mode ${r.mode}">${r.mode === 'adv' ? '▲ Advantage' : '▼ Disadvantage'}</span>` : ''}</div>
-    <div class="rc-dice">${dice}${rollPartsHTML(r)}<span class="rc-total">= ${r.total}</span></div>`;
+    <div class="rc-dice">${dice}${rollPartsHTML(r)}<span class="rc-eq">=</span><span class="rc-total ${rollPlateTone(r)}"><i>Total</i><b>${r.total}</b></span></div>`;
   const notes = (r.notes || []).filter(Boolean); if (notes.length) h += `<div class="rc-notes">${notes.map(n => `<span>${esc(n)}</span>`).join('')}</div>`;
   if (r.rerolled) h += `<div class="muted small">★ AI Favor reroll used</div>`;
   h += r.revealed ? `<div class="rc-tier ${SUCCESS_TIERS.includes(r.tier) ? 'ok' : r.tier === 'Near Miss' ? 'near' : 'bad'}">${r.tier}</div>`

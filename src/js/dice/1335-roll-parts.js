@@ -37,14 +37,16 @@ startRoll = (orig => function (opts) {
   if (!err && r && r !== before) { try { const c = tok(r.crawlerId), x = rollPartsFor(opts || {}, c, r); r.parts = x.parts; r.notes = x.notes; } catch (e) { console.warn('roll parts', e); } }
   return err;
 })(startRoll);
-function rollPartsHTML(r) {
-  const chip = (v, label, cls = '') => `<span class="rcp ${cls} ${v < 0 ? 'neg' : ''}"><b>${v < 0 ? '−' : '+'}${Math.abs(v)}</b><i>${esc(label)}</i></span>`;
-  let parts = r.parts;
-  if (!parts) parts = r.mod ? [{ label: 'Bonus', v: r.mod }] : []; // a roll started before v.0132
-  let h = parts.map(p => chip(p.v, p.label)).join('');
-  h += (r.intervene || []).map(iv => { const t = tok(iv.helperId); return chip(iv.v, `${iv.play ? 'Play' : 'Intervene'}${t ? ' · ' + t.name : ''}`, 'iv'); }).join('');
-  const shown = parts.reduce((x, p) => x + p.v, 0) + (r.intervene || []).reduce((x, iv) => x + num(iv.v), 0), rest = num(r.total) - num(r.kept) - shown;
-  if (rest) h += chip(rest, 'Bonus'); // anything added later that isn't labelled, so the chips still add up
+function rollChips(r) { // the chips in order: labelled parts, Intervene/Plays, then anything unlabelled — they always add up to total − d20
+  let parts = r.parts; if (!parts) parts = r.mod ? [{ label: 'Bonus', v: r.mod }] : []; // a roll started before v.0132
+  const out = parts.map(p => ({ v: p.v, label: p.label, cls: '' }));
+  (r.intervene || []).forEach(iv => { const t = tok(iv.helperId); out.push({ v: num(iv.v), label: `${iv.play ? 'Play' : 'Intervene'}${t ? ' · ' + t.name : ''}`, cls: 'iv' }); });
+  const rest = num(r.total) - num(r.kept) - out.reduce((x, c) => x + c.v, 0);
+  if (rest) out.push({ v: rest, label: 'Bonus', cls: '' });
+  return out;
+}
+function rollPartsHTML(r, pulse = -1, delay = 0) {
+  const h = rollChips(r).map((c, i) => `<span class="rcp ${c.cls} ${c.v < 0 ? 'neg' : ''}${i === pulse ? ' tPulse' : ''}"${i === pulse ? ` style="animation-delay:-${delay}ms"` : ''}><b>${c.v < 0 ? '−' : '+'}${Math.abs(c.v)}</b><i>${esc(c.label)}</i></span>`).join('');
   return h ? `<span class="rc-parts">${h}</span>` : '';
 }
 applyHelp = (orig => function () { // Help (p. 64) lands after the roll starts: its own chip
