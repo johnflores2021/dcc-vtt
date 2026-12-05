@@ -35,13 +35,13 @@ rollCardHTML = (orig => function (r, gm) {
   if (tn.step === 0) h = h.replace(/class="die ([^"]*\bkept\b[^"]*)"/, `class="die tPulse $1" style="animation-delay:-${d}ms"`);
   return `<div class="rcTally">${h}</div>`;
 })(rollCardHTML);
-// v.0138: with Advantage / Disadvantage the die that doesn't count falls away when the roll locks in, then rests sunk and dark
-const FALL_MS = 1100;
+// v.0139: with Advantage / Disadvantage the die that doesn't count cracks in half at lock-in, and its right half sags.
+// It stays cracked (no strike-through). The two halves are drawn from data-n, so the number splits along the crack too.
+const CRACK_MS = 1100;
 rollCardHTML = (orig => function (r, gm) {
-  let h = orig(r, gm); if (!r || r.batch && !r.items) return h;
-  if (DICE.flashId === r.id && Date.now() < DICE.flashUntil) {
-    const since = Math.max(0, Date.now() - (DICE.flashUntil - FALL_MS));
-    h = h.replace(/class="die (?![^"]*\b(?:kept|spinning)\b)([^"]*)"/g, `class="die dropFall $1" style="animation-delay:-${since}ms"`);
-  }
-  return h;
+  let h = orig(r, gm); if (!r) return h;
+  const anim = DICE.flashId === r.id && Date.now() < DICE.flashUntil, since = anim ? Math.max(0, Date.now() - (DICE.flashUntil - CRACK_MS)) : 0;
+  return h.replace(/<span class="die (?![^"]*\b(?:kept|spinning)\b)([^"]*)"([^>]*)>(\d+)<\/span>/g,
+    (m, cls, rest, n) => `<span class="die cracked${anim ? ' crackAnim' : ''} ${cls}"${rest} data-n="${n}"${anim ? ` data-cd="1"` : ''}>${n}</span>`)
+    .replace(/data-cd="1"/g, `data-cd="1" style="--cd:-${since}ms"`);
 })(rollCardHTML);
