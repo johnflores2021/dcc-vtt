@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0221</title>
+<title>DCC VTT — Combat Core v.0222</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -18543,8 +18543,19 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .startSpot span { font: 700 11px Inter, system-ui; color: #bbf7d0; padding: 1px 3px; text-shadow: 0 1px 2px #000 }
   .startSpot.edit { border-color: #4ade80; background: rgba(74,222,128,.22) }
 </style>`);
+/* ---------- v.0222 (GM request): leaving Step 0 (Setup) with no Mob in the fight goes straight to Step 4 (Act) ----------
+   Same as a quiet round (v.0117): if nothing is engaged after the sight check, Declare / React / Resolve are skipped and the
+   crawlers act. As soon as a Mob joins, the next round starts at Step 1 again. (A surprise round is left alone.) */
+nextStep = (orig => function () {
+  const c = state.combat, wasSetup = !IS_PLAYER && c.active && c.setup, r = orig.apply(this, arguments);
+  if (wasSetup && !c.setup && c.active && c.round >= 1 && c.step === 0 && !fightingMobs().length) {
+    state.decls = state.decls.filter(d => d.resolved); c.step = 3; c.quiet = true;
+    log(`🌙 No Mobs are in the fight yet, so Round ${c.round} goes straight to Step 4 (Act).`);
+  }
+  return r;
+})(nextStep);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0221';
+const APP_VERSION = 'v.0222';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
