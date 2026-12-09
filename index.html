@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0202</title>
+<title>DCC VTT — Combat Core v.0203</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -17541,247 +17541,96 @@ function cpuFollowTick() {
   if (moved) { commit(); renderBoard(); }
 }
 if (!IS_PLAYER) setInterval(cpuFollowTick, CPU_FOLLOW_MS);
-/* ---------- v.0196–0199 (GM request): neighborhoods and their maps live in the app's GitHub repo, folder maps/ ----------
-   v.0199: no more "Choose maps folder" / ☁️ Online switch. The GM app always uses maps/<Neighborhood>/ in the repo
-   (johnflores2021/dcc-vtt by default; ⚙ on the Map tab can point at another repo). Top bar: Neighborhood ▾ + Map ▾ + 💾.
-   • Opening maps works on any PC with no setup (the repo is public, so keep licensed map art out of it).
-   • Saving needs the GitHub token from the Crawlers tab (🔑 Connect, Contents: Read and write). Changes go up about
-     15 s after you stop editing, right away on 💾 / switching maps. Players never need it: the GM's app sends the map. */
-const MAPS_REPO_KEY = 'dccvtt.maps.repo', MAPS_ONLINE_KEY = 'dccvtt.maps.online';
-const mapsRepo = () => { try { return localStorage.getItem(MAPS_REPO_KEY) || 'johnflores2021/dcc-vtt'; } catch (e) { return 'johnflores2021/dcc-vtt'; } }; // v.0197: the app's own repo (public) unless ⚙ picks another
+/* ---------- v.0203 (GM request): 🗺 Map library — read-only maps from the app's GitHub repo, folder maps/ ----------
+   The repo's maps/<Folder>/ files are a library to pull from, not saves: nothing in the app adds, changes or deletes them
+   (they're managed in the repo). 🗺 Map library (top bar / Map tab) shows a thumbnail of every map; Import puts that map
+   (art, grid, walls, doors, lights, props, fog…) onto the board you're editing (Explore or Battle). Your tokens and mobs
+   stay, and Undo puts the old board back. Boards keep saving in this browser as they always have.
+   Layout per folder: neighborhood.json lists the maps ({ maps: [{ name, file, slot }] }); one JSON per map (map setup format). */
+const MAPS_REPO_KEY = 'dccvtt.maps.repo';
+const mapsRepo = () => { try { return localStorage.getItem(MAPS_REPO_KEY) || 'johnflores2021/dcc-vtt'; } catch (e) { return 'johnflores2021/dcc-vtt'; } };
 const ghPathEnc = p => p.split('/').map(encodeURIComponent).join('/');
-function ghMapLib(repo) {
-  const base = `https://api.github.com/repos/${repo}`, shas = new Map(), cache = new Map(), pend = new Map(), last = new Map();
-  const H = (raw) => ({ ...ghHeaders(true), ...(raw ? { Accept: 'application/vnd.github.raw' } : {}) });
-  const why = async r => { let b = null; try { b = await r.json(); } catch (e) {} return r.status === 404 ? `The maps repo ${repo} wasn't found, or the token can't see it.` : ghWhy(r, b); };
-  const put = async (path, text) => {
-    if (!ghToken()) throw new Error('Not saved: connect GitHub to save maps (Crawlers tab → 🔑 Connect).');
-    for (let attempt = 0; attempt < 2; attempt++) {
-      if (!shas.has(path)) { const m = await fetch(`${base}/contents/${ghPathEnc(path)}?ref=main&t=${Date.now()}`, { headers: H(), cache: 'no-store' }); if (m.ok) shas.set(path, (await m.json()).sha); }
-      const body = { message: `Save ${path} (from the GM app)`, branch: 'main', content: ghB64(text) }; if (shas.get(path)) body.sha = shas.get(path);
-      const r = await fetch(`${base}/contents/${ghPathEnc(path)}`, { method: 'PUT', headers: { ...H(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      if (r.ok) { const j = await r.json(); shas.set(path, j.content && j.content.sha); last.set(path, text); return; }
-      if ((r.status === 409 || r.status === 422) && attempt === 0) { shas.delete(path); continue; }
-      throw new Error(await why(r));
-    }
-  };
-  const flushOne = async path => { const p = pend.get(path); if (!p) return; pend.delete(path); clearTimeout(p.t); if (last.get(path) === p.text) return; await put(path, p.text); };
-  return {
-    kind: 'github', repo, root: { name: `☁️ ${repo}` },
-    async list() {
-      const r = await fetch(`${base}/git/trees/main?recursive=1&t=${Date.now()}`, { headers: H(), cache: 'no-store' });
-      if (r.status === 404 || r.status === 409) { const t = await fetch(base, { headers: H() }); if (!t.ok) throw new Error(await why(t)); return []; } // empty repo
-      if (!r.ok) throw new Error(await why(r));
-      const out = [];
-      for (const n of (await r.json()).tree || []) { if (n.type !== 'blob') continue; const m = /^maps\/([^/]+)\/(.+)$/.exec(n.path); if (!m) continue; shas.set(n.path, n.sha); if (m[2] === HOOD_FILE) out.push(m[1]); }
-      return out.sort();
-    },
-    async read(folder, file) {
-      const path = `maps/${folder}/${file}`; if (pend.has(path)) return JSON.parse(pend.get(path).text); if (cache.has(path)) return JSON.parse(cache.get(path));
-      const r = ghToken() ? await fetch(`${base}/contents/${ghPathEnc(path)}?ref=main&t=${Date.now()}`, { headers: H(true), cache: 'no-store' })
-        : await fetch(`https://raw.githubusercontent.com/${repo}/main/${ghPathEnc(path)}`, { cache: 'no-store' });
-      if (!r.ok) throw new Error(await why(r));
-      const text = await r.text(); cache.set(path, text); last.set(path, text); return JSON.parse(text);
-    },
-    async write(folder, file, obj) { // small files (the index) go now; map files wait ~15 s for more changes
-      const path = `maps/${folder}/${file}`, text = JSON.stringify(obj); cache.set(path, text);
-      if (last.get(path) === text || !ghToken()) return; // read-only PC: kept here, the 💾🔒 button says why
-      if (file === HOOD_FILE || this.now) { pend.delete(path); return put(path, text); }
-      const p = pend.get(path); if (p) clearTimeout(p.t);
-      const e = { text, t: setTimeout(() => flushOne(path).catch(err => { hoodNote = String(err.message || err); toast('☁️ ' + hoodNote); renderBoard(); }), 15000) };
-      pend.set(path, e);
-    },
-    async flush() { for (const path of [...pend.keys()]) await flushOne(path); },
-    async remove(folder, file) {
-      const path = `maps/${folder}/${file}`; pend.delete(path); cache.delete(path);
-      if (!shas.has(path)) { const m = await fetch(`${base}/contents/${ghPathEnc(path)}?ref=main`, { headers: H() }); if (!m.ok) return; shas.set(path, (await m.json()).sha); }
-      const r = await fetch(`${base}/contents/${ghPathEnc(path)}`, { method: 'DELETE', headers: { ...H(), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: `Delete ${path} (from the GM app)`, branch: 'main', sha: shas.get(path) }) });
-      if (!r.ok) throw new Error(await why(r)); shas.delete(path); last.delete(path);
-    },
-    pending() { return pend.size; },
-    drop() { for (const p of pend.values()) clearTimeout(p.t); pend.clear(); },
-    forget(folder, file) { const path = `maps/${folder}/${file}`, p = pend.get(path); if (p) clearTimeout(p.t); pend.delete(path); cache.delete(path); },
-    fresh() { for (const k of [...cache.keys()]) if (!pend.has(k)) cache.delete(k); } // re-read from the repo next time
-  };
-}
-function useRepoMaps() { // the one and only maps library
-  if (IS_PLAYER) return;
-  mapLib = ghMapLib(mapsRepo()); mapLibState = 'ready';
-  return refreshHoods().then(() => { renderBoard(); if (tab === 'map') renderSide(); });
-}
-// switching maps / Save now: anything waiting goes up first
-flushMode = (orig => async function (mode) { const r = await orig.apply(this, arguments); if (mapLib && mapLib.kind === 'github' && mapLib.flush && !hoodAutosaving) { try { await mapLib.flush(); } catch (e) { hoodNote = String(e.message || e); toast('☁️ ' + hoodNote); return false; } } return r; })(flushMode);
-let hoodAutosaving = false;
-hoodAutosave = function () { // the timed save: online map files then wait their ~15 s instead of going up right away
-  if (!hoodOn() || hoodBusy) return; clearTimeout(hoodSaveT);
-  hoodSaveT = setTimeout(() => { hoodAutosaving = true; Promise.resolve(flushMode(state.mode)).finally(() => { hoodAutosaving = false; }); }, 2500);
+const mapLibrary = { // read-only
+  async folders() {
+    const r = await fetch(`https://api.github.com/repos/${mapsRepo()}/git/trees/main?recursive=1&t=${Date.now()}`, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status === 403 ? 'GitHub says too many requests; try again in a few minutes.' : `GitHub answered ${r.status}.`);
+    const out = []; for (const n of (await r.json()).tree || []) { const m = /^maps\/([^/]+)\/neighborhood\.json$/.exec(n.path); if (n.type === 'blob' && m) out.push(m[1]); }
+    return out.sort();
+  },
+  async read(folder, file) {
+    const r = await fetch(`https://raw.githubusercontent.com/${mapsRepo()}/main/${ghPathEnc(`maps/${folder}/${file}`)}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!r.ok) throw new Error(`Couldn't load ${folder}/${file} (${r.status}).`); return r.json();
+  }
 };
-// on start: always the repo
-restoreMapLib = async function () { if (IS_PLAYER) return; try { localStorage.removeItem(MAPS_ONLINE_KEY); } catch (e) {} await useRepoMaps(); };
-connectMapLib = reconnectMapLib = useRepoMaps;
-const hoodPending = () => mapLib && mapLib.pending ? mapLib.pending() : 0;
-function saveHoodNow() {
-  if (!hoodOn()) return toast('Open or start a neighborhood first.');
-  if (!ghToken()) { toast('💾 Saving maps needs GitHub: Crawlers tab → ☁️ GitHub crawlers → 🔑 Connect.'); return; }
-  clearTimeout(hoodSaveT); toast(`💾 Saving ${state.hood.name}…`);
-  Promise.all([flushMode('explore'), flushMode('combat')]).then(r => { toast(r.every(Boolean) ? `💾 Saved ${state.hood.name} to the repo.` : 'Some maps could not be saved.'); renderBoard(); });
-}
-async function saveMapAs() { // the map on screen, copied into a new map of this neighborhood
-  if (!hoodOn()) return toast('Open or start a neighborhood first.');
-  const slot = state.mode === 'explore' ? 'explore' : (hoodEntry(state.hood.combat) || {}).slot === 'boss' ? 'boss' : 'battle';
-  const name = (prompt('Save the map on screen as (name):', (hoodEntry(state.hood[state.mode]) || {}).name + ' copy') || '').trim(); if (!name) return;
-  const kind = slot === 'explore' ? 'battle' : slot; // a neighborhood has one explore map; a copy of it becomes a battle map
-  let file = `${kind}-${fileSlug(name)}.json`; while (state.hood.maps.some(m => m.file === file)) file = file.replace(/\.json$/, '-2.json');
-  const e = { id: uid(), slot: kind, name, file }, d = captureMode(state.mode); d.name = name; d.slot = kind;
-  try { await flushMode(state.mode); state.hood.maps.push(e); await writeHoodIndex(); await mapLib.write(state.hood.name, file, d); await mapLib.flush(); }
-  catch (x) { toast('💾 ' + (x.message || x)); }
-  if (kind !== 'explore' && state.mode === 'combat') { state.hood.combat = e.id; log(`Saved the map as ${name}.`); }
-  commit(); renderBoard();
-}
-hoodSection = function () { // Map tab
-  const h = state.hood || {}, pend = hoodPending(), tok = !!ghToken();
-  const foot = `<div class="muted small" style="margin-top:6px">Saved in the repo <b>${esc(mapsRepo())}</b> → maps/${esc(h.name || '<Neighborhood>')}/. ${tok ? `Changes go up about 15 s after you stop editing${pend ? ` · <b>${pend} waiting</b>` : ''}.` : `<span class="bad">Read-only on this PC: connect GitHub (Crawlers tab → 🔑) to save.</span>`} The repo is public.</div>
-    <div class="row small" style="gap:6px;margin-top:4px"><span class="grow"></span><button class="sm" data-act="mapsRepo" title="Use a different repo for maps">⚙ Repo</button></div>`;
-  if (!h.name) return `<div class="sec"><h3>Neighborhoods</h3><div class="muted small">${hoodList.length} neighborhood${hoodList.length === 1 ? '' : 's'} in the repo. Pick one from the drop-down on the top bar, or start a new one: the maps on screen become its explore map and first battle map.</div>
-    <div class="row" style="margin-top:6px"><button class="sm pri" data-act="hoodNew">New neighborhood</button></div>${foot}</div>`;
-  return `<div class="sec"><h3>Neighborhood: ${esc(h.name)}</h3>
-    ${h.maps.map(m => { const open = h[modeOfSlot(m.slot)] === m.id; return `<div class="row hoodRow"><span class="slotTag s-${m.slot}">${HOOD_SLOT[m.slot]}</span><span class="grow">${esc(m.name)}${open ? ` <span class="muted">· ${modeOfSlot(m.slot) === state.mode ? 'on screen' : 'ready in ' + (m.slot === 'explore' ? 'Explore' : 'Combat')}</span>` : ''}</span>
-      ${open ? '' : `<button class="sm" data-act="hoodOpen" data-id="${m.id}">Open</button>`}<button class="sm" data-act="hoodRename" data-id="${m.id}" title="Rename">✎</button>${m.slot !== 'explore' && !open ? `<button class="sm warn" data-act="hoodDel" data-id="${m.id}" title="Delete">✕</button>` : ''}</div>`; }).join('')}
-    <div class="row"><button class="sm" data-act="hoodAdd" data-id="battle">+ Battle map</button><button class="sm" data-act="hoodAdd" data-id="boss">+ Boss room</button><button class="sm" data-act="mapSaveAs">Save as new map…</button><span class="grow"></span><button class="sm pri" data-act="hoodSaveNow">💾 Save now</button></div>${foot}</div>`;
+// the old saving-to-repo / folder neighborhoods are off: no library binding, no autosave to files
+mapLib = null; mapLibState = 'none';
+restoreMapLib = async function () {};
+hoodChip = function () { return IS_PLAYER ? '' : `<div class="pchip tools gm"><button class="sm pri" data-act="galBrowse" title="Import a ready-made map onto this board">🗺 Map library</button></div>`; };
+hoodSection = function () {
+  return `<div class="sec"><h3>🗺 Map library</h3><div class="muted small">Ready-made maps from the repo (${esc(mapsRepo())}, maps/). Import one onto the ${state.mode === 'explore' ? 'Explore' : 'Battle'} board: art, grid, walls, doors, lights and props come with it. Your tokens stay, and Undo puts the old board back.</div>
+    <div class="row" style="margin-top:6px"><button class="sm pri" data-act="galBrowse">🗺 Browse &amp; import</button></div></div>`;
 };
-hoodChip = function () { // top bar: Maps [Neighborhood ▾] [Map ▾] 💾
-  if (IS_PLAYER) return '';
-  if (!mapLib) return `<div class="pchip tools gm">Maps <span class="muted small">loading…</span></div>`;
-  const h = state.hood || {}, lock = state.combat.active, cur = h[state.mode], pend = hoodPending(), tok = !!ghToken();
-  const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
-  return `<div class="pchip tools gm hoodChip"><span class="muted small">Maps</span>
-    <select class="sm" data-pbsel="hood" title="${lock ? 'End combat to change neighborhoods' : 'Neighborhood (saved in the repo, maps/)'}" ${lock ? 'disabled' : ''}>
-      ${h.name ? '' : opt('', 'Neighborhood…', true)}${hoodList.map(n => opt(n, n, n === h.name)).join('')}${h.name && !hoodList.includes(h.name) ? opt(h.name, h.name, true) : ''}
-      <option value="__new">+ New neighborhood…</option>${h.name ? '<option value="__close">Close neighborhood</option>' : ''}</select>
-    <select class="sm" data-pbsel="hoodMap" title="${lock ? 'End combat to change maps' : 'Map in this neighborhood'}" ${lock || !h.name ? 'disabled' : ''}>
-      ${h.name && !cur ? opt('', '— Board not saved —', true) : ''}${h.name ? (h.maps || []).map(m => opt(m.id, `${HOOD_SLOT[m.slot]}: ${m.name}`, m.id === cur)).join('') : opt('', 'Map…', true)}
-      ${h.name ? '<option value="__saveas">💾 Save map on screen as…</option><option value="__battle">+ New battle map…</option><option value="__boss">+ New boss room…</option>' : ''}</select>
-    ${h.name ? `<button class="sm ${pend ? 'pri' : ''}" data-act="hoodSaveNow" title="${tok ? (pend ? pend + ' change(s) waiting; save now' : 'Saved. Save now') : 'Read-only: connect GitHub on the Crawlers tab (🔑) to save maps'}">💾${tok ? '' : '🔒'}</button>` : ''}
-    ${hoodNote ? `<span class="bad" title="${esc(hoodNote)}">⚠</span>` : ''}</div>`;
-};
-hoodSelect = (orig => function (k, v, el) {
-  if (k === 'hoodMap' && v === '__saveas') { el.value = state.hood[state.mode] || ''; saveMapAs(); return true; }
-  return orig.apply(this, arguments);
-})(hoodSelect);
-// the neighborhood list is read again whenever the drop-down is opened (a map saved from another PC shows up)
-document.addEventListener('pointerdown', e => {
-  const s = e.target.closest && e.target.closest('select[data-pbsel="hood"]'); if (!s || !mapLib || s.dataset.refreshing) return;
-  s.dataset.refreshing = '1'; refreshHoods().then(() => { const have = new Set([...s.options].map(o => o.value)), add = hoodList.filter(n => !have.has(n));
-    add.forEach(n => s.insertBefore(new Option(n, n), [...s.options].find(o => o.value === '__new') || null)); delete s.dataset.refreshing; });
-}, true);
-act = (orig => function (name, id) {
-  if (name === 'hoodSaveNow' || name === 'hoodSave') { saveHoodNow(); return; }
-  if (name === 'mapSaveAs') { saveMapAs(); return; }
-  if (name === 'mapsRepo') { const v = prompt('GitHub repo for maps (owner/name):', mapsRepo()); if (v) { try { localStorage.setItem(MAPS_REPO_KEY, v.trim()); } catch (e) {} if (state.hood && state.hood.name) closeHood(); useRepoMaps(); } return; }
-  return orig.apply(this, arguments);
-})(act);
-window.addEventListener('beforeunload', e => { if (hoodPending() && ghToken()) { mapLib.flush(); e.preventDefault(); e.returnValue = ''; } });
-// a neighborhood with no explore map (like Test) opens straight onto its first battle map
-openHood = (orig => async function (name) {
-  const r = await orig.apply(this, arguments);
-  try { const h = state.hood; if (h && h.name === name && !(h.maps || []).some(m => m.slot === 'explore') && (h.maps || []).length && state.mode === 'explore') await openHoodMap(h.combat || h.maps[0].id); } catch (e) {}
-  return r;
-})(openHood);
-/* ---------- v.0200–0202 (GM request): 🗺 Browse maps — a gallery of every neighborhood in the repo with a thumbnail per map ----------
-   Top bar → 🗺 (next to the neighborhood drop-down). Each card shows the map art (shrunk once, kept for the session) and
-   Open puts it on screen: the neighborhood opens first if it isn't the current one. */
-const mapThumbs = new Map(); // 'Hood/file' → data URL ('' = no art)
-async function mapThumb(hood, file) {
-  const k = hood + '/' + file; if (mapThumbs.has(k)) return mapThumbs.get(k);
+/* ---------- v.0200–0203 (GM request): 🗺 Map library gallery — thumbnail per map, Import onto the current board ---------- */
+const mapThumbs = new Map(), mapFiles = new Map(); // 'Folder/file' → thumbnail data URL / the map file (this visit only)
+async function libMap(folder, file) { const k = folder + '/' + file; if (!mapFiles.has(k)) mapFiles.set(k, await mapLibrary.read(folder, file)); return mapFiles.get(k); }
+async function mapThumb(folder, file) {
+  const k = folder + '/' + file; if (mapThumbs.has(k)) return mapThumbs.get(k);
   let url = '';
   try {
-    const d = await mapLib.read(hood, file);
+    const d = await libMap(folder, file);
     if (d && d.image) url = await new Promise(res => { const im = new Image(); im.onload = () => { const W = 320, s = W / im.naturalWidth, c = document.createElement('canvas'); c.width = W; c.height = Math.round(im.naturalHeight * s);
-      const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height);
-      const m = d.map || d; if (m.cell > 0) { g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; for (let x = (m.offX || 0) * s; x < c.width; x += m.cell * s) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, c.height); g.stroke(); } for (let y = (m.offY || 0) * s; y < c.height; y += m.cell * s) { g.beginPath(); g.moveTo(0, y); g.lineTo(c.width, y); g.stroke(); } }
-      res(c.toDataURL('image/jpeg', .8)); }; im.onerror = () => res(''); im.src = d.image; });
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .8)); }; im.onerror = () => res(''); im.src = d.image; });
   } catch (e) { url = null; }
-  if (url !== null) mapThumbs.set(k, url); return url;
+  mapThumbs.set(k, url); return url;
 }
-let galleryIdx = {}; // hood → its neighborhood.json
 async function openMapGallery() {
-  if (!mapLib) return toast('Maps are still loading…');
-  openModal(`<div class="g-k">🗺️ MAPS · ${esc(mapsRepo())}</div><h2 class="g-t">Browse maps</h2><div id="galBody" class="muted">Loading neighborhoods…</div>`);
-  $('#modal .mdl-card').classList.add('galCard');
-  await refreshHoods(); galleryIdx = {}; if (mapLib.fresh) mapLib.fresh(); mapThumbs.clear(); // always what's in the repo now
-  await Promise.all(hoodList.map(async n => { try { galleryIdx[n] = await mapLib.read(n, HOOD_FILE); } catch (e) {} }));
-  const body = document.getElementById('galBody'); if (!body) return;
-  const cur = state.hood || {}, lock = state.combat.active;
-  body.classList.remove('muted');
-  if (lock) body.insertAdjacentHTML('beforebegin', `<div class="g-env" style="margin:6px 0">⚔ Combat is running. Opening a map ends combat first.</div>`);
-  body.innerHTML = !hoodList.length ? `<div class="muted">No neighborhoods in the repo yet. Use “+ New neighborhood…” in the top bar.</div>` : hoodList.map(n => {
-    const idx = galleryIdx[n] || {}, maps = idx.maps || [];
-    return `<div class="galHood"><div class="galHead"><b>${esc(n)}</b>${idx.floor ? ` <span class="muted small">· Floor ${esc(idx.floor)}</span>` : ''}${cur.name === n ? ' <span class="slotTag s-explore">open</span>' : ''}</div>
-      <div class="galGrid">${maps.map(m => { const on = cur.name === n && cur[modeOfSlot(m.slot)] === m.id && modeOfSlot(m.slot) === state.mode;
-        return `<div class="galCard1 ${on ? 'on' : ''}"><div class="galImg" data-hood="${esc(n)}" data-file="${esc(m.file)}"><span class="muted small">loading…</span></div>
-          <div class="row small" style="gap:6px;align-items:center"><span class="slotTag s-${m.slot}">${HOOD_SLOT[m.slot] || m.slot}</span><span class="grow" title="${esc(m.name)}">${esc(m.name)}</span>
-          ${on ? `<span class="muted">on screen</span><button class="sm" data-act="galReload" data-id="${esc(n)}|${esc(m.id)}" title="Throw away the changes on screen and load the saved copy from the repo">↻ Reload</button>` : `<button class="sm pri" data-act="galOpen" data-id="${esc(n)}|${esc(m.id)}" ${lock ? 'title="Combat is running: this ends it first"' : ''}>Open</button>`}</div></div>`; }).join('') || '<div class="muted small">No maps yet.</div>'}</div></div>`;
+  const board = state.mode === 'explore' ? 'Explore' : 'Battle';
+  openModal(`<div class="g-k">🗺️ MAP LIBRARY · ${esc(mapsRepo())}</div><h2 class="g-t">Import a map</h2>
+    <div class="muted small">Import replaces the <b>${board}</b> board's art, grid, walls, doors, lights and props. Your tokens and mobs stay. Undo puts the old board back.</div>
+    <div id="galBody" class="muted" style="margin-top:8px">Loading…</div>`);
+  $('#modal .mdl-card').classList.add('galCard'); mapThumbs.clear(); mapFiles.clear();
+  let folders = [], idx = {};
+  try { folders = await mapLibrary.folders(); await Promise.all(folders.map(async f => { try { idx[f] = await mapLibrary.read(f, 'neighborhood.json'); } catch (e) {} })); }
+  catch (e) { const b = document.getElementById('galBody'); if (b) b.textContent = 'Couldn’t reach the map library: ' + (e.message || e); return; }
+  const body = document.getElementById('galBody'); if (!body) return; body.classList.remove('muted');
+  body.innerHTML = !folders.length ? '<div class="muted">No maps in the library yet.</div>' : folders.map(f => {
+    const maps = (idx[f] && idx[f].maps) || [];
+    return `<div class="galHood"><div class="galHead"><b>${esc(f)}</b></div><div class="galGrid">${maps.map(m => `<div class="galCard1"><div class="galImg" data-hood="${esc(f)}" data-file="${esc(m.file)}"><span class="muted small">loading…</span></div>
+      <div class="row small" style="gap:6px;align-items:center"><span class="grow" title="${esc(m.name)}">${esc(m.name)}</span><button class="sm pri" data-act="galImport" data-id="${esc(f)}|${esc(m.file)}|${esc(m.name)}">Import</button></div></div>`).join('') || '<div class="muted small">No maps.</div>'}</div></div>`;
   }).join('');
-  for (const el of body.querySelectorAll('.galImg')) { // one at a time, top to bottom
+  for (const el of body.querySelectorAll('.galImg')) {
     if (!document.body.contains(el)) break;
     const u = await mapThumb(el.dataset.hood, el.dataset.file);
-    el.innerHTML = u ? `<img src="${u}" alt="">` : `<span class="muted small">${u === null ? 'Not saved yet (blank map)' : 'No map art'}</span>`;
+    el.innerHTML = u ? `<img src="${u}" alt="">` : `<span class="muted small">${u === null ? 'Couldn’t load' : 'No map art'}</span>`;
   }
 }
-async function galleryOpen(v) { // v.0201: never fails silently
-  const [hood, id] = String(v).split('|');
-  if (state.combat.active) { if (!confirm('Combat is running. End combat and open this map?')) return; act('endCombat'); }
-  closeModal(); hoodBusy = false; // a stuck earlier load never blocks the gallery
-  toast(`🗺 Opening ${hood}…`);
-  try {
-    if (!state.hood || state.hood.name !== hood) {
-      if (state.hood && state.hood.name) { // save the current one; if that fails, ask instead of quietly stopping
-        const ok = (await flushMode('explore')) && (await flushMode('combat'));
-        if (!ok) { if (!confirm(`Couldn't save ${state.hood.name} before switching (${hoodNote || 'GitHub refused'}). Open ${hood} anyway? Unsaved changes to ${state.hood.name} are lost.`)) return; mapLib.drop && mapLib.drop(); state.hood = { name: '', maps: [] }; }
-        else state.hood = { name: '', maps: [] }; // already saved: openHood won't need to save again
-      } else if (mapImage || state.walls.length || state.tokens.some(t => t.kind === 'mob')) {
-        if (!confirm(`Open ${hood}? It replaces the map and mobs on screen.`)) return;
-        mapImage = null; state.walls = []; state.tokens = state.tokens.filter(t => t.kind !== 'mob'); // so openHood doesn't ask again
-      }
-      await openHood(hood);
-      if (!state.hood || state.hood.name !== hood) return toast(`🗺 Couldn't open ${hood}${hoodNote ? ': ' + hoodNote : '.'}`);
-    }
-    const e = hoodEntry(id); if (!e) return toast(`🗺 That map isn't in ${hood} any more.`);
-    if (!(state.hood[modeOfSlot(e.slot)] === id && modeOfSlot(e.slot) === state.mode)) await openHoodMap(id);
-    toast(`🗺 ${hood}: ${e.name}`);
-  } catch (x) { hoodBusy = false; toast(`🗺 Couldn't open ${hood}: ${x && x.message || x}`); renderBoard(); }
+let importUndo = null; // { snap, img } so Undo also brings back the old picture
+async function importLibMap(v) {
+  const [folder, file, name] = String(v).split('|'), mode = state.mode, board = mode === 'explore' ? 'Explore' : 'Battle';
+  if (state.combat.active && mode === 'combat' && !confirm('Combat is running. Import a new map onto the battle board anyway?')) return;
+  if ((mapImage || (state.walls || []).length) && !confirm(`Import “${name}” onto the ${board} board? It replaces the board's art, walls, doors, lights and props. Undo brings the old board back.`)) return;
+  let d; try { d = await libMap(folder, file); } catch (e) { return toast('🗺 ' + (e.message || e)); }
+  closeModal();
+  const mobs = state.tokens.filter(t => t.kind === 'mob' && sceneOf(t) === mode).map(t => JSON.parse(JSON.stringify(t)));
+  const party = JSON.parse(JSON.stringify(state.party || {}));
+  const prevImg = mapImage, snap = JSON.stringify(state);
+  applyToMode(mode, { ...d, mobs, party: undefined, drops: d.drops || [] });
+  state.party = party; pushUndo(snap); importUndo = { snap, img: prevImg, mode };
+  log(`Imported map: ${name} (${folder}).`); sceneSwitched = true; commit(); fitView();
+  toast(`🗺 Imported ${name} onto the ${board} board. Undo puts the old one back.`);
 }
-hoodChip = (orig => function () {
-  const h = orig.apply(this, arguments); if (!h || !mapLib) return h;
-  return h.replace('<span class="muted small">Maps</span>', '<button class="sm pri" data-act="galBrowse" title="Browse every map with a preview">🗺 Browse</button>');
-})(hoodChip);
-hoodSection = (orig => function () { return orig.apply(this, arguments).replace('<button class="sm" data-act="mapsRepo"', '<button class="sm pri" data-act="galBrowse">🗺 Browse maps</button><button class="sm" data-act="mapsRepo"'); })(hoodSection);
-// keep thumbnails fresh after a save
-flushMode = (orig => async function (mode) { const r = await orig.apply(this, arguments); try { const e = hoodEntry(state.hood && state.hood[mode]); if (e) mapThumbs.delete(state.hood.name + '/' + e.file); } catch (x) {} return r; })(flushMode);
+undo = (orig => function () {
+  const top = undoStack[undoStack.length - 1], r = orig.apply(this, arguments);
+  if (importUndo && top === importUndo.snap && state.mode === importUndo.mode) { mapImage = importUndo.img; importUndo = null; saveMap(); broadcast({ t: 'map', img: mapImage }); sceneSwitched = true; commit(); fitView(); }
+  return r;
+})(undo);
 act = (orig => function (name, id) {
   if (name === 'galBrowse') { openMapGallery(); return; }
-  if (name === 'galOpen') { galleryOpen(id); return; }
-  if (name === 'galReload') { // v.0202: load the saved copy again without saving what's on screen over it
-    const [hood, mid] = String(id).split('|'), e = hoodEntry(mid); if (!e) return galleryOpen(id);
-    if (!confirm(`Reload ${e.name} from the repo? Changes on screen that haven't been saved are thrown away.`)) return;
-    if (mapLib.forget) mapLib.forget(hood, e.file); clearTimeout(hoodSaveT); state.hood[modeOfSlot(e.slot)] = null; closeModal(); openHoodMap(mid); return; }
+  if (name === 'galImport') { importLibMap(id); return; }
   return orig.apply(this, arguments);
 })(act);
-
-// v.0202: clearing the board unlinks the screen from the saved map, so the blank board never autosaves over the file
-act = (orig => function (name) {
-  if (name !== 'clearMap' && name !== 'clearImageOnly') return orig.apply(this, arguments);
-  const mode = state.mode, e = hoodOn() && hoodEntry(state.hood[mode]), before = mapImage, nW = (state.walls || []).length;
-  const r = orig.apply(this, arguments);
-  if (e && (mapImage !== before || (state.walls || []).length !== nW)) {
-    clearTimeout(hoodSaveT); if (mapLib.forget) mapLib.forget(state.hood.name, e.file);
-    state.hood[mode] = null; commit();
-    toast(`🗺 ${e.name} in the repo is untouched. This board isn't linked to it any more: 🗺 Browse → Open to load it again, or Map ▾ → 💾 Save map on screen as… to keep the new one.`);
-  }
-  return r;
-})(act);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0202';
+const APP_VERSION = 'v.0203';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
