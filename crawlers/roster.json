@@ -1,7 +1,7 @@
 {
  "app": "dcc-vtt-crawlers",
  "v": 1,
- "savedAt": 1796320985779,
+ "savedAt": 1796834119187,
  "crawlers": [
   {
    "name": "Alyssa",
@@ -359,7 +359,7 @@
   },
   {
    "name": "Cody",
-   "savedAt": 1796320985778,
+   "savedAt": 1796834119187,
    "level": 6,
    "race": "Human",
    "cls": "",
@@ -545,8 +545,14 @@
       "type": "item",
       "ref": "y5i5y98"
      },
-     null,
-     null,
+     {
+      "type": "item",
+      "ref": "4dgxaui"
+     },
+     {
+      "type": "item",
+      "ref": "xd6aq3z"
+     },
      null,
      null
     ],
@@ -610,6 +616,40 @@
       },
       "grantSkills": [],
       "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "skill": "",
+      "broken": false,
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": [],
+      "id": "4dgxaui",
+      "name": "Healing Potion",
+      "qty": 5,
+      "notes": "Heals 5 Health Bar slots."
+     },
+     {
+      "slot": "none",
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "skill": "",
+      "broken": false,
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": [],
+      "id": "xd6aq3z",
+      "name": "Mana Potion",
+      "qty": 5,
+      "notes": "Fully restores Mana."
      }
     ],
     "equip": {
