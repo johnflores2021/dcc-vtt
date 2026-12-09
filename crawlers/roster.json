@@ -95,7 +95,7 @@
      },
      {
       "name": "Club",
-      "rank": 1
+      "rank": 5
      },
      {
       "name": "Shield Block",
@@ -117,7 +117,10 @@
       "type": "spell",
       "ref": "Heal"
      },
-     null,
+     {
+      "type": "skill",
+      "ref": "Club"
+     },
      null,
      null,
      null,
@@ -338,6 +341,23 @@
       "mods": {},
       "grantSkills": [],
       "grantSpells": []
+     },
+     {
+      "slot": "hand",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "A plain club.",
+      "skill": "Club",
+      "broken": false,
+      "id": "lo1gbac",
+      "name": "Club",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
      }
     ],
     "equip": {
@@ -346,7 +366,7 @@
      "arms": null,
      "legs": null,
      "feet": "7fgc74p",
-     "handL": null,
+     "handL": "lo1gbac",
      "handR": "x0f6dsy",
      "gloves": null,
      "acc": [
