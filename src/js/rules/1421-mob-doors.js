@@ -1,0 +1,112 @@
+/* ---------- v.0208 (GM request): Mobs and closed doors ----------
+   Before this, a closed door was a solid wall to the Mob AI: crawlers could open a door, attack and close it again, and the
+   Mobs behind it never got a turn that mattered. The book has no door rule for combat (only forcing a stuck door: Str,
+   Difficulty 10), so this is a table ruling:
+   • 🚪 Opens doors (most Mobs with hands): an unlocked closed door is part of its Move. Going through costs 5 ft (one square),
+     and it can still attack that round. The door stays open.
+   • 💥 Bashes doors (beasts, oozes, insects, aberrations, undead, constructs…): when a closed door stands between it and a
+     crawler, it walks up and spends its Action on a Str check (d20 + Str Mod) against Difficulty 10. Success: the door bursts
+     open (its next Move goes through). Natural 1 always fails, natural 20 always works.
+   • 🚫 Can't get through doors: the old behaviour.
+   Inspect → 🤖 Mob AI → Doors sets it per Mob ("Auto" guesses from its type). Mobs in the fight already know where the
+   crawlers are, so a crawler who ducks behind a door is still the one they come for. */
+const DOOR_MODES = { open: '🚪 Opens doors', bash: '💥 Bashes doors', none: "🚫 Can't get through doors" };
+function doorGuess(m) {
+  const ty = String(m.type || '').toLowerCase();
+  if (/ooze|insect|animal|beast|reptile|aberration|amalgam|plant|vermin|swarm|undead|construct|elemental/.test(ty)) return 'bash';
+  return 'open';
+}
+const mobDoorMode = m => (m.doorMode && DOOR_MODES[m.doorMode]) ? m.doorMode : doorGuess(m);
+const doorKey = w => [w[0], w[1], w[2], w[3]].map(v => +num(v).toFixed(3)).join(',');
+const doorByKey = k => (state.walls || []).find(w => isDoorW(w) && doorKey(w) === k);
+const closedDoors = () => (state.walls || []).filter(w => w[4] === 'door');
+function withDoors(list, kind, fn) { const was = list.map(w => w[4]); list.forEach(w => { w[4] = kind; }); try { return fn(); } finally { list.forEach((w, i) => { w[4] = was[i]; }); } }
+const aiRunFt = m => !aiMove(m) ? 0 : m.tier !== 'mob' ? aiMove(m) + 10 : mobLegs(m).run;
+function aiDoorsFor(m) { // closed doors this Mob could get to this turn (opening the ones on the way)
+  const doors = closedDoors(); if (!doors.length) return [];
+  const ft = aiRunFt(m), R = ft / 5 + 2;
+  const near = doors.filter(w => { const p = doorMid(w); return Math.max(Math.abs(p.x - (m.x + .5)), Math.abs(p.y - (m.y + .5))) <= R; });
+  if (!near.length) return [];
+  const field = withDoors(near, 'open', () => findPath(m, m, null, Math.max(ft, 5))) || new Map();
+  return near.filter(w => doorCells(w).some(k => field.has(k)) || doorReach(m, w));
+}
+// while planning with doors open: squares only reachable through a door cost 5 ft more (opening it)
+let aiDoorCtx = null;
+aiField = (orig => function (m, budget) {
+  if (!aiDoorCtx || aiDoorCtx.m !== m) return orig.apply(this, arguments);
+  const out = orig.apply(this, arguments), shut = withDoors(aiDoorCtx.doors, 'door', () => findPath(m, m, null, budget)) || new Map();
+  return out.map(s => shut.has(CK(s.x, s.y)) ? s : { ...s, cost: s.cost + 5 }).filter(s => s.cost <= budget || s.cost === 0);
+})(aiField);
+function aiWithDoorsOpen(m, doors, fn) { aiDoorCtx = { m, doors }; try { return withDoors(doors, 'open', fn); } finally { aiDoorCtx = null; } }
+aiPlanOne = (orig => function (m, reserved, opts) {
+  const mode = mobDoorMode(m), self = this, args = arguments;
+  if (mode === 'none' || !closedDoors().length) return orig.apply(self, args);
+  const doors = aiDoorsFor(m); if (!doors.length) return orig.apply(self, args);
+  if (mode === 'open') { const plan = aiWithDoorsOpen(m, doors, () => orig.apply(self, args)); if (plan) plan.aiDoors = doors.map(doorKey); return plan; }
+  // bashers: only when the door is what keeps them from a crawler
+  const plain = orig.apply(self, args); if (plain && plain.atkIdx >= 0) return plain;
+  const ideal = aiWithDoorsOpen(m, doors, () => orig.apply(self, args)); if (!ideal || (ideal.atkIdx < 0 && !ideal.moveTo)) return plain;
+  const c = tok(ideal.targetId || ideal.focusId) || state.tokens.find(t => t.kind === 'crawler' && t.name === ideal.targetName); if (!c) return plain;
+  const mv = m.tier !== 'mob' ? (aiMove(m) ? 10 : 0) : (aiMove(m) ? mobLegs(m).atk : 0);
+  const spots = aiField(m, mv).filter(s => s.cost === 0 || !aiTaken(m, s.x, s.y, reserved));
+  let best = null;
+  for (const w of doors) {
+    const p = doorMid(w), dc = Math.hypot(p.x - (c.x + .5), p.y - (c.y + .5));
+    for (const s of spots) { if (!doorReach({ ...m, x: s.x, y: s.y }, w)) continue; const key = dc * 10 + s.cost / 5; if (!best || key < best.key) best = { w, s, key }; }
+  }
+  if (!best) return plain; // can't reach a door this turn: keep closing in
+  return { moveTo: best.s.cost ? best.s : { x: m.x, y: m.y }, cost: best.s.cost, atkIdx: -1, focusId: c.id, bashDoor: doorKey(best.w),
+    why: `${AI_PERSONAS[aiPersona(m)]} · 💥 bashes the door to get at ${c.name}` };
+})(aiPlanOne);
+aiBossOpening = (orig => function (m) {
+  const self = this, args = arguments; if (mobDoorMode(m) !== 'open' || !closedDoors().length) return orig.apply(self, args);
+  const doors = aiDoorsFor(m); if (!doors.length) return orig.apply(self, args);
+  const plan = aiWithDoorsOpen(m, doors, () => orig.apply(self, args)); if (plan) plan.aiDoors = doors.map(doorKey); return plan;
+})(aiBossOpening);
+aiDeclare = (orig => function (m, plan) {
+  const d = orig.apply(this, arguments);
+  if (plan.aiDoors) d.aiDoors = plan.aiDoors; if (plan.bashDoor) { d.bashDoor = plan.bashDoor; d.moveFt = plan.cost; }
+  return d;
+})(aiDeclare);
+// Resolve: open the doors the Mob walks (or attacks) through; bashers roll
+resolveDecl = (orig => function (d) {
+  const m = tok(d.mobId); if (!m || d.resolved) return orig.apply(this, arguments);
+  try {
+    const doors = (d.aiDoors || []).map(doorByKey).filter(w => w && w[4] === 'door');
+    if (doors.length) {
+      const from = { x: Math.round(m.x), y: Math.round(m.y) }, opened = new Set(), s = m.size || 1;
+      if (d.moveTo && (d.moveTo.x !== from.x || d.moveTo.y !== from.y)) {
+        const p = withDoors(doors, 'open', () => findPath(m, from, d.moveTo)), path = (p && p.path) || [];
+        for (let i = 1; i < path.length; i++) for (const w of doors) if (anyCross([w], path[i - 1].x + s / 2, path[i - 1].y + s / 2, path[i].x + s / 2, path[i].y + s / 2)) opened.add(w);
+      }
+      const end = d.moveTo || from, tg = d.targetId && tok(d.targetId);
+      if (tg && d.atkIdx >= 0) for (const w of doors) if (!opened.has(w) && anyCross([w], end.x + s / 2, end.y + s / 2, tg.x + (tg.size || 1) / 2, tg.y + (tg.size || 1) / 2)) opened.add(w);
+      opened.forEach(w => { w[4] = 'open'; });
+      if (opened.size) log(`🚪 ${m.name} opens ${opened.size > 1 ? opened.size + ' doors' : 'the door'}.`);
+    }
+  } catch (e) { console.warn('mob doors', e); }
+  const r = orig.apply(this, arguments);
+  if (d.bashDoor) {
+    const w = doorByKey(d.bashDoor);
+    if (w && w[4] === 'door') {
+      const roll = throwD20('normal'), mod = statMod(st(m, 'str')), tot = roll.kept + mod, ok = roll.kept !== 1 && (roll.kept === 20 || tot >= 10);
+      if (ok) w[4] = 'open';
+      log(`💥 ${m.name} bashes the door: d20 ${roll.kept} ${mod >= 0 ? '+' : '−'} ${Math.abs(mod)} Str = ${tot} vs 10 → ${ok ? 'it bursts open!' : 'it holds.'}`);
+      if (ok && !IS_PLAYER) toast(`💥 ${m.name} bursts the door open!`);
+    }
+  }
+  return r;
+})(resolveDecl);
+playerState = (orig => function () { const s = orig.apply(this, arguments); (s.decls || []).forEach(d => { delete d.aiDoors; delete d.bashDoor; }); return s; })(playerState);
+// GM control: Inspect → 🤖 Mob AI → Doors
+inspectMob = (orig => function (m) {
+  const h = orig.apply(this, arguments); if (IS_PLAYER) return h;
+  const row = `<div class="row small"><label style="width:auto">Doors</label><select data-doormode="${m.id}" class="grow" title="What this Mob does about closed doors in a fight">
+      <option value="" ${m.doorMode ? '' : 'selected'}>Auto: ${esc(DOOR_MODES[doorGuess(m)])}</option>
+      ${Object.entries(DOOR_MODES).map(([k, n]) => `<option value="${k}" ${m.doorMode === k ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>`;
+  return h.replace(/(<div class="sec aiSec"><h3>[\s\S]*?<\/h3>)/, '$1' + row);
+})(inspectMob);
+document.addEventListener('change', e => {
+  const el = e.target; if (!el || !el.dataset || !el.dataset.doormode || IS_PLAYER) return;
+  const m = tok(el.dataset.doormode); if (m) mutate(() => { if (el.value) m.doorMode = el.value; else delete m.doorMode; });
+});
