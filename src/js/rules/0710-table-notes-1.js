@@ -72,20 +72,42 @@ function attackBlocked(c, k) {
 // ===== Movement spends Actions (p. 69): a Move Action = Move + a 10 ft Step; every other Action also brings a free 10 ft Step =====
 // Each Action brings a 10 ft Step, before or after it (p. 69; Catcher: "take a 10ft Step before using this Skill").
 // mv.early = how many Actions' Steps were used before the Action was taken; taking that Action later adds no second Step.
-function moveBudget(t) {
-  const c = state.combat; if (!t.mv || t.mv.round !== c.round) t.mv = { round: c.round, used: 0, moves: 0, early: 0 };
-  const spent = Math.max(0, actionsMax(t) - num(t.actions)), steps = Math.max(spent, num(t.mv.early));
-  return { free: steps * 10 + t.mv.moves * num(t.move, 20) - t.mv.used, per: num(t.move, 20) + 10, spent, canBorrow: Math.max(0, num(t.actions) - Math.max(0, num(t.mv.early) - spent)) };
+// v.0213 (GM request): the Step comes first, and leftovers don't pile up. Each Action's movement is its own pot:
+//   a Move Action = its 10 ft Step, then its Move; any other Action = its 10 ft Step (before or after it).
+// Within an Action the Step is spent first, then the Move. What's left of an Action's Move ends when the next Action starts,
+// so two Moves and then "both Steps at once" isn't possible any more. A Step left over from an Attack (or other Action) can
+// still lead straight into a Move Action in the same drag (Step, then Move). Borrowing the next Action's Step (Step, then
+// attack) works as before: that Action then brings no second Step.
+function mvSync(t) {
+  const c = state.combat; if (!t.mv || t.mv.round !== c.round) t.mv = { round: c.round, used: 0, moves: 0, early: 0, step: 0, left: 0, seen: 0 }; // Actions already taken this round before the first move count as non-move Actions
+  const mv = t.mv, spent = Math.max(0, actionsMax(t) - num(t.actions));
+  if (mv.seen == null) { mv.seen = spent; mv.step = 0; mv.left = 0; }
+  if (spent > mv.seen) { mv.step = num(mv.early) >= spent ? 0 : 10; mv.left = 0; mv.seen = spent; } // a new (non-move) Action: its own Step, nothing carried over
+  return mv;
 }
-function movePlan2(t, cost) { // the fewest Move Actions (k) plus Steps borrowed from Actions not taken yet (borrow) that cover `cost` ft
-  moveBudget(t); const A = num(t.actions), spent = Math.max(0, actionsMax(t) - A), early = num(t.mv.early), mv = num(t.move, 20);
-  for (let k = 0; k <= A; k++) {
-    const sp = spent + k, free = Math.max(sp, early) * 10 + (t.mv.moves + k) * mv - t.mv.used, need = cost - free;
-    if (need <= 0) return { k, borrow: 0 };
-    const borrow = Math.ceil(need / 10), can = (A - k) - Math.max(0, early - sp);
-    if (borrow <= can) return { k, borrow };
-  }
+function moveBudget(t) {
+  const mv = mvSync(t), spent = Math.max(0, actionsMax(t) - num(t.actions));
+  return { free: num(mv.step) + num(mv.left), per: num(t.move, 20) + 10, spent, canBorrow: num(t.actions) >= 1 && num(mv.early) <= spent ? 1 : 0, step: num(mv.step), left: num(mv.left) };
+}
+const movePer = t => num(t.move, 20) + 10;
+const moveOwnStepUsed = t => num(t.mv && t.mv.early) > Math.max(0, actionsMax(t) - num(t.actions)) ? 10 : 0; // the next Action's Step was borrowed already
+function movePlan2(t, cost) { // { k: Move Actions to spend, borrow: Steps borrowed from the next Action }
+  const b = moveBudget(t), A = num(t.actions);
+  if (cost <= b.free) return { k: 0, borrow: 0 };
+  if (b.canBorrow && cost <= b.free + 10) return { k: 0, borrow: 1 };
+  for (let k = 1; k <= A; k++) if (b.step + k * movePer(t) - moveOwnStepUsed(t) >= cost) return { k, borrow: 0 }; // the old Move leftover doesn't carry into a new Action
   return { k: A + 1, borrow: 0 }; // too far
+}
+function moveSpend(t, cost, plan) { // apply a move of `cost` ft with plan { k, borrow }
+  const mv = mvSync(t), spent = Math.max(0, actionsMax(t) - num(t.actions));
+  if (!plan.k) {
+    let c = cost; const s = Math.min(num(mv.step), c); mv.step -= s; c -= s; const l = Math.min(num(mv.left), c); mv.left -= l; c -= l;
+    if (plan.borrow) { mv.early = spent + 1; mv.step = Math.max(0, 10 - c); }
+  } else {
+    const total = num(mv.step) + plan.k * movePer(t) - moveOwnStepUsed(t);
+    t.actions -= plan.k; mv.moves += plan.k; mv.step = 0; mv.left = Math.max(0, total - cost); mv.seen = Math.max(0, actionsMax(t) - num(t.actions));
+  }
+  mv.used += cost;
 }
 const moveActCounts = t => state.combat.active && state.combat.round > 0 && actPhase() && t.kind === 'crawler' && !t.pet;
 moveRules = (orig => function (t, d, alt) {
@@ -93,12 +115,10 @@ moveRules = (orig => function (t, d, alt) {
   if (!ok || alt || !moveActCounts(t) || (Math.round(t.x) === Math.round(fromX) && Math.round(t.y) === Math.round(fromY))) return ok;
   const p = findPath(t, { x: Math.round(fromX), y: Math.round(fromY) }, { x: Math.round(t.x), y: Math.round(t.y) }); if (!p) return ok;
   const { k, borrow } = movePlan2(t, p.cost);
-  if (k > num(t.actions)) { t.x = fromX; t.y = fromY; toast(`${t.name} needs ${k} Move Action${k > 1 ? 's' : ''} for ${p.cost} ft and has ${t.actions} Action${t.actions === 1 ? '' : 's'} left. (Alt-drag to place anyway.)`); return false; }
-  const spentAfter = Math.max(0, actionsMax(t) - num(t.actions)) + k;
-  if (borrow) t.mv.early = Math.max(num(t.mv.early), spentAfter) + borrow;
-  t.actions -= k; t.mv.moves += k; t.mv.used += p.cost;
+  if (k > num(t.actions)) { t.x = fromX; t.y = fromY; toast(`${t.name} needs ${k} Move Action${k > 1 ? 's' : ''} for ${p.cost} ft and has ${t.actions} Action${t.actions === 1 ? '' : 's'} left. Each Action's leftover movement ends when the next one starts. (Alt-drag to place anyway.)`); return false; }
+  moveSpend(t, p.cost, { k, borrow });
   const how = [k ? `${k} Move Action${k > 1 ? 's' : ''}, −${k} AP` : '', borrow ? `the Step of ${borrow > 1 ? 'their next ' + borrow + ' Actions' : 'their next Action'}, which then brings no second Step` : ''].filter(Boolean).join(' + ') || 'free Step';
-  log(`${t.name} moves ${p.cost} ft (${how}). ${Math.max(0, moveBudget(t).free)} ft of Steps left.`);
+  log(`${t.name} moves ${p.cost} ft (${how}). ${Math.max(0, moveBudget(t).free)} ft left before their next Action.`);
   return ok;
 })(moveRules);
 

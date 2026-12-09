@@ -33,8 +33,10 @@ document.addEventListener('change', e => {
 heal = (orig => function (t, slots) { const before = t && t.hb, m = orig(t, slots); if (t && slots > 0 && t.hb > before) pushVfx(t, t, { type: 'heal' }); return m; })(heal);
 addBuff = (orig => function (t, name) { const m = orig(t, name); if (t && m) pushVfx(t, t, { name, buff: true, type: 'aura' }); return m; })(addBuff);
 useHotbar = (orig => function (t, i) {
-  const h = t && t.hotbar[i], mp = t && t.mp, acts = t && t.actions, r = orig(t, i);
-  if (h && h.type === 'spell' && (t.mp !== mp || t.actions !== acts)) {
+  const h = t && t.hotbar[i], mp = t && t.mp, acts = t && t.actions, roll0 = state.roll, r = orig(t, i);
+  // v.0213: an attack Spell plays its bolt when the attack lands or misses (damage / miss animation), not here as well
+  const atkRoll = state.roll && state.roll !== roll0 && state.roll.kind === 'attack' && state.roll.crawlerId === (t && t.id);
+  if (h && h.type === 'spell' && (t.mp !== mp || t.actions !== acts) && !atkRoll) {
     const tg = tok(state.sel.target) && state.sel.target !== t.id ? tok(state.sel.target) : null, spec = zoneSpec(h.ref, t, tg);
     pushVfx(t, tg || t, { name: h.ref, heal: /heal/i.test(h.ref) });
     if (spec) log(spawnZone(t, spec.attach ? t : (tg || t), h.ref, spec.attach ? { ...spec, attach: t.id } : spec));

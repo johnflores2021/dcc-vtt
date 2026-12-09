@@ -97,16 +97,12 @@ function moveBands(t) { // [ft, label, colour]: a 10 ft Step, Move + Step, then 
     const b = moveBudget(t), free = Math.max(0, b.free), acts = Math.max(0, num(t.actions)), out = [];
     // v.0172: the same sums the move check uses (movePlan2), so each band is exactly what's still allowed:
     // k Move Actions now, plus borrowing the Step of a later Action (taken before that Action, e.g. before the attack).
-    const mv = t.mv || {}, spent = Math.max(0, actionsMax(t) - acts), early = num(mv.early), used = num(mv.used), per = num(t.move, 20);
-    const freeK = k => Math.max(spent + k, early) * 10 + (num(mv.moves) + k) * per - used;
-    const canK = k => noStep ? 0 : Math.max(0, (acts - k) - Math.max(0, early - (spent + k)));
-    if (free > 0) out.push([free, 'Free Step', '#4ade80']);
-    // a Step on its own: only while no Step has been taken yet in this stretch (after a Step, the next one shows as part of the Move band)
-    if (!used && canK(0) >= 1) out.push([free + 10, free > 0 ? 'Step + next Action\'s Step' : 'Step (with your next Action)', free > 0 ? '#86efac' : '#4ade80']);
-    if (acts >= 1) { const f1 = freeK(1), b1 = acts >= 2 && canK(1) >= 1 ? 10 : 0;
-      const own = early > spent ? 'Move' : 'Move + Step'; // its own Step already taken early? then the Move is just the Move
-      out.push([f1 + b1, b1 ? `${own}, then Step + your last Action` : own, '#f5b833']); }
-    if (acts >= 2) out.push([freeK(2), '2 Moves (no Actions left)', '#ff7a45']);
+    // v.0213: same sums as movePlan2: the Step first; an old Move leftover doesn't carry into a new Action
+    const own = moveOwnStepUsed(t), stepIn = noStep ? 0 : b.step, per = movePer(t) - (noStep ? 10 : 0);
+    if (free > 0) out.push([free, b.left > 0 && !b.step ? 'Rest of this Move' : 'Free Step', '#4ade80']);
+    if (!noStep && b.canBorrow && free < 10) out.push([free + 10, free > 0 ? 'Step + next Action\'s Step' : 'Step (with your next Action)', free > 0 ? '#86efac' : '#4ade80']);
+    if (acts >= 1) { const f1 = stepIn + per - own; out.push([f1, own ? 'Move (its Step already taken)' : 'Move + Step', '#f5b833']); }
+    if (acts >= 2) out.push([stepIn + 2 * per - own, '2 Moves (no Actions left)', '#ff7a45']);
     out.sort((x, y) => x[0] - y[0]);
     for (let i = out.length - 1; i > 0; i--) if (out[i][0] <= out[i - 1][0]) out.splice(i, 1); // no empty bands
     return out;
