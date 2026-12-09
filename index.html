@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0183</title>
+<title>DCC VTT — Combat Core v.0184</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -17083,8 +17083,30 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #aimHint span { color: #94a3b8; font-size: 12px }
   body.deck #aimHint { top: auto; bottom: 14px }
 </style>`);
+/* ---------- v.0184 (GM request): 🔍 Search for traps becomes a single icon ----------
+   The deck's "Search for traps" bar is now one icon, sitting with the other action icons (First Aid, Call a Play…).
+   Hover: Detect Trap Rank, reach (everything within 20 ft you can see), cost. One click searches. Greyed out when it can't
+   be used (in a fight: only in Step 4 with an Action left). */
+sneakDeckHTML = (orig => function (t) {
+  const h = orig.apply(this, arguments); if (!t || t.kind !== 'crawler') return h;
+  const i = h.indexOf('<div class="rxBox"><div class="rxH"><b>🔍 Search for traps</b>'); if (i < 0) return h;
+  const box = h.slice(i), can = !/data-dksearch="1"\s+disabled/.test(box);
+  const c = state.combat, rk = rankOf(t, 'Detect Trap'), key = `${t.id}:search`;
+  ABTIPS[key] = `<div class="tp-h"><b>Search for traps</b><span class="tp-tag icCat" style="${iconCatStyle('skill')}">Skill</span></div>
+    <div class="tp-r1">Look for hidden traps: everything within ${TRAP_SEARCH_FT} ft you can see.</div>${tline('Detect Trap', rk ? `Rank ${rk}` : 'untrained (Disadvantage)')}
+    ${tline('Cost', c.active ? '1 Action (Step 4)' : 'Free outside a fight')}<div class="tp-n">Each crawler gets one roll per trap (passive or search).</div><div class="tp-s">Click to search.</div>`;
+  return h.slice(0, i) + `<div class="abWrap searchWrap"><div class="abBar"><button class="abBtn ic${can ? '' : ' off'}" data-dksearch="1" ${can ? '' : 'disabled'} data-cat="skill" data-tip="ab:${esc(key)}" style="${iconCatStyle('skill')}" aria-label="Search for traps"><span class="abI">🔍</span><span class="abL">Search</span></button></div></div>`;
+})(sneakDeckHTML);
+// put it on the same row as the other action icons when there is one
+renderDeck = (orig => function () {
+  const r = orig.apply(this, arguments); if (!IS_DECK) return r;
+  const btn = document.querySelector('#deckApp .searchWrap .abBtn'), bar = document.querySelector('#deckApp .abWrap:not(.icWrap):not(.searchWrap) > .abBar');
+  if (btn && bar) { const w = btn.closest('.searchWrap'); bar.appendChild(btn); w.remove(); }
+  return r;
+})(renderDeck);
+document.head.insertAdjacentHTML('beforeend', `<style>.abBtn[disabled] { cursor: not-allowed }</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0183';
+const APP_VERSION = 'v.0184';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
