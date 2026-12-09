@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0194</title>
+<title>DCC VTT — Combat Core v.0195</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -17506,8 +17506,35 @@ inspectCrawler = (orig => function (t) {
     ${cpuReady(t) ? `<div class="row"><button class="sm pri" data-act="cpuGo" data-id="${t.id}">▶ Act now</button><span class="muted small grow">Heals, attacks or moves with its ${t.actions} Action${t.actions > 1 ? 's' : ''}.</span></div>` : t.cpu && t.cpuGo ? '<div class="muted small">Queued: acting as soon as nothing else is rolling…</div>' : ''}</div>` + h;
 })(inspectCrawler);
 document.addEventListener('change', e => { const el = e.target; if (!el || !el.dataset || !el.dataset.cpu || IS_PLAYER) return; const t = tok(el.dataset.cpu); if (t) mutate(() => { t.cpu = el.checked; delete t.cpuTurn; log(`🤖 ${t.name} is ${t.cpu ? 'now CPU controlled' : 'back under your control'}.`); }); });
+/* ---------- v.0195 (GM request): out of combat, CPU crawlers follow the party ----------
+   When no fight is running, each CPU crawler walks after the nearest crawler someone is playing (not another CPU one),
+   along a real path around walls and doors, a couple of squares at a time so it looks like walking, and stops about 5–10 ft
+   behind them. It doesn't move during Edit mode, while you're dragging something, or when the party travels as one token
+   on the Explore map. */
+const CPU_FOLLOW_MS = 550, CPU_FOLLOW_STEP = 2, CPU_FOLLOW_GAP = 10;
+function cpuFollowTick() {
+  if (IS_PLAYER || state.combat.active || editOn() || cpuBusy) return;
+  try { if (drag) return; } catch (e) {}
+  if (typeof exploringParty === 'function' && exploringParty() && state.party && state.party.set) return;
+  const live = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && t.dying == null && inScene(t) && t.x != null);
+  const leaders = live.filter(t => !cpuOn(t) && !t.pet), followers = live.filter(t => cpuOn(t)); if (!leaders.length || !followers.length) return;
+  let moved = false;
+  for (const f of followers) {
+    const L = leaders.reduce((a, b) => distFt(f, b) < distFt(f, a) ? b : a); if (distFt(f, L) <= CPU_FOLLOW_GAP) continue;
+    const around = findPath(f, L, null, 10); if (!around) continue; // squares within 10 ft of the leader (walls respected)
+    let dest = null;
+    for (const [k, c] of around) { if (!c) continue; const [x, y] = k.split(',').map(Number); if (occupiedBy(f, x, y)) continue; const d = gridFt(x - f.x, y - f.y);
+      if (!dest || d < dest.d) dest = { x, y, d }; }
+    if (!dest) continue;
+    const p = findPath(f, f, dest); if (!p || !p.path || p.path.length < 2) continue;
+    const step = p.path[Math.min(CPU_FOLLOW_STEP, p.path.length - 1)]; if (occupiedBy(f, step.x, step.y)) continue;
+    f.x = step.x; f.y = step.y; moved = true;
+  }
+  if (moved) { commit(); renderBoard(); }
+}
+if (!IS_PLAYER) setInterval(cpuFollowTick, CPU_FOLLOW_MS);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0194';
+const APP_VERSION = 'v.0195';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
