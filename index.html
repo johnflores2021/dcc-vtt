@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0191</title>
+<title>DCC VTT — Combat Core v.0192</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -17337,14 +17337,30 @@ if (IS_DECK) document.addEventListener('click', e => {
   toView('#player');
 });
 if (IS_PLAYER && !IS_DECK && (() => { try { return sessionStorage.getItem(SPECTATE_KEY) === '1'; } catch (e) { return false; } })()) {
-  const b = document.createElement('button'); b.id = 'specBack'; b.textContent = '🎭 Play a crawler';
-  b.addEventListener('click', () => { try { sessionStorage.removeItem(SPECTATE_KEY); } catch (x) {} toView('#deck'); });
-  document.body.appendChild(b); setTimeout(() => { document.title = 'DCC VTT — Spectating'; }, 0);
-  document.head.insertAdjacentHTML('beforeend', `<style>#specBack { position: fixed; left: 10px; bottom: 10px; z-index: 120; padding: 8px 12px; border-radius: 10px;
-    background: rgba(12,16,26,.9); border: 1px solid rgba(148,163,184,.45); color: #e2e8f0; font-weight: 600; opacity: .8 } #specBack:hover { opacity: 1 }</style>`);
+  // v.0192: from Spectate, pick any crawler nobody is playing and go straight to it
+  const wrap = document.createElement('div'); wrap.id = 'specBack';
+  const freeCrew = () => state.tokens.filter(t => t.kind === 'crawler' && !t.dead && !(state.claims || {})[t.id] && !t.pet);
+  const paint = open => {
+    const list = freeCrew();
+    wrap.innerHTML = `${open ? `<div class="specList">${list.length ? list.map(t => { const a = artFor(t); return `<button class="specPick" data-specpick="${t.id}">${a ? `<span class="dk-pic" style="width:28px;height:28px;background-image:url(${a});background-size:${artZoom(t)}%"></span>` : `<span class="dk-pic ini" style="width:28px;height:28px;background:${esc(t.color)}">${esc(initials(t.name))}</span>`}<b>${esc(t.name)}</b><span class="muted small">Lvl ${t.level}</span></button>`; }).join('') : '<div class="muted small" style="padding:6px 8px">Every crawler is in use.</div>'}
+      <button class="specPick" data-specpick="">🎭 More options (make a new crawler…)</button></div>` : ''}<button class="specMain" data-spectoggle="1">🎭 Play a crawler ${open ? '▾' : '▸'}</button>`;
+  };
+  let open = false; paint(false); document.body.appendChild(wrap);
+  wrap.addEventListener('click', e => {
+    const t = e.target.closest('[data-spectoggle], [data-specpick]'); if (!t) return;
+    if (t.dataset.spectoggle) { open = !open; return paint(open); }
+    try { sessionStorage.removeItem(SPECTATE_KEY); if (t.dataset.specpick) sessionStorage.setItem(DECK_KEY, t.dataset.specpick); } catch (x) {}
+    toView('#deck');
+  });
+  setTimeout(() => { document.title = 'DCC VTT — Spectating'; }, 0);
+  document.head.insertAdjacentHTML('beforeend', `<style>#specBack { position: fixed; left: 10px; bottom: 10px; z-index: 120; display: flex; flex-direction: column; align-items: flex-start; gap: 6px }
+    #specBack .specMain { padding: 8px 12px; border-radius: 10px; background: rgba(12,16,26,.9); border: 1px solid rgba(148,163,184,.45); color: #e2e8f0; font-weight: 600; opacity: .85 } #specBack .specMain:hover { opacity: 1 }
+    #specBack .specList { display: flex; flex-direction: column; min-width: 220px; max-height: 50vh; overflow: auto; border-radius: 10px; background: rgba(12,16,26,.97); border: 1px solid rgba(148,163,184,.45); box-shadow: 0 10px 30px rgba(0,0,0,.5) }
+    #specBack .specPick { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: transparent; border: 0; border-bottom: 1px solid rgba(148,163,184,.15); color: #e2e8f0; text-align: left; cursor: pointer }
+    #specBack .specPick:hover { background: rgba(251,191,36,.08) } #specBack .specPick .muted { margin-left: auto }</style>`);
 }
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0191';
+const APP_VERSION = 'v.0192';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
