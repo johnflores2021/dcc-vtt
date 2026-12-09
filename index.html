@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0216</title>
+<title>DCC VTT — Combat Core v.0217</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -18241,8 +18241,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   @keyframes dbFade { to { opacity: 0 } }
   .doorBashFx .dbDust, .doorBashFx .dbSp { transform-box: fill-box; transform-origin: center }
 </style>`);
+/* ---------- v.0217 (GM request): no ⚡ Hotlist strip on the player deck's combat card ----------
+   Its chips cast Spells the old way (spend the Mana, play the animation, no attack roll, no damage), which looked like a
+   double cast. Attacks and Spells go through their icons (and the ⚡ Hotlist button above them), potions through the belt. */
+deckAtkHTML = (orig => function () { return orig.apply(this, arguments).replace(/\s*<div class="deckHot">[\s\S]*$/, ''); })(deckAtkHTML);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0216';
+const APP_VERSION = 'v.0217';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
