@@ -103,7 +103,7 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
     const watchers = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && losOK(m, eye) && (!state.combat.active || m.unaware));
     if (how === 'peek') w[4] = 'door';
     const st_ = watchers.length ? doorStealthVs(c, watchers) : null;
-    if (how === 'peek') { doorBlips(c, seen.map(m => blip(m, true, '👁'))); deckNote(c, seen.length ? `👁 Through the gap: ${seen.length} creature${seen.length > 1 ? 's' : ''}. Marked on your map.` : '👁 You peek: nobody in sight.'); }
+    if (how === 'peek') { seen.forEach(m => { m.crewKnows = 1; }); doorBlips(c, seen.map(m => blip(m, true, '👁'))); deckNote(c, seen.length ? `👁 Through the gap: ${seen.length} creature${seen.length > 1 ? 's' : ''}. Marked on your map.` : '👁 You peek: nobody in sight.'); }
     let tail = '';
     if (st_) {
       if (st_.caught.length) { tail = ` · ${st_.txt}: noticed by ${st_.caught.map(m => m.name).join(', ')}`; if (state.combat.active) engageGroup(st_.caught).forEach(m => { delete m.engFresh; }); else if (!IS_PLAYER) toast(`👀 ${st_.caught[0].name}${st_.caught.length > 1 ? ' and others' : ''} may have noticed ${name}.`); }

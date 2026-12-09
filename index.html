@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0209</title>
+<title>DCC VTT — Combat Core v.0210</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -17937,7 +17937,7 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
     const watchers = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && losOK(m, eye) && (!state.combat.active || m.unaware));
     if (how === 'peek') w[4] = 'door';
     const st_ = watchers.length ? doorStealthVs(c, watchers) : null;
-    if (how === 'peek') { doorBlips(c, seen.map(m => blip(m, true, '👁'))); deckNote(c, seen.length ? `👁 Through the gap: ${seen.length} creature${seen.length > 1 ? 's' : ''}. Marked on your map.` : '👁 You peek: nobody in sight.'); }
+    if (how === 'peek') { seen.forEach(m => { m.crewKnows = 1; }); doorBlips(c, seen.map(m => blip(m, true, '👁'))); deckNote(c, seen.length ? `👁 Through the gap: ${seen.length} creature${seen.length > 1 ? 's' : ''}. Marked on your map.` : '👁 You peek: nobody in sight.'); }
     let tail = '';
     if (st_) {
       if (st_.caught.length) { tail = ` · ${st_.txt}: noticed by ${st_.caught.map(m => m.name).join(', ')}`; if (state.combat.active) engageGroup(st_.caught).forEach(m => { delete m.engFresh; }); else if (!IS_PLAYER) toast(`👀 ${st_.caught[0].name}${st_.caught.length > 1 ? ' and others' : ''} may have noticed ${name}.`); }
@@ -18036,8 +18036,41 @@ losOK = (orig => function (a, b) {
   const ax = a.x + (a.size || 1) / 2, ay = a.y + (a.size || 1) / 2, bx = b.x + (b.size || 1) / 2, by = b.y + (b.size || 1) / 2;
   return !sightJoints().some(([jx, jy]) => segPtDist(ax, ay, bx, by, jx, jy) < .03);
 })(losOK);
+/* ---------- v.0210 (GM request): the red pings only show Mobs the crawlers know about ----------
+   Before, every Mob in the fight that the crawlers couldn't see got a ping the moment combat started, even ones behind a
+   closed door nobody had looked through, which made Listen and Peek pointless. A Mob now gets a ping (and its silhouettes)
+   only after the crawlers have reason to know it's there, for the rest of the fight:
+     • a crawler has seen it (in sight and not hidden by the GM), or 👁 peeked at it;
+     • it has declared an Attack on a crawler (or an area that catches one);
+     • a crawler has hit it.
+   👂 Listening still shows its own blips for the round. Everything resets when combat ends. */
+function crewKnowsScan() {
+  if (IS_PLAYER || !state.combat.active) return;
+  const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t));
+  for (const m of state.tokens) {
+    if (m.kind !== 'mob' || m.dead || m.crewKnows || !inScene(m)) continue;
+    if (!m.hidden && crew.some(c => losOK(c, m))) { m.crewKnows = 1; continue; }
+    if (state.decls.some(d => d.mobId === m.id && !d.resolved && d.atkIdx >= 0 && (tok(d.targetId) || {}).kind === 'crawler')) { m.crewKnows = 1; continue; }
+    if (state.decls.some(d => d.mobId === m.id && !d.resolved && d.areaSpec && (() => { try { return affectedBy(d).some(x => (tok(x.id) || {}).kind === 'crawler'); } catch (e) { return false; } })())) m.crewKnows = 1;
+  }
+}
+tidy = (orig => function () {
+  const r = orig.apply(this, arguments); if (IS_PLAYER) return r;
+  if (!state.combat.active) { for (const t of state.tokens) if (t.crewKnows) delete t.crewKnows; return r; }
+  try { crewKnowsScan(); } catch (e) {}
+  return r;
+})(tidy);
+applyDamage = (orig => function (t) { const r = orig.apply(this, arguments); try { const rr = state.roll; if (t && t.kind === 'mob' && rr && rr.crawlerId) t.crewKnows = 1; } catch (e) {} return r; })(applyDamage);
+playerState = (orig => function () {
+  const s = orig.apply(this, arguments); if (!s.ghosts || !s.ghosts.length) return s;
+  // ghosts were numbered in token order; keep only the known ones (and their declarations)
+  const unseen = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && !m.unaware && !(s.tokens || []).some(t => t.id === m.id));
+  const keep = new Set(); unseen.forEach((m, i) => { if (m.crewKnows) keep.add('gh' + i); });
+  s.ghosts = s.ghosts.filter(g => keep.has(g.id)); s.ghostDecls = (s.ghostDecls || []).filter(d => keep.has(d.mobId));
+  return s;
+})(playerState);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0209';
+const APP_VERSION = 'v.0210';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
