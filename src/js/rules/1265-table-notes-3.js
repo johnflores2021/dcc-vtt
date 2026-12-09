@@ -2,18 +2,28 @@
 
 /* ===== Mobs: 1 Move + 1 Action. Trading the Attack for a second Move means no Attack (p. 81) =====
    An ordinary Mob may declare a move up to its Move and still attack, or up to 2× its Move with no attack.
+   (v.0164: plus its 10 ft Steps — Move + 20 ft and attack, or 2 × (Move + 10) with no attack; see mobLegs below.)
    Elites and Bosses: each declaration is one Action, so a declaration that attacks can only move up to its Move. */
 const mobMoveFt = m => num(m && m.move, 20) || 20;
+// v.0164 (GM ruling, book p. 68 + 271): a Mob's "Move 20+S" means its Move plus a 10 ft Step with each Action, like crawlers.
+// An ordinary Mob has 1 Move Action + 1 other Action: Move + Step + the attack's Step and still attack, or two Moves
+// (2 × (Move + Step)) with no attack. Fatigued halves the Move; Stiff Legs / Held / Terrified take the Steps away.
+function mobLegs(m) {
+  const deb = n => (m.debuffs || []).some(x => x.name === n), base = (m.move === 0 || m.move === '0') ? 0 : mobMoveFt(m);
+  const mv = deb('Fatigued') ? Math.floor(base / 2) : base, stp = base && !['Stiff Legs', 'Held', 'Terrified'].some(deb) ? 10 : 0;
+  return { mv, stp, atk: mv + 2 * stp, run: 2 * (mv + stp) };
+}
 function mobMoveWhy(m, d, ft, attacking) {
   const mv = mobMoveFt(m), two = m.tier === 'mob' && !attacking;
   if (m.tier !== 'mob') { // v.0154 (table ruling): Elites and Bosses — each Action is a Move or an attack, with a free 10 ft Step alongside either
     if (attacking) return ft <= 10 ? '' : `${m.name} can take a 10 ft Step and attack in one Action (a Move is its own Action). That path is ${ft} ft.`;
     return ft <= mv + 10 ? '' : `${m.name} can move at most ${mv + 10} ft in one Action (its Move + a 10 ft Step). That path is ${ft} ft.`;
   }
-  if (ft <= mv) return '';
-  if (two && ft <= mv * 2) return '';
-  if (attacking) return `${m.name} can move ${mv} ft and still attack. Moving ${ft} ft uses both its Actions on Moves, so it can't attack (p. 81).`;
-  return `${m.name} can move at most ${m.tier === 'mob' ? mv * 2 + ' ft (two Moves, no attack)' : mv + ' ft per Action'}. That path is ${ft} ft.`;
+  const L = mobLegs(m);
+  if (ft <= L.atk) return '';
+  if (two && ft <= L.run) return '';
+  if (attacking) return `${m.name} can move ${L.atk} ft and still attack (Move ${L.mv}${L.stp ? ` + a ${L.stp} ft Step with each Action` : ''}). Moving ${ft} ft uses both its Actions on Moves, so it can't attack (p. 81).`;
+  return `${m.name} can move at most ${L.run} ft (two Moves${L.stp ? ', each with its Step' : ''}, no attack). That path is ${ft} ft.`;
 }
 mobMoveOK = (orig => function (mob, d, p) {
   if (!orig(mob, d, p)) return false;
@@ -22,7 +32,7 @@ mobMoveOK = (orig => function (mob, d, p) {
 })(mobMoveOK);
 declareAttack = (orig => function (m, atkIdx, targetId) {
   const d = declsOf(m.id).filter(x => !x.resolved).find(x => x.atkIdx < 0);
-  if (d && d.moveTo && num(d.moveFt) > (m.tier === 'mob' ? mobMoveFt(m) : 10)) { toast(mobMoveWhy(m, d, num(d.moveFt), true)); return null; }
+  if (d && d.moveTo && num(d.moveFt) > (m.tier === 'mob' ? mobLegs(m).atk : 10)) { toast(mobMoveWhy(m, d, num(d.moveFt), true)); return null; }
   return orig.apply(this, arguments);
 })(declareAttack);
 

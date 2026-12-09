@@ -103,8 +103,9 @@ function aiBestSpot(m, c, a, spots, reserved, prefFar) { // where to stand to hi
 }
 function aiPlanOne(m, reserved, opts = {}) {
   const p = aiPersona(m), why = [AI_PERSONAS[p]], big = m.tier !== 'mob', avoid = opts.avoid || new Set();
-  // v.0154: Elites/Bosses: an attack Action allows a 10 ft Step; a Move Action goes Move + 10 ft. Ordinary Mobs: Move + attack, or 2 Moves.
-  const mv = big ? Math.min(10, aiMove(m) ? 10 : 0) : aiMove(m), runFt = big ? (aiMove(m) ? aiMove(m) + 10 : 0) : aiMove(m) * 2;
+  // v.0154: Elites/Bosses: an attack Action allows a 10 ft Step; a Move Action goes Move + 10 ft.
+  // v.0164: ordinary Mobs get their Steps too (Move 20+S, p. 271): Move + 2 Steps and attack, or 2 × (Move + Step) with no attack.
+  const L = mobLegs(m), mv = big ? Math.min(10, aiMove(m) ? 10 : 0) : (aiMove(m) ? L.atk : 0), runFt = big ? (aiMove(m) ? aiMove(m) + 10 : 0) : (aiMove(m) ? L.run : 0);
   const crew = state.tokens.filter(c => c.kind === 'crawler' && !c.dead && inScene(c) && !c.sneak);
   if (!crew.length) return null;
   const home = m.aiHome || (m.aiHome = { x: m.x, y: m.y });
@@ -147,7 +148,7 @@ function aiPlanOne(m, reserved, opts = {}) {
   if (pick.dying && p === 'hunter') why.push(`finishing ${pick.c.name}`);
   if (pick.plan && avoid.has(pick.c.id)) why.push('nobody else within a Step');
   const c = pick.c;
-  if (!pick.plan) { // nobody in reach: close in with both Moves (ordinary Mobs) or one Move (Elites, Bosses)
+  if (!pick.plan) { // nobody in reach: close in with both Moves, each with its Step (ordinary Mobs), or one Move (Elites, Bosses)
     if (p === 'guard') return { moveTo: null, cost: 0, atkIdx: -1, why: [...why, 'holds its post'].join(' · ') };
     const far = aiField(m, runFt).filter(s => s.cost > 0 && !aiTaken(m, s.x, s.y, reserved));
     const to = far.sort((a, b) => distFt({ ...m, x: a.x, y: a.y }, c) - distFt({ ...m, x: b.x, y: b.y }, c) || a.cost - b.cost)[0];

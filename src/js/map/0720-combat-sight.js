@@ -100,6 +100,8 @@ function moveBands(t) { // [ft, label, colour]: a 10 ft Step, Move + Step, then 
     return out;
   }
   if (c0.step === 1 && t.kind === 'crawler') return noStep || t.planStep ? [] : [[10, '10 ft Step', '#4ade80']]; // v.0078: Step 2 (React) plans one Step
+  if (t.kind === 'mob' && t.tier === 'mob' && typeof mobLegs === 'function') { const L = mobLegs(t); // v.0164: ordinary Mobs: Move + Steps and attack, or 2 Moves
+    return [[L.stp, 'Step', '#4ade80'], [L.atk, 'Move + attack', '#f5b833'], [L.run, '2 Moves, no attack', '#ff7a45']].filter(r => r[0] > 0); }
   const mv = fat ? Math.floor(num(t.move, 20) / 2) : num(t.move, 20), stp = noStep ? 0 : 10;
   return [[stp, 'Step', '#4ade80'], [mv + stp, 'Move + Step', '#f5b833'], [2 * (mv + stp), '2 Moves', '#ff7a45']].filter(r => r[0] > 0);
 }

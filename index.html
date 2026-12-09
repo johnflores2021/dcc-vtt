@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0164</title>
+<title>DCC VTT — Combat Core v.0165</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -9288,6 +9288,8 @@ function moveBands(t) { // [ft, label, colour]: a 10 ft Step, Move + Step, then 
     return out;
   }
   if (c0.step === 1 && t.kind === 'crawler') return noStep || t.planStep ? [] : [[10, '10 ft Step', '#4ade80']]; // v.0078: Step 2 (React) plans one Step
+  if (t.kind === 'mob' && t.tier === 'mob' && typeof mobLegs === 'function') { const L = mobLegs(t); // v.0164: ordinary Mobs: Move + Steps and attack, or 2 Moves
+    return [[L.stp, 'Step', '#4ade80'], [L.atk, 'Move + attack', '#f5b833'], [L.run, '2 Moves, no attack', '#ff7a45']].filter(r => r[0] > 0); }
   const mv = fat ? Math.floor(num(t.move, 20) / 2) : num(t.move, 20), stp = noStep ? 0 : 10;
   return [[stp, 'Step', '#4ade80'], [mv + stp, 'Move + Step', '#f5b833'], [2 * (mv + stp), '2 Moves', '#ff7a45']].filter(r => r[0] > 0);
 }
@@ -14667,18 +14669,28 @@ tidy = (orig => function () { const r = orig.apply(this, arguments); if (!state.
 
 /* ===== Mobs: 1 Move + 1 Action. Trading the Attack for a second Move means no Attack (p. 81) =====
    An ordinary Mob may declare a move up to its Move and still attack, or up to 2× its Move with no attack.
+   (v.0164: plus its 10 ft Steps — Move + 20 ft and attack, or 2 × (Move + 10) with no attack; see mobLegs below.)
    Elites and Bosses: each declaration is one Action, so a declaration that attacks can only move up to its Move. */
 const mobMoveFt = m => num(m && m.move, 20) || 20;
+// v.0164 (GM ruling, book p. 68 + 271): a Mob's "Move 20+S" means its Move plus a 10 ft Step with each Action, like crawlers.
+// An ordinary Mob has 1 Move Action + 1 other Action: Move + Step + the attack's Step and still attack, or two Moves
+// (2 × (Move + Step)) with no attack. Fatigued halves the Move; Stiff Legs / Held / Terrified take the Steps away.
+function mobLegs(m) {
+  const deb = n => (m.debuffs || []).some(x => x.name === n), base = (m.move === 0 || m.move === '0') ? 0 : mobMoveFt(m);
+  const mv = deb('Fatigued') ? Math.floor(base / 2) : base, stp = base && !['Stiff Legs', 'Held', 'Terrified'].some(deb) ? 10 : 0;
+  return { mv, stp, atk: mv + 2 * stp, run: 2 * (mv + stp) };
+}
 function mobMoveWhy(m, d, ft, attacking) {
   const mv = mobMoveFt(m), two = m.tier === 'mob' && !attacking;
   if (m.tier !== 'mob') { // v.0154 (table ruling): Elites and Bosses — each Action is a Move or an attack, with a free 10 ft Step alongside either
     if (attacking) return ft <= 10 ? '' : `${m.name} can take a 10 ft Step and attack in one Action (a Move is its own Action). That path is ${ft} ft.`;
     return ft <= mv + 10 ? '' : `${m.name} can move at most ${mv + 10} ft in one Action (its Move + a 10 ft Step). That path is ${ft} ft.`;
   }
-  if (ft <= mv) return '';
-  if (two && ft <= mv * 2) return '';
-  if (attacking) return `${m.name} can move ${mv} ft and still attack. Moving ${ft} ft uses both its Actions on Moves, so it can't attack (p. 81).`;
-  return `${m.name} can move at most ${m.tier === 'mob' ? mv * 2 + ' ft (two Moves, no attack)' : mv + ' ft per Action'}. That path is ${ft} ft.`;
+  const L = mobLegs(m);
+  if (ft <= L.atk) return '';
+  if (two && ft <= L.run) return '';
+  if (attacking) return `${m.name} can move ${L.atk} ft and still attack (Move ${L.mv}${L.stp ? ` + a ${L.stp} ft Step with each Action` : ''}). Moving ${ft} ft uses both its Actions on Moves, so it can't attack (p. 81).`;
+  return `${m.name} can move at most ${L.run} ft (two Moves${L.stp ? ', each with its Step' : ''}, no attack). That path is ${ft} ft.`;
 }
 mobMoveOK = (orig => function (mob, d, p) {
   if (!orig(mob, d, p)) return false;
@@ -14687,7 +14699,7 @@ mobMoveOK = (orig => function (mob, d, p) {
 })(mobMoveOK);
 declareAttack = (orig => function (m, atkIdx, targetId) {
   const d = declsOf(m.id).filter(x => !x.resolved).find(x => x.atkIdx < 0);
-  if (d && d.moveTo && num(d.moveFt) > (m.tier === 'mob' ? mobMoveFt(m) : 10)) { toast(mobMoveWhy(m, d, num(d.moveFt), true)); return null; }
+  if (d && d.moveTo && num(d.moveFt) > (m.tier === 'mob' ? mobLegs(m).atk : 10)) { toast(mobMoveWhy(m, d, num(d.moveFt), true)); return null; }
   return orig.apply(this, arguments);
 })(declareAttack);
 
@@ -15824,8 +15836,9 @@ function aiBestSpot(m, c, a, spots, reserved, prefFar) { // where to stand to hi
 }
 function aiPlanOne(m, reserved, opts = {}) {
   const p = aiPersona(m), why = [AI_PERSONAS[p]], big = m.tier !== 'mob', avoid = opts.avoid || new Set();
-  // v.0154: Elites/Bosses: an attack Action allows a 10 ft Step; a Move Action goes Move + 10 ft. Ordinary Mobs: Move + attack, or 2 Moves.
-  const mv = big ? Math.min(10, aiMove(m) ? 10 : 0) : aiMove(m), runFt = big ? (aiMove(m) ? aiMove(m) + 10 : 0) : aiMove(m) * 2;
+  // v.0154: Elites/Bosses: an attack Action allows a 10 ft Step; a Move Action goes Move + 10 ft.
+  // v.0164: ordinary Mobs get their Steps too (Move 20+S, p. 271): Move + 2 Steps and attack, or 2 × (Move + Step) with no attack.
+  const L = mobLegs(m), mv = big ? Math.min(10, aiMove(m) ? 10 : 0) : (aiMove(m) ? L.atk : 0), runFt = big ? (aiMove(m) ? aiMove(m) + 10 : 0) : (aiMove(m) ? L.run : 0);
   const crew = state.tokens.filter(c => c.kind === 'crawler' && !c.dead && inScene(c) && !c.sneak);
   if (!crew.length) return null;
   const home = m.aiHome || (m.aiHome = { x: m.x, y: m.y });
@@ -15868,7 +15881,7 @@ function aiPlanOne(m, reserved, opts = {}) {
   if (pick.dying && p === 'hunter') why.push(`finishing ${pick.c.name}`);
   if (pick.plan && avoid.has(pick.c.id)) why.push('nobody else within a Step');
   const c = pick.c;
-  if (!pick.plan) { // nobody in reach: close in with both Moves (ordinary Mobs) or one Move (Elites, Bosses)
+  if (!pick.plan) { // nobody in reach: close in with both Moves, each with its Step (ordinary Mobs), or one Move (Elites, Bosses)
     if (p === 'guard') return { moveTo: null, cost: 0, atkIdx: -1, why: [...why, 'holds its post'].join(' · ') };
     const far = aiField(m, runFt).filter(s => s.cost > 0 && !aiTaken(m, s.x, s.y, reserved));
     const to = far.sort((a, b) => distFt({ ...m, x: a.x, y: a.y }, c) - distFt({ ...m, x: b.x, y: b.y }, c) || a.cost - b.cost)[0];
@@ -16298,7 +16311,7 @@ document.addEventListener('mouseover', e => {
   tgt.title = dmgTipText(c, a); tgt.dataset.tip = 'none'; tgt.style.cursor = 'help'; el.dataset.dmgTipDone = '1';
 });
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0164';
+const APP_VERSION = 'v.0165';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
