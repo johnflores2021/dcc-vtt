@@ -2,7 +2,7 @@
 
 // ===== Movement area on the TV and on each player's deck =====
 function deckFieldDraw(cv, t) { // the deck's little map: the player's own crawler
-  const c0 = state.combat; if (!cv || !cv._view || !t || t.dead || t.dying != null || !c0.active || c0.round === 0 || !(c0.step === 0 || c0.step === 3)) return;
+  const c0 = state.combat; if (!cv || !cv._view || !t || t.dead || t.dying != null || !c0.active || c0.round === 0 || !movesThisStep(t)) return; // v.0166: React shows the planned Step; Declare shows nothing (crawlers don't move then)
   const bands = moveBands(t); if (!bands.length) return;
   const field = findPath(t, { x: Math.round(t.x), y: Math.round(t.y) }, null, bands[bands.length - 1][0]); if (!field) return;
   const v = cv._view, g = cv.getContext('2d'), sx = cv.width / v.cols, sy = cv.height / v.rows;

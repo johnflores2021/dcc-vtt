@@ -95,7 +95,11 @@ function moveBands(t) { // [ft, label, colour]: a 10 ft Step, Move + Step, then 
   const c0 = state.combat, fat = t.debuffs.some(d => d.name === 'Fatigued'), noStep = t.debuffs.some(d => d.name === 'Stiff Legs' || d.name === 'Held' || d.name === 'Terrified');
   if (c0.step === 3 && t.kind === 'crawler' && moveActCounts(t)) { // Act: what this crawler's remaining AP still buys
     const b = moveBudget(t), free = Math.max(0, b.free), acts = Math.max(0, num(t.actions)), out = [];
-    if (free > 0) out.push([free, 'Free Step', '#4ade80']); else if (acts >= 1 && !noStep && !num(t.mv && t.mv.used)) out.push([10, 'Step', '#4ade80']); // v.0078: no second Step on the same Action
+    // v.0166: the Step outline shows whenever a Step is still available: Steps already earned by Actions taken (after an attack),
+    // plus the Step that comes with the next Action, taken before it (before an attack). Each Action brings one Step (p. 68).
+    const pre = !noStep && acts >= 1 && b.canBorrow >= 1 ? 10 : 0;
+    if (free > 0) out.push([free, 'Free Step', '#4ade80']);
+    if (pre) out.push([free + pre, free > 0 ? 'Step + next Action\'s Step' : 'Step (with your next Action)', free > 0 ? '#86efac' : '#4ade80']);
     for (let i = 1; i <= Math.min(2, acts); i++) out.push([free + i * b.per, i === 1 ? 'Move + Step' : '2 Moves', i === 1 ? '#f5b833' : '#ff7a45']);
     return out;
   }
@@ -105,10 +109,16 @@ function moveBands(t) { // [ft, label, colour]: a 10 ft Step, Move + Step, then 
   const mv = fat ? Math.floor(num(t.move, 20) / 2) : num(t.move, 20), stp = noStep ? 0 : 10;
   return [[stp, 'Step', '#4ade80'], [mv + stp, 'Move + Step', '#f5b833'], [2 * (mv + stp), '2 Moves', '#ff7a45']].filter(r => r[0] > 0);
 }
+// v.0166: movement areas only in steps where that token can actually move: Mobs in Step 1 (Declare, their planned moves);
+// crawlers in Step 2 (React: a planned 10 ft Step) and Step 4 (Act). Nothing during Setup (Edit mode places tokens freely).
+function movesThisStep(t) {
+  const c0 = state.combat; if (!t || c0.setup) return false;
+  return t.kind === 'mob' ? c0.step === 0 : (c0.step === 1 || c0.step === 3);
+}
 function moveFieldDraw(g) {
   const c0 = state.combat; if (!c0.active || c0.round === 0 || !(c0.step === 0 || c0.step === 1 || c0.step === 3)) return;
   let dg = null; try { dg = drag; } catch (e) {}
-  const t = tok(dg && dg.id && dg.moved ? dg.id : (fieldFor() || state.sel.attacker)); if (!t || (c0.step === 1 && t.kind !== 'crawler') || t.dead || t.dying != null || !inScene(t) || (IS_PLAYER && t.hidden)) return;
+  const t = tok(dg && dg.id && dg.moved ? dg.id : (fieldFor() || state.sel.attacker)); if (!t || !movesThisStep(t) || t.dead || t.dying != null || !inScene(t) || (IS_PLAYER && t.hidden)) return;
   const anchor = dg && dg.id === t.id && dg.start ? { x: Math.round(dg.start.x), y: Math.round(dg.start.y) } : { x: Math.round(t.x), y: Math.round(t.y) };
   const bands = moveBands(t); if (!bands.length) return;
   const maxFt = bands[bands.length - 1][0], m = state.map, c = m.cell, s = t.size || 1;
