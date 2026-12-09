@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0210</title>
+<title>DCC VTT — Combat Core v.0211</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -18069,8 +18069,28 @@ playerState = (orig => function () {
   s.ghosts = s.ghosts.filter(g => keep.has(g.id)); s.ghostDecls = (s.ghostDecls || []).filter(d => keep.has(d.mobId));
   return s;
 })(playerState);
+/* ---------- v.0211 (GM request): only Mobs that can actually see a crawler join the fight ----------
+   Before: at the start of combat, if no Mob could see any crawler, every Mob joined ("the GM started this on purpose"), and a
+   joining Mob pulled in every unaware Mob that could see it, so whole maps woke up at once.
+   Now, at the start of combat and at the start of every round, a Mob joins only if it can see a crawler itself:
+   in line of sight, within 120 ft, the crawler not sneaking, and the crawler not in darkness (unless the Mob sees in the dark).
+   Everyone else stays 💤 unaware until they see someone, get hit, hear a ✊ knock, notice a 👁 peek, or you declare an Attack for
+   them. A Mob that gets attacked still alerts the unaware Mobs that can see it. */
+const MOB_SIGHT_FT = 120;
+const mobSeesCrawler = (m, c) => !!c && !c.sneak && !c.dead && inScene(c) && distFt(m, c) <= MOB_SIGHT_FT && losOK(m, c) && (lightOf(c) !== 'dark' || seesInDark(m));
+engageScan = function (fresh) {
+  if (!state.combat.active) return;
+  const mobs = liveMobs(), crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t));
+  if (fresh) mobs.forEach(m => { m.unaware = true; m.engSeen = 1; delete m.engFresh; });
+  const joined = mobs.filter(m => m.unaware && crew.some(c => mobSeesCrawler(m, c)));
+  joined.forEach(m => { delete m.unaware; });
+  if (joined.length && !fresh && !IS_PLAYER) toast(`💢 ${joined[0].name}${joined.length > 1 ? ` and ${joined.length - 1} more` : ''} join${joined.length === 1 ? 's' : ''} the fight.`);
+  if (joined.length) log(`💢 ${joined.map(m => m.name).join(', ')} ${joined.length === 1 ? 'sees' : 'see'} the crawlers and ${joined.length === 1 ? 'joins' : 'join'} the fight.`);
+  // a sneaking crawler an engaged Mob can see is found out
+  for (const c of state.tokens) if (c.kind === 'crawler' && c.sneak && mobs.some(m => !m.unaware && losOK(m, c))) { delete c.sneak; log(`👀 ${c.name} is spotted.`); }
+};
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0210';
+const APP_VERSION = 'v.0211';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
