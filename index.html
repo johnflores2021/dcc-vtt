@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0192</title>
+<title>DCC VTT — Combat Core v.0193</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -17359,8 +17359,139 @@ if (IS_PLAYER && !IS_DECK && (() => { try { return sessionStorage.getItem(SPECTA
     #specBack .specPick { display: flex; align-items: center; gap: 8px; padding: 7px 10px; background: transparent; border: 0; border-bottom: 1px solid rgba(148,163,184,.15); color: #e2e8f0; text-align: left; cursor: pointer }
     #specBack .specPick:hover { background: rgba(251,191,36,.08) } #specBack .specPick .muted { margin-left: auto }</style>`);
 }
+/* ---------- v.0193 (GM request): 🤖 CPU-controlled crawlers ----------
+   Tick "🤖 CPU controlled" on a crawler's Inspect page (GM). While nobody has claimed it on a deck, the app plays its turn:
+   • Step 2 (React): attacks coming at it → Evade (1 Action, one Check per attack); then it locks in.
+   • Step 4 (Act), one CPU crawler at a time, Action by Action, at a watchable pace:
+       1. Help first: a Dying ally in reach, or itself / an ally at 35% Health Bar or less → a healing Spell (Mana allowing)
+          or a healing potion on its Hotlist (potions are drunk by the crawler itself).
+       2. Otherwise attack: of the attacks it can use right now (Hotlist / held weapon, Mana allowing) and the targets it can
+          hit (in range and in line of sight), the one with the best expected damage (hit chance × average damage).
+       3. Nothing in reach: a Move toward the nearest Mob it can see (melee closes to adjacent), then try again.
+       4. Nothing useful left: it keeps its Actions.
+     Rolls reveal themselves after a beat so everyone sees the dice; damage rolls as usual. The log says what it did and why.
+   It never acts while a roll from someone else is open, in Edit mode, while combat is paused, or after you move the step on.
+   Untick to take it back. A player claiming the crawler on a deck also takes over. */
+const cpuOn = t => !!(t && t.kind === 'crawler' && t.cpu && !t.dead && !(state.claims || {})[t.id] && inScene(t));
+const cpuSleep = ms => new Promise(r => setTimeout(r, ms));
+let cpuBusy = false;
+function cpuHealSources(t) {
+  return healSources(t).filter(s => { const h = (t.hotbar || [])[s.i]; if (!h) return false;
+    if (h.type === 'spell') { const d = spellDef(h.ref); return !(d && /not an interrupt/i.test(d.lim || '') && reactPhase()) && num(t.mp) >= s.mana; }
+    const it = itemOf(t, h.ref); return it && num(it.qty, 1) > 0; });
+}
+function cpuHealPlan(t) {
+  const allies = state.tokens.filter(x => x.kind === 'crawler' && !x.dead && inScene(x));
+  const need = allies.filter(x => x.dying != null || (x.hbSlots && x.hb / x.hbSlots <= .35)).sort((a, b) => (a.dying != null ? -1 : 0) - (b.dying != null ? -1 : 0) || a.hb / a.hbSlots - b.hb / b.hbSlots);
+  if (!need.length) return null;
+  for (const who of need) for (const s of cpuHealSources(t)) {
+    const h = t.hotbar[s.i];
+    if (h.type === 'item' && who.id !== t.id) continue; // potions: the drinker heals
+    if (s.self && who.id !== t.id) continue;
+    if (h.type === 'spell') { const d = spellDef(h.ref), ft = d ? parseInt(d.rng, 10) : 0; if (ft && who.id !== t.id && distFt(t, who) > ft) continue; if (who.id !== t.id && !losOK(t, who)) continue; }
+    return { src: s, who };
+  }
+  return null;
+}
+function cpuAttackPlan(t) {
+  const atks = crawlerAttacks(t), foes = validTargets(t).filter(x => x.kind === 'mob' && !x.dead && !x.unaware);
+  let best = null;
+  atks.forEach((a, i) => {
+    if (typeof atkOnHot === 'function' && !atkOnHot(t, a)) return; // off-Hotlist Spells need a Retrieve first: skip
+    const spell = /\(spell\)$/i.test(a.name || ''), sd = spell && spellDef(a.name.replace(/\s*\(spell\)$/i, '')), cost = sd && !a.viaItem ? parseInt(sd.mana, 10) || 0 : 0;
+    if (cost > num(t.mp)) return;
+    const avg = aiAvg(a.dmg) + (a.rankDie && typeof rankDiceOf === 'function' ? rankDiceOf(a) * aiAvg(a.rankDie) : 0);
+    for (const f of foes) {
+      if (distFt(t, f) > num(a.range, 5)) continue;
+      const p = Math.min(.95, Math.max(.05, (21 + num(a.hit) - evadeOf(f)) / 20)) * (a.untrained ? .6 : 1);
+      const v = p * avg + (f.hbSlots ? (1 - f.hb / f.hbSlots) * .5 : 0) - cost * .15; // a little pull toward hurt foes; Mana isn't free
+      if (!best || v > best.v) best = { a, i, f, v, p };
+    }
+  });
+  return best;
+}
+function cpuMoveToward(t) { // one Move Action toward the nearest Mob it can see
+  const foes = state.tokens.filter(x => x.kind === 'mob' && !x.dead && inScene(x) && !x.hidden && !x.unaware && losOK(t, x));
+  if (!foes.length || num(t.actions) < 1) return false;
+  const b = moveBudget(t), reach = Math.max(0, b.free) + b.per, field = findPath(t, t, null, reach); if (!field) return false;
+  const near = p => foes.reduce((v, f) => Math.min(v, distFt({ ...t, x: p.x, y: p.y }, f)), 999), now = near(t);
+  let best = null;
+  for (const [k, cost] of field) { if (!cost) continue; const [x, y] = k.split(',').map(Number); if (occupiedBy(t, x, y)) continue; const d = near({ x, y }); if (d >= now) continue;
+    if (!best || d < best.d || (d === best.d && cost < best.cost)) best = { x, y, d, cost }; }
+  if (!best) return false;
+  let ok = false;
+  mutate(() => { const start = { x: t.x, y: t.y }; t.x = best.x; t.y = best.y; ok = moveRules(t, { start }, false) !== false; if (!ok) { t.x = start.x; t.y = start.y; return false; }
+    log(`🤖 ${t.name} moves ${best.cost} ft toward the nearest Mob.`); });
+  return ok && (t.x !== undefined);
+}
+async function cpuRoll(t) { // reveal its open roll after a beat, let the damage show, then close it
+  const r = state.roll; if (!r || r.crawlerId !== t.id) return;
+  await cpuSleep(1600); if (state.roll === r && !r.revealed) act('revealRoll');
+  await cpuSleep(r.dmg || (state.roll === r && state.roll.dmg) ? (typeof dmgShowMs === 'function' ? dmgShowMs(state.roll.dmg) : 4500) : 1800);
+  if (state.roll === r) act('closeRoll');
+}
+const cpuStillActing = (t, key) => cpuOn(t) && `${state.combat.round}|${state.combat.step}` === key && !editOn() && !state.combat.paused;
+async function cpuAct(t) {
+  const key = `${state.combat.round}|${state.combat.step}`, tried = new Set();
+  log(`🤖 ${t.name} takes their turn.`);
+  for (let guard = 0; guard < 8 && cpuStillActing(t, key) && num(t.actions) > 0 && t.dying == null; guard++) {
+    while (state.roll && !state.roll.revealed) { await cpuSleep(600); if (!cpuStillActing(t, key)) return; }
+    await cpuSleep(700);
+    const heal = cpuHealPlan(t);
+    if (heal && !tried.has('heal')) {
+      tried.add('heal'); const h = t.hotbar[heal.src.i];
+      if (h.type === 'item') { const it = itemOf(t, h.ref); mutate(() => { log(`🤖 ${t.name} drinks ${it.name} (Health Bar ${t.hb}/${t.hbSlots}).`); return invOp(t, 'use', { itemId: it.id }); }); }
+      else mutate(() => { log(`🤖 ${t.name} casts ${h.ref} on ${heal.who.name}${heal.who.dying != null ? ' (Dying)' : ''}.`); return doHeal(t, heal.src.i, heal.who.id); });
+      continue;
+    }
+    const plan = cpuAttackPlan(t);
+    if (plan && !tried.has(plan.a.name + plan.f.id)) {
+      tried.add(plan.a.name + plan.f.id); state.sel.attacker = t.id; state.sel.target = plan.f.id;
+      log(`🤖 ${t.name}: ${plan.a.name} → ${plan.f.name} (${Math.round(plan.p * 100)}% to hit).`);
+      const before = state.roll; act('inspAttack', t.id, { dataset: { k: String(plan.i), tgt: plan.f.id } });
+      if (state.roll && state.roll !== before && state.roll.crawlerId === t.id) await cpuRoll(t);
+      continue;
+    }
+    if (!tried.has('move') && cpuMoveToward(t)) { tried.add('move'); continue; }
+    break;
+  }
+  if (cpuOn(t)) log(`🤖 ${t.name} is done${num(t.actions) ? ` (keeps ${t.actions} Action${t.actions > 1 ? 's' : ''})` : ''}.`);
+}
+async function cpuReact(t) {
+  const inc = incomingFor(t).filter(x => !state.evades[`${x.d.id}:${t.id}`]);
+  if (inc.length && num(t.actions) > 0) {
+    while (state.roll && !state.roll.revealed && state.roll.crawlerId !== t.id) await cpuSleep(500);
+    log(`🤖 ${t.name} Evades ${inc.length} attack${inc.length > 1 ? 's' : ''}.`);
+    mutate(() => evadeAll(t)); await cpuSleep(1400);
+    if (state.roll && state.roll.crawlerId === t.id && !state.roll.revealed) act('revealRoll');
+    await cpuSleep(900); if (state.roll && state.roll.crawlerId === t.id) act('closeRoll');
+  }
+  if (!isLocked(t)) mutate(() => { state.locked[t.id] = true; log(`🤖 ${t.name} locks in.`); });
+}
+async function cpuTick() {
+  if (IS_PLAYER || cpuBusy) return; const c = state.combat;
+  if (!c.active || c.round < 1 || c.setup || c.paused || editOn()) return;
+  if (state.roll && !state.roll.revealed) return; // someone else's roll is open
+  const crew = state.tokens.filter(cpuOn);
+  if (!crew.length) return;
+  cpuBusy = true;
+  try {
+    if (c.step === 1) for (const t of crew) { if (t.dying != null || isLocked(t)) continue; await cpuReact(t); }
+    if (c.step === 3) { const k = `${c.round}`; for (const t of crew) { if (t.cpuTurn === k || num(t.actions) < 1 || t.dying != null) continue; t.cpuTurn = k; await cpuAct(t); } }
+  } catch (e) { console.warn('cpu crawler', e); } finally { cpuBusy = false; }
+}
+if (!IS_PLAYER) setInterval(cpuTick, 900);
+playerState = (orig => function () { const s = orig.apply(this, arguments); (s.tokens || []).forEach(t => { delete t.cpuTurn; }); return s; })(playerState);
+// the switch on the crawler's Inspect page
+inspectCrawler = (orig => function (t) {
+  const h = orig.apply(this, arguments); if (IS_PLAYER) return h;
+  const claimed = (state.claims || {})[t.id];
+  return `<div class="sec cpuSec"><label class="row small" style="cursor:pointer"><input type="checkbox" data-cpu="${t.id}" ${t.cpu ? 'checked' : ''}> <b>🤖 CPU controlled</b>
+    <span class="muted small grow">${claimed ? 'A player has claimed this crawler: they play it.' : t.cpu ? 'Evades, heals and attacks on its own in a fight.' : 'Let the app play this crawler in fights.'}</span></label></div>` + h;
+})(inspectCrawler);
+document.addEventListener('change', e => { const el = e.target; if (!el || !el.dataset || !el.dataset.cpu || IS_PLAYER) return; const t = tok(el.dataset.cpu); if (t) mutate(() => { t.cpu = el.checked; delete t.cpuTurn; log(`🤖 ${t.name} is ${t.cpu ? 'now CPU controlled' : 'back under your control'}.`); }); });
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0192';
+const APP_VERSION = 'v.0193';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
