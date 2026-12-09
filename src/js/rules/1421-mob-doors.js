@@ -72,40 +72,54 @@ aiDeclare = (orig => function (m, plan) {
   return d;
 })(aiDeclare);
 // Resolve: open the doors the Mob walks (or attacks) through; bashers roll
-resolveDecl = (orig => function (d) {
-  const m = tok(d.mobId); if (!m || d.resolved) return orig.apply(this, arguments);
+function mobDoorsPrep(d) { // before a Mob's turn plays: open the doors it walks (or attacks) through; stop it at a barred one
+  const m = tok(d.mobId); if (!m || d.resolved || d.doorsDone) return; d.doorsDone = true;
   try {
-    const doors = (d.aiDoors || []).map(doorByKey).filter(w => w && w[4] === 'door'), barred = doors.filter(doorBlocked);
-    if (doors.length) {
-      const from = { x: Math.round(m.x), y: Math.round(m.y) }, opened = new Set(), s = m.size || 1;
-      if (d.moveTo && (d.moveTo.x !== from.x || d.moveTo.y !== from.y)) {
-        const p = withDoors(doors, 'open', () => findPath(m, from, d.moveTo)), path = (p && p.path) || [];
-        walk: for (let i = 1; i < path.length; i++) for (const w of doors) if (anyCross([w], path[i - 1].x + s / 2, path[i - 1].y + s / 2, path[i].x + s / 2, path[i].y + s / 2)) {
-          if (barred.includes(w)) { // barred since it planned (a barricade or someone holding it): it stops at the door
-            d.moveTo = i > 1 ? { x: path[i - 1].x, y: path[i - 1].y } : null; d.atkIdx = -1; d.targetId = null;
-            log(`🚪 ${m.name} finds the door ${dInfoPeek(w).barricade ? 'barricaded' : doorHold(w) ? 'held shut' : 'locked'} and stops.`); break walk;
-          }
-          opened.add(w);
+    const doors = (d.aiDoors || []).map(doorByKey).filter(w => w && w[4] === 'door'), barred = doors.filter(doorBlocked); if (!doors.length) return;
+    const from = { x: Math.round(m.x), y: Math.round(m.y) }, opened = new Set(), s = m.size || 1;
+    if (d.moveTo && (d.moveTo.x !== from.x || d.moveTo.y !== from.y)) {
+      const p = withDoors(doors, 'open', () => findPath(m, from, d.moveTo)), path = (p && p.path) || [];
+      walk: for (let i = 1; i < path.length; i++) for (const w of doors) if (anyCross([w], path[i - 1].x + s / 2, path[i - 1].y + s / 2, path[i].x + s / 2, path[i].y + s / 2)) {
+        if (barred.includes(w)) { // barred since it planned (a barricade or someone holding it): it stops at the door
+          d.moveTo = i > 1 ? { x: path[i - 1].x, y: path[i - 1].y } : null; d.atkIdx = -1; d.targetId = null;
+          log(`🚪 ${m.name} finds the door ${dInfoPeek(w).barricade ? 'barricaded' : doorHold(w) ? 'held shut' : 'locked'} and stops.`); break walk;
         }
+        opened.add(w);
       }
-      const end = d.moveTo || from, tg = d.targetId && tok(d.targetId);
-      if (tg && d.atkIdx >= 0) for (const w of doors) if (!opened.has(w) && !barred.includes(w) && anyCross([w], end.x + s / 2, end.y + s / 2, tg.x + (tg.size || 1) / 2, tg.y + (tg.size || 1) / 2)) opened.add(w);
-      opened.forEach(w => { w[4] = 'open'; });
-      if (opened.size) log(`🚪 ${m.name} opens ${opened.size > 1 ? opened.size + ' doors' : 'the door'}.`);
     }
+    const end = d.moveTo || from, tg = d.targetId && tok(d.targetId);
+    if (tg && d.atkIdx >= 0) for (const w of doors) if (!opened.has(w) && !barred.includes(w) && anyCross([w], end.x + s / 2, end.y + s / 2, tg.x + (tg.size || 1) / 2, tg.y + (tg.size || 1) / 2)) opened.add(w);
+    opened.forEach(w => { w[4] = 'open'; });
+    if (opened.size) log(`🚪 ${m.name} opens ${opened.size > 1 ? opened.size + ' doors' : 'the door'}.`);
   } catch (e) { console.warn('mob doors', e); }
+}
+function mobBashNow(d) { // the Str roll, with a dice card on every screen
+  const m = tok(d.mobId), w = d.bashDoor && doorByKey(d.bashDoor); if (!m || m.dead || !w || w[4] !== 'door' || d.bashDone) return; d.bashDone = true;
+  const r = doorBash(m, w);
+  log(`💥 ${m.name} bashes the door: ${r.txt} → ${r.ok ? 'it bursts open!' : 'it holds.'}`);
+  (state.bashq = (state.bashq || []).filter(e => Date.now() - e.t < 8000)).push({ id: uid(), t: Date.now(), name: m.name, nat: r.nat, mod: r.mod, tot: r.tot, dc: r.dc, why: r.why, hold: r.hold, ok: r.ok });
+}
+resolveDecl = (orig => function (d) {
+  if (!d.resolved) mobDoorsPrep(d);
   const r = orig.apply(this, arguments);
-  if (d.bashDoor) {
-    const w = doorByKey(d.bashDoor);
-    if (w && w[4] === 'door') {
-      const { ok, txt } = doorBash(m, w);
-      log(`💥 ${m.name} bashes the door: ${txt} → ${ok ? 'it bursts open!' : 'it holds.'}`);
-      if (ok && !IS_PLAYER) toast(`💥 ${m.name} bursts the door open!`);
-    }
-  }
+  if (d.bashDoor) mobBashNow(d);
   return r;
 })(resolveDecl);
-playerState = (orig => function () { const s = orig.apply(this, arguments); (s.decls || []).forEach(d => { delete d.aiDoors; delete d.bashDoor; }); return s; })(playerState);
+// the animated Mob turn (Step 3) doesn't go through resolveDecl: open doors before it plays, and bash once the moves are done
+resolveAll = (orig => function () {
+  if (IS_PLAYER) return orig.apply(this, arguments);
+  const bash = state.decls.filter(d => !d.resolved && d.bashDoor);
+  state.decls.filter(d => !d.resolved).forEach(mobDoorsPrep);
+  const r = orig.apply(this, arguments);
+  if (bash.length) {
+    let tries = 0;
+    const go = () => { if (state.resolveQ && tries++ < 80) return setTimeout(go, 250); // wait for the walking to finish
+      bash.forEach((d, i) => setTimeout(() => { mobBashNow(d); commit(); }, i * 2400)); };
+    setTimeout(go, 300);
+  }
+  return r;
+})(resolveAll);
+playerState = (orig => function () { const s = orig.apply(this, arguments); (s.decls || []).forEach(d => { delete d.aiDoors; delete d.bashDoor; delete d.doorsDone; delete d.bashDone; }); return s; })(playerState);
 // GM control: Inspect → 🤖 Mob AI → Doors
 inspectMob = (orig => function (m) {
   const h = orig.apply(this, arguments); if (IS_PLAYER) return h;

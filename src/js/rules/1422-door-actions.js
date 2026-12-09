@@ -34,9 +34,10 @@ function doorBlocked(w) { const i = dInfoPeek(w); return !!(i.locked || i.barric
 function doorBash(m, w) { // a Mob forcing a door: Str vs 10 (stuck), 15 (locked / barricaded), and against whoever holds it
   const i = dInfoPeek(w), dc = i.locked || i.barricade ? 15 : 10, holder = doorHold(w), mod = statMod(st(m, 'str'));
   const r = throwD20('normal'), tot = r.kept + mod; let ok = r.kept !== 1 && (r.kept === 20 || tot >= dc), txt = `d20 ${r.kept} ${mod >= 0 ? '+' : '−'} ${Math.abs(mod)} Str = ${tot} vs ${dc}${i.barricade ? ' (barricaded)' : i.locked ? ' (locked)' : ''}`;
-  if (ok && holder) { const hr = throwD20('normal'), hm = statMod(st(holder, 'str')), ht = hr.kept + hm; if (tot <= ht) ok = false; txt += `; ${holder.name} holds with ${ht}`; }
+  let hold = null;
+  if (ok && holder) { const hr = throwD20('normal'), hm = statMod(st(holder, 'str')), ht = hr.kept + hm; hold = { name: holder.name, nat: hr.kept, mod: hm, tot: ht }; if (tot <= ht) ok = false; txt += `; ${holder.name} holds with ${ht}`; }
   if (ok) { w[4] = 'open'; delete i.barricade; delete i.held; const k = doorKey(w); if (state.doorInfo && state.doorInfo[k]) { delete state.doorInfo[k].barricade; delete state.doorInfo[k].held; } }
-  return { ok, txt };
+  return { ok, txt, nat: r.kept, mod, tot, dc, hold, why: i.barricade ? 'barricaded' : i.locked ? 'locked' : '' };
 }
 const doorEye = c => (exploringParty() && state.party && state.party.set) ? { ...c, x: state.party.x, y: state.party.y, size: 1 } : c;
 const doorSpot = w => { const p = doorMid(w); return { x: p.x - .5, y: p.y - .5, size: 1 }; };
