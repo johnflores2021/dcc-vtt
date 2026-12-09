@@ -38,7 +38,17 @@ function beltHTML(t, deck) {
     return `<button class="beltSlot${look.size === 3 ? ' glow' : ''}${hot ? '' : ' packed'}" ${attr} data-tip="belt:${t.id}|${i.id}" style="--pc:${look.color}">${bottleSVG(look)}
       <span class="beltQty">×${num(i.qty, 1)}</span>${hot ? '' : '<span class="beltPack">🎒</span>'}</button>`; }).join('')}</div>`;
 }
-rxHTML = (orig => function (t, deck) { const h = orig.apply(this, arguments); return beltHTML(t, deck) + h; })(rxHTML);
+// v.0190 (GM request): the belt sits at the bottom: the end of the deck's Combat tab, and the end of a crawler's Inspect page
+renderDeck = (orig => function () {
+  const r = orig.apply(this, arguments); if (!IS_DECK || deckTab !== 'combat') return r;
+  const t = tok(deckClaim()), body = document.querySelector('#deckApp .deckBody'); if (t && body && !body.querySelector('.potionBelt')) body.insertAdjacentHTML('beforeend', beltHTML(t, true));
+  return r;
+})(renderDeck);
+renderSide = (orig => function () {
+  const r = orig.apply(this, arguments); if (IS_PLAYER || tab !== 'inspect') return r;
+  const t = tok(state.sel.attacker), panel = document.getElementById('panel'); if (t && t.kind === 'crawler' && panel && !panel.querySelector('.potionBelt')) panel.insertAdjacentHTML('beforeend', beltHTML(t, false));
+  return r;
+})(renderSide);
 tipHTML = (orig => function (kind, key) {
   if (kind !== 'belt') return orig.apply(this, arguments);
   const [tid, iid] = String(key).split('|'), t = tok(tid), i = t && itemOf(t, iid); if (!i) return '';
