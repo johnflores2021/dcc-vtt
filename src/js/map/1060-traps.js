@@ -103,7 +103,7 @@ function trapSpring(o, who) {
     log(`${t.name} Evades ${o.name}: d20 ${roll.dice.join('/')} ${mod >= 0 ? '+' : '−'}${Math.abs(mod)} = ${total} vs ${dc} → ${tier}${amount ? `, ${amount} damage` : ', no damage'}.`);
     if (amount) log(applyDamage(t, amount, { type: tr.type, aoe: zone === 'full' }));
     if (!ok && tr.debuff && DEBUFFS[tr.debuff]) log(addDebuff(t, tr.debuff));
-    if (injury && DEBUFFS[injury]) log(addDebuff(t, injury));
+    if (injury && DEBUFFS[injury]) log(injuryLater(t, injury));
     lines.push(`${t.name}: ${tier}${amount ? ` · ${amount} ${tr.type}` : ''}`);
   }
   celebrate("⚠️ IT'S A TRAP!", [`${who.name} sets off ${o.name}`, ...lines.slice(0, 4)], '#ef4444');

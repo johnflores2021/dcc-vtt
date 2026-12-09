@@ -105,7 +105,7 @@ function applyPendingTarget(p, tg, mode) {
   if (mode === 'auto') {
     const o = outcomeFor(p, tg);
     if (o.amount > 0) log(applyDamage(t, o.amount, { type: p.type, ap: p.ap, aoe: tg.zone === 'full' || tg.zone === 'splash' })); else log(`${t.name} evades ${p.label}.`);
-    if (o.injury && t.kind === 'crawler') log(addDebuff(t, o.injury) + ' (after combat)');
+    if (o.injury && t.kind === 'crawler') log(injuryLater(t, o.injury));
   } else {
     const amt = mode === 'none' ? 0 : Math.floor(p.total * (mode === 'half' ? 0.5 : 1));
     if (amt > 0) log(applyDamage(t, amt, { type: p.type, ap: p.ap, aoe: tg.zone === 'full' || tg.zone === 'splash' })); else log(`${t.name}: no damage from ${p.label}.`);

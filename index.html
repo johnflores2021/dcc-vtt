@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0205</title>
+<title>DCC VTT — Combat Core v.0206</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1552,6 +1552,20 @@ function addDebuff(t, name, opts = {}) {
 }
 function log(msg) { if (msg) state.log.push(`${state.combat.active ? 'R' + state.combat.round + ' ' : ''}${msg}`); }
 
+/* ---------- v.0206 (rules fix): Evade injuries land after combat (core rulebook, Evade results / Injuries p. 96) ----------
+   Major Fail → Minor Injury, Critical Fail → Major Injury, both "after combat, once the adrenaline wears off". During combat
+   they wait on the crawler (t.injLater) and are added when combat ends; outside combat they apply at once. */
+function injuryLater(t, name) {
+  if (!t) return ''; if (t.kind !== 'crawler') return addDebuff(t, name);
+  if (!state.combat.active) return addDebuff(t, name);
+  (t.injLater = t.injLater || []).push(name);
+  return `${t.name} will take a ${name} after combat (when the adrenaline wears off).`;
+}
+function injuriesLand() {
+  for (const t of state.tokens) { if (!t.injLater || !t.injLater.length) continue;
+    const list = t.injLater; delete t.injLater; if (t.dead) continue;
+    for (const n of list) log(addDebuff(t, n) + ' (combat is over)'); }
+}
 /* ---------- Combat flow ---------- */
 function resetActions() { state.tokens.forEach(t => { t.actions = (t.dead || t.dying != null) ? 0 : actionsMax(t); t.favorUsed = false; }); }
 function startCombat(surprise) {
@@ -2270,7 +2284,7 @@ function applyPendingTarget(p, tg, mode) {
   if (mode === 'auto') {
     const o = outcomeFor(p, tg);
     if (o.amount > 0) log(applyDamage(t, o.amount, { type: p.type, ap: p.ap, aoe: tg.zone === 'full' || tg.zone === 'splash' })); else log(`${t.name} evades ${p.label}.`);
-    if (o.injury && t.kind === 'crawler') log(addDebuff(t, o.injury) + ' (after combat)');
+    if (o.injury && t.kind === 'crawler') log(injuryLater(t, o.injury));
   } else {
     const amt = mode === 'none' ? 0 : Math.floor(p.total * (mode === 'half' ? 0.5 : 1));
     if (amt > 0) log(applyDamage(t, amt, { type: p.type, ap: p.ap, aoe: tg.zone === 'full' || tg.zone === 'splash' })); else log(`${t.name}: no damage from ${p.label}.`);
@@ -3891,8 +3905,8 @@ function act(name, id, el) {
     case 'applyArea': return mutate(() => {
       const r = state.lastRoll, t = tok(id); if (!r || !t) return false;
       const k = el.dataset.k, base = { type: r.type, ap: r.ap, aoe: true };
-      if (k === 'major') { log(applyDamage(t, r.total + F(), base)); if (t.kind === 'crawler') log(addDebuff(t, 'Minor Injury') + ' (after combat)'); }
-      else if (k === 'crit') { log(applyDamage(t, r.total * 2, base)); if (t.kind === 'crawler') log(addDebuff(t, 'Major Injury') + ' (after combat)'); }
+      if (k === 'major') { log(applyDamage(t, r.total + F(), base)); if (t.kind === 'crawler') log(injuryLater(t, 'Minor Injury')); }
+      else if (k === 'crit') { log(applyDamage(t, r.total * 2, base)); if (t.kind === 'crawler') log(injuryLater(t, 'Major Injury')); }
       else log(applyDamage(t, Math.floor(r.total * num(k, 1)), base));
       r.applied = [...(r.applied || []), t.id];
     });
@@ -3986,8 +4000,8 @@ function act(name, id, el) {
       if (id === 'miss') { log(`${t.name} evades.`); }
       else if (id === 'hit') log(applyDamage(t, r.total, base));
       else if (id === 'half') log(applyDamage(t, Math.floor(r.total / 2), base));
-      else if (id === 'major') { log(applyDamage(t, r.total + F(), base)); log(addDebuff(t, 'Minor Injury') + ' (after combat)'); }
-      else if (id === 'crit') { log(applyDamage(t, r.total * 2, base)); log(addDebuff(t, 'Major Injury') + ' (after combat)'); }
+      else if (id === 'major') { log(applyDamage(t, r.total + F(), base)); log(injuryLater(t, 'Minor Injury')); }
+      else if (id === 'crit') { log(applyDamage(t, r.total * 2, base)); log(injuryLater(t, 'Major Injury')); }
       state.lastRoll = null;
     });
     case 'applyManual': {
@@ -12569,7 +12583,7 @@ function trapSpring(o, who) {
     log(`${t.name} Evades ${o.name}: d20 ${roll.dice.join('/')} ${mod >= 0 ? '+' : '−'}${Math.abs(mod)} = ${total} vs ${dc} → ${tier}${amount ? `, ${amount} damage` : ', no damage'}.`);
     if (amount) log(applyDamage(t, amount, { type: tr.type, aoe: zone === 'full' }));
     if (!ok && tr.debuff && DEBUFFS[tr.debuff]) log(addDebuff(t, tr.debuff));
-    if (injury && DEBUFFS[injury]) log(addDebuff(t, injury));
+    if (injury && DEBUFFS[injury]) log(injuryLater(t, injury));
     lines.push(`${t.name}: ${tier}${amount ? ` · ${amount} ${tr.type}` : ''}`);
   }
   celebrate("⚠️ IT'S A TRAP!", [`${who.name} sets off ${o.name}`, ...lines.slice(0, 4)], '#ef4444');
@@ -17682,8 +17696,20 @@ trapsCheck = (orig => function () {
   if (checksPaused()) { (state.objects || []).forEach(o => { if (o.trap) delete o.trap.inside; }); for (const k of Object.keys(trapLast)) delete trapLast[k]; return; }
   return orig.apply(this, arguments);
 })(trapsCheck);
+/* v.0206: pending injuries land when combat ends, and show on the crawler meanwhile */
+tidy = (orig => function () { // however combat ends (End combat, switching to Explore), waiting injuries land
+  const r = orig.apply(this, arguments);
+  if (!IS_PLAYER && !state.combat.active && state.tokens.some(t => t.injLater && t.injLater.length)) injuriesLand();
+  return r;
+})(tidy);
+tipHTML = (orig => function (kind, key) {
+  if (kind === 'inj') return `<b>${esc(key)} after combat</b><div>Lands when combat ends (core rulebook: injuries hit once the adrenaline wears off). Until then no penalty.</div>`;
+  return orig.apply(this, arguments);
+})(tipHTML);
+const injLaterChips = t => (t.injLater || []).map(n => `<span class="chip" data-tip="inj:${esc(n)}" style="opacity:.75;border-style:dashed">⏳ ${esc(n)} after combat</span>`).join('');
+inspDebuffs = (orig => function (t) { return orig.apply(this, arguments) + (t.injLater && t.injLater.length ? `<div class="row small" style="gap:4px;flex-wrap:wrap">${injLaterChips(t)}</div>` : ''); })(inspDebuffs);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0205';
+const APP_VERSION = 'v.0206';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

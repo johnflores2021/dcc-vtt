@@ -152,8 +152,8 @@ function act(name, id, el) {
     case 'applyArea': return mutate(() => {
       const r = state.lastRoll, t = tok(id); if (!r || !t) return false;
       const k = el.dataset.k, base = { type: r.type, ap: r.ap, aoe: true };
-      if (k === 'major') { log(applyDamage(t, r.total + F(), base)); if (t.kind === 'crawler') log(addDebuff(t, 'Minor Injury') + ' (after combat)'); }
-      else if (k === 'crit') { log(applyDamage(t, r.total * 2, base)); if (t.kind === 'crawler') log(addDebuff(t, 'Major Injury') + ' (after combat)'); }
+      if (k === 'major') { log(applyDamage(t, r.total + F(), base)); if (t.kind === 'crawler') log(injuryLater(t, 'Minor Injury')); }
+      else if (k === 'crit') { log(applyDamage(t, r.total * 2, base)); if (t.kind === 'crawler') log(injuryLater(t, 'Major Injury')); }
       else log(applyDamage(t, Math.floor(r.total * num(k, 1)), base));
       r.applied = [...(r.applied || []), t.id];
     });
@@ -247,8 +247,8 @@ function act(name, id, el) {
       if (id === 'miss') { log(`${t.name} evades.`); }
       else if (id === 'hit') log(applyDamage(t, r.total, base));
       else if (id === 'half') log(applyDamage(t, Math.floor(r.total / 2), base));
-      else if (id === 'major') { log(applyDamage(t, r.total + F(), base)); log(addDebuff(t, 'Minor Injury') + ' (after combat)'); }
-      else if (id === 'crit') { log(applyDamage(t, r.total * 2, base)); log(addDebuff(t, 'Major Injury') + ' (after combat)'); }
+      else if (id === 'major') { log(applyDamage(t, r.total + F(), base)); log(injuryLater(t, 'Minor Injury')); }
+      else if (id === 'crit') { log(applyDamage(t, r.total * 2, base)); log(injuryLater(t, 'Major Injury')); }
       state.lastRoll = null;
     });
     case 'applyManual': {
