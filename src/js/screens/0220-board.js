@@ -38,7 +38,7 @@ function renderBoard() {
                  state.fx && Date.now() - state.fx.t < 1200 && state.fx.ids.includes(t.id) ? 'hitfx' : '', state.dragId === t.id ? 'lifted' : '', t.walking ? 'walking' : '', t.dodgeAt && Date.now() - t.dodgeAt < 600 ? 'dodge' : ''].join(' ');
     const pet = t.petName ? `<span class="pet" title="${esc(t.petName)}">${esc(t.petIcon || '🐾')}</span>` : '';
     const dy = t.dying != null && !t.dead ? `<span class="dyingN" title="Dying: rounds left">${t.dying}</span>` : '';
-    const db = t.debuffs.length ? `<span class="badges">${t.debuffs.slice(0, 3).map(x => `<i>${esc(abbr(x.name))}${x.stacks > 1 ? x.stacks : ''}</i>`).join('')}${t.debuffs.length > 3 ? `<i>+${t.debuffs.length - 3}</i>` : ''}</span>` : '';
+    const db = t.debuffs.length ? `<span class="badges">${t.debuffs.slice(0, 3).map(x => `<i data-tip="d:${esc(x.name)}">${esc(abbr(x.name))}${x.stacks > 1 ? x.stacks : ''}</i>`).join('')}${t.debuffs.length > 3 ? `<i>+${t.debuffs.length - 3}</i>` : ''}</span>` : '';
     const tip = `${t.name}${t.debuffs.length ? ' · ' + t.debuffs.map(x => x.name + (x.stacks > 1 ? ' ×' + x.stacks : '')).join(', ') : ''}${t.petName ? ' · pet: ' + t.petName : ''}`;
     return `<div class="${cls}" data-id="${t.id}" style="left:${px}px;top:${py}px;width:${d}px;height:${d}px;--w:${puckWall(d)}px;--fx:${state.fx ? esc(state.fx.color) : '#fff'}${dodgeStyle(t)}${elevStyle(t)}" title="${esc(tip)}">
       ${puckBase(t, d)}<div class="face">${t.dead ? '' : tokenRing(t, d, state.sel.attacker === t.id, state.sel.target === t.id)}
