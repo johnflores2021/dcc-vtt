@@ -31,7 +31,8 @@ rxHTML = (orig => function (t, deck) {
     const src = box.querySelector('select[data-rx="healSrc"]');
     const add = (key, ic, label, tip, popBox) => {
       ABTIPS[key] = tip; const open = abOpen.has(key);
-      btns.push(`<button class="abBtn${off ? ' off' : ''}${open ? ' on' : ''}" data-ab="${esc(key)}" data-tip="ab:${esc(key)}" aria-label="${esc(label)}"><span class="abI">${ic}</span><span class="abL">${esc(label)}</span></button>`);
+      const cat = typeof iconCat === 'function' ? iconCat(t, label, null) : 'skill'; // v.0181: coloured by kind like the attack / Spell icons
+      btns.push(`<button class="abBtn ic${off ? ' off' : ''}${open ? ' on' : ''}" data-ab="${esc(key)}" data-tip="ab:${esc(key)}" data-cat="${cat}" style="${typeof iconCatStyle === 'function' ? iconCatStyle(cat) : ''}" aria-label="${esc(label)}"><span class="abI">${ic}</span><span class="abL">${esc(label)}</span></button>`);
       pops.push(`<div class="abPop" data-abpop="${esc(key)}" ${open ? '' : 'hidden'}>${popBox.outerHTML}</div>`);
     };
     if (src) { // one icon per healing source

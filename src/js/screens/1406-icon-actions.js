@@ -17,9 +17,39 @@ function iconFor(name) {
   const hit = SKILL_ICONS[n] || Object.entries(SKILL_ICONS).find(([k]) => low(k) === low(n))?.[1] || (ICON_WORDS.find(([rx]) => rx.test(n)) || [])[1];
   return { glyph: hit || (n[0] || '?').toUpperCase(), hue: iconHue(n), text: !hit };
 }
-function iconBtnHTML(key, name, tip, off, open) {
-  const ic = iconFor(name); ABTIPS[key] = tip;
-  return `<button class="abBtn ic${off ? ' off' : ''}${open ? ' on' : ''}" data-ab="${esc(key)}" data-tip="ab:${esc(key)}" style="--ih:${ic.hue}" aria-label="${esc(name)}"><span class="abI${ic.text ? ' txt' : ''}">${esc(ic.glyph)}</span><span class="abL">${esc(String(name).replace(/\s*\(Spell\)$/i, ''))}</span></button>`;
+/* v.0181 (GM request): the icon's background colour says what kind of thing it is
+   red = physical attacks · blue = attack Spells · green = healing (Spells, First Aid, bandages) · tan = crowd control
+   (Spells that hold, root, slow, scare, blind… a target) · purple = buffs and protection · teal = other Spells
+   gold = team plays (Taunt, Tactics, Call a Play, Leadership) · slate = other Skills */
+const ICON_CATS = { phys: [0, 62, 'Physical attack'], aspell: [215, 65, 'Attack Spell'], heal: [140, 55, 'Healing'], cc: [34, 38, 'Crowd control'],
+  buff: [275, 50, 'Buff / protection'], uspell: [185, 50, 'Utility Spell'], team: [45, 70, 'Team play'], skill: [220, 18, 'Skill'] };
+const CC_TEXT = /\b(held|stunned|paraly[sz]|fear|terrif|root|web|slow|confus|trip|blind|immobil|prone|take down|charm|sleep|entangl|stagger|woozy|stuck|muted|knock|pull|push|grapple|restrain|compel|daze)/i;
+const BUFF_TEXT = /(\+\d+\s*(dr|evade|to hit|damage|str|dex|con|int|cha)|\bdr\b|armou?r|shield|protect|ward|aura|resist|immune|advantage on|buff|bonus to)/i;
+const ICON_CAT_FIX = { // book Spells whose text the keyword check reads wrong
+  'confusing fog': 'cc', 'fear': 'cc', 'tripper': 'cc', 'hole': 'cc', 'turn undead': 'cc', 'compel duel': 'cc', 'malediction of frailty': 'cc', 'satirical roast': 'cc', 'wall of fire': 'cc', 'gust of wind': 'cc',
+  'protective shell': 'buff', 'aura of valor': 'buff', 'twinkle toes': 'buff', 'second chance': 'buff',
+  'arcane dart': 'aspell', 'flame jet': 'aspell', 'frost shards': 'aspell' };
+function iconCat(t, name, a) {
+  const bare = String(name || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').replace(/^\p{Extended_Pictographic}️?\s*/u, '').trim(), n = low(bare);
+  if (/^(taunt|tactics|leadership|call a play)$/.test(n)) return 'team';
+  if (/first aid|bandage|salve|medkit/.test(n)) return 'heal';
+  if (ICON_CAT_FIX[n] && !(a && ICON_CAT_FIX[n] !== 'aspell')) return ICON_CAT_FIX[n];
+  const sd = spellDef(bare), kd = skillDef(bare), isSpell = !!sd && !kd || /\(spell\)$/i.test(name || '');
+  if (isSpell) {
+    if (typeof isHealSpell === 'function' && isHealSpell(bare)) return 'heal';
+    const txt = sd ? [sd.r1, sd.eff, sd.type].join(' ') : '';
+    if (a) return 'aspell';
+    if (CC_TEXT.test(txt)) return 'cc';
+    if (BUFF_TEXT.test(txt)) return 'buff';
+    return 'uspell';
+  }
+  if (a || (kd && kd.kind === 'attack')) return 'phys';
+  return 'skill';
+}
+const iconCatStyle = cat => { const c = ICON_CATS[cat] || ICON_CATS.skill; return `--ih:${c[0]};--is:${c[1]}%`; };
+function iconBtnHTML(key, name, tip, off, open, cat) {
+  const ic = iconFor(name); cat = cat || iconCat(null, name, null); ABTIPS[key] = tip.replace('</div>', `<span class="tp-tag icCat" style="${iconCatStyle(cat)}">${esc((ICON_CATS[cat] || ICON_CATS.skill)[2])}</span></div>`);
+  return `<button class="abBtn ic${off ? ' off' : ''}${open ? ' on' : ''}" data-ab="${esc(key)}" data-tip="ab:${esc(key)}" data-cat="${cat}" style="${iconCatStyle(cat)}\" aria-label="${esc(name)}"><span class="abI${ic.text ? ' txt' : ''}">${esc(ic.glyph)}</span><span class="abL">${esc(String(name).replace(/\s*\(Spell\)$/i, ''))}</span></button>`;
 }
 function attackTip(t, a) {
   const spell = /\(spell\)$/i.test(a.name || ''), bare = String(a.name).replace(/\s*\((Spell|untrained)\)\s*$/i, ''), d = spell ? spellDef(bare) : skillDef(bare);
@@ -49,7 +79,7 @@ function iconize(rows, t, where) { // rows: elements in one list → one icon ba
     const a = atks.find(x => x.name === name) || atks.find(x => x.name === name + ' (Spell)');
     const key = `${t.id}:${where}:${name}`, open = abOpen.has(key);
     const bs = [...r.querySelectorAll('button')], off = !bs.length || bs.every(x => x.disabled) || /no one in range/i.test(r.textContent);
-    btns.push(iconBtnHTML(key, name, a ? attackTip(t, a) : plainTip(t, name, where === 'spl' ? 'spell' : ''), off, open));
+    btns.push(iconBtnHTML(key, name, a ? attackTip(t, a) : plainTip(t, name, where === 'spl' ? 'spell' : ''), off, open, iconCat(t, a ? a.name : name, a)));
     const pop = document.createElement('div'); pop.className = 'abPop'; pop.dataset.abpop = key; pop.hidden = !open; r.before(pop); pop.appendChild(r); pops.push(pop);
   }
   if (!btns.length) return;
@@ -73,13 +103,14 @@ renderDeck = (orig => function () {
     // the ⚡ Hotlist chips become icons too (they still work in one tap)
     document.querySelectorAll('#deckApp .deckHot button[data-deck="hot"]').forEach(b => { const h = (t.hotbar || [])[num(b.dataset.k)]; if (!h || b.classList.contains('abBtn')) return;
       const it = h.type === 'item' ? itemOf(t, h.ref) : null, name = it ? it.name : h.ref, ic = iconFor(name);
-      b.classList.add('abBtn', 'ic'); b.style.setProperty('--ih', ic.hue); b.dataset.tip = h.type === 'spell' ? 'p:' + h.ref : h.type === 'skill' ? 'k:' + h.ref : it ? `item:${t.id}|${it.id}` : 'none';
+      b.classList.add('abBtn', 'ic'); const cat = it ? (/heal|health|bandage/i.test(name) ? 'heal' : 'uspell') : iconCat(t, name, crawlerAttacks(t).find(x => x.name.replace(/\s*\(Spell\)$/i, '') === name)); b.setAttribute('style', iconCatStyle(cat)); b.dataset.cat = cat; b.dataset.tip = h.type === 'spell' ? 'p:' + h.ref : h.type === 'skill' ? 'k:' + h.ref : it ? `item:${t.id}|${it.id}` : 'none';
       b.innerHTML = `<span class="abI${ic.text && !it ? ' txt' : ''}">${it ? (/potion|elixir|antidote/i.test(name) ? '🧪' : '🎒') : esc(ic.glyph)}</span><span class="abL">${esc(name)}</span>`; });
   } } catch (e) { console.warn('deck icon bar', e); }
   return r;
 })(renderDeck);
 document.head.insertAdjacentHTML('beforeend', `<style>
-  .abBtn.ic { background: linear-gradient(160deg, hsl(var(--ih) 45% 30%), hsl(var(--ih) 50% 14%)); border-color: hsl(var(--ih) 55% 48% / .75) }
+  .abBtn.ic { background: linear-gradient(160deg, hsl(var(--ih) var(--is, 50%) 32%), hsl(var(--ih) var(--is, 50%) 14%)); border-color: hsl(var(--ih) var(--is, 50%) 50% / .8) }
+  .tp-tag.icCat { background: hsl(var(--ih) var(--is, 50%) 28%); border-color: hsl(var(--ih) var(--is, 50%) 50%); color: #fff }
   .abBtn.ic:hover { border-color: #fbbf24 }
   .abBtn .abI.txt { font: 800 20px var(--hud, system-ui); color: hsl(var(--ih) 80% 85%) }
   .deckHot .row.chips { gap: 6px } .deckHot .abBtn { margin: 0 }
