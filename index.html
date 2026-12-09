@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0217</title>
+<title>DCC VTT — Combat Core v.0218</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -14627,10 +14627,10 @@ function earsSweep() {
     if (c.kind !== 'crawler' || c.dead || c.dying != null || !inScene(c)) continue;
     // remember the kinds of Mobs this crawler has seen (for Rank 5)
     for (const m of mobs) if (!m.hidden && losOK(c, m)) { c.metMobs = c.metMobs || []; const k = baseKind(m.name); if (!c.metMobs.includes(k)) { c.metMobs.push(k); if (c.metMobs.length > 80) c.metMobs.shift(); } }
-    const rk = rankOf(c, 'Acute Ears'); if (!rk) continue;
+    const rk = rankOf(c, 'Acute Ears'); if (!rk) continue; let earF = null;
     const tick = state.combat.active ? 'R' + state.combat.round : Math.floor(Date.now() / 30000), list = [];
     for (const m of mobs) {
-      if (distFt(c, m) > EARS_FT) continue;
+      if (typeof soundField === 'function' ? !soundHears(earF || (earF = soundField(tokenCells(c).map(k => { const [x, y] = k.split(',').map(Number); return { x, y }; }), EARS_FT)), m) : distFt(c, m) > EARS_FT) continue; // v.0218: sound goes around walls
       if (!m.hidden && losOK(c, m)) continue; // you can see it: no blip needed
       const h = hashN(m.id + tick + c.id); if (h < .15) continue; // "somewhat reliable"
       const jx = Math.round((hashN(m.id + tick + 'x') - .5) * 2), jy = Math.round((hashN(m.id + tick + 'y') - .5) * 2);
@@ -18245,8 +18245,52 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    Its chips cast Spells the old way (spend the Mana, play the animation, no attack roll, no damage), which looked like a
    double cast. Attacks and Spells go through their icons (and the ⚡ Hotlist button above them), potions through the belt. */
 deckAtkHTML = (orig => function () { return orig.apply(this, arguments).replace(/\s*<div class="deckHot">[\s\S]*$/, ''); })(deckAtkHTML);
+/* ---------- v.0218 (GM request): sound travels around the map instead of straight through it ----------
+   A sound spreads square by square from where it's made (5 ft a square, diagonals too), like water finding its way:
+     • walls (and sight lines, which stand in for walls on painted maps) stop it;
+     • a closed door or a window lets it through at half: the range left after it is cut in half;
+     • 🧱 thick doors stop it; open doors and move lines don't slow it.
+   Used by ✊ Knock (30 ft), 👂 Listen (40 ft) and Acute Ears (40 ft): a creature hears it if the sound reaches any square it's on. */
+function soundWallsSplit() {
+  const block = [], half = [];
+  for (const w of state.walls || []) {
+    const k = w[4];
+    if (k === 'open' || k === 'move') continue;
+    if (k === 'door') { (isDoorW(w) && dInfoPeek(w).thick ? block : half).push(w); continue; }
+    if (k === 'window') { half.push(w); continue; }
+    block.push(w);
+  }
+  return { block, half };
+}
+function soundField(origins, rangeFt) { // Map 'x,y' → ft of range left there
+  const { cols, rows } = gridDims(), { block, half } = soundWallsSplit(), best = new Map(), q = [];
+  const ends = [...block, ...half].flatMap(w => [[w[0], w[1]], [w[2], w[3]]]); // no slipping diagonally through the point where a wall or door ends
+  for (const o of origins) { const k = CK(o.x, o.y); if (o.x < 0 || o.y < 0 || o.x >= cols || o.y >= rows) continue; if ((best.get(k) ?? -1) < rangeFt) { best.set(k, rangeFt); q.push([rangeFt, o.x, o.y]); } }
+  while (q.length) {
+    let bi = 0; for (let i = 1; i < q.length; i++) if (q[i][0] > q[bi][0]) bi = i; // small maps: a plain search is plenty
+    const [r, x, y] = q.splice(bi, 1)[0]; if (r < (best.get(CK(x, y)) ?? -1)) continue;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy) continue; const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+      const ax = x + .5, ay = y + .5, bx = nx + .5, by = ny + .5;
+      if (block.length && anyCross(block, ax, ay, bx, by)) continue;
+      if (dx && dy && block.length && anyCross(block, ax, ay, bx, ay) && anyCross(block, ax, ay, ax, by)) continue; // not through a wall corner
+      if (dx && dy && ends.some(([ex, ey]) => segPtDist(ax, ay, bx, by, ex, ey) < .03)) continue;
+      let left = r - 5; if (left < 0) continue;
+      if (half.length && anyCross(half, ax, ay, bx, by)) left = Math.floor(left / 2);
+      const k = CK(nx, ny); if (left > (best.get(k) ?? -1)) { best.set(k, left); q.push([left, nx, ny]); }
+    }
+  }
+  return best;
+}
+const soundHears = (field, t) => tokenCells(t).some(k => field.has(k));
+const doorSoundOrigins = w => doorCells(w).map(k => { const [x, y] = k.split(',').map(Number); return { x, y }; }); // a knock (or an ear) at the door: both sides of it
+// ✊ Knock and 👂 Listen use the sound's real path from the door
+doorBeyond = function (c, w, ft) {
+  const eye = doorEye(c), field = soundField(doorSoundOrigins(w), ft);
+  return state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && soundHears(field, m) && (m.hidden || !losOK(eye, m)));
+};
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0217';
+const APP_VERSION = 'v.0218';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

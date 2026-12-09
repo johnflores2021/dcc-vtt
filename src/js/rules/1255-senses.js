@@ -61,10 +61,10 @@ function earsSweep() {
     if (c.kind !== 'crawler' || c.dead || c.dying != null || !inScene(c)) continue;
     // remember the kinds of Mobs this crawler has seen (for Rank 5)
     for (const m of mobs) if (!m.hidden && losOK(c, m)) { c.metMobs = c.metMobs || []; const k = baseKind(m.name); if (!c.metMobs.includes(k)) { c.metMobs.push(k); if (c.metMobs.length > 80) c.metMobs.shift(); } }
-    const rk = rankOf(c, 'Acute Ears'); if (!rk) continue;
+    const rk = rankOf(c, 'Acute Ears'); if (!rk) continue; let earF = null;
     const tick = state.combat.active ? 'R' + state.combat.round : Math.floor(Date.now() / 30000), list = [];
     for (const m of mobs) {
-      if (distFt(c, m) > EARS_FT) continue;
+      if (typeof soundField === 'function' ? !soundHears(earF || (earF = soundField(tokenCells(c).map(k => { const [x, y] = k.split(',').map(Number); return { x, y }; }), EARS_FT)), m) : distFt(c, m) > EARS_FT) continue; // v.0218: sound goes around walls
       if (!m.hidden && losOK(c, m)) continue; // you can see it: no blip needed
       const h = hashN(m.id + tick + c.id); if (h < .15) continue; // "somewhat reliable"
       const jx = Math.round((hashN(m.id + tick + 'x') - .5) * 2), jy = Math.round((hashN(m.id + tick + 'y') - .5) * 2);
