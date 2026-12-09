@@ -1,5 +1,5 @@
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0179';
+const APP_VERSION = 'v.0180';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

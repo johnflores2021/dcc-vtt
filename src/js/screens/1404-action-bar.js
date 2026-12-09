@@ -35,7 +35,7 @@ rxHTML = (orig => function (t, deck) {
       pops.push(`<div class="abPop" data-abpop="${esc(key)}" ${open ? '' : 'hidden'}>${popBox.outerHTML}</div>`);
     };
     if (src) { // one icon per healing source
-      const list = typeof healSourcesForBar === 'function' ? healSourcesForBar(t) : healSources(t);
+      const list = typeof healSourcesForBar === 'function' ? healSourcesForBar(t, deck) : healSources(t);
       [...src.options].filter(o => list.some(x => String(x.i) === o.value)).forEach(o => {
         const s = list.find(x => String(x.i) === o.value) || { i: o.value, name: o.textContent, spell: false };
         const b2 = box.cloneNode(true), sel = b2.querySelector('select[data-rx="healSrc"]');

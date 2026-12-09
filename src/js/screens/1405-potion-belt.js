@@ -53,7 +53,8 @@ if (!IS_PLAYER) document.addEventListener('click', e => {
   mutate(() => invOp(t, b.dataset.belt, { itemId: b.dataset.k }));
 });
 // healing potions live on the belt now, so the icon action bar keeps heal Spells and non-potion heals (bandages, salves…)
-healSourcesForBar = t => healSources(t).filter(s => { const h = (t.hotbar || [])[s.i]; return !(h && h.type === 'item' && isPotion(itemOf(t, h.ref))); });
+// (v.0180) on the GM's Inspect page, heal Spells already have their own icon on the attack / Spell bar, so they leave this one too
+healSourcesForBar = (t, deck) => healSources(t).filter(s => { const h = (t.hotbar || [])[s.i]; return !(h && h.type === 'item' && isPotion(itemOf(t, h.ref))) && (deck || !(h && h.type === 'spell')); });
 document.head.insertAdjacentHTML('beforeend', `<style>
   .potionBelt { position: relative; display: flex; align-items: flex-end; gap: 4px; flex-wrap: wrap; margin: 8px 0 4px; padding: 6px 10px 6px 34px; min-height: 70px;
     border-radius: 10px; background: linear-gradient(180deg, #7c4a1e 0%, #5b3412 48%, #4a2a0e 100%);
