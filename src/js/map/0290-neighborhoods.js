@@ -73,7 +73,7 @@ async function flushMode(mode) { // save the map that's in this mode into its fi
   if (!hoodOn() || !state.hood[mode]) return true;
   const e = hoodEntry(state.hood[mode]); if (!e) return true;
   try { await mapLib.write(state.hood.name, e.file, captureMode(mode)); hoodNote = ''; return true; }
-  catch (x) { hoodNote = 'Could not save to the maps folder.'; toast(`Couldn't save ${e.name} to the maps folder. Your work is still here.`); return false; }
+  catch (x) { hoodNote = 'Could not save: ' + (x && x.message || x); toast(`Couldn't save ${e.name}: ${x && x.message || x} Your work is still here.`); return false; }
 }
 function hoodAutosave() { if (!hoodOn() || hoodBusy) return; clearTimeout(hoodSaveT); hoodSaveT = setTimeout(() => flushMode(state.mode), 2500); }
 async function writeHoodIndex() { const h = state.hood; await mapLib.write(h.name, HOOD_FILE, { app: 'dcc-vtt-neighborhood', v: 1, name: h.name, floor: h.floor || F(), maps: h.maps }); }
@@ -119,7 +119,7 @@ async function newHood() {
   const maps = [ex, { id: uid(), slot: 'battle', name: 'Battle map 1', file: 'battle-1.json' }, { id: uid(), slot: 'boss', name: 'Boss room', file: 'boss.json' }];
   // The maps on screen become this neighborhood's explore map and first battle map
   state.hood = { name, floor: F(), maps, explore: ex.id, combat: maps[1].id };
-  try { await writeHoodIndex(); await flushMode('explore'); await flushMode('combat'); } catch (x) { return toast("Couldn't create the folder in the maps folder."); }
+  try { await writeHoodIndex(); await flushMode('explore'); await flushMode('combat'); } catch (x) { return toast("Couldn't create it in the repo: " + (x && x.message || x)); }
   await refreshHoods(); log(`New neighborhood: ${name}.`); commit();
 }
 async function addHoodMap(slot) {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0197</title>
+<title>DCC VTT — Combat Core v.0199</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -4556,7 +4556,7 @@ async function flushMode(mode) { // save the map that's in this mode into its fi
   if (!hoodOn() || !state.hood[mode]) return true;
   const e = hoodEntry(state.hood[mode]); if (!e) return true;
   try { await mapLib.write(state.hood.name, e.file, captureMode(mode)); hoodNote = ''; return true; }
-  catch (x) { hoodNote = 'Could not save to the maps folder.'; toast(`Couldn't save ${e.name} to the maps folder. Your work is still here.`); return false; }
+  catch (x) { hoodNote = 'Could not save: ' + (x && x.message || x); toast(`Couldn't save ${e.name}: ${x && x.message || x} Your work is still here.`); return false; }
 }
 function hoodAutosave() { if (!hoodOn() || hoodBusy) return; clearTimeout(hoodSaveT); hoodSaveT = setTimeout(() => flushMode(state.mode), 2500); }
 async function writeHoodIndex() { const h = state.hood; await mapLib.write(h.name, HOOD_FILE, { app: 'dcc-vtt-neighborhood', v: 1, name: h.name, floor: h.floor || F(), maps: h.maps }); }
@@ -4602,7 +4602,7 @@ async function newHood() {
   const maps = [ex, { id: uid(), slot: 'battle', name: 'Battle map 1', file: 'battle-1.json' }, { id: uid(), slot: 'boss', name: 'Boss room', file: 'boss.json' }];
   // The maps on screen become this neighborhood's explore map and first battle map
   state.hood = { name, floor: F(), maps, explore: ex.id, combat: maps[1].id };
-  try { await writeHoodIndex(); await flushMode('explore'); await flushMode('combat'); } catch (x) { return toast("Couldn't create the folder in the maps folder."); }
+  try { await writeHoodIndex(); await flushMode('explore'); await flushMode('combat'); } catch (x) { return toast("Couldn't create it in the repo: " + (x && x.message || x)); }
   await refreshHoods(); log(`New neighborhood: ${name}.`); commit();
 }
 async function addHoodMap(slot) {
@@ -17533,18 +17533,12 @@ function cpuFollowTick() {
   if (moved) { commit(); renderBoard(); }
 }
 if (!IS_PLAYER) setInterval(cpuFollowTick, CPU_FOLLOW_MS);
-/* ---------- v.0196 (GM request): ☁️ neighborhoods and combat maps saved online in a GitHub repo ----------
-   v.0197 (GM request): by default the app's own repo, johnflores2021/dcc-vtt (folder maps/). That repo is PUBLIC: anyone
-   with the link can download what's saved there, so keep licensed / personal-use map art (e.g. Forgotten Adventures)
-   in the maps folder, or point ⚙ at a private repo.
-   Same neighborhoods as the maps folder (explore map + battle maps + boss room, each with art, walls, lights, props, fog,
-   mobs…), but kept in a private repo (default johnflores2021/dcc-vtt-maps, folder maps/<Neighborhood>/) so any PC can open
-   them and nobody else can download the art. Players never need it: the GM's app sends the map to the TV / decks as before.
-   • Map tab → Neighborhoods → ☁️ Use online maps (or the top bar's Maps chip). It uses the same GitHub token as the crawler
-     roster (🔑 on the Crawlers tab); that token needs Contents: Read and write on the maps repo too.
-   • Saving: changes go up about 15 s after you stop editing a map (one commit per map, nothing if it didn't change),
-     right away when you switch maps or press Save now. 💻 Use the maps folder switches back to the folder on this PC.
-   • ⬆ Copy a local neighborhood online: while the folder is connected, pick one and it's copied to the repo. */
+/* ---------- v.0196–0199 (GM request): neighborhoods and their maps live in the app's GitHub repo, folder maps/ ----------
+   v.0199: no more "Choose maps folder" / ☁️ Online switch. The GM app always uses maps/<Neighborhood>/ in the repo
+   (johnflores2021/dcc-vtt by default; ⚙ on the Map tab can point at another repo). Top bar: Neighborhood ▾ + Map ▾ + 💾.
+   • Opening maps works on any PC with no setup (the repo is public, so keep licensed map art out of it).
+   • Saving needs the GitHub token from the Crawlers tab (🔑 Connect, Contents: Read and write). Changes go up about
+     15 s after you stop editing, right away on 💾 / switching maps. Players never need it: the GM's app sends the map. */
 const MAPS_REPO_KEY = 'dccvtt.maps.repo', MAPS_ONLINE_KEY = 'dccvtt.maps.online';
 const mapsRepo = () => { try { return localStorage.getItem(MAPS_REPO_KEY) || 'johnflores2021/dcc-vtt'; } catch (e) { return 'johnflores2021/dcc-vtt'; } }; // v.0197: the app's own repo (public) unless ⚙ picks another
 const ghPathEnc = p => p.split('/').map(encodeURIComponent).join('/');
@@ -17553,6 +17547,7 @@ function ghMapLib(repo) {
   const H = (raw) => ({ ...ghHeaders(true), ...(raw ? { Accept: 'application/vnd.github.raw' } : {}) });
   const why = async r => { let b = null; try { b = await r.json(); } catch (e) {} return r.status === 404 ? `The maps repo ${repo} wasn't found, or the token can't see it.` : ghWhy(r, b); };
   const put = async (path, text) => {
+    if (!ghToken()) throw new Error('Not saved: connect GitHub to save maps (Crawlers tab → 🔑 Connect).');
     for (let attempt = 0; attempt < 2; attempt++) {
       if (!shas.has(path)) { const m = await fetch(`${base}/contents/${ghPathEnc(path)}?ref=main&t=${Date.now()}`, { headers: H(), cache: 'no-store' }); if (m.ok) shas.set(path, (await m.json()).sha); }
       const body = { message: `Save ${path} (from the GM app)`, branch: 'main', content: ghB64(text) }; if (shas.get(path)) body.sha = shas.get(path);
@@ -17575,13 +17570,14 @@ function ghMapLib(repo) {
     },
     async read(folder, file) {
       const path = `maps/${folder}/${file}`; if (pend.has(path)) return JSON.parse(pend.get(path).text); if (cache.has(path)) return JSON.parse(cache.get(path));
-      const r = await fetch(`${base}/contents/${ghPathEnc(path)}?ref=main&t=${Date.now()}`, { headers: H(true), cache: 'no-store' });
+      const r = ghToken() ? await fetch(`${base}/contents/${ghPathEnc(path)}?ref=main&t=${Date.now()}`, { headers: H(true), cache: 'no-store' })
+        : await fetch(`https://raw.githubusercontent.com/${repo}/main/${ghPathEnc(path)}`, { cache: 'no-store' });
       if (!r.ok) throw new Error(await why(r));
       const text = await r.text(); cache.set(path, text); last.set(path, text); return JSON.parse(text);
     },
     async write(folder, file, obj) { // small files (the index) go now; map files wait ~15 s for more changes
       const path = `maps/${folder}/${file}`, text = JSON.stringify(obj); cache.set(path, text);
-      if (last.get(path) === text) return;
+      if (last.get(path) === text || !ghToken()) return; // read-only PC: kept here, the 💾🔒 button says why
       if (file === HOOD_FILE || this.now) { pend.delete(path); return put(path, text); }
       const p = pend.get(path); if (p) clearTimeout(p.t);
       const e = { text, t: setTimeout(() => flushOne(path).catch(err => { hoodNote = String(err.message || err); toast('☁️ ' + hoodNote); renderBoard(); }), 15000) };
@@ -17597,38 +17593,10 @@ function ghMapLib(repo) {
     pending() { return pend.size; }
   };
 }
-let localMapLib = null; // the folder lib, kept so we can switch back and copy from it
-async function useOnlineMaps(ask) {
-  if (!ghToken()) { toast('☁️ Connect GitHub first: 🔑 on the Crawlers tab (the token also needs access to the maps repo).'); if (typeof ghConnect === 'function') ghConnect(); return; }
-  let repo = mapsRepo();
-  if (ask) { const v = prompt('Private GitHub repo for maps (owner/name):', repo); if (!v) return; repo = v.trim(); try { localStorage.setItem(MAPS_REPO_KEY, repo); } catch (e) {} }
-  if (mapLib && mapLib.kind !== 'github') localMapLib = mapLib;
-  const lib = ghMapLib(repo);
-  try { hoodList = await lib.list(); } catch (e) { toast('☁️ ' + (e.message || e)); return; }
-  if (state.hood && state.hood.name) { try { await flushMode('explore'); await flushMode('combat'); } catch (e) {} closeHood(); }
-  mapLib = lib; mapLibState = 'ready'; hoodNote = '';
-  try { localStorage.setItem(MAPS_ONLINE_KEY, '1'); } catch (e) {}
-  toast(`☁️ Online maps: ${repo} · ${hoodList.length} neighborhood${hoodList.length === 1 ? '' : 's'}.`); renderBoard(); renderSide();
-}
-async function useLocalMaps() {
-  if (mapLib && mapLib.kind === 'github') { try { await mapLib.flush(); } catch (e) { toast('☁️ ' + (e.message || e)); } }
-  if (state.hood && state.hood.name) closeHood();
-  try { localStorage.removeItem(MAPS_ONLINE_KEY); } catch (e) {}
-  mapLib = null; mapLibState = 'none'; hoodList = [];
-  if (localMapLib) { mapLib = localMapLib; await restoreMapLib(); } else await restoreMapLib();
-  renderBoard(); renderSide();
-}
-async function copyHoodOnline(name) { // from the maps folder to the repo
-  const src = localMapLib || (mapLib && mapLib.kind !== 'github' ? mapLib : null); if (!src) return toast('Connect the maps folder first (💻 Use the maps folder).');
-  if (!ghToken()) return toast('☁️ Connect GitHub first (🔑 on the Crawlers tab).');
-  const dst = ghMapLib(mapsRepo()); dst.now = true;
-  try {
-    const idx = await src.read(name, HOOD_FILE); let n = 0;
-    for (const e of idx.maps || []) { let d = null; try { d = await src.read(name, e.file); } catch (x) { continue; } toast(`☁️ Copying ${e.name}…`); await dst.write(name, e.file, d); n++; }
-    idx.maps = (idx.maps || []).filter(e => true); await dst.write(name, HOOD_FILE, idx);
-    toast(`☁️ ${name} copied online (${n} map${n === 1 ? '' : 's'}).`);
-    if (mapLib && mapLib.kind === 'github') { hoodList = await mapLib.list(); renderSide(); }
-  } catch (e) { toast('☁️ ' + (e.message || e)); }
+function useRepoMaps() { // the one and only maps library
+  if (IS_PLAYER) return;
+  mapLib = ghMapLib(mapsRepo()); mapLibState = 'ready';
+  return refreshHoods().then(() => { renderBoard(); if (tab === 'map') renderSide(); });
 }
 // switching maps / Save now: anything waiting goes up first
 flushMode = (orig => async function (mode) { const r = await orig.apply(this, arguments); if (mapLib && mapLib.kind === 'github' && mapLib.flush && !hoodAutosaving) { try { await mapLib.flush(); } catch (e) { hoodNote = String(e.message || e); toast('☁️ ' + hoodNote); return false; } } return r; })(flushMode);
@@ -17637,42 +17605,79 @@ hoodAutosave = function () { // the timed save: online map files then wait their
   if (!hoodOn() || hoodBusy) return; clearTimeout(hoodSaveT);
   hoodSaveT = setTimeout(() => { hoodAutosaving = true; Promise.resolve(flushMode(state.mode)).finally(() => { hoodAutosaving = false; }); }, 2500);
 };
-// on start: reopen the online library if that's what was used last
-restoreMapLib = (orig => async function () {
-  let online = false; try { online = localStorage.getItem(MAPS_ONLINE_KEY) === '1'; } catch (e) {}
-  if (!online || IS_PLAYER) return orig.apply(this, arguments);
-  try { const root = await idbGet('maps'); if (root) localMapLib = dirLib(root); } catch (e) {}
-  if (!ghToken()) return orig.apply(this, arguments);
-  const lib = ghMapLib(mapsRepo()); try { hoodList = await lib.list(); mapLib = lib; mapLibState = 'ready'; } catch (e) { hoodNote = String(e.message || e); return orig.apply(this, arguments); }
-  renderBoard(); if (tab === 'map') renderSide();
-})(restoreMapLib);
-// buttons: Map tab and the top bar chip
-hoodSection = (orig => function () {
-  const h = orig.apply(this, arguments), online = mapLib && mapLib.kind === 'github';
-  const pend = online && mapLib.pending ? mapLib.pending() : 0;
-  const box = `<div class="row small" style="margin-top:6px;gap:6px;flex-wrap:wrap">${online
-    ? `<span class="muted grow">☁️ Online: <b>${esc(mapLib.repo)}</b>${pend ? ` · ${pend} change${pend > 1 ? 's' : ''} waiting to save` : ''}</span><button class="sm" data-act="mapsLocal">💻 Use the maps folder</button>`
-    : `<span class="muted grow">Or keep them online in the app's GitHub repo (any PC; the repo is public, so not for licensed map art).</span><button class="sm pri" data-act="mapsOnline">☁️ Use online maps</button>`}
-    <button class="sm" data-act="mapsRepo" title="Which private repo to use">⚙</button></div>
-    ${localMapLib || (mapLib && mapLib.kind !== 'github') ? `<div class="row small" style="gap:6px"><select class="sm grow" id="copyHoodSel"><option value="">⬆ Copy a neighborhood from the folder…</option></select><button class="sm" data-act="mapsCopy">Copy online</button></div>` : ''}`;
-  setTimeout(async () => { const s = document.getElementById('copyHoodSel'), src = localMapLib || (mapLib && mapLib.kind !== 'github' ? mapLib : null); if (!s || !src || s.dataset.filled) return; s.dataset.filled = '1'; try { (await src.list()).forEach(n => s.insertAdjacentHTML('beforeend', `<option value="${esc(n)}">${esc(n)}</option>`)); } catch (e) {} }, 0);
-  return h.replace(/<\/div>\s*$/, box + '</div>');
-})(hoodSection);
-hoodChip = (orig => function () {
-  const h = orig.apply(this, arguments); if (IS_PLAYER) return h;
-  if (!mapLib) return h.replace('Choose maps folder</button>', 'Choose maps folder</button><button class="sm" data-act="mapsOnline" title="Neighborhoods saved in a private GitHub repo">☁️ Online</button>');
-  return mapLib.kind === 'github' ? h.replace('<div class="pchip tools gm hoodChip">', '<div class="pchip tools gm hoodChip"><span title="Online maps: ' + esc(mapLib.repo) + '">☁️</span>') : h;
-})(hoodChip);
+// on start: always the repo
+restoreMapLib = async function () { if (IS_PLAYER) return; try { localStorage.removeItem(MAPS_ONLINE_KEY); } catch (e) {} await useRepoMaps(); };
+connectMapLib = reconnectMapLib = useRepoMaps;
+const hoodPending = () => mapLib && mapLib.pending ? mapLib.pending() : 0;
+function saveHoodNow() {
+  if (!hoodOn()) return toast('Open or start a neighborhood first.');
+  if (!ghToken()) { toast('💾 Saving maps needs GitHub: Crawlers tab → ☁️ GitHub crawlers → 🔑 Connect.'); return; }
+  clearTimeout(hoodSaveT); toast(`💾 Saving ${state.hood.name}…`);
+  Promise.all([flushMode('explore'), flushMode('combat')]).then(r => { toast(r.every(Boolean) ? `💾 Saved ${state.hood.name} to the repo.` : 'Some maps could not be saved.'); renderBoard(); });
+}
+async function saveMapAs() { // the map on screen, copied into a new map of this neighborhood
+  if (!hoodOn()) return toast('Open or start a neighborhood first.');
+  const slot = state.mode === 'explore' ? 'explore' : (hoodEntry(state.hood.combat) || {}).slot === 'boss' ? 'boss' : 'battle';
+  const name = (prompt('Save the map on screen as (name):', (hoodEntry(state.hood[state.mode]) || {}).name + ' copy') || '').trim(); if (!name) return;
+  const kind = slot === 'explore' ? 'battle' : slot; // a neighborhood has one explore map; a copy of it becomes a battle map
+  let file = `${kind}-${fileSlug(name)}.json`; while (state.hood.maps.some(m => m.file === file)) file = file.replace(/\.json$/, '-2.json');
+  const e = { id: uid(), slot: kind, name, file }, d = captureMode(state.mode); d.name = name; d.slot = kind;
+  try { await flushMode(state.mode); state.hood.maps.push(e); await writeHoodIndex(); await mapLib.write(state.hood.name, file, d); await mapLib.flush(); }
+  catch (x) { toast('💾 ' + (x.message || x)); }
+  if (kind !== 'explore' && state.mode === 'combat') { state.hood.combat = e.id; log(`Saved the map as ${name}.`); }
+  commit(); renderBoard();
+}
+hoodSection = function () { // Map tab
+  const h = state.hood || {}, pend = hoodPending(), tok = !!ghToken();
+  const foot = `<div class="muted small" style="margin-top:6px">Saved in the repo <b>${esc(mapsRepo())}</b> → maps/${esc(h.name || '<Neighborhood>')}/. ${tok ? `Changes go up about 15 s after you stop editing${pend ? ` · <b>${pend} waiting</b>` : ''}.` : `<span class="bad">Read-only on this PC: connect GitHub (Crawlers tab → 🔑) to save.</span>`} The repo is public.</div>
+    <div class="row small" style="gap:6px;margin-top:4px"><span class="grow"></span><button class="sm" data-act="mapsRepo" title="Use a different repo for maps">⚙ Repo</button></div>`;
+  if (!h.name) return `<div class="sec"><h3>Neighborhoods</h3><div class="muted small">${hoodList.length} neighborhood${hoodList.length === 1 ? '' : 's'} in the repo. Pick one from the drop-down on the top bar, or start a new one: the maps on screen become its explore map and first battle map.</div>
+    <div class="row" style="margin-top:6px"><button class="sm pri" data-act="hoodNew">New neighborhood</button></div>${foot}</div>`;
+  return `<div class="sec"><h3>Neighborhood: ${esc(h.name)}</h3>
+    ${h.maps.map(m => { const open = h[modeOfSlot(m.slot)] === m.id; return `<div class="row hoodRow"><span class="slotTag s-${m.slot}">${HOOD_SLOT[m.slot]}</span><span class="grow">${esc(m.name)}${open ? ` <span class="muted">· ${modeOfSlot(m.slot) === state.mode ? 'on screen' : 'ready in ' + (m.slot === 'explore' ? 'Explore' : 'Combat')}</span>` : ''}</span>
+      ${open ? '' : `<button class="sm" data-act="hoodOpen" data-id="${m.id}">Open</button>`}<button class="sm" data-act="hoodRename" data-id="${m.id}" title="Rename">✎</button>${m.slot !== 'explore' && !open ? `<button class="sm warn" data-act="hoodDel" data-id="${m.id}" title="Delete">✕</button>` : ''}</div>`; }).join('')}
+    <div class="row"><button class="sm" data-act="hoodAdd" data-id="battle">+ Battle map</button><button class="sm" data-act="hoodAdd" data-id="boss">+ Boss room</button><button class="sm" data-act="mapSaveAs">Save as new map…</button><span class="grow"></span><button class="sm pri" data-act="hoodSaveNow">💾 Save now</button></div>${foot}</div>`;
+};
+hoodChip = function () { // top bar: Maps [Neighborhood ▾] [Map ▾] 💾
+  if (IS_PLAYER) return '';
+  if (!mapLib) return `<div class="pchip tools gm">Maps <span class="muted small">loading…</span></div>`;
+  const h = state.hood || {}, lock = state.combat.active, cur = h[state.mode], pend = hoodPending(), tok = !!ghToken();
+  const opt = (v, l, sel) => `<option value="${esc(v)}" ${sel ? 'selected' : ''}>${esc(l)}</option>`;
+  return `<div class="pchip tools gm hoodChip"><span class="muted small">Maps</span>
+    <select class="sm" data-pbsel="hood" title="${lock ? 'End combat to change neighborhoods' : 'Neighborhood (saved in the repo, maps/)'}" ${lock ? 'disabled' : ''}>
+      ${h.name ? '' : opt('', 'Neighborhood…', true)}${hoodList.map(n => opt(n, n, n === h.name)).join('')}${h.name && !hoodList.includes(h.name) ? opt(h.name, h.name, true) : ''}
+      <option value="__new">+ New neighborhood…</option>${h.name ? '<option value="__close">Close neighborhood</option>' : ''}</select>
+    <select class="sm" data-pbsel="hoodMap" title="${lock ? 'End combat to change maps' : 'Map in this neighborhood'}" ${lock || !h.name ? 'disabled' : ''}>
+      ${h.name ? (h.maps || []).map(m => opt(m.id, `${HOOD_SLOT[m.slot]}: ${m.name}`, m.id === cur)).join('') : opt('', 'Map…', true)}
+      ${h.name ? '<option value="__saveas">💾 Save map on screen as…</option><option value="__battle">+ New battle map…</option><option value="__boss">+ New boss room…</option>' : ''}</select>
+    ${h.name ? `<button class="sm ${pend ? 'pri' : ''}" data-act="hoodSaveNow" title="${tok ? (pend ? pend + ' change(s) waiting; save now' : 'Saved. Save now') : 'Read-only: connect GitHub on the Crawlers tab (🔑) to save maps'}">💾${tok ? '' : '🔒'}</button>` : ''}
+    ${hoodNote ? `<span class="bad" title="${esc(hoodNote)}">⚠</span>` : ''}</div>`;
+};
+hoodSelect = (orig => function (k, v, el) {
+  if (k === 'hoodMap' && v === '__saveas') { el.value = state.hood[state.mode] || ''; saveMapAs(); return true; }
+  return orig.apply(this, arguments);
+})(hoodSelect);
+// the neighborhood list is read again whenever the drop-down is opened (a map saved from another PC shows up)
+document.addEventListener('pointerdown', e => {
+  const s = e.target.closest && e.target.closest('select[data-pbsel="hood"]'); if (!s || !mapLib || s.dataset.refreshing) return;
+  s.dataset.refreshing = '1'; refreshHoods().then(() => { const have = new Set([...s.options].map(o => o.value)), add = hoodList.filter(n => !have.has(n));
+    add.forEach(n => s.insertBefore(new Option(n, n), [...s.options].find(o => o.value === '__new') || null)); delete s.dataset.refreshing; });
+}, true);
 act = (orig => function (name, id) {
-  if (name === 'mapsOnline') { useOnlineMaps(false); return; }
-  if (name === 'mapsLocal') { useLocalMaps(); return; }
-  if (name === 'mapsRepo') { const v = prompt('Private GitHub repo for maps (owner/name):', mapsRepo()); if (v) { try { localStorage.setItem(MAPS_REPO_KEY, v.trim()); } catch (e) {} if (mapLib && mapLib.kind === 'github') useOnlineMaps(false); else renderSide(); } return; }
-  if (name === 'mapsCopy') { const s = document.getElementById('copyHoodSel'); if (!s || !s.value) return toast('Pick a neighborhood to copy.'); copyHoodOnline(s.value); return; }
+  if (name === 'hoodSaveNow' || name === 'hoodSave') { saveHoodNow(); return; }
+  if (name === 'mapSaveAs') { saveMapAs(); return; }
+  if (name === 'mapsRepo') { const v = prompt('GitHub repo for maps (owner/name):', mapsRepo()); if (v) { try { localStorage.setItem(MAPS_REPO_KEY, v.trim()); } catch (e) {} if (state.hood && state.hood.name) closeHood(); useRepoMaps(); } return; }
   return orig.apply(this, arguments);
 })(act);
-window.addEventListener('beforeunload', e => { if (mapLib && mapLib.kind === 'github' && mapLib.pending && mapLib.pending()) { mapLib.flush(); e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (hoodPending() && ghToken()) { mapLib.flush(); e.preventDefault(); e.returnValue = ''; } });
+// a neighborhood with no explore map (like Test) opens straight onto its first battle map
+openHood = (orig => async function (name) {
+  const r = await orig.apply(this, arguments);
+  try { const h = state.hood; if (h && h.name === name && !(h.maps || []).some(m => m.slot === 'explore') && (h.maps || []).length && state.mode === 'explore') await openHoodMap(h.combat || h.maps[0].id); } catch (e) {}
+  return r;
+})(openHood);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0197';
+const APP_VERSION = 'v.0199';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
