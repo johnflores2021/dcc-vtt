@@ -9,7 +9,7 @@
      "Somewhat reliable": the blip is off by up to a square and can miss a Mob now and then. Hearing range 40 ft (table ruling).
      Rank 5: the blip also shows the Mob's size and whether you've met its kind before.
    (Perception against hidden Mobs already runs on its own: see Hidden mobs in table notes.) */
-const TRAP_PASSIVE_FT = 15, TRAP_SEARCH_FT = 20, EARS_FT = 40;
+const TRAP_PASSIVE_FT = 30, TRAP_SEARCH_FT = 40, EARS_FT = 40; // v.0224 (GM request): longer range; both still need line of sight to the trap (canSeeSpot)
 const hiddenTraps = () => (state.objects || []).filter(o => o.trap && !o.enc && o.trap.armed && !o.trap.detected );
 function trapCell(o) { return { x: o.x, y: o.y, size: 1 }; }
 function canSeeSpot(c, o) { if (!losOK(c, trapCell(o))) return false; const lv = lightLevelAt(o.x + .5, o.y + .5); return lv !== 'dark' || seesInDark(c); }
