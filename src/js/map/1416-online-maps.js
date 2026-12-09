@@ -8,14 +8,16 @@ const MAPS_REPO_KEY = 'dccvtt.maps.repo';
 const mapsRepo = () => { try { return localStorage.getItem(MAPS_REPO_KEY) || 'johnflores2021/dcc-vtt'; } catch (e) { return 'johnflores2021/dcc-vtt'; } };
 const ghPathEnc = p => p.split('/').map(encodeURIComponent).join('/');
 const mapLibrary = { // read-only
+  ref: 'main',
   async folders() {
+    try { const c = await fetch(`https://api.github.com/repos/${mapsRepo()}/commits/main?t=${Date.now()}`, { headers: { Accept: 'application/vnd.github.sha' }, cache: 'no-store' }); if (c.ok) this.ref = (await c.text()).trim() || 'main'; } catch (e) {} // newest commit: no stale cached copies
     const r = await fetch(`https://api.github.com/repos/${mapsRepo()}/git/trees/main?recursive=1&t=${Date.now()}`, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
     if (!r.ok) throw new Error(r.status === 403 ? 'GitHub says too many requests; try again in a few minutes.' : `GitHub answered ${r.status}.`);
     const out = []; for (const n of (await r.json()).tree || []) { const m = /^maps\/([^/]+)\/neighborhood\.json$/.exec(n.path); if (n.type === 'blob' && m) out.push(m[1]); }
     return out.sort();
   },
   async read(folder, file) {
-    const r = await fetch(`https://raw.githubusercontent.com/${mapsRepo()}/main/${ghPathEnc(`maps/${folder}/${file}`)}?t=${Date.now()}`, { cache: 'no-store' });
+    const r = await fetch(`https://raw.githubusercontent.com/${mapsRepo()}/${this.ref}/${ghPathEnc(`maps/${folder}/${file}`)}`, { cache: 'no-store' });
     if (!r.ok) throw new Error(`Couldn't load ${folder}/${file} (${r.status}).`); return r.json();
   }
 };

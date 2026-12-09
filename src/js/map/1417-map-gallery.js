@@ -29,6 +29,7 @@ async function openMapGallery() {
   for (const el of body.querySelectorAll('.galImg')) {
     if (!document.body.contains(el)) break;
     const u = await mapThumb(el.dataset.hood, el.dataset.file);
+    if (u === null) { el.closest('.galCard1').remove(); continue; } // listed but the file isn't in the repo
     el.innerHTML = u ? `<img src="${u}" alt="">` : `<span class="muted small">${u === null ? 'Couldn’t load' : 'No map art'}</span>`;
   }
 }
