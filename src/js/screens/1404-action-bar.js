@@ -5,7 +5,7 @@
    under the bar; click again to close. Built so attacks can move onto the same bar later.
    Also (player deck): the ★ AI Favor bar is gone; AI Favor is a tile next to Evade / DR / Move. In a fight, tap it to spend
    1 AI Favor on +1 non-Attack Action (once per round). */
-const ABTIPS = {}; const abOpen = new Set();
+const ABTIPS = {}; const abOpen = new Set(); let healSourcesForBar = null; // set by the potion belt
 function abTip(title, tag, lines, foot) {
   return `<div class="tp-h"><b>${esc(title)}</b>${tag ? `<span class="tp-tag util">${esc(tag)}</span>` : ''}</div>${lines.filter(Boolean).map(([k, v]) => k ? tline(k, v) : `<div class="tp-r1">${esc(v)}</div>`).join('')}${foot ? `<div class="tp-s">${esc(foot)}</div>` : ''}`;
 }
@@ -35,8 +35,8 @@ rxHTML = (orig => function (t, deck) {
       pops.push(`<div class="abPop" data-abpop="${esc(key)}" ${open ? '' : 'hidden'}>${popBox.outerHTML}</div>`);
     };
     if (src) { // one icon per healing source
-      const list = healSources(t);
-      [...src.options].forEach(o => {
+      const list = typeof healSourcesForBar === 'function' ? healSourcesForBar(t) : healSources(t);
+      [...src.options].filter(o => list.some(x => String(x.i) === o.value)).forEach(o => {
         const s = list.find(x => String(x.i) === o.value) || { i: o.value, name: o.textContent, spell: false };
         const b2 = box.cloneNode(true), sel = b2.querySelector('select[data-rx="healSrc"]');
         [...sel.options].forEach(x => { x.selected = x.value === o.value; if (x.value === o.value) x.setAttribute('selected', ''); else x.removeAttribute('selected'); });
