@@ -118,12 +118,12 @@ async function cpuTick() {
   try {
     if (c.step === 1) for (const t of crew) { if (t.dying != null || isLocked(t)) continue; await cpuReact(t); }
     // v.0194: in Act they wait for the GM: ▶ Act now (Inspect) or 🤖 Act on the top bar queues them
-    if (c.step === 3) { const k = `${c.round}`; for (const t of crew) { if (t.cpuGo !== k || t.cpuTurn === k || num(t.actions) < 1 || t.dying != null) continue; t.cpuTurn = k; delete t.cpuGo; await cpuAct(t); } }
+    if (c.step === 3) { const k = `${c.round}`; for (const t of crew) { if (t.cpuGo !== k || num(t.actions) < 1 || t.dying != null) continue; /* v.0207: can go again while it has Actions */ t.cpuTurn = k; delete t.cpuGo; await cpuAct(t); } }
   } catch (e) { console.warn('cpu crawler', e); } finally { cpuBusy = false; }
 }
 if (!IS_PLAYER) setInterval(cpuTick, 900);
 // v.0194 (GM request): in Act, CPU crawlers act when the GM says so
-const cpuReady = t => cpuOn(t) && state.combat.active && state.combat.step === 3 && state.combat.round > 0 && !state.combat.setup && num(t.actions) > 0 && t.dying == null && t.cpuTurn !== `${state.combat.round}` && t.cpuGo !== `${state.combat.round}`;
+const cpuReady = t => cpuOn(t) && state.combat.active && state.combat.step === 3 && state.combat.round > 0 && !state.combat.setup && num(t.actions) > 0 && t.dying == null && t.cpuGo !== `${state.combat.round}`; // v.0207: stays ready while Actions are left
 act = (orig => function (name, id) {
   if (name === 'cpuGo') { const k = `${state.combat.round}`, list = id ? [tok(id)].filter(cpuReady) : state.tokens.filter(cpuReady); if (!list.length) return toast('No CPU crawler can act right now.');
     mutate(() => { list.forEach(t => { t.cpuGo = k; }); log(`🤖 ${list.map(t => t.name).join(', ')} ${list.length > 1 ? 'act' : 'acts'} now.`); }); return; }
@@ -142,7 +142,7 @@ inspectCrawler = (orig => function (t) {
   const claimed = (state.claims || {})[t.id];
   return `<div class="sec cpuSec"><label class="row small" style="cursor:pointer"><input type="checkbox" data-cpu="${t.id}" ${t.cpu ? 'checked' : ''}> <b>🤖 CPU controlled</b>
     <span class="muted small grow">${claimed ? 'A player has claimed this crawler: they play it.' : t.cpu ? 'Evades on its own in React; in Act it waits for ▶ Act now.' : 'Let the app play this crawler in fights.'}</span></label>
-    ${cpuReady(t) ? `<div class="row"><button class="sm pri" data-act="cpuGo" data-id="${t.id}">▶ Act now</button><span class="muted small grow">Heals, attacks or moves with its ${t.actions} Action${t.actions > 1 ? 's' : ''}.</span></div>` : t.cpu && t.cpuGo ? '<div class="muted small">Queued: acting as soon as nothing else is rolling…</div>' : ''}</div>` + h;
+    ${cpuReady(t) ? `<div class="row"><button class="sm pri" data-act="cpuGo" data-id="${t.id}">${t.cpuTurn === `${state.combat.round}` ? '▶ Act again' : '▶ Act now'}</button><span class="muted small grow">Heals, attacks or moves with its ${t.actions} Action${t.actions > 1 ? 's' : ''}.</span></div>` : t.cpu && t.cpuGo ? '<div class="muted small">Queued: acting as soon as nothing else is rolling…</div>' : ''}</div>` + h;
 })(inspectCrawler);
 document.addEventListener('change', e => { const el = e.target; if (!el || !el.dataset || !el.dataset.cpu || IS_PLAYER) return; const t = tok(el.dataset.cpu); if (t) mutate(() => { t.cpu = el.checked; delete t.cpuTurn; log(`🤖 ${t.name} is ${t.cpu ? 'now CPU controlled' : 'back under your control'}.`); }); });
 /* ---------- v.0195 (GM request): out of combat, CPU crawlers follow the party ----------
