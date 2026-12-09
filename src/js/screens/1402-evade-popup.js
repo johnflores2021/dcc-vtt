@@ -9,10 +9,10 @@ let evp = (() => { try { return JSON.parse(localStorage.getItem(EVP_KEY)) || {};
 const evpSave = () => { try { localStorage.setItem(EVP_KEY, JSON.stringify({ x: evp.x, y: evp.y })); } catch (e) {} };
 function evpCrew() {
   const c = state.combat; if (IS_PLAYER || !c.active || c.round < 1 || c.step !== 1 || c.setup) return [];
-  return state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t) && incomingFor(t).length);
+  return state.tokens.filter(t => t.kind === 'crawler' && !t.dead && t.dying == null && inScene(t) && (incomingFor(t).length || !autoLocked(t))); // v.0177: plus anyone with a reaction to lock in
 }
 function evpHTML(crew) {
-  const open = crew.filter(t => rxMustReact(t)).length;
+  const open = crew.filter(t => !isLocked(t)).length;
   const head = `<div class="evpH" data-evpdrag="1"><b>🛡 Evade</b><span class="muted small grow">${open ? `${open} crawler${open > 1 ? 's' : ''} to react` : 'everyone locked in'}</span>
     <button class="sm" data-evp="min" title="${evp.min ? 'Open' : 'Shrink'}">${evp.min ? '▢' : '▁'}</button></div>`;
   if (evp.min) return head;

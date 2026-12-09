@@ -6,19 +6,19 @@
 let dkEvp = { min: false, round: null };
 function dkEvpHTML(t) {
   const c = state.combat, inc = incomingFor(t), locked = isLocked(t);
-  if (dkEvp.min) return `<button class="dkEvpPill ${locked ? 'ok' : ''}" data-dkevp="open">🛡 ${locked ? 'Locked in' : `Incoming (${inc.length})`}</button>`;
+  if (dkEvp.min) return `<button class="dkEvpPill ${locked ? 'ok' : ''}" data-dkevp="open">🛡 ${locked ? 'Locked in' : inc.length ? `Incoming (${inc.length})` : 'React'}</button>`;
   const rows = inc.map(({ d, zone }) => { const m = tok(d.mobId);
     return `<div class="dkEvpRow"><b>${esc(m ? m.name : d.unseen ? 'Something unseen' : 'A mob')}</b><span class="muted small">${esc(d.attackName || (d.unseen ? 'unknown attack' : 'attack'))}${zone && zone !== 'single' ? ` · ${zone === 'splash' ? 'Splash' : 'area'}` : ''}</span></div>`; }).join('');
-  return `<div class="dkEvpCard ${locked ? 'ok' : ''}"><div class="dkEvpH"><b>${locked ? '✓ Locked in' : '🛡 Attacks coming at you'}</b><span class="grow"></span><button class="sm" data-dkevp="min" title="Shrink">▁</button></div>
-    <div class="dkEvpList">${rows}</div>${deckRollHTML(t)}
-    <div class="row dkEvpBtns">${!locked ? `<button class="pri" data-deck="rx" data-a="rxEvade" data-id="${t.id}" ${t.actions < 1 ? 'disabled' : ''}>🛡️ Evade (1 Action)</button>` : ''}${deckStepBtn(t, locked)}
+  return `<div class="dkEvpCard ${locked ? 'ok' : ''}"><div class="dkEvpH"><b>${locked ? '✓ Locked in' : inc.length ? '🛡 Attacks coming at you' : 'Step 2: React'}</b><span class="grow"></span><button class="sm" data-dkevp="min" title="Shrink">▁</button></div>
+    <div class="dkEvpList">${rows || '<div class="muted small">Nothing is aimed at you. React to help someone, or lock in.</div>'}</div>${deckRollHTML(t)}
+    <div class="row dkEvpBtns">${!locked && inc.length ? `<button class="pri" data-deck="rx" data-a="rxEvade" data-id="${t.id}" ${t.actions < 1 ? 'disabled' : ''}>🛡️ Evade (1 Action)</button>` : ''}${deckStepBtn(t, locked)}
       <button class="${locked ? '' : 'pri'}" data-deck="lock">${locked ? 'Unlock' : 'Lock in'}</button></div>
     <div class="row"><span class="muted small grow">Actions left: ${t.actions}</span><button class="sm" data-dkevp="more">Other reactions</button></div></div>`;
 }
 function renderDeckEvadePop() {
   if (!IS_DECK) return; let el = document.getElementById('dkEvadePop');
   const t = tok(deckClaim()), c = state.combat;
-  const show = t && t.kind === 'crawler' && !t.dead && t.dying == null && c.active && c.round > 0 && c.step === 1 && !c.setup && incomingFor(t).length;
+  const show = t && t.kind === 'crawler' && !t.dead && t.dying == null && c.active && c.round > 0 && c.step === 1 && !c.setup && (incomingFor(t).length || !isLocked(t)); // v.0177: also when there's a reaction to lock in
   if (!show) { if (el) el.remove(); return; }
   if (dkEvp.round !== c.round) dkEvp = { min: false, round: c.round }; // a new React step opens it again
   if (!el) { el = document.createElement('div'); el.id = 'dkEvadePop'; document.body.appendChild(el); }
@@ -45,3 +45,5 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #dkEvadePop .dkEvpPill { padding: 10px 14px; border-radius: 999px; background: rgba(12,16,26,.97); border: 1px solid rgba(245,158,11,.7); color: #fbbf24; font-weight: 700 }
   #dkEvadePop .dkEvpPill.ok { border-color: rgba(52,211,153,.6); color: #6ee7b7 }
 </style>`);
+// v.0177 (GM request): the docked "Step 2: React" bar on the Combat tab is gone; the pop-up does its job
+renderDeck = (orig => function () { const r = orig.apply(this, arguments); if (IS_DECK) document.querySelectorAll('#deckApp .deckCall').forEach(el => el.remove()); return r; })(renderDeck);

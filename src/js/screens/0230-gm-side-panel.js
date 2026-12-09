@@ -125,8 +125,7 @@ function inspectCrawler(t) {
     ${inspStats(t)}${inspDebuffs(t)}${state.mode === 'combat' ? envFlagsHTML(t) : ''}</div>`;
   // incoming (Reaction phase) — v.0175: in Step 2 (React) it's in the 🛡 Evade pop-up; Step 3 (Resolve) still shows the results here
   if (c.active && c.round > 0 && c.step >= 1 && c.step <= 2) {
-    if (c.step === 1 && !IS_PLAYER && incomingFor(t).length) h += `<div class="sec"><div class="row small"><span class="grow">🛡 Incoming attacks: Evade and lock in from the pop-up.</span><button class="sm" data-act="evpShow">Show pop-up</button></div></div>`;
-    else h += incomingSecHTML(t);
+    if (c.step !== 1 || IS_PLAYER) h += incomingSecHTML(t); // v.0177: in React it all lives in the 🛡 Evade pop-up
   }
   h += rxHTML(t);
   const ground = (state.drops || []).filter(dp => distFt(t, { x: dp.x, y: dp.y, size: 1 }) <= 5);
