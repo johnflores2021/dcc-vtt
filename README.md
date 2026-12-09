@@ -30,6 +30,7 @@ You only need Python 3. There are no packages to install.
 | `src/online/` | Online rooms (Firebase) |
 | `src/data/` | Bestiary, catalog (skills/spells/debuffs), races & classes, neighborhood guides |
 | `src/data/art/` | Built-in token pictures (`slug.webp`) and their crop and group info (`art.json`) |
+| `maps/` | ☁️ Online neighborhoods (`maps/<Neighborhood>/neighborhood.json` + one file per map), saved by the app. This repo is public: no licensed map art here |
 
 ## How the code fits together
 

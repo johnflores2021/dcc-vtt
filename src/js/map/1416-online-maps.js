@@ -1,4 +1,7 @@
-/* ---------- v.0196 (GM request): ☁️ neighborhoods and combat maps saved online, in a PRIVATE GitHub repo ----------
+/* ---------- v.0196 (GM request): ☁️ neighborhoods and combat maps saved online in a GitHub repo ----------
+   v.0197 (GM request): by default the app's own repo, johnflores2021/dcc-vtt (folder maps/). That repo is PUBLIC: anyone
+   with the link can download what's saved there, so keep licensed / personal-use map art (e.g. Forgotten Adventures)
+   in the maps folder, or point ⚙ at a private repo.
    Same neighborhoods as the maps folder (explore map + battle maps + boss room, each with art, walls, lights, props, fog,
    mobs…), but kept in a private repo (default johnflores2021/dcc-vtt-maps, folder maps/<Neighborhood>/) so any PC can open
    them and nobody else can download the art. Players never need it: the GM's app sends the map to the TV / decks as before.
@@ -8,7 +11,7 @@
      right away when you switch maps or press Save now. 💻 Use the maps folder switches back to the folder on this PC.
    • ⬆ Copy a local neighborhood online: while the folder is connected, pick one and it's copied to the repo. */
 const MAPS_REPO_KEY = 'dccvtt.maps.repo', MAPS_ONLINE_KEY = 'dccvtt.maps.online';
-const mapsRepo = () => { try { return localStorage.getItem(MAPS_REPO_KEY) || 'johnflores2021/dcc-vtt-maps'; } catch (e) { return 'johnflores2021/dcc-vtt-maps'; } };
+const mapsRepo = () => { try { return localStorage.getItem(MAPS_REPO_KEY) || 'johnflores2021/dcc-vtt'; } catch (e) { return 'johnflores2021/dcc-vtt'; } }; // v.0197: the app's own repo (public) unless ⚙ picks another
 const ghPathEnc = p => p.split('/').map(encodeURIComponent).join('/');
 function ghMapLib(repo) {
   const base = `https://api.github.com/repos/${repo}`, shas = new Map(), cache = new Map(), pend = new Map(), last = new Map();
@@ -114,7 +117,7 @@ hoodSection = (orig => function () {
   const pend = online && mapLib.pending ? mapLib.pending() : 0;
   const box = `<div class="row small" style="margin-top:6px;gap:6px;flex-wrap:wrap">${online
     ? `<span class="muted grow">☁️ Online: <b>${esc(mapLib.repo)}</b>${pend ? ` · ${pend} change${pend > 1 ? 's' : ''} waiting to save` : ''}</span><button class="sm" data-act="mapsLocal">💻 Use the maps folder</button>`
-    : `<span class="muted grow">Or keep them online in a private GitHub repo (any PC, nobody else sees them).</span><button class="sm pri" data-act="mapsOnline">☁️ Use online maps</button>`}
+    : `<span class="muted grow">Or keep them online in the app's GitHub repo (any PC; the repo is public, so not for licensed map art).</span><button class="sm pri" data-act="mapsOnline">☁️ Use online maps</button>`}
     <button class="sm" data-act="mapsRepo" title="Which private repo to use">⚙</button></div>
     ${localMapLib || (mapLib && mapLib.kind !== 'github') ? `<div class="row small" style="gap:6px"><select class="sm grow" id="copyHoodSel"><option value="">⬆ Copy a neighborhood from the folder…</option></select><button class="sm" data-act="mapsCopy">Copy online</button></div>` : ''}`;
   setTimeout(async () => { const s = document.getElementById('copyHoodSel'), src = localMapLib || (mapLib && mapLib.kind !== 'github' ? mapLib : null); if (!s || !src || s.dataset.filled) return; s.dataset.filled = '1'; try { (await src.list()).forEach(n => s.insertAdjacentHTML('beforeend', `<option value="${esc(n)}">${esc(n)}</option>`)); } catch (e) {} }, 0);
