@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0171</title>
+<title>DCC VTT — Combat Core v.0172</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -9283,12 +9283,20 @@ function moveBands(t) { // [ft, label, colour]: a 10 ft Step, Move + Step, then 
   const c0 = state.combat, fat = t.debuffs.some(d => d.name === 'Fatigued'), noStep = t.debuffs.some(d => d.name === 'Stiff Legs' || d.name === 'Held' || d.name === 'Terrified');
   if (c0.step === 3 && t.kind === 'crawler' && moveActCounts(t)) { // Act: what this crawler's remaining AP still buys
     const b = moveBudget(t), free = Math.max(0, b.free), acts = Math.max(0, num(t.actions)), out = [];
-    // v.0166: the Step outline shows whenever a Step is still available: Steps already earned by Actions taken (after an attack),
-    // plus the Step that comes with the next Action, taken before it (before an attack). Each Action brings one Step (p. 68).
-    const pre = !noStep && acts >= 1 && b.canBorrow >= 1 ? 10 : 0;
+    // v.0172: the same sums the move check uses (movePlan2), so each band is exactly what's still allowed:
+    // k Move Actions now, plus borrowing the Step of a later Action (taken before that Action, e.g. before the attack).
+    const mv = t.mv || {}, spent = Math.max(0, actionsMax(t) - acts), early = num(mv.early), used = num(mv.used), per = num(t.move, 20);
+    const freeK = k => Math.max(spent + k, early) * 10 + (num(mv.moves) + k) * per - used;
+    const canK = k => noStep ? 0 : Math.max(0, (acts - k) - Math.max(0, early - (spent + k)));
     if (free > 0) out.push([free, 'Free Step', '#4ade80']);
-    if (pre) out.push([free + pre, free > 0 ? 'Step + next Action\'s Step' : 'Step (with your next Action)', free > 0 ? '#86efac' : '#4ade80']);
-    for (let i = 1; i <= Math.min(2, acts); i++) out.push([free + i * b.per, i === 1 ? 'Move + Step' : '2 Moves', i === 1 ? '#f5b833' : '#ff7a45']);
+    // a Step on its own: only while no Step has been taken yet in this stretch (after a Step, the next one shows as part of the Move band)
+    if (!used && canK(0) >= 1) out.push([free + 10, free > 0 ? 'Step + next Action\'s Step' : 'Step (with your next Action)', free > 0 ? '#86efac' : '#4ade80']);
+    if (acts >= 1) { const f1 = freeK(1), b1 = acts >= 2 && canK(1) >= 1 ? 10 : 0;
+      const own = early > spent ? 'Move' : 'Move + Step'; // its own Step already taken early? then the Move is just the Move
+      out.push([f1 + b1, b1 ? `${own}, then Step + your last Action` : own, '#f5b833']); }
+    if (acts >= 2) out.push([freeK(2), '2 Moves (no Actions left)', '#ff7a45']);
+    out.sort((x, y) => x[0] - y[0]);
+    for (let i = out.length - 1; i > 0; i--) if (out[i][0] <= out[i - 1][0]) out.splice(i, 1); // no empty bands
     return out;
   }
   if (c0.step === 1 && t.kind === 'crawler') return noStep || t.planStep ? [] : [[10, '10 ft Step', '#4ade80']]; // v.0078: Step 2 (React) plans one Step
@@ -16490,7 +16498,7 @@ tipHTML = (orig => function (kind, key) {
 })(tipHTML);
 tipIndex = (orig => function () { const ix = orig.apply(this, arguments); for (const list of Object.values(MISHAPS)) for (const m of list) if (!ix.has(low(m.name))) ix.set(low(m.name), ['mis', m.name]); return ix; })(tipIndex);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0171';
+const APP_VERSION = 'v.0172';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
