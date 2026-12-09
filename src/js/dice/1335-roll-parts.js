@@ -46,7 +46,7 @@ function rollChips(r) { // the chips in order: labelled parts, Intervene/Plays, 
   return out;
 }
 function chipsHTML(list, pulse = -1, delay = 0, tally = false) { // v.0156: shared by single rolls and Evade rows
-  const h = list.map((c, i) => `<span class="rcp ${c.cls || ''} ${c.v < 0 ? 'neg' : ''}${i === pulse ? ' tPulse' : ''}${tally && i > pulse ? ' dim' : ''}"${i === pulse ? ` style="animation-delay:-${delay}ms"` : ''}><b>${c.v < 0 ? '−' : '+'}${Math.abs(c.v)}</b><i>${esc(c.label)}</i></span>`).join('');
+  const h = list.map((c, i) => `<span class="rcp ${c.cls || ''} ${c.v < 0 ? 'neg' : ''}${i === pulse ? ' tPulse' : ''}${tally && i > pulse ? ' dim' : ''}"${i === pulse ? ` style="animation-delay:-${delay}ms"` : ''}${c.tip ? ` title="${esc(c.tip)}" data-tip="none"` : ''}><b>${c.v < 0 ? '−' : '+'}${Math.abs(c.v)}</b><i>${esc(c.label)}</i></span>`).join('');
   return h ? `<span class="rc-parts">${h}</span>` : '';
 }
 function rollPartsHTML(r, pulse = -1, delay = 0, tally = false) { return chipsHTML(rollChips(r), pulse, delay, tally); } // v.0138: during the count, chips not added yet are greyed; added ones stay lit

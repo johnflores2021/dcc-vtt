@@ -39,7 +39,7 @@ function dmgHTML(r) {
   const spinning = el < DMG_SPIN_MS, lock = !spinning && el < DMG_SPIN_MS + 1100, lead = !spinning && el < DMG_SPIN_MS + DMG_LEAD_MS;
   const step = spinning || lead ? -1 : Math.floor((el - DMG_SPIN_MS - DMG_LEAD_MS) / DMG_STEP_MS), into = step < 0 ? 0 : (el - DMG_SPIN_MS - DMG_LEAD_MS) - step * DMG_STEP_MS;
   const counting = spinning || lead || step <= chips.length;
-  const dice = (d.dice || []).map(k => `<span class="die kept ${dmgShape(k.s)}${spinning ? ' spinning' : lock ? ' lockFlash' : ''}" data-s="${k.s}" title="d${k.s}${k.l === 'rank' ? ' · Rank die' : k.l === 'ambush' ? ' · Ambush' : ''}"${lock ? ` style="animation-delay:-${el - DMG_SPIN_MS}ms"` : ''}>${spinning ? 1 + Math.floor(Math.random() * k.s) : (k.neg ? '−' : '') + k.v}</span>`).join('');
+  const dice = (d.dice || []).map(k => `<span class="die kept ${dmgShape(k.s)}${spinning ? ' spinning' : lock ? ' lockFlash' : ''}" data-s="${k.s}" data-tip="none" title="${esc(k.tip || `d${k.s}${k.l === 'rank' ? ' · Rank die' : k.l === 'ambush' ? ' · Ambush' : ''}`)}"${lock ? ` style="animation-delay:-${el - DMG_SPIN_MS}ms"` : ''}>${spinning ? 1 + Math.floor(Math.random() * k.s) : (k.neg ? '−' : '') + k.v}</span>`).join('');
   const parts = chipsHTML(chips, counting ? step - 1 : -1, into, counting);
   const shown = diceSum + chips.slice(0, Math.max(0, step)).reduce((x, c) => x + num(c.v), 0);
   const plate = spinning ? '' : lead ? `<span class="rc-total dmgP wait"><i>Damage</i><b>–</b></span>`

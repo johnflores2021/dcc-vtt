@@ -3,7 +3,7 @@ spellAttackOf = function (t, name, rank) {
   const sd = spellDef(name); if (!sd) return null;
   const m = /(\d+d\d+)\s*\+\s*(Int|Cha|Con|Str|Dex)\s+(\w+)/i.exec(sd.r1 || ''), rng = /(\d+)\s*ft/i.exec(sd.rng || '');
   if (!m) return null;
-  rank = num(rank); const sk = statKey(m[2]), sm = statMod(st(t, sk)), onHit = []; let base = m[1], extra = [], rankN = rank >= 1 ? 1 : 0;
+  rank = num(rank); const sk = statKey(m[2]), sm = statMod(st(t, sk)), onHit = []; let base = m[1], extra = [], rankN = 0; // v.0164: Rank dice only from "1 Rank damage die" Upgrades (p. 176)
   for (const [need, raw] of [[5, sd.r5], [10, sd.r10], [15, sd.r15]]) {
     if (rank < need || !raw) continue; const txt = String(raw).replace(/\s+/g, ' ');
     const add = /^\s*(?:Rank \d+:)?\s*\+\s*(\d+)\s*d\s*(\d+)\s+(?:base\s+|[A-Za-z]+\s+)?damage/i.exec(txt); // "+2d2 base damage", "+1d10 Fire damage"

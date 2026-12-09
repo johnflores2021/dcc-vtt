@@ -121,7 +121,7 @@ function rollCrawlerDamage() { // Critical Hit doubles base dice (not the Rank d
   const r = state.roll; if (!r || r.kind !== 'attack' || !SUCCESS_TIERS.includes(r.tier) || r.damageDone) return false;
   const c = tok(r.crawlerId), t = tok(r.ctx.targetId), a = r.ctx.attack || (c && c.attacks[r.ctx.attackIdx]); if (!a || !t || !c) return false;
   const parts = splitDmg(a.dmg), bonus = [], debuffs = [...(a.onHit || [])];
-  let baseDice = parts.dice, rankN = num(a.rankDice, a.rankDie ? 1 : 0), mult = 1, ps = 0, toss = 0;
+  let baseDice = parts.dice, rankN = rankDiceOf(a), mult = 1, ps = 0, toss = 0;
   const fxName = r.ctx.effect || '', fe = fxName ? effectiveSkills(c).find(x => low(x.name) === low(fxName)) : null, fr = fe ? num(fe.rank) : 0;
   if (fe) {
     const chk = effectCheck(c, t, fxName, fr);
@@ -139,13 +139,15 @@ function rollCrawlerDamage() { // Critical Hit doubles base dice (not the Rank d
   if (r.tier === 'Critical Hit') { baseDice = doubleDice(baseDice); bonus.unshift('Critical Hit: base dice ×2'); }
   const sur = r.ctx.surprise; if (sur && sur.kind === 'Stealth' && sur.rank >= 15) { baseDice = doubleDice(baseDice); bonus.push('Stealth R15 surprise: base dice ×2'); }
   const b = rollExpr(baseDice || '0'); if (!b) { toast(`Can't read damage "${a.dmg}".`); return false; }
-  const bd = { dice: b.dice.map(d => ({ ...d, l: 'base' })), chips: [], notes: [] }; // v.0161: the damage card's breakdown
+  const baseTip = `Base dice ${baseDice}${(() => { const n = dmgDiceNotes(a); return n.length ? ` (${n.join(', ')})` : ''; })()}`; // v.0164: where each die comes from
+  const bd = { dice: b.dice.map(d => ({ ...d, l: 'base', tip: baseTip })), chips: [], notes: [] }; // v.0161: the damage card's breakdown
   if (ps > 1) bd.chips.push({ label: `Powerful ×${ps}`, v: b.total * (ps - 1) });
-  if (parts.flat) bd.chips.push({ label: 'Weapon', v: parts.flat });
+  if (parts.flat) bd.chips.push(...dmgFlatChips(c, a, parts.flat)); // v.0164: was one "Weapon" chip; now Stat Mod / Gear / Buffs / Bonus, each with its source
   let total = b.total * (ps || 1) + parts.flat, detail = `${baseDice}: ${b.detail}${ps ? ` ×${ps}` : ''}${parts.flat ? ` ${parts.flat > 0 ? '+' : ''}${parts.flat}` : ''}`;
   if (a.rankDie && rankN > 0) {
     const rolls = Array.from({ length: rankN }, () => rollExpr(a.rankDie)).filter(Boolean), rt = rolls.reduce((x, y) => x + y.total, 0);
-    total += rt; detail += ` + Rank ${rolls.map(x => x.detail).join(' + ')}`; rolls.forEach(x => x.dice.forEach(d => bd.dice.push({ ...d, l: 'rank' })));
+    total += rt; detail += ` + Rank ${rolls.map(x => x.detail).join(' + ')}`; const rTip = `Rank die (from an Upgrade or effect that adds 1 Rank damage die): ${a.rank ? `${String(a.name).replace(/ \(Spell\)$/, '')} Rank ${a.rank}` : 'this Rank'} → ${a.rankDie} (Table 37, p. 176)${rankN > 1 ? ` · ${rankN} Rank dice` : ''}. Not doubled on a Critical Hit.`;
+    rolls.forEach(x => x.dice.forEach(d => bd.dice.push({ ...d, l: 'rank', tip: rTip })));
     if (rankN > 1) bonus.push(`${rankN} Rank dice (${rankN}× ${a.rankDie})`);
   }
   if (r.tier === 'Amazing Success') { total += F(); detail += ` + F ${F()}`; bd.chips.push({ label: 'Amazing', v: F() }); bonus.push(`Amazing +${F()}`); }

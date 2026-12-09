@@ -24,10 +24,10 @@ function skillAttack(t, sk) {
   const typeM = DMG_RE.exec(d.r1), rngM = /(\d+)\s*(ft|feet)/i.exec(d.rng);
   const ap = /armor.?piercing/i.test(d.r1) || (rank >= 5 && /armor.?piercing/i.test(d.r5)) || (rank >= 10 && /armor.?piercing/i.test(d.r10));
   // "add 1 Rank damage die" upgrades and unconditional "the target gains the X Debuff" upgrades (p. 176–183)
-  let rankN = rank >= 1 ? 1 : 0; const onHit = [];
+  let rankN = 0; const onHit = []; // v.0164: no Rank die by default: only Upgrades that say "add 1 Rank damage die" give one (p. 176)
   for (const [need, txt] of [[5, d.r5], [10, d.r10], [15, d.r15]]) {
     if (rank < need || !txt) continue;
-    if (/add (?:1|one) rank damage die/i.test(txt) && !/\bif\b/i.test(txt)) rankN++;
+    if (/\b(?:1|one) rank damage die/i.test(txt) && !/\bif\b/i.test(txt)) rankN++;
     if (!/\bif\b|or better|\bon an? /i.test(txt)) for (const m of txt.matchAll(/the target gains the ([A-Z][\w’' -]+?) Debuff/g)) onHit.push(m[1].trim());
   }
   const gd = gearMod(t, 'dmg');
@@ -58,7 +58,10 @@ function crawlerAttacks(t, noSwap) { // weapon Skills need the weapon in hand; a
       crawlerAttacks(c2, true).filter(a => a.itemId === w.id && !out.some(o => o.name === a.name && o.itemId === w.id)).forEach(a => swaps.push({ ...a, name: `${a.name} (swap to ${w.name})`, swapId: w.id })); } }
   return [...out, ...t.attacks, ...swaps];
 }
-const rankLabel = a => a.rankDie ? ` (+${num(a.rankDice, 1) > 1 ? a.rankDice + '× ' : ''}${a.rankDie} Rank)` : '';
+// v.0164: how many Rank dice an attack rolls. Book (p. 176, 178): damage is the base dice + Stat Mod; a Rank damage die is a
+// bonus only when an Upgrade or effect says "add 1 Rank damage die". A hand-made attack with a Rank die typed in still rolls it.
+const rankDiceOf = a => !a || !a.rankDie ? 0 : num(a.rankDice, a.autoSpell || a.fromSkill || / \(Spell\)$/.test(a.name || '') ? 0 : 1);
+const rankLabel = a => rankDiceOf(a) ? ` (+${rankDiceOf(a) > 1 ? rankDiceOf(a) + '× ' : ''}${a.rankDie} Rank)` : '';
 function untrainedAttack(t, name) { // Rank 0: no Ranks, no Rank die, rolled with Disadvantage (p. 58)
   const a = skillAttack(t, { name, rank: 0 }); if (!a) return null;
   return { ...a, hit: statMod(st(t, a.hitStat)) + gearMod(t, 'hit'), rankDie: '', rankDice: 0, onHit: [], untrained: true };

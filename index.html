@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0163</title>
+<title>DCC VTT — Combat Core v.0164</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1717,7 +1717,7 @@ function rollCrawlerDamage() { // Critical Hit doubles base dice (not the Rank d
   const r = state.roll; if (!r || r.kind !== 'attack' || !SUCCESS_TIERS.includes(r.tier) || r.damageDone) return false;
   const c = tok(r.crawlerId), t = tok(r.ctx.targetId), a = r.ctx.attack || (c && c.attacks[r.ctx.attackIdx]); if (!a || !t || !c) return false;
   const parts = splitDmg(a.dmg), bonus = [], debuffs = [...(a.onHit || [])];
-  let baseDice = parts.dice, rankN = num(a.rankDice, a.rankDie ? 1 : 0), mult = 1, ps = 0, toss = 0;
+  let baseDice = parts.dice, rankN = rankDiceOf(a), mult = 1, ps = 0, toss = 0;
   const fxName = r.ctx.effect || '', fe = fxName ? effectiveSkills(c).find(x => low(x.name) === low(fxName)) : null, fr = fe ? num(fe.rank) : 0;
   if (fe) {
     const chk = effectCheck(c, t, fxName, fr);
@@ -1735,13 +1735,15 @@ function rollCrawlerDamage() { // Critical Hit doubles base dice (not the Rank d
   if (r.tier === 'Critical Hit') { baseDice = doubleDice(baseDice); bonus.unshift('Critical Hit: base dice ×2'); }
   const sur = r.ctx.surprise; if (sur && sur.kind === 'Stealth' && sur.rank >= 15) { baseDice = doubleDice(baseDice); bonus.push('Stealth R15 surprise: base dice ×2'); }
   const b = rollExpr(baseDice || '0'); if (!b) { toast(`Can't read damage "${a.dmg}".`); return false; }
-  const bd = { dice: b.dice.map(d => ({ ...d, l: 'base' })), chips: [], notes: [] }; // v.0161: the damage card's breakdown
+  const baseTip = `Base dice ${baseDice}${(() => { const n = dmgDiceNotes(a); return n.length ? ` (${n.join(', ')})` : ''; })()}`; // v.0164: where each die comes from
+  const bd = { dice: b.dice.map(d => ({ ...d, l: 'base', tip: baseTip })), chips: [], notes: [] }; // v.0161: the damage card's breakdown
   if (ps > 1) bd.chips.push({ label: `Powerful ×${ps}`, v: b.total * (ps - 1) });
-  if (parts.flat) bd.chips.push({ label: 'Weapon', v: parts.flat });
+  if (parts.flat) bd.chips.push(...dmgFlatChips(c, a, parts.flat)); // v.0164: was one "Weapon" chip; now Stat Mod / Gear / Buffs / Bonus, each with its source
   let total = b.total * (ps || 1) + parts.flat, detail = `${baseDice}: ${b.detail}${ps ? ` ×${ps}` : ''}${parts.flat ? ` ${parts.flat > 0 ? '+' : ''}${parts.flat}` : ''}`;
   if (a.rankDie && rankN > 0) {
     const rolls = Array.from({ length: rankN }, () => rollExpr(a.rankDie)).filter(Boolean), rt = rolls.reduce((x, y) => x + y.total, 0);
-    total += rt; detail += ` + Rank ${rolls.map(x => x.detail).join(' + ')}`; rolls.forEach(x => x.dice.forEach(d => bd.dice.push({ ...d, l: 'rank' })));
+    total += rt; detail += ` + Rank ${rolls.map(x => x.detail).join(' + ')}`; const rTip = `Rank die (from an Upgrade or effect that adds 1 Rank damage die): ${a.rank ? `${String(a.name).replace(/ \(Spell\)$/, '')} Rank ${a.rank}` : 'this Rank'} → ${a.rankDie} (Table 37, p. 176)${rankN > 1 ? ` · ${rankN} Rank dice` : ''}. Not doubled on a Critical Hit.`;
+    rolls.forEach(x => x.dice.forEach(d => bd.dice.push({ ...d, l: 'rank', tip: rTip })));
     if (rankN > 1) bonus.push(`${rankN} Rank dice (${rankN}× ${a.rankDie})`);
   }
   if (r.tier === 'Amazing Success') { total += F(); detail += ` + F ${F()}`; bd.chips.push({ label: 'Amazing', v: F() }); bonus.push(`Amazing +${F()}`); }
@@ -2350,10 +2352,10 @@ function skillAttack(t, sk) {
   const typeM = DMG_RE.exec(d.r1), rngM = /(\d+)\s*(ft|feet)/i.exec(d.rng);
   const ap = /armor.?piercing/i.test(d.r1) || (rank >= 5 && /armor.?piercing/i.test(d.r5)) || (rank >= 10 && /armor.?piercing/i.test(d.r10));
   // "add 1 Rank damage die" upgrades and unconditional "the target gains the X Debuff" upgrades (p. 176–183)
-  let rankN = rank >= 1 ? 1 : 0; const onHit = [];
+  let rankN = 0; const onHit = []; // v.0164: no Rank die by default: only Upgrades that say "add 1 Rank damage die" give one (p. 176)
   for (const [need, txt] of [[5, d.r5], [10, d.r10], [15, d.r15]]) {
     if (rank < need || !txt) continue;
-    if (/add (?:1|one) rank damage die/i.test(txt) && !/\bif\b/i.test(txt)) rankN++;
+    if (/\b(?:1|one) rank damage die/i.test(txt) && !/\bif\b/i.test(txt)) rankN++;
     if (!/\bif\b|or better|\bon an? /i.test(txt)) for (const m of txt.matchAll(/the target gains the ([A-Z][\w’' -]+?) Debuff/g)) onHit.push(m[1].trim());
   }
   const gd = gearMod(t, 'dmg');
@@ -2384,7 +2386,10 @@ function crawlerAttacks(t, noSwap) { // weapon Skills need the weapon in hand; a
       crawlerAttacks(c2, true).filter(a => a.itemId === w.id && !out.some(o => o.name === a.name && o.itemId === w.id)).forEach(a => swaps.push({ ...a, name: `${a.name} (swap to ${w.name})`, swapId: w.id })); } }
   return [...out, ...t.attacks, ...swaps];
 }
-const rankLabel = a => a.rankDie ? ` (+${num(a.rankDice, 1) > 1 ? a.rankDice + '× ' : ''}${a.rankDie} Rank)` : '';
+// v.0164: how many Rank dice an attack rolls. Book (p. 176, 178): damage is the base dice + Stat Mod; a Rank damage die is a
+// bonus only when an Upgrade or effect says "add 1 Rank damage die". A hand-made attack with a Rank die typed in still rolls it.
+const rankDiceOf = a => !a || !a.rankDie ? 0 : num(a.rankDice, a.autoSpell || a.fromSkill || / \(Spell\)$/.test(a.name || '') ? 0 : 1);
+const rankLabel = a => rankDiceOf(a) ? ` (+${rankDiceOf(a) > 1 ? rankDiceOf(a) + '× ' : ''}${a.rankDie} Rank)` : '';
 function untrainedAttack(t, name) { // Rank 0: no Ranks, no Rank die, rolled with Disadvantage (p. 58)
   const a = skillAttack(t, { name, rank: 0 }); if (!a) return null;
   return { ...a, hit: statMod(st(t, a.hitStat)) + gearMod(t, 'hit'), rankDie: '', rankDice: 0, onHit: [], untrained: true };
@@ -12069,7 +12074,7 @@ spellAttackOf = function (t, name, rank) {
   const sd = spellDef(name); if (!sd) return null;
   const m = /(\d+d\d+)\s*\+\s*(Int|Cha|Con|Str|Dex)\s+(\w+)/i.exec(sd.r1 || ''), rng = /(\d+)\s*ft/i.exec(sd.rng || '');
   if (!m) return null;
-  rank = num(rank); const sk = statKey(m[2]), sm = statMod(st(t, sk)), onHit = []; let base = m[1], extra = [], rankN = rank >= 1 ? 1 : 0;
+  rank = num(rank); const sk = statKey(m[2]), sm = statMod(st(t, sk)), onHit = []; let base = m[1], extra = [], rankN = 0; // v.0164: Rank dice only from "1 Rank damage die" Upgrades (p. 176)
   for (const [need, raw] of [[5, sd.r5], [10, sd.r10], [15, sd.r15]]) {
     if (rank < need || !raw) continue; const txt = String(raw).replace(/\s+/g, ' ');
     const add = /^\s*(?:Rank \d+:)?\s*\+\s*(\d+)\s*d\s*(\d+)\s+(?:base\s+|[A-Za-z]+\s+)?damage/i.exec(txt); // "+2d2 base damage", "+1d10 Fire damage"
@@ -15562,7 +15567,7 @@ function rollChips(r) { // the chips in order: labelled parts, Intervene/Plays, 
   return out;
 }
 function chipsHTML(list, pulse = -1, delay = 0, tally = false) { // v.0156: shared by single rolls and Evade rows
-  const h = list.map((c, i) => `<span class="rcp ${c.cls || ''} ${c.v < 0 ? 'neg' : ''}${i === pulse ? ' tPulse' : ''}${tally && i > pulse ? ' dim' : ''}"${i === pulse ? ` style="animation-delay:-${delay}ms"` : ''}><b>${c.v < 0 ? '−' : '+'}${Math.abs(c.v)}</b><i>${esc(c.label)}</i></span>`).join('');
+  const h = list.map((c, i) => `<span class="rcp ${c.cls || ''} ${c.v < 0 ? 'neg' : ''}${i === pulse ? ' tPulse' : ''}${tally && i > pulse ? ' dim' : ''}"${i === pulse ? ` style="animation-delay:-${delay}ms"` : ''}${c.tip ? ` title="${esc(c.tip)}" data-tip="none"` : ''}><b>${c.v < 0 ? '−' : '+'}${Math.abs(c.v)}</b><i>${esc(c.label)}</i></span>`).join('');
   return h ? `<span class="rc-parts">${h}</span>` : '';
 }
 function rollPartsHTML(r, pulse = -1, delay = 0, tally = false) { return chipsHTML(rollChips(r), pulse, delay, tally); } // v.0138: during the count, chips not added yet are greyed; added ones stay lit
@@ -16117,7 +16122,7 @@ function dmgHTML(r) {
   const spinning = el < DMG_SPIN_MS, lock = !spinning && el < DMG_SPIN_MS + 1100, lead = !spinning && el < DMG_SPIN_MS + DMG_LEAD_MS;
   const step = spinning || lead ? -1 : Math.floor((el - DMG_SPIN_MS - DMG_LEAD_MS) / DMG_STEP_MS), into = step < 0 ? 0 : (el - DMG_SPIN_MS - DMG_LEAD_MS) - step * DMG_STEP_MS;
   const counting = spinning || lead || step <= chips.length;
-  const dice = (d.dice || []).map(k => `<span class="die kept ${dmgShape(k.s)}${spinning ? ' spinning' : lock ? ' lockFlash' : ''}" data-s="${k.s}" title="d${k.s}${k.l === 'rank' ? ' · Rank die' : k.l === 'ambush' ? ' · Ambush' : ''}"${lock ? ` style="animation-delay:-${el - DMG_SPIN_MS}ms"` : ''}>${spinning ? 1 + Math.floor(Math.random() * k.s) : (k.neg ? '−' : '') + k.v}</span>`).join('');
+  const dice = (d.dice || []).map(k => `<span class="die kept ${dmgShape(k.s)}${spinning ? ' spinning' : lock ? ' lockFlash' : ''}" data-s="${k.s}" data-tip="none" title="${esc(k.tip || `d${k.s}${k.l === 'rank' ? ' · Rank die' : k.l === 'ambush' ? ' · Ambush' : ''}`)}"${lock ? ` style="animation-delay:-${el - DMG_SPIN_MS}ms"` : ''}>${spinning ? 1 + Math.floor(Math.random() * k.s) : (k.neg ? '−' : '') + k.v}</span>`).join('');
   const parts = chipsHTML(chips, counting ? step - 1 : -1, into, counting);
   const shown = diceSum + chips.slice(0, Math.max(0, step)).reduce((x, c) => x + num(c.v), 0);
   const plate = spinning ? '' : lead ? `<span class="rc-total dmgP wait"><i>Damage</i><b>–</b></span>`
@@ -16160,8 +16165,140 @@ dmgStart = (orig => function (d) {
 })(dmgStart);
 // a roll closed before its count finished still gets its swing
 closeRoll = (orig => function () { const r = state.roll; if (!IS_PLAYER && r && r.dmgVfx && !r.vfxDone) { r.vfxDone = true; const v = r.dmgVfx, c = tok(v.c), t = tok(v.t); if (c && t) pushVfx(c, t, v.o); } return orig.apply(this, arguments); })(closeRoll);
+/* ---------- v.0164 (GM request): clearing the dead ----------
+   Dead Mobs stay on the map as bodies (they don't block movement or sight, and they can still be looted) until the GM clears them:
+   • 💀 Clear dead (N) on the top bar: removes every dead Mob on the map you're looking at. Asks first if any
+     haven't been looted yet.
+   • 🗑 Remove body on a dead Mob's card in the token list, or select / target a dead Mob and press Delete.
+   • End combat clears bodies that were already looted. Unlooted ones stay so they can still be looted.
+   Crawlers are never removed automatically: a dead crawler stays on the map and in the roster until the GM deletes them.
+   Undo brings anything back. */
+const deadBodies = () => state.tokens.filter(t => t.kind === 'mob' && t.dead && inScene(t));
+function removeBodies(list, word = 'bod') {
+  if (!list.length) return 0;
+  const ids = new Set(list.map(t => t.id));
+  state.tokens = state.tokens.filter(t => !ids.has(t.id));
+  if (ids.has(state.sel.attacker)) state.sel.attacker = null;
+  if (ids.has(state.sel.target)) state.sel.target = null;
+  state.tokens.forEach(t => { if (Array.isArray(t.advVs)) t.advVs = t.advVs.filter(id => !ids.has(id)); });
+  log(list.length === 1 ? `Removed the body of ${list[0].name}.` : `Cleared ${list.length} ${word}ies from the map.`);
+  return list.length;
+}
+function clearDeadBtn(top) {
+  if (IS_PLAYER) return '';
+  const n = deadBodies().length; if (!n) return '';
+  return `<button class="${top ? 'tb-btn' : 'sm'}" data-act="clearDead" data-cleardead="1" title="Remove every dead Mob from this map. Undo (Ctrl+Z) brings them back.">💀 Clear dead (${n})</button>`;
+}
+function placeClearDead() { // on the top bar: after End / Start combat if they're there, otherwise before Help
+  const bar = $('#topbar'); if (!bar) return;
+  bar.querySelectorAll('[data-cleardead]').forEach(b => b.remove());
+  const html = clearDeadBtn(true); if (!html) return;
+  const after = bar.querySelector('[data-act="endCombat"]') || bar.querySelector('[data-act="startSurprise"]') || bar.querySelector('[data-act="startCombat"]');
+  if (after) return after.insertAdjacentHTML('afterend', html);
+  const help = bar.querySelector('[data-tour="help"]'); if (help) help.insertAdjacentHTML('beforebegin', html);
+}
+renderTopbar = (orig => function () { const r = orig.apply(this, arguments); if (!IS_PLAYER) placeClearDead(); return r; })(renderTopbar);
+act = (orig => function (name, id) {
+  if (name === 'rmBody') { const t = tok(id); if (t && t.kind === 'mob' && t.dead) mutate(() => { removeBodies([t]); }); return; }
+  if (name === 'clearDead') {
+    const all = deadBodies(); if (!all.length) return toast('No dead Mobs on this map.');
+    const unlooted = all.filter(t => !t.looted);
+    if (unlooted.length && !confirm(`${unlooted.length} of these bodies haven't been looted yet (${unlooted.map(t => t.name).join(', ')}).\n\nClear all ${all.length} anyway? Undo can bring them back.`)) return;
+    return mutate(() => { removeBodies(all, 'dead bod'); });
+  }
+  if (name === 'endCombat') { const gone = deadBodies().filter(t => t.looted); if (gone.length) removeBodies(gone, 'looted bod'); }
+  return orig.apply(this, arguments);
+})(act);
+// the dead Mob's card in the token list gets a Remove body button next to Edit
+renderSide = (orig => function () {
+  const r = orig.apply(this, arguments); if (IS_PLAYER) return r;
+  document.querySelectorAll('#side .tokCard [data-act="edit"]').forEach(b => {
+    const t = tok(b.dataset.id); if (!t || t.kind !== 'mob' || !t.dead || b.previousElementSibling && b.previousElementSibling.dataset.act === 'rmBody') return;
+    b.insertAdjacentHTML('beforebegin', `<button class="sm warn" data-act="rmBody" data-id="${t.id}" title="Remove this body from the map (Undo brings it back)">🗑 Remove body</button>`);
+  });
+  return r;
+})(renderSide);
+if (!IS_PLAYER) document.addEventListener('keydown', e => {
+  if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName)) return;
+  if (boardMode) return; // props, walls and other board tools use Delete for themselves
+  const b = [state.sel.target, state.sel.attacker].map(tok).find(t => t && t.kind === 'mob' && t.dead && inScene(t)); if (!b) return;
+  e.preventDefault(); act('rmBody', b.id);
+});
+/* ---------- v.0164 (GM request): the damage card says where each flat bonus and die comes from ----------
+   The flat number in an attack's damage used to show as one "Weapon" chip, even for a Spell (Dirt Clod's "+ Int" showed as
+   Weapon +3). Now it's split into what it's made of, each with a tooltip:
+   • the Stat Mod the Skill or Spell names ("1d2 + Int" → Int Mod, with the crawler's score and any gear/Buff part of it)
+   • gear Damage bonuses, one chip per equipped item (weapon Skills only: Spells don't use gear damage)
+   • Damage Buffs
+   • anything left over (a kit, an Aggressive pet's +F, a hand-edited attack) as "Bonus"
+   The dice get tooltips too: base dice (Rank 1 dice plus the Rank 5/10/15 upgrades) and any Rank die (Table 37, p. 176).
+   Also v.0164 (rules fix): attacks no longer roll a Rank die on every hit. Per p. 176 and p. 178, damage is base dice + Stat Mod;
+   a Rank damage die is only added when an Upgrade or effect says "add 1 Rank damage die" (e.g. Dirt Clod at Rank 15, Iron Punch Rank 5).
+   The same breakdown shows when you hover an attack's damage on the GM side panel and the crawler sheet. */
+const STAT_FULL = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intelligence', cha: 'Charisma' };
+function dmgSourceDef(a) { // the Skill or Spell this attack comes from
+  const n = String((a && a.name) || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').replace(/\s*\(swap to [^)]*\)/i, '').trim();
+  if (a && a.autoSpell) return { d: spellDef(n), spell: true, n };
+  const d = skillDef(n); return { d, spell: false, n: d ? d.n : n };
+}
+function dmgStatOf(a) { const { d } = dmgSourceDef(a), m = d && /\d+\s*d\s*\d+\s*\+\s*(Str|Dex|Con|Int|Cha)\b/i.exec(d.r1 || ''); return m ? statKey(m[1]) : null; }
+function dmgDiceNotes(a) { // "1d2 base (Rank 1) · +2d2 (Rank 5)"
+  const { d } = dmgSourceDef(a); if (!d) return [];
+  const out = [], b = /(\d+\s*d\s*\d+)/i.exec(d.r1 || ''); if (b) out.push(`${b[1].replace(/\s+/g, '')} at Rank 1`);
+  const rank = num(a.rank);
+  for (const [need, raw] of [[5, d.r5], [10, d.r10], [15, d.r15]]) {
+    if (rank < need || !raw) continue; const txt = String(raw).replace(/\s+/g, ' ');
+    const up = /\+\s*(\d+\s*d\s*\d+)[^.;]*?damage/i.exec(txt), to = /damage increases to (\d+\s*d\s*\d+)/i.exec(txt);
+    if (to) out.push(`becomes ${to[1].replace(/\s+/g, '')} at Rank ${need}`); else if (up) out.push(`+${up[1].replace(/\s+/g, '')} at Rank ${need}`);
+  }
+  return out;
+}
+function dmgFlatChips(c, a, flat) { // split an attack's flat damage into labelled chips that add up to it
+  flat = num(flat); if (!flat) return [];
+  const out = [], { spell, n } = dmgSourceDef(a); let left = flat;
+  const take = (label, v, tip) => { v = num(v); if (!v) return; out.push({ label, v, tip }); left -= v; };
+  const sk = c && c.kind === 'crawler' ? dmgStatOf(a) : null;
+  if (sk) {
+    const S = STAT_WORDS[sk] || sk, score = st(c, sk), base = num(c[sk]), sm = statMod(score);
+    if (sm && Math.sign(sm) === Math.sign(left) && Math.abs(sm) <= Math.abs(left))
+      take(`${S} Mod`, sm, `${n} adds ${S} Mod to its damage (“…d… + ${S}”).\n${c.name}'s ${STAT_FULL[sk] || S} is ${score}${score !== base ? ` (${base} base ${score > base ? '+' : '−'} ${Math.abs(score - base)} from gear/Buffs)` : ''} → ${S} Mod +${sm}.`);
+  }
+  if (c && c.kind === 'crawler' && !spell) {
+    for (const i of equippedItems(c)) { const v = num((i.mods || {}).dmg); if (v && Math.abs(v) <= Math.abs(left)) take('Gear', v, `${i.name}: ${v > 0 ? '+' : ''}${v} Damage while equipped.`); }
+    const bv = num(buffMod(c, 'dmg')); if (bv && Math.abs(bv) <= Math.abs(left)) take('Buffs', bv, `Damage Buffs on ${c.name}: ${(c.buffs || []).filter(b => num((b.mods || {}).dmg)).map(b => b.name).join(', ') || 'active Buffs'}.`);
+  }
+  if (left) {
+    const pet = c && c.pet && c.pet.role === 'Aggressive' && left === F();
+    take(pet ? 'Aggressive pet' : sk || out.length ? 'Bonus' : 'Flat bonus', left,
+      pet ? `An Aggressive pet adds the Floor number (+${F()}) to its damage.`
+        : sk || out.length ? `Extra flat damage on this attack that isn't from its Stat Mod or gear (a kit, an item's on-hit effect, or a hand-edited attack: ${a.dmg}).`
+        : `The fixed +${left} written into this attack's damage (${a.dmg}).`);
+  }
+  return out;
+}
+function dmgTipText(c, a) { // the whole breakdown, for hovering an attack's damage
+  if (!a) return '';
+  const parts = splitDmg(a.dmg), lines = [`${a.name}: ${a.dmg}${rankDiceOf(a) ? ` + ${rankDiceOf(a) > 1 ? rankDiceOf(a) + '× ' : ''}${a.rankDie} Rank` : ''}`];
+  const dn = dmgDiceNotes(a); if (parts.dice) lines.push(`• Dice ${parts.dice}${dn.length ? ': ' + dn.join(', ') : ''}`);
+  for (const ch of dmgFlatChips(c, a, parts.flat)) lines.push(`• ${ch.v > 0 ? '+' : '−'}${Math.abs(ch.v)} ${ch.label}: ${String(ch.tip || '').replace(/\n/g, ' ')}`);
+  const rn = rankDiceOf(a);
+  if (rn) lines.push(`• Rank die ${a.rankDie}${rn > 1 ? ` ×${rn}` : ''}: granted by this ${a.autoSpell ? 'Spell' : 'Skill'}'s Upgrades ("add 1 Rank damage die"); ${a.rank ? `Rank ${a.rank}` : 'this Rank'} → ${a.rankDie} (Table 37, p. 176). Not doubled on a Critical Hit.`);
+  else if (a.rankDie) lines.push(`• No Rank die: ${a.autoSpell ? 'this Spell' : 'this Skill'} doesn't grant one at Rank ${a.rank || '?'} (only Upgrades or effects that say "add 1 Rank damage die" do, p. 176).`);
+  return lines.join('\n');
+}
+// hover the damage text of a crawler attack on the GM side panel or the crawler sheet
+document.addEventListener('mouseover', e => {
+  if (IS_PLAYER) return;
+  const el = e.target.closest && e.target.closest('#side .atkCard, #side .row, #side .skRow'); if (!el || el.dataset.dmgTipDone) return;
+  const id = state.sel.attacker, c = tok(id); if (!c || c.kind !== 'crawler') return;
+  const nameEl = el.querySelector('b'); if (!nameEl) return;
+  const nm = nameEl.textContent.trim(), a = crawlerAttacks(c).find(x => x.name === nm || x.name === nm + ' (Spell)' || x.name.replace(/ \(Spell\)$/, '') === nm); if (!a) return;
+  const tgt = [...el.querySelectorAll('span.muted')].find(s => /\d+d\d+|to hit/.test(s.textContent)); if (!tgt) return;
+  tgt.title = dmgTipText(c, a); tgt.dataset.tip = 'none'; tgt.style.cursor = 'help'; el.dataset.dmgTipDone = '1';
+});
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0163';
+const APP_VERSION = 'v.0164';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
