@@ -165,10 +165,10 @@ function rollSection() {
     if (r.kind === 'attack' && MISHAPS[r.tier] && !r.mishapDone) {
       const opts = mishapOptions(r);
       h += `<div class="pend" style="margin-top:8px"><div class="row"><b class="bad">${r.tier}: mishap</b><span class="muted small grow">pick one and confirm, or roll it</span></div>
-        ${opts.map((m, i) => `<label class="row small" style="cursor:pointer;align-items:flex-start"><input type="radio" name="mishap" value="${m.id}" ${i === 0 ? 'checked' : ''}><span><b>${esc(m.name)}</b> — <span class="muted">${esc(m.fx)}</span></span></label>`).join('')}
+        ${opts.map((m, i) => `<label class="row small" style="cursor:pointer;align-items:flex-start"><input type="radio" name="mishap" value="${m.id}" ${i === 0 ? 'checked' : ''}><span><b data-tip="mis:${esc(m.name)}">${esc(m.name)}</b> — <span class="muted">${esc(m.fx)}</span></span></label>`).join('')}
         <div class="row"><button class="sm" data-act="mishapSkip">No mishap</button><span class="grow"></span><button class="sm" data-act="mishapRandom">🎲 Random</button><button class="sm pri" data-act="mishapConfirm">Confirm</button></div></div>`;
     }
-    if (r.kind === 'attack' && r.mishapDone) h += `<div class="small bad" style="margin:6px 0">Mishap: ${esc(r.mishapDone)}</div>`;
+    if (r.kind === 'attack' && r.mishapDone) h += `<div class="small bad" style="margin:6px 0">Mishap: ${mishapLabelHTML(r.mishapDone)}</div>`; // v.0171: hover for what it does
     if (r.kind === 'attack' && !r.damageDone && c && effectOptions(c, r.ctx.attack).length) {
       const opts = effectOptions(c, r.ctx.attack), tg = tok(r.ctx.targetId);
       h += `<div class="row small" style="margin:6px 0"><span>Damage Effect:</span><select data-fxsel="1" class="grow"><option value="">None (AI Favor if unused most of the fight)</option>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0170</title>
+<title>DCC VTT — Combat Core v.0171</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -2745,7 +2745,7 @@ function rollCardHTML(r, gm) {
   if (r.rerolled) { const p = r.rerollPick; h += `<div class="muted small rc-rr">★ AI Favor reroll${p && p.was != null && !spinActive(r) ? `: ${p.was} → ${p.now}${p.was === p.now ? ' (same number)' : ''}` : ' used'}</div>`; }
   h += r.revealed ? `<div class="rc-tier ${SUCCESS_TIERS.includes(r.tier) ? 'ok' : r.tier === 'Near Miss' ? 'near' : 'bad'}">${r.tier}</div>`
                   : `<div class="muted" style="margin-top:4px">Result pending…</div>`;
-  if (r.mishapDone && r.mishapDone !== 'none (GM)') h += `<div class="small bad" style="margin-top:4px">Mishap: ${esc(r.mishapDone)}</div>`;
+  if (r.mishapDone && r.mishapDone !== 'none (GM)') h += `<div class="small bad" style="margin-top:4px">Mishap: ${mishapLabelHTML(r.mishapDone)}</div>`; // v.0171: hover for what it does
   if (!gm && r.sealed) h = h.replace(/<div class="rc-tier[^]*?<\/div>/, '<div class="rc-tier near">Locked in</div><div class="muted small">Result revealed in Phase 3</div>');
   if (gm && r.sealed) h += `<div class="small flag">Locked in — players see this in Phase 3</div>`;
   if (gm) h += `<div class="rc-gm">GM · DC ${r.dc} · margin ${r.total - r.dc >= 0 ? '+' : ''}${r.total - r.dc}</div>`;
@@ -3197,10 +3197,10 @@ function rollSection() {
     if (r.kind === 'attack' && MISHAPS[r.tier] && !r.mishapDone) {
       const opts = mishapOptions(r);
       h += `<div class="pend" style="margin-top:8px"><div class="row"><b class="bad">${r.tier}: mishap</b><span class="muted small grow">pick one and confirm, or roll it</span></div>
-        ${opts.map((m, i) => `<label class="row small" style="cursor:pointer;align-items:flex-start"><input type="radio" name="mishap" value="${m.id}" ${i === 0 ? 'checked' : ''}><span><b>${esc(m.name)}</b> — <span class="muted">${esc(m.fx)}</span></span></label>`).join('')}
+        ${opts.map((m, i) => `<label class="row small" style="cursor:pointer;align-items:flex-start"><input type="radio" name="mishap" value="${m.id}" ${i === 0 ? 'checked' : ''}><span><b data-tip="mis:${esc(m.name)}">${esc(m.name)}</b> — <span class="muted">${esc(m.fx)}</span></span></label>`).join('')}
         <div class="row"><button class="sm" data-act="mishapSkip">No mishap</button><span class="grow"></span><button class="sm" data-act="mishapRandom">🎲 Random</button><button class="sm pri" data-act="mishapConfirm">Confirm</button></div></div>`;
     }
-    if (r.kind === 'attack' && r.mishapDone) h += `<div class="small bad" style="margin:6px 0">Mishap: ${esc(r.mishapDone)}</div>`;
+    if (r.kind === 'attack' && r.mishapDone) h += `<div class="small bad" style="margin:6px 0">Mishap: ${mishapLabelHTML(r.mishapDone)}</div>`; // v.0171: hover for what it does
     if (r.kind === 'attack' && !r.damageDone && c && effectOptions(c, r.ctx.attack).length) {
       const opts = effectOptions(c, r.ctx.attack), tg = tok(r.ctx.targetId);
       h += `<div class="row small" style="margin:6px 0"><span>Damage Effect:</span><select data-fxsel="1" class="grow"><option value="">None (AI Favor if unused most of the fight)</option>
@@ -16467,8 +16467,30 @@ drawMinimap = (orig => function (cv) {
   for (const p of gs) { g.beginPath(); g.arc((p.x + p.size / 2) * sx, (p.y + p.size / 2) * sy, 3.5, 0, Math.PI * 2); g.fill(); g.stroke(); }
   g.restore();
 })(drawMinimap);
+/* ---------- v.0171 (GM request): hover a mishap to see what it does ----------
+   "Mishap: Fumble" on the roll card (GM, TV, decks) and on the GM's roll panel now has a tooltip: what the mishap does,
+   whether it came from a Major or Critical Fail, and the Debuff it gives (with that Debuff's own effect). Mishap names
+   anywhere else in short labels get the same tooltip. */
+const MISHAP_DEBUFF = { footing: 'Take Down', lose: 'Shocked', backfire: 'Stunned', stagger: 'Staggered' };
+function mishapFind(name) {
+  const n = low(String(name || '').replace(/\s*\((random|GM)\)\s*$/i, '').trim());
+  for (const [tier, list] of Object.entries(MISHAPS)) { const m = list.find(x => low(x.name) === n); if (m) return { ...m, tier }; }
+  return null;
+}
+function mishapLabelHTML(s) { // "Fumble (random)" → a hoverable label
+  const m = mishapFind(s); return m ? `<span class="tipU" data-tip="mis:${esc(m.name)}">${esc(s)}</span>` : esc(s);
+}
+tipHTML = (orig => function (kind, key) {
+  if (kind !== 'mis') return orig.apply(this, arguments);
+  const m = mishapFind(key); if (!m) return '';
+  const db = MISHAP_DEBUFF[m.id], dd = db && DEBUFFS[db];
+  return `<div class="tp-h"><b>${esc(m.name)}</b><span class="tp-tag atk">${esc(m.tier)} mishap</span></div><div class="tp-r1">${esc(m.fx)}</div>
+    ${db ? `<div class="tp-n"><b>${esc(db)}</b>${dd && dd.fx ? ': ' + esc(tclip(dd.fx, 220)) : ''}</div>` : ''}
+    <div class="tp-s">An attack that rolls a ${esc(m.tier)} gets one mishap at random (p. 80). The GM can Undo it.</div>`;
+})(tipHTML);
+tipIndex = (orig => function () { const ix = orig.apply(this, arguments); for (const list of Object.values(MISHAPS)) for (const m of list) if (!ix.has(low(m.name))) ix.set(low(m.name), ['mis', m.name]); return ix; })(tipIndex);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0170';
+const APP_VERSION = 'v.0171';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

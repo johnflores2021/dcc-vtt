@@ -35,7 +35,7 @@ function rollCardHTML(r, gm) {
   if (r.rerolled) { const p = r.rerollPick; h += `<div class="muted small rc-rr">★ AI Favor reroll${p && p.was != null && !spinActive(r) ? `: ${p.was} → ${p.now}${p.was === p.now ? ' (same number)' : ''}` : ' used'}</div>`; }
   h += r.revealed ? `<div class="rc-tier ${SUCCESS_TIERS.includes(r.tier) ? 'ok' : r.tier === 'Near Miss' ? 'near' : 'bad'}">${r.tier}</div>`
                   : `<div class="muted" style="margin-top:4px">Result pending…</div>`;
-  if (r.mishapDone && r.mishapDone !== 'none (GM)') h += `<div class="small bad" style="margin-top:4px">Mishap: ${esc(r.mishapDone)}</div>`;
+  if (r.mishapDone && r.mishapDone !== 'none (GM)') h += `<div class="small bad" style="margin-top:4px">Mishap: ${mishapLabelHTML(r.mishapDone)}</div>`; // v.0171: hover for what it does
   if (!gm && r.sealed) h = h.replace(/<div class="rc-tier[^]*?<\/div>/, '<div class="rc-tier near">Locked in</div><div class="muted small">Result revealed in Phase 3</div>');
   if (gm && r.sealed) h += `<div class="small flag">Locked in — players see this in Phase 3</div>`;
   if (gm) h += `<div class="rc-gm">GM · DC ${r.dc} · margin ${r.total - r.dc >= 0 ? '+' : ''}${r.total - r.dc}</div>`;
