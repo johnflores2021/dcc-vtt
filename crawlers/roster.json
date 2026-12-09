@@ -454,7 +454,7 @@
     "race": "Human",
     "cls": "",
     "xp": 0,
-    "gold": 5004,
+    "gold": 181,
     "junk": 1,
     "statPts": 12,
     "grindLvl": 0,
@@ -574,27 +574,52 @@
     ],
     "inventory": [
      {
-      "slot": "hand",
+      "slot": "accessory",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "ring",
+      "consumable": false,
+      "notes": "Once per floor: cast Shield at Rank 5 on yourself (no Mana).",
+      "skill": "",
+      "broken": false,
+      "id": "tip3k7v",
+      "name": "Nipple Ring of Protection",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": [],
+      "power": {
+       "fx": [
+        {
+         "k": "spell",
+         "spell": "Shield",
+         "rank": 5
+        }
+       ],
+       "max": 1,
+       "per": "floor",
+       "left": 1
+      }
+     },
+     {
+      "slot": "torso",
       "qty": 1,
       "weight": 0,
       "hands": 1,
       "shield": false,
       "accType": "",
       "consumable": false,
-      "notes": "From a Gold loot box.",
-      "skill": "Longsword",
+      "notes": "+2 Int, +1 Str.",
+      "skill": "",
       "broken": false,
-      "id": "uglac9x",
-      "name": "Enchanted Longsword of the Self-Mutilating Goblin",
+      "id": "js8trpp",
+      "name": "Wizard Cloak of Int",
       "mods": {
-       "cha": 4
+       "int": 2,
+       "str": 1
       },
-      "grantSkills": [
-       {
-        "name": "Longsword",
-        "rank": 3
-       }
-      ],
+      "grantSkills": [],
       "grantSpells": []
      },
      {
@@ -603,35 +628,61 @@
       "weight": 0,
       "hands": 1,
       "shield": false,
-      "accType": "ring",
+      "accType": "earring",
       "consumable": false,
-      "notes": "",
+      "notes": "+2 Deception.",
       "skill": "",
       "broken": false,
-      "id": "7jns1rj",
-      "name": "Golden Ring of +3 Constitution",
-      "mods": {
-       "con": 3
-      },
+      "id": "yn95x7u",
+      "name": "Tragus Clamp of the Bear Face Liar",
+      "mods": {},
       "grantSkills": [],
-      "grantSpells": []
+      "grantSpells": [],
+      "skillMods": {
+       "Deception": 2
+      }
      },
      {
-      "slot": "none",
+      "slot": "hand",
+      "qty": 1,
       "weight": 0,
       "hands": 1,
       "shield": false,
       "accType": "",
-      "consumable": true,
-      "skill": "",
+      "consumable": false,
+      "notes": "A staff that pulls apart into a sword. Only the form in use gives its bonus. ⇄ switches forms.",
+      "skill": "Quarterstaff",
       "broken": false,
+      "id": "dtfybla",
+      "name": "Sword Cane (staff form)",
       "mods": {},
       "grantSkills": [],
       "grantSpells": [],
-      "id": "4dgxaui",
-      "name": "Healing Potion",
-      "qty": 5,
-      "notes": "Heals 5 Health Bar slots."
+      "baseName": "Sword Cane",
+      "forms": [
+       {
+        "label": "Staff",
+        "skill": "Quarterstaff",
+        "mods": {},
+        "rollMods": {
+         "Quarterstaff": 1
+        },
+        "notes": "+1 to attack rolls with the staff."
+       },
+       {
+        "label": "Sword",
+        "skill": "Longsword",
+        "mods": {},
+        "rollMods": {
+         "Longsword": 1
+        },
+        "notes": "+1 to Longsword attack rolls."
+       }
+      ],
+      "form": 0,
+      "rollMods": {
+       "Quarterstaff": 1
+      }
      },
      {
       "slot": "none",
@@ -649,18 +700,102 @@
       "name": "Mana Potion",
       "qty": 5,
       "notes": "Fully restores Mana."
+     },
+     {
+      "slot": "none",
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "skill": "",
+      "broken": false,
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": [],
+      "id": "4dgxaui",
+      "name": "Healing Potion",
+      "qty": 2,
+      "notes": "Heals 5 Health Bar slots."
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "+5 Max Mana for 30 hours.",
+      "skill": "",
+      "broken": false,
+      "id": "su2tup1",
+      "name": "Mana Taco",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": [],
+      "use": {
+       "kind": "fx",
+       "fx": [
+        {
+         "k": "buff",
+         "name": "Mana Taco",
+         "mods": {
+          "mp": 5
+         },
+         "hours": 30
+        }
+       ]
+      }
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "Roleplay only, no mechanics.",
+      "skill": "",
+      "broken": false,
+      "id": "eqdg9x7",
+      "name": "Baggy of Drugs",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 20,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "For looting, selling or crafting (GM).",
+      "skill": "",
+      "broken": false,
+      "id": "2jpuo7s",
+      "name": "Corpses",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
      }
     ],
     "equip": {
      "head": null,
-     "torso": null,
+     "torso": "js8trpp",
      "arms": null,
      "legs": null,
      "feet": null,
      "handL": null,
-     "handR": "uglac9x",
+     "handR": "dtfybla",
      "gloves": null,
-     "acc": []
+     "acc": [
+      "tip3k7v",
+      "yn95x7u"
+     ]
     },
     "lastMove": {
      "ft": 10,

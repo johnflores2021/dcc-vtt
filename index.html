@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0211</title>
+<title>DCC VTT — Combat Core v.0212</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -18089,8 +18089,32 @@ engageScan = function (fresh) {
   // a sneaking crawler an engaged Mob can see is found out
   for (const c of state.tokens) if (c.kind === 'crawler' && c.sneak && mobs.some(m => !m.unaware && losOK(m, c))) { delete c.sneak; log(`👀 ${c.name} is spotted.`); }
 };
+/* ---------- v.0212 (GM request): items with two forms you switch between (e.g. Cody's Sword Cane) ----------
+   it.forms = [{ label, skill, mods, rollMods, notes }...], it.form = which one is active. Switching copies that form's weapon
+   Skill and bonuses onto the item, so only one form's bonus works at a time. Switching is free (like swapping weapons as part
+   of an Attack, p. 82). Deck: ⇄ button on the item in Inventory. GM: ⇄ on the item in the Sheet's Inventory. */
+function itemSetForm(it, k) {
+  const f = (it.forms || [])[k]; if (!f) return false;
+  it.form = k; it.skill = f.skill || ''; it.mods = { ...(f.mods || {}) }; it.rollMods = { ...(f.rollMods || {}) };
+  it.name = `${it.baseName || it.name.replace(/\s*\([^)]*form\)$/, '')} (${f.label.toLowerCase()} form)`; if (!it.baseName) it.baseName = it.name.replace(/\s*\([^)]*form\)$/, '');
+  return true;
+}
+const formNext = it => ((num(it.form) + 1) % (it.forms || []).length);
+invOp = (orig => function (t, op, a = {}) {
+  if (op !== 'form') return orig.apply(this, arguments);
+  const it = a.itemId ? itemOf(t, a.itemId) : null; if (!it || !(it.forms || []).length) return false;
+  const k = formNext(it); itemSetForm(it, k); log(`⇄ ${t.name} switches the ${it.baseName} to its ${it.forms[k].label.toLowerCase()} form.`);
+})(invOp);
+const formBtn = (t, i, gm) => (i.forms || []).length > 1 ? `<button class="sm" ${gm ? `data-act="itemForm" data-id="${t.id}|${i.id}"` : `data-inv="form" data-id="${i.id}"`} title="Switch to ${esc(i.forms[formNext(i)].label)} form: ${esc(i.forms[formNext(i)].notes || '')}">⇄ ${esc(i.forms[formNext(i)].label)}</button>` : '';
+const addFormBtns = (h, t, gm) => { for (const i of t.inventory || []) { if (!(i.forms || []).length) continue; const tag = `<b data-tip="item:${t.id}|${i.id}">`; h = h.split(tag).join(formBtn(t, i, gm) + tag); } return h; };
+deckInvHTML = (orig => function (t) { return addFormBtns(orig.apply(this, arguments), t, false); })(deckInvHTML);
+sheetInv = (orig => function (t) { return addFormBtns(orig.apply(this, arguments), t, true); })(sheetInv);
+act = (orig => function (name, id) {
+  if (name === 'itemForm') { const [tid, iid] = String(id).split('|'), t = tok(tid); if (t) mutate(() => invOp(t, 'form', { itemId: iid })); return; }
+  return orig.apply(this, arguments);
+})(act);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0211';
+const APP_VERSION = 'v.0212';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
