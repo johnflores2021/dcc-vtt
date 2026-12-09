@@ -1,7 +1,7 @@
 {
  "app": "dcc-vtt-crawlers",
  "v": 1,
- "savedAt": 1796834119187,
+ "savedAt": 1796858747443,
  "crawlers": [
   {
    "name": "Alyssa",
@@ -818,6 +818,238 @@
     "bumpTo": {
      "x": 39.5,
      "y": 6.5
+    }
+   }
+  },
+  {
+   "name": "David Rang",
+   "savedAt": 1796858747436,
+   "level": 1,
+   "race": "Human",
+   "cls": "",
+   "data": {
+    "kind": "crawler",
+    "name": "David Rang",
+    "size": 1,
+    "sizeClass": 4,
+    "color": "#7e2a9d",
+    "hidden": false,
+    "level": 1,
+    "tier": "mob",
+    "type": "",
+    "str": 4,
+    "int": 6,
+    "con": 5,
+    "dex": 2,
+    "cha": 3,
+    "hbSlots": 10,
+    "hb": 10,
+    "slotOverride": 0,
+    "mp": 6,
+    "mpExtra": 0,
+    "dr": "",
+    "move": 20,
+    "moveText": "",
+    "evadeAdj": 0,
+    "surpriseAdj": 0,
+    "edge": "none",
+    "src": null,
+    "resist": "",
+    "vuln": "",
+    "immune": "",
+    "favor": 1,
+    "attacks": [
+     {
+      "name": "Soul Collector (Spell)",
+      "hit": 6,
+      "dmg": "1d4+3",
+      "rankDie": "1d2",
+      "rankDice": 0,
+      "onHit": [],
+      "type": "Necrotic",
+      "range": 50,
+      "notes": "4 Mana per cast",
+      "autoSpell": true,
+      "rank": 3,
+      "hitStat": "int"
+     }
+    ],
+    "cd": {},
+    "debuffs": [],
+    "dead": false,
+    "notes": "Crawler #8,510,358\nChildhood: Scamp → Hide in Shadows, Jumping at Rank 1\nAdolescence: Nerd → Investigation, Repair at Rank 1\nCareer: Office Drone → Dumpster Diving, Endurance at Rank 3\nHobby: Gamer → Aiming, Perception at Rank 2\nCombat: Unarmed Combat (Rank 3) + Soul Collector Spell (Rank 3)\nClothes: Business casual and loafers\nItem: Phone with 9% battery · Weird stuff: A tin of breath mints\nPast Trauma: I have a fear of heights.\nLoose End: I was just about to buy or finish renovating my home.\nRegret: I spent way too much time on something pointless.",
+    "mindControlled": false,
+    "petName": "",
+    "petIcon": "🐾",
+    "race": "Human",
+    "cls": "",
+    "xp": 0,
+    "gold": 0,
+    "junk": 0,
+    "statPts": 0,
+    "grindLvl": 0,
+    "grind": {},
+    "skills": [
+     {
+      "name": "Unarmed Combat",
+      "rank": 3
+     },
+     {
+      "name": "Hide In Shadows",
+      "rank": 1
+     },
+     {
+      "name": "Jumping",
+      "rank": 1
+     },
+     {
+      "name": "Investigation",
+      "rank": 1
+     },
+     {
+      "name": "Repair",
+      "rank": 1
+     },
+     {
+      "name": "Dumpster Diving",
+      "rank": 3
+     },
+     {
+      "name": "Endurance",
+      "rank": 3
+     },
+     {
+      "name": "Aiming",
+      "rank": 2
+     },
+     {
+      "name": "Perception",
+      "rank": 2
+     }
+    ],
+    "spells": [
+     {
+      "name": "Heal",
+      "rank": 1,
+      "mark": true
+     },
+     {
+      "name": "Soul Collector",
+      "rank": 3,
+      "mark": true
+     }
+    ],
+    "hotbar": [
+     {
+      "type": "spell",
+      "ref": "Heal"
+     },
+     {
+      "type": "spell",
+      "ref": "Soul Collector"
+     },
+     {
+      "type": "item",
+      "ref": "ff2ly60"
+     },
+     null,
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ],
+    "inventory": [
+     {
+      "slot": "none",
+      "qty": 5,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Fully restores Mana (1 Action)",
+      "skill": "",
+      "broken": false,
+      "id": "ff2ly60",
+      "name": "Standard Mana Potion",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 1,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "",
+      "skill": "",
+      "broken": false,
+      "id": "z21atmz",
+      "name": "Phone with 9% battery",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "",
+      "skill": "",
+      "broken": false,
+      "id": "onc70yv",
+      "name": "A tin of breath mints",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     }
+    ],
+    "equip": {
+     "head": null,
+     "torso": null,
+     "arms": null,
+     "legs": null,
+     "feet": null,
+     "handL": null,
+     "handR": null,
+     "gloves": null,
+     "acc": []
+    },
+    "metMobs": [
+     "homogenous humors",
+     "pack rat"
+    ],
+    "mv": {
+     "round": 14,
+     "used": 5,
+     "moves": 0,
+     "early": 1,
+     "step": 5,
+     "left": 0,
+     "seen": 0
+    },
+    "lastMove": {
+     "ft": 5,
+     "rough": false
+    },
+    "buffs": [],
+    "atkR": 11,
+    "cdR": {
+     "Soul Collector": 11
+    },
+    "lastShot": {
+     "round": 11,
+     "itemId": "",
+     "skill": "Soul Collector"
     }
    }
   },
