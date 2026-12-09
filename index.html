@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0190</title>
+<title>DCC VTT — Combat Core v.0191</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -11124,7 +11124,7 @@ const GM_TOURS = [
 const DECK_TOURS = [
   { k: 'start', icon: '🎭', name: 'Your deck', sub: 'A quick lap around your crawler', steps: [
     { t: 'Welcome, crawler', x: 'This deck follows the crawler you claimed. Your full Inventory is private: only you and the GM see it. Use Next and Back; Esc ends the tour.' },
-    { sel: '#deckApp .deckHead', t: 'Your crawler', x: 'Name, level, race and class, and the Floor you\'re on. Switch crawler lets you claim a different one.' },
+    { sel: '#deckApp .deckHead', t: 'Your crawler', x: 'Name, level, race and class, and the Floor you\'re on. Release crawler frees them for someone else and takes you back to the pick screen (or Spectate from there).' },
     { sel: '#deckApp .deckBars', t: 'Health, Mana, Actions', x: 'HB slots (Health Bar), MP, Actions (AP) and AI Favor. Buffs and Debuffs show as chips under them.' },
     { sel: '#deckApp .tiles', t: 'At a glance', x: 'Evade bonus, DR, Move speed, and the round and combat step.' },
     { sel: '#deckApp .subtabs', t: 'Tabs', x: 'Combat, Skills, Spells, Inventory, Workshop and Story. A Shop tab appears while the GM has a shop open.' },
@@ -17318,8 +17318,33 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .abBtn .advStar { position: absolute; left: 2px; top: 1px; z-index: 2; font-size: 12px; line-height: 1; color: #fde047; text-shadow: 0 0 4px rgba(250,204,21,.9), 0 1px 1px rgba(0,0,0,.8); cursor: help }
   body.deck .abBtn .advStar { font-size: 14px }
 </style>`);
+/* ---------- v.0191 (GM request): 🔓 Release crawler and 👀 Spectate ----------
+   • The deck's "Switch crawler" button is now 🔓 Release crawler: it frees the crawler for someone else (the GM sees it as
+     unclaimed) and goes back to the pick screen.
+   • The pick screen has 👀 Spectate: instead of claiming a crawler, that device becomes a TV view (exactly what the TV
+     window shows: the board, the round, the HUD, pan and zoom). A small 🎭 Play a crawler button there goes back to picking. */
+const SPECTATE_KEY = 'dccvtt.spectate';
+deckHTML = (orig => function () {
+  let h = orig.apply(this, arguments);
+  h = h.replace('<button class="sm" data-deck="unclaim">Switch crawler</button>', '<button class="sm" data-deck="unclaim" title="Free this crawler for someone else and go back to the pick screen">🔓 Release crawler</button>');
+  if (h.includes('<div class="dk-claim">')) h = h.replace(/(<h2 class="g-t">Claim your crawler<\/h2>)/, `$1<div class="row" style="margin:2px 0 10px"><button class="pri" data-spectate="1">👀 Spectate</button><span class="muted small grow">Just watch: this screen shows what the TV shows.</span></div>`);
+  return h;
+})(deckHTML);
+const toView = hash => { location.replace(location.pathname + location.search + hash); setTimeout(() => location.reload(), 50); };
+if (IS_DECK) document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-spectate]'); if (!b) return;
+  try { sessionStorage.setItem(SPECTATE_KEY, '1'); } catch (x) {}
+  toView('#player');
+});
+if (IS_PLAYER && !IS_DECK && (() => { try { return sessionStorage.getItem(SPECTATE_KEY) === '1'; } catch (e) { return false; } })()) {
+  const b = document.createElement('button'); b.id = 'specBack'; b.textContent = '🎭 Play a crawler';
+  b.addEventListener('click', () => { try { sessionStorage.removeItem(SPECTATE_KEY); } catch (x) {} toView('#deck'); });
+  document.body.appendChild(b); setTimeout(() => { document.title = 'DCC VTT — Spectating'; }, 0);
+  document.head.insertAdjacentHTML('beforeend', `<style>#specBack { position: fixed; left: 10px; bottom: 10px; z-index: 120; padding: 8px 12px; border-radius: 10px;
+    background: rgba(12,16,26,.9); border: 1px solid rgba(148,163,184,.45); color: #e2e8f0; font-weight: 600; opacity: .8 } #specBack:hover { opacity: 1 }</style>`);
+}
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0190';
+const APP_VERSION = 'v.0191';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

@@ -59,7 +59,7 @@ const GM_TOURS = [
 const DECK_TOURS = [
   { k: 'start', icon: '🎭', name: 'Your deck', sub: 'A quick lap around your crawler', steps: [
     { t: 'Welcome, crawler', x: 'This deck follows the crawler you claimed. Your full Inventory is private: only you and the GM see it. Use Next and Back; Esc ends the tour.' },
-    { sel: '#deckApp .deckHead', t: 'Your crawler', x: 'Name, level, race and class, and the Floor you\'re on. Switch crawler lets you claim a different one.' },
+    { sel: '#deckApp .deckHead', t: 'Your crawler', x: 'Name, level, race and class, and the Floor you\'re on. Release crawler frees them for someone else and takes you back to the pick screen (or Spectate from there).' },
     { sel: '#deckApp .deckBars', t: 'Health, Mana, Actions', x: 'HB slots (Health Bar), MP, Actions (AP) and AI Favor. Buffs and Debuffs show as chips under them.' },
     { sel: '#deckApp .tiles', t: 'At a glance', x: 'Evade bonus, DR, Move speed, and the round and combat step.' },
     { sel: '#deckApp .subtabs', t: 'Tabs', x: 'Combat, Skills, Spells, Inventory, Workshop and Story. A Shop tab appears while the GM has a shop open.' },
