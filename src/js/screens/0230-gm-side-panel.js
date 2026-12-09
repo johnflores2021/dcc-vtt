@@ -100,15 +100,8 @@ function inspectMob(m) {
   }).join('') || '<div class="muted small">No attacks. Use Edit to add some.</div>') + (!phase1 && c.active ? '<div class="muted small">Declarations happen in Phase 1.</div>' : !c.active ? '<div class="muted small">Start combat to declare.</div>' : '') + `</div>`;
   return h;
 }
-function inspectCrawler(t) {
-  const c = state.combat;
-  let h = `<div class="sec">${inspHeader(t)}
-    <div class="row">${statCtl(t, 'hb', 'HB', 'hp', t.hb, t.hbSlots)}${mpMax(t) ? statCtl(t, 'mp', 'MP', 'mp', t.mp, mpMax(t)) : ''}</div>
-    <div class="kv small" style="margin:4px 0 8px"><span>Actions</span><b>${t.actions} ${actionDots(t)}</b></div>${inspTiles(t)}
-    ${t.advVs.filter(id => tok(id) && !tok(id).dead).length ? `<div class="row"><span class="chip" style="background:#163a22;border-color:#3fbf5f;padding-right:8px">Advantage ready vs ${t.advVs.filter(id => tok(id) && !tok(id).dead).map(id => esc(tok(id).name)).join(', ')}</span></div>` : ''}
-    ${inspStats(t)}${inspDebuffs(t)}${state.mode === 'combat' ? envFlagsHTML(t) : ''}</div>`;
-  // incoming (Reaction phase)
-  if (c.active && c.round > 0 && c.step >= 1 && c.step <= 2) {
+function incomingSecHTML(t) { // v.0175: the Incoming / Evade section (React: shown in the Evade pop-up; Resolve: on Inspect)
+  const c = state.combat; let h = '';
     const inc = incomingFor(t);
     const unrolled = inc.filter(x => !state.evades[`${x.d.id}:${t.id}`]);
     const usedEvade = Object.values(state.evades).some(e => e.crawlerId === t.id && !e.free);
@@ -121,6 +114,19 @@ function inspectCrawler(t) {
       (c.step === 1 && unrolled.length ? `<div class="row" style="margin-top:4px"><span class="muted small grow">One Evade Interrupt = a separate Evade Check against each of the ${unrolled.length} attack${unrolled.length > 1 ? 's' : ''}.</span>
         <button class="sm pri" data-act="evadeAll" data-id="${t.id}" ${state.roll && !state.roll.revealed ? 'disabled' : ''}>Evade${usedEvade ? '' : ' (1 Action)'} → roll ×${unrolled.length}</button></div>` : '') +
       (c.step === 1 ? `<div class="row"><span class="grow"></span><button class="sm ${isLocked(t) ? '' : 'pri'}" data-act="lockToggle" data-id="${t.id}">${isLocked(t) ? 'Locked in ✓ (unlock)' : 'Lock in reactions'}</button></div>` : '') + `</div>`;
+    return h;
+}
+function inspectCrawler(t) {
+  const c = state.combat;
+  let h = `<div class="sec">${inspHeader(t)}
+    <div class="row">${statCtl(t, 'hb', 'HB', 'hp', t.hb, t.hbSlots)}${mpMax(t) ? statCtl(t, 'mp', 'MP', 'mp', t.mp, mpMax(t)) : ''}</div>
+    <div class="kv small" style="margin:4px 0 8px"><span>Actions</span><b>${t.actions} ${actionDots(t)}</b></div>${inspTiles(t)}
+    ${t.advVs.filter(id => tok(id) && !tok(id).dead).length ? `<div class="row"><span class="chip" style="background:#163a22;border-color:#3fbf5f;padding-right:8px">Advantage ready vs ${t.advVs.filter(id => tok(id) && !tok(id).dead).map(id => esc(tok(id).name)).join(', ')}</span></div>` : ''}
+    ${inspStats(t)}${inspDebuffs(t)}${state.mode === 'combat' ? envFlagsHTML(t) : ''}</div>`;
+  // incoming (Reaction phase) — v.0175: in Step 2 (React) it's in the 🛡 Evade pop-up; Step 3 (Resolve) still shows the results here
+  if (c.active && c.round > 0 && c.step >= 1 && c.step <= 2) {
+    if (c.step === 1 && !IS_PLAYER && incomingFor(t).length) h += `<div class="sec"><div class="row small"><span class="grow">🛡 Incoming attacks: Evade and lock in from the pop-up.</span><button class="sm" data-act="evpShow">Show pop-up</button></div></div>`;
+    else h += incomingSecHTML(t);
   }
   h += rxHTML(t);
   const ground = (state.drops || []).filter(dp => distFt(t, { x: dp.x, y: dp.y, size: 1 }) <= 5);
