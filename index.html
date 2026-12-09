@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0214</title>
+<title>DCC VTT — Combat Core v.0215</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -17827,9 +17827,10 @@ function mobDoorsPrep(d) { // before a Mob's turn plays: open the doors it walks
 }
 function mobBashNow(d) { // the Str roll, with a dice card on every screen
   const m = tok(d.mobId), w = d.bashDoor && doorByKey(d.bashDoor); if (!m || m.dead || !w || w[4] !== 'door' || d.bashDone) return; d.bashDone = true;
-  const r = doorBash(m, w);
+  const r = doorBash(m, w), mid = doorMid(w);
+  m.bumpAt = Date.now(); m.bumpTo = { x: mid.x, y: mid.y }; // v.0215: the token lunges into the door
   log(`💥 ${m.name} bashes the door: ${r.txt} → ${r.ok ? 'it bursts open!' : 'it holds.'}`);
-  (state.bashq = (state.bashq || []).filter(e => Date.now() - e.t < 8000)).push({ id: uid(), t: Date.now(), name: m.name, nat: r.nat, mod: r.mod, tot: r.tot, dc: r.dc, why: r.why, hold: r.hold, ok: r.ok });
+  (state.bashq = (state.bashq || []).filter(e => Date.now() - e.t < 8000)).push({ id: uid(), t: Date.now(), name: m.name, nat: r.nat, mod: r.mod, tot: r.tot, dc: r.dc, why: r.why, hold: r.hold, ok: r.ok, door: [w[0], w[1], w[2], w[3]] });
 }
 resolveDecl = (orig => function (d) {
   if (!d.resolved) mobDoorsPrep(d);
@@ -18164,11 +18165,13 @@ function bashCardShow(e) {
     ${e.hold ? `<div class="bcHold">🛡 ${esc(e.hold.name)} holds: d20 ${e.hold.nat} ${sign(e.hold.mod)} Str = <b>${e.hold.tot}</b></div>` : ''}
     <div class="bcOut"></div>`;
   box.appendChild(el);
+  try { doorBashFx(e); } catch (x) {}
   const face = el.querySelector('.bcDie span'); let n = 0;
   const spin = setInterval(() => { face.textContent = 1 + Math.floor(Math.random() * 20); if (++n > 12) { clearInterval(spin); land(); } }, 70);
   function land() {
     face.textContent = e.nat; el.querySelector('.bcNat').textContent = e.nat; el.querySelector('.bcTot').textContent = e.tot;
     el.querySelector('.bcDie').classList.add(e.nat === 20 ? 'n20' : e.nat === 1 ? 'n1' : 'ok');
+    try { doorBashLand(e); } catch (x) {}
     const out = el.querySelector('.bcOut'); out.textContent = e.ok ? 'The door bursts open!' : 'The door holds.'; el.classList.add(e.ok ? 'burst' : 'held');
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 500); }, 2600);
   }
@@ -18187,8 +18190,58 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .bashCard.out { opacity: 0; transform: translateY(-8px); transition: .45s }
   @keyframes bcIn { from { opacity: 0; transform: translateY(-12px) scale(.96) } }
 </style>`);
+
+/* v.0215: the bash on the map — the Mob slams into the door (its token lunges), the door shakes with a puff of dust and a few
+   splinters and a heavy thud; if it gives way it cracks, swings off and breaks apart. Sounds follow the 🔊 setting. */
+const bashFx = new Map(); // event id → overlay element
+function doorBashSfx(kind) {
+  const here = IS_PLAYER ? !IS_DECK && sfxMode() === 'tv' : sfxMode() === 'gm'; if (!here) return;
+  const ac = sfxAudio(); if (!ac) return; const t = ac.currentTime + .02, out = ac.createGain(); out.gain.value = .55; out.connect(ac.destination);
+  if (kind === 'thud') { sfxNote(ac, out, t, 95, 42, .35, 'sine', .6); sfxNoise(ac, out, t, .25, 700, 120, .5, 'lowpass', .8); sfxNoise(ac, out, t + .01, .08, 2400, 1200, .18, 'bandpass', 2); }
+  else if (kind === 'crack') { sfxNoise(ac, out, t, .12, 5000, 1500, .45, 'highpass', 1); [0, .05, .11, .2].forEach(d => sfxNoise(ac, out, t + d, .09, 2600, 700, .3, 'bandpass', 3)); sfxNote(ac, out, t, 120, 40, .5, 'triangle', .35); }
+  else { sfxNote(ac, out, t, 80, 60, .18, 'sine', .25); }
+}
+function doorBashFx(e) {
+  const board = $('#board'); if (!board || !e.door || state.mode !== 'combat') return;
+  const m = state.map, c = m.cell, P = (x, y) => [m.offX + x * c, m.offY + y * c];
+  const [x1, y1] = P(e.door[0], e.door[1]), [x2, y2] = P(e.door[2], e.door[3]), mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  const nx = -(y2 - y1), ny = x2 - x1, L = Math.hypot(nx, ny) || 1; // a sideways direction for the shake
+  const sh = `${(nx / L * c * .08).toFixed(1)}px,${(ny / L * c * .08).toFixed(1)}px`;
+  const splint = Array.from({ length: 7 }, (_, i) => { const a = Math.random() * Math.PI * 2, d = c * (.35 + Math.random() * .5);
+    return `<rect class="dbSp" x="${mx - 2}" y="${my - 5}" width="4" height="${6 + Math.random() * 8}" fill="#a16207" stroke="#3f2a10" stroke-width="1" style="--tx:${(Math.cos(a) * d).toFixed(1)}px;--ty:${(Math.sin(a) * d).toFixed(1)}px;--rot:${Math.round(Math.random() * 540 - 270)}deg;animation-delay:${.22 + i * .01}s"/>`; }).join('');
+  const el = document.createElement('div'); el.className = 'doorBashFx';
+  el.innerHTML = `<svg width="${board.scrollWidth || board.offsetWidth}" height="${board.scrollHeight || board.offsetHeight}" style="position:absolute;left:0;top:0;overflow:visible">
+    <g class="dbDoor" style="--sh:${sh};transform-origin:${x1}px ${y1}px"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2a1a08" stroke-width="${c * .28}" stroke-linecap="round"/>
+      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#8b5a2b" stroke-width="${c * .2}" stroke-linecap="round"/>
+      <line class="dbCrack" x1="${mx - (x2 - x1) * .15}" y1="${my - (y2 - y1) * .15}" x2="${mx + (x2 - x1) * .1}" y2="${my + (y2 - y1) * .12}" stroke="#fde68a" stroke-width="2" opacity="0"/></g>
+    <circle class="dbDust" cx="${mx}" cy="${my}" r="${c * .2}" fill="rgba(214,196,160,.55)"/><circle class="dbDust d2" cx="${mx}" cy="${my}" r="${c * .15}" fill="rgba(180,160,120,.45)"/>
+    <g class="dbSplints">${splint}</g></svg>`;
+  board.appendChild(el); bashFx.set(e.id, { el, mx, my, c });
+  setTimeout(() => doorBashSfx('thud'), 230);
+  setTimeout(() => { if (!bashFx.has(e.id)) return; el.remove(); bashFx.delete(e.id); }, 4200);
+}
+function doorBashLand(e) {
+  const f = bashFx.get(e.id); if (!f) return;
+  if (e.ok) { f.el.classList.add('dbBurst'); doorBashSfx('crack'); }
+  else { f.el.classList.add('dbHeld'); doorBashSfx('hold'); }
+}
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .doorBashFx { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 40 }
+  .doorBashFx .dbDoor { animation: dbShake .5s .2s ease-out both }
+  .doorBashFx .dbDust { opacity: 0; animation: dbPuff .8s .22s ease-out both } .doorBashFx .dbDust.d2 { animation-delay: .3s }
+  .doorBashFx .dbSp { opacity: 0; animation: dbFly .7s ease-out both }
+  .doorBashFx.dbHeld .dbDoor { animation: dbShake .35s ease-out both, dbFade .6s 1.2s ease-in both }
+  .doorBashFx.dbBurst .dbDoor { animation: dbBreak 1.3s cubic-bezier(.3,.6,.4,1) both } .doorBashFx.dbBurst .dbCrack { opacity: 1 }
+  .doorBashFx.dbBurst .dbSp { animation: dbFly 1s ease-out both } .doorBashFx.dbBurst .dbDust { animation: dbPuff 1.1s ease-out both }
+  @keyframes dbShake { 0%,100% { transform: translate(0,0) } 15% { transform: translate(var(--sh)) } 35% { transform: translate(calc(var(--sh) * -0.8)) } 55% { transform: translate(var(--sh)) scale(1) } 75% { transform: translate(calc(var(--sh) * -0.4)) } }
+  @keyframes dbPuff { 0% { opacity: .9; transform: scale(.4) } 100% { opacity: 0; transform: scale(3.2) } }
+  @keyframes dbFly { 0% { opacity: 1; transform: translate(0,0) rotate(0) } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) rotate(var(--rot)) } }
+  @keyframes dbBreak { 0% { transform: rotate(0); opacity: 1 } 30% { transform: rotate(-14deg); opacity: 1 } 100% { transform: rotate(-80deg) translate(6px,4px); opacity: 0 } }
+  @keyframes dbFade { to { opacity: 0 } }
+  .doorBashFx .dbDust, .doorBashFx .dbSp { transform-box: fill-box; transform-origin: center }
+</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0214';
+const APP_VERSION = 'v.0215';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
