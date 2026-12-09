@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0186</title>
+<title>DCC VTT — Combat Core v.0187</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -12018,10 +12018,7 @@ function dkInspMob(me, m) {
     <div class="row small"><b>Health ${num(m.hb)}%</b></div>${dkHBBar(num(m.hb), 100)}
     <div class="tiles"><div class="tile"><span>Distance</span><b>${d} ft</b></div><div class="tile"><span>Line of sight</span><b>${los ? '✓ Yes' : '⚠ No'}</b></div></div>
     <div class="subhead">Buffs and Debuffs</div>${dkChips(m)}</div>
-    <div class="sec"><h3>Your attacks</h3>${atks.map((a, i) => { const inR = d <= num(a.range, 5);
-      return `<div class="row small"><span class="grow"><b>${esc(a.name)}</b> <span class="muted">${rangeLabel(a)}${inR ? '' : ' · out of range'}</span></span><button class="sm ${inR && ok ? 'pri' : ''}" data-dkatk="${i}" data-tgt="${m.id}" ${inR && ok ? '' : 'disabled'}>Attack</button></div>`; }).join('') || '<div class="muted small">No attacks yet.</div>'}
-      <div class="row" style="margin-top:6px"><button class="sm" data-dktgt="${m.id}">${deckTgt === m.id ? '✓ Your target' : '🎯 Make this my target'}</button></div>
-      <div class="muted small">Mob stats and DCs stay with the GM.</div></div>`;
+    <div class="muted small" style="margin:4px 2px">Mob stats and DCs stay with the GM.</div>`; // v.0187: the "Your attacks" list here is gone (attack from the icons and the map)
 }
 
 
@@ -16751,7 +16748,7 @@ deckHTML = (orig => function () {
   return h.replace('<div class="tile"><span>Move</span>', tile + '<div class="tile"><span>Move</span>');
 })(deckHTML);
 document.head.insertAdjacentHTML('beforeend', `<style>
-  #deckApp .tiles { grid-template-columns: repeat(5, 1fr) }
+  #deckApp .tiles:has(.favTile) { grid-template-columns: repeat(5, 1fr) }
   .tile.favTile b { color: #fbbf24 } button.tile.favTile { cursor: pointer; border-color: rgba(251,191,36,.55); font: inherit; color: inherit; text-align: inherit }
   button.tile.favTile:hover { background: rgba(251,191,36,.08) } .tile.favTile i { font-style: normal; font-size: 10px; opacity: .75 }
   .abWrap { margin: 6px 0 }
@@ -17222,7 +17219,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #inboxPanel .ibM.new { background: rgba(251,191,36,.08) } #inboxPanel .ibM .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 5px; flex: none }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0186';
+const APP_VERSION = 'v.0187';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

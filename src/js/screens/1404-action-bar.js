@@ -75,7 +75,7 @@ deckHTML = (orig => function () {
   return h.replace('<div class="tile"><span>Move</span>', tile + '<div class="tile"><span>Move</span>');
 })(deckHTML);
 document.head.insertAdjacentHTML('beforeend', `<style>
-  #deckApp .tiles { grid-template-columns: repeat(5, 1fr) }
+  #deckApp .tiles:has(.favTile) { grid-template-columns: repeat(5, 1fr) }
   .tile.favTile b { color: #fbbf24 } button.tile.favTile { cursor: pointer; border-color: rgba(251,191,36,.55); font: inherit; color: inherit; text-align: inherit }
   button.tile.favTile:hover { background: rgba(251,191,36,.08) } .tile.favTile i { font-style: normal; font-size: 10px; opacity: .75 }
   .abWrap { margin: 6px 0 }

@@ -238,10 +238,7 @@ function dkInspMob(me, m) {
     <div class="row small"><b>Health ${num(m.hb)}%</b></div>${dkHBBar(num(m.hb), 100)}
     <div class="tiles"><div class="tile"><span>Distance</span><b>${d} ft</b></div><div class="tile"><span>Line of sight</span><b>${los ? '✓ Yes' : '⚠ No'}</b></div></div>
     <div class="subhead">Buffs and Debuffs</div>${dkChips(m)}</div>
-    <div class="sec"><h3>Your attacks</h3>${atks.map((a, i) => { const inR = d <= num(a.range, 5);
-      return `<div class="row small"><span class="grow"><b>${esc(a.name)}</b> <span class="muted">${rangeLabel(a)}${inR ? '' : ' · out of range'}</span></span><button class="sm ${inR && ok ? 'pri' : ''}" data-dkatk="${i}" data-tgt="${m.id}" ${inR && ok ? '' : 'disabled'}>Attack</button></div>`; }).join('') || '<div class="muted small">No attacks yet.</div>'}
-      <div class="row" style="margin-top:6px"><button class="sm" data-dktgt="${m.id}">${deckTgt === m.id ? '✓ Your target' : '🎯 Make this my target'}</button></div>
-      <div class="muted small">Mob stats and DCs stay with the GM.</div></div>`;
+    <div class="muted small" style="margin:4px 2px">Mob stats and DCs stay with the GM.</div>`; // v.0187: the "Your attacks" list here is gone (attack from the icons and the map)
 }
 
 
