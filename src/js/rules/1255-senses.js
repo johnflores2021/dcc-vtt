@@ -91,7 +91,7 @@ renderMoveLayers = (orig => function () {
     g.save(); g.globalAlpha = .55 + Math.sin(t + b.x) * .15; g.strokeStyle = '#f87171'; g.lineWidth = 2; g.setLineDash([4, 4]);
     g.beginPath(); g.arc(x, y, c * .55, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
     g.fillStyle = 'rgba(248,113,113,.25)'; g.beginPath(); g.arc(x, y, c * .55, 0, Math.PI * 2); g.fill();
-    g.globalAlpha = .95; g.fillStyle = '#fecaca'; g.font = `bold ${Math.max(10, c * .32)}px Inter, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('👂', x, y);
+    g.globalAlpha = .95; g.fillStyle = '#fecaca'; g.font = `bold ${Math.max(10, c * .32)}px Inter, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b.icon || '👂', x, y);
     if (b.size || b.met != null) { g.font = `600 ${Math.max(9, c * .2)}px Inter, sans-serif`; g.fillText(`${b.size || ''}${b.size && b.met != null ? ' · ' : ''}${b.met == null ? '' : b.met ? 'seen before' : 'new'}`, x, y + c * .72); }
     g.restore();
   }

@@ -42,15 +42,18 @@ aiPlanOne = (orig => function (m, reserved, opts) {
   const mode = mobDoorMode(m), self = this, args = arguments;
   if (mode === 'none' || !closedDoors().length) return orig.apply(self, args);
   const doors = aiDoorsFor(m); if (!doors.length) return orig.apply(self, args);
-  if (mode === 'open') { const plan = aiWithDoorsOpen(m, doors, () => orig.apply(self, args)); if (plan) plan.aiDoors = doors.map(doorKey); return plan; }
-  // bashers: only when the door is what keeps them from a crawler
-  const plain = orig.apply(self, args); if (plain && plain.atkIdx >= 0) return plain;
+  // v.0209: locked, barricaded or held doors can't just be opened: those have to be bashed, even by Mobs that open doors
+  const openable = mode === 'open' ? doors.filter(w => !doorBlocked(w)) : [], bashable = mode === 'open' ? doors.filter(doorBlocked) : doors;
+  let plain;
+  if (openable.length) { plain = aiWithDoorsOpen(m, openable, () => orig.apply(self, args)); if (plain) plain.aiDoors = openable.map(doorKey); }
+  else plain = orig.apply(self, args);
+  if ((plain && plain.atkIdx >= 0) || !bashable.length) return plain;
   const ideal = aiWithDoorsOpen(m, doors, () => orig.apply(self, args)); if (!ideal || (ideal.atkIdx < 0 && !ideal.moveTo)) return plain;
   const c = tok(ideal.targetId || ideal.focusId) || state.tokens.find(t => t.kind === 'crawler' && t.name === ideal.targetName); if (!c) return plain;
   const mv = m.tier !== 'mob' ? (aiMove(m) ? 10 : 0) : (aiMove(m) ? mobLegs(m).atk : 0);
   const spots = aiField(m, mv).filter(s => s.cost === 0 || !aiTaken(m, s.x, s.y, reserved));
   let best = null;
-  for (const w of doors) {
+  for (const w of bashable) {
     const p = doorMid(w), dc = Math.hypot(p.x - (c.x + .5), p.y - (c.y + .5));
     for (const s of spots) { if (!doorReach({ ...m, x: s.x, y: s.y }, w)) continue; const key = dc * 10 + s.cost / 5; if (!best || key < best.key) best = { w, s, key }; }
   }
@@ -72,15 +75,21 @@ aiDeclare = (orig => function (m, plan) {
 resolveDecl = (orig => function (d) {
   const m = tok(d.mobId); if (!m || d.resolved) return orig.apply(this, arguments);
   try {
-    const doors = (d.aiDoors || []).map(doorByKey).filter(w => w && w[4] === 'door');
+    const doors = (d.aiDoors || []).map(doorByKey).filter(w => w && w[4] === 'door'), barred = doors.filter(doorBlocked);
     if (doors.length) {
       const from = { x: Math.round(m.x), y: Math.round(m.y) }, opened = new Set(), s = m.size || 1;
       if (d.moveTo && (d.moveTo.x !== from.x || d.moveTo.y !== from.y)) {
         const p = withDoors(doors, 'open', () => findPath(m, from, d.moveTo)), path = (p && p.path) || [];
-        for (let i = 1; i < path.length; i++) for (const w of doors) if (anyCross([w], path[i - 1].x + s / 2, path[i - 1].y + s / 2, path[i].x + s / 2, path[i].y + s / 2)) opened.add(w);
+        walk: for (let i = 1; i < path.length; i++) for (const w of doors) if (anyCross([w], path[i - 1].x + s / 2, path[i - 1].y + s / 2, path[i].x + s / 2, path[i].y + s / 2)) {
+          if (barred.includes(w)) { // barred since it planned (a barricade or someone holding it): it stops at the door
+            d.moveTo = i > 1 ? { x: path[i - 1].x, y: path[i - 1].y } : null; d.atkIdx = -1; d.targetId = null;
+            log(`🚪 ${m.name} finds the door ${dInfoPeek(w).barricade ? 'barricaded' : doorHold(w) ? 'held shut' : 'locked'} and stops.`); break walk;
+          }
+          opened.add(w);
+        }
       }
       const end = d.moveTo || from, tg = d.targetId && tok(d.targetId);
-      if (tg && d.atkIdx >= 0) for (const w of doors) if (!opened.has(w) && anyCross([w], end.x + s / 2, end.y + s / 2, tg.x + (tg.size || 1) / 2, tg.y + (tg.size || 1) / 2)) opened.add(w);
+      if (tg && d.atkIdx >= 0) for (const w of doors) if (!opened.has(w) && !barred.includes(w) && anyCross([w], end.x + s / 2, end.y + s / 2, tg.x + (tg.size || 1) / 2, tg.y + (tg.size || 1) / 2)) opened.add(w);
       opened.forEach(w => { w[4] = 'open'; });
       if (opened.size) log(`🚪 ${m.name} opens ${opened.size > 1 ? opened.size + ' doors' : 'the door'}.`);
     }
@@ -89,9 +98,8 @@ resolveDecl = (orig => function (d) {
   if (d.bashDoor) {
     const w = doorByKey(d.bashDoor);
     if (w && w[4] === 'door') {
-      const roll = throwD20('normal'), mod = statMod(st(m, 'str')), tot = roll.kept + mod, ok = roll.kept !== 1 && (roll.kept === 20 || tot >= 10);
-      if (ok) w[4] = 'open';
-      log(`💥 ${m.name} bashes the door: d20 ${roll.kept} ${mod >= 0 ? '+' : '−'} ${Math.abs(mod)} Str = ${tot} vs 10 → ${ok ? 'it bursts open!' : 'it holds.'}`);
+      const { ok, txt } = doorBash(m, w);
+      log(`💥 ${m.name} bashes the door: ${txt} → ${ok ? 'it bursts open!' : 'it holds.'}`);
       if (ok && !IS_PLAYER) toast(`💥 ${m.name} bursts the door open!`);
     }
   }
