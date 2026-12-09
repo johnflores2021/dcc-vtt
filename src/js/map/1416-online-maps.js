@@ -56,7 +56,9 @@ function ghMapLib(repo) {
       if (!r.ok) throw new Error(await why(r)); shas.delete(path); last.delete(path);
     },
     pending() { return pend.size; },
-    drop() { for (const p of pend.values()) clearTimeout(p.t); pend.clear(); }
+    drop() { for (const p of pend.values()) clearTimeout(p.t); pend.clear(); },
+    forget(folder, file) { const path = `maps/${folder}/${file}`, p = pend.get(path); if (p) clearTimeout(p.t); pend.delete(path); cache.delete(path); },
+    fresh() { for (const k of [...cache.keys()]) if (!pend.has(k)) cache.delete(k); } // re-read from the repo next time
   };
 }
 function useRepoMaps() { // the one and only maps library
@@ -114,7 +116,7 @@ hoodChip = function () { // top bar: Maps [Neighborhood ▾] [Map ▾] 💾
       ${h.name ? '' : opt('', 'Neighborhood…', true)}${hoodList.map(n => opt(n, n, n === h.name)).join('')}${h.name && !hoodList.includes(h.name) ? opt(h.name, h.name, true) : ''}
       <option value="__new">+ New neighborhood…</option>${h.name ? '<option value="__close">Close neighborhood</option>' : ''}</select>
     <select class="sm" data-pbsel="hoodMap" title="${lock ? 'End combat to change maps' : 'Map in this neighborhood'}" ${lock || !h.name ? 'disabled' : ''}>
-      ${h.name ? (h.maps || []).map(m => opt(m.id, `${HOOD_SLOT[m.slot]}: ${m.name}`, m.id === cur)).join('') : opt('', 'Map…', true)}
+      ${h.name && !cur ? opt('', '— Board not saved —', true) : ''}${h.name ? (h.maps || []).map(m => opt(m.id, `${HOOD_SLOT[m.slot]}: ${m.name}`, m.id === cur)).join('') : opt('', 'Map…', true)}
       ${h.name ? '<option value="__saveas">💾 Save map on screen as…</option><option value="__battle">+ New battle map…</option><option value="__boss">+ New boss room…</option>' : ''}</select>
     ${h.name ? `<button class="sm ${pend ? 'pri' : ''}" data-act="hoodSaveNow" title="${tok ? (pend ? pend + ' change(s) waiting; save now' : 'Saved. Save now') : 'Read-only: connect GitHub on the Crawlers tab (🔑) to save maps'}">💾${tok ? '' : '🔒'}</button>` : ''}
     ${hoodNote ? `<span class="bad" title="${esc(hoodNote)}">⚠</span>` : ''}</div>`;

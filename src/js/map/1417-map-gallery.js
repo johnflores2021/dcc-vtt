@@ -1,4 +1,4 @@
-/* ---------- v.0200–0201 (GM request): 🗺 Browse maps — a gallery of every neighborhood in the repo with a thumbnail per map ----------
+/* ---------- v.0200–0202 (GM request): 🗺 Browse maps — a gallery of every neighborhood in the repo with a thumbnail per map ----------
    Top bar → 🗺 (next to the neighborhood drop-down). Each card shows the map art (shrunk once, kept for the session) and
    Open puts it on screen: the neighborhood opens first if it isn't the current one. */
 const mapThumbs = new Map(); // 'Hood/file' → data URL ('' = no art)
@@ -19,7 +19,7 @@ async function openMapGallery() {
   if (!mapLib) return toast('Maps are still loading…');
   openModal(`<div class="g-k">🗺️ MAPS · ${esc(mapsRepo())}</div><h2 class="g-t">Browse maps</h2><div id="galBody" class="muted">Loading neighborhoods…</div>`);
   $('#modal .mdl-card').classList.add('galCard');
-  await refreshHoods(); galleryIdx = {};
+  await refreshHoods(); galleryIdx = {}; if (mapLib.fresh) mapLib.fresh(); mapThumbs.clear(); // always what's in the repo now
   await Promise.all(hoodList.map(async n => { try { galleryIdx[n] = await mapLib.read(n, HOOD_FILE); } catch (e) {} }));
   const body = document.getElementById('galBody'); if (!body) return;
   const cur = state.hood || {}, lock = state.combat.active;
@@ -31,7 +31,7 @@ async function openMapGallery() {
       <div class="galGrid">${maps.map(m => { const on = cur.name === n && cur[modeOfSlot(m.slot)] === m.id && modeOfSlot(m.slot) === state.mode;
         return `<div class="galCard1 ${on ? 'on' : ''}"><div class="galImg" data-hood="${esc(n)}" data-file="${esc(m.file)}"><span class="muted small">loading…</span></div>
           <div class="row small" style="gap:6px;align-items:center"><span class="slotTag s-${m.slot}">${HOOD_SLOT[m.slot] || m.slot}</span><span class="grow" title="${esc(m.name)}">${esc(m.name)}</span>
-          ${on ? '<span class="muted">on screen</span>' : `<button class="sm pri" data-act="galOpen" data-id="${esc(n)}|${esc(m.id)}" ${lock ? 'title="Combat is running: this ends it first"' : ''}>Open</button>`}</div></div>`; }).join('') || '<div class="muted small">No maps yet.</div>'}</div></div>`;
+          ${on ? `<span class="muted">on screen</span><button class="sm" data-act="galReload" data-id="${esc(n)}|${esc(m.id)}" title="Throw away the changes on screen and load the saved copy from the repo">↻ Reload</button>` : `<button class="sm pri" data-act="galOpen" data-id="${esc(n)}|${esc(m.id)}" ${lock ? 'title="Combat is running: this ends it first"' : ''}>Open</button>`}</div></div>`; }).join('') || '<div class="muted small">No maps yet.</div>'}</div></div>`;
   }).join('');
   for (const el of body.querySelectorAll('.galImg')) { // one at a time, top to bottom
     if (!document.body.contains(el)) break;
@@ -72,5 +72,22 @@ flushMode = (orig => async function (mode) { const r = await orig.apply(this, ar
 act = (orig => function (name, id) {
   if (name === 'galBrowse') { openMapGallery(); return; }
   if (name === 'galOpen') { galleryOpen(id); return; }
+  if (name === 'galReload') { // v.0202: load the saved copy again without saving what's on screen over it
+    const [hood, mid] = String(id).split('|'), e = hoodEntry(mid); if (!e) return galleryOpen(id);
+    if (!confirm(`Reload ${e.name} from the repo? Changes on screen that haven't been saved are thrown away.`)) return;
+    if (mapLib.forget) mapLib.forget(hood, e.file); clearTimeout(hoodSaveT); state.hood[modeOfSlot(e.slot)] = null; closeModal(); openHoodMap(mid); return; }
   return orig.apply(this, arguments);
+})(act);
+
+// v.0202: clearing the board unlinks the screen from the saved map, so the blank board never autosaves over the file
+act = (orig => function (name) {
+  if (name !== 'clearMap' && name !== 'clearImageOnly') return orig.apply(this, arguments);
+  const mode = state.mode, e = hoodOn() && hoodEntry(state.hood[mode]), before = mapImage, nW = (state.walls || []).length;
+  const r = orig.apply(this, arguments);
+  if (e && (mapImage !== before || (state.walls || []).length !== nW)) {
+    clearTimeout(hoodSaveT); if (mapLib.forget) mapLib.forget(state.hood.name, e.file);
+    state.hood[mode] = null; commit();
+    toast(`🗺 ${e.name} in the repo is untouched. This board isn't linked to it any more: 🗺 Browse → Open to load it again, or Map ▾ → 💾 Save map on screen as… to keep the new one.`);
+  }
+  return r;
 })(act);
