@@ -55,7 +55,8 @@ function ghMapLib(repo) {
       const r = await fetch(`${base}/contents/${ghPathEnc(path)}`, { method: 'DELETE', headers: { ...H(), 'Content-Type': 'application/json' }, body: JSON.stringify({ message: `Delete ${path} (from the GM app)`, branch: 'main', sha: shas.get(path) }) });
       if (!r.ok) throw new Error(await why(r)); shas.delete(path); last.delete(path);
     },
-    pending() { return pend.size; }
+    pending() { return pend.size; },
+    drop() { for (const p of pend.values()) clearTimeout(p.t); pend.clear(); }
   };
 }
 function useRepoMaps() { // the one and only maps library

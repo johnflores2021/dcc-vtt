@@ -1,4 +1,4 @@
-/* ---------- v.0200 (GM request): 🗺 Browse maps — a gallery of every neighborhood in the repo with a thumbnail per map ----------
+/* ---------- v.0200–0201 (GM request): 🗺 Browse maps — a gallery of every neighborhood in the repo with a thumbnail per map ----------
    Top bar → 🗺 (next to the neighborhood drop-down). Each card shows the map art (shrunk once, kept for the session) and
    Open puts it on screen: the neighborhood opens first if it isn't the current one. */
 const mapThumbs = new Map(); // 'Hood/file' → data URL ('' = no art)
@@ -24,13 +24,14 @@ async function openMapGallery() {
   const body = document.getElementById('galBody'); if (!body) return;
   const cur = state.hood || {}, lock = state.combat.active;
   body.classList.remove('muted');
+  if (lock) body.insertAdjacentHTML('beforebegin', `<div class="g-env" style="margin:6px 0">⚔ Combat is running. Opening a map ends combat first.</div>`);
   body.innerHTML = !hoodList.length ? `<div class="muted">No neighborhoods in the repo yet. Use “+ New neighborhood…” in the top bar.</div>` : hoodList.map(n => {
     const idx = galleryIdx[n] || {}, maps = idx.maps || [];
     return `<div class="galHood"><div class="galHead"><b>${esc(n)}</b>${idx.floor ? ` <span class="muted small">· Floor ${esc(idx.floor)}</span>` : ''}${cur.name === n ? ' <span class="slotTag s-explore">open</span>' : ''}</div>
       <div class="galGrid">${maps.map(m => { const on = cur.name === n && cur[modeOfSlot(m.slot)] === m.id && modeOfSlot(m.slot) === state.mode;
         return `<div class="galCard1 ${on ? 'on' : ''}"><div class="galImg" data-hood="${esc(n)}" data-file="${esc(m.file)}"><span class="muted small">loading…</span></div>
           <div class="row small" style="gap:6px;align-items:center"><span class="slotTag s-${m.slot}">${HOOD_SLOT[m.slot] || m.slot}</span><span class="grow" title="${esc(m.name)}">${esc(m.name)}</span>
-          ${on ? '<span class="muted">on screen</span>' : `<button class="sm pri" data-act="galOpen" data-id="${esc(n)}|${esc(m.id)}" ${lock ? 'disabled title="End combat to change maps"' : ''}>Open</button>`}</div></div>`; }).join('') || '<div class="muted small">No maps yet.</div>'}</div></div>`;
+          ${on ? '<span class="muted">on screen</span>' : `<button class="sm pri" data-act="galOpen" data-id="${esc(n)}|${esc(m.id)}" ${lock ? 'title="Combat is running: this ends it first"' : ''}>Open</button>`}</div></div>`; }).join('') || '<div class="muted small">No maps yet.</div>'}</div></div>`;
   }).join('');
   for (const el of body.querySelectorAll('.galImg')) { // one at a time, top to bottom
     if (!document.body.contains(el)) break;
@@ -38,12 +39,28 @@ async function openMapGallery() {
     el.innerHTML = u ? `<img src="${u}" alt="">` : `<span class="muted small">${u === null ? 'Not saved yet (blank map)' : 'No map art'}</span>`;
   }
 }
-async function galleryOpen(v) {
-  const [hood, id] = String(v).split('|'); closeModal();
-  if (!state.hood || state.hood.name !== hood) { await openHood(hood); if (!state.hood || state.hood.name !== hood) return; }
-  const e = hoodEntry(id); if (!e) return;
-  if (!(state.hood[modeOfSlot(e.slot)] === id && modeOfSlot(e.slot) === state.mode)) await openHoodMap(id);
-  toast(`🗺 ${hood}: ${e.name}`);
+async function galleryOpen(v) { // v.0201: never fails silently
+  const [hood, id] = String(v).split('|');
+  if (state.combat.active) { if (!confirm('Combat is running. End combat and open this map?')) return; act('endCombat'); }
+  closeModal(); hoodBusy = false; // a stuck earlier load never blocks the gallery
+  toast(`🗺 Opening ${hood}…`);
+  try {
+    if (!state.hood || state.hood.name !== hood) {
+      if (state.hood && state.hood.name) { // save the current one; if that fails, ask instead of quietly stopping
+        const ok = (await flushMode('explore')) && (await flushMode('combat'));
+        if (!ok) { if (!confirm(`Couldn't save ${state.hood.name} before switching (${hoodNote || 'GitHub refused'}). Open ${hood} anyway? Unsaved changes to ${state.hood.name} are lost.`)) return; mapLib.drop && mapLib.drop(); state.hood = { name: '', maps: [] }; }
+        else state.hood = { name: '', maps: [] }; // already saved: openHood won't need to save again
+      } else if (mapImage || state.walls.length || state.tokens.some(t => t.kind === 'mob')) {
+        if (!confirm(`Open ${hood}? It replaces the map and mobs on screen.`)) return;
+        mapImage = null; state.walls = []; state.tokens = state.tokens.filter(t => t.kind !== 'mob'); // so openHood doesn't ask again
+      }
+      await openHood(hood);
+      if (!state.hood || state.hood.name !== hood) return toast(`🗺 Couldn't open ${hood}${hoodNote ? ': ' + hoodNote : '.'}`);
+    }
+    const e = hoodEntry(id); if (!e) return toast(`🗺 That map isn't in ${hood} any more.`);
+    if (!(state.hood[modeOfSlot(e.slot)] === id && modeOfSlot(e.slot) === state.mode)) await openHoodMap(id);
+    toast(`🗺 ${hood}: ${e.name}`);
+  } catch (x) { hoodBusy = false; toast(`🗺 Couldn't open ${hood}: ${x && x.message || x}`); renderBoard(); }
 }
 hoodChip = (orig => function () {
   const h = orig.apply(this, arguments); if (!h || !mapLib) return h;

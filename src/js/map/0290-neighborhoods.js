@@ -98,7 +98,7 @@ async function openHoodMap(id) {
 async function openHood(name) {
   if (hoodBusy) return; if (state.combat.active) return toast('End combat before changing neighborhoods.');
   if (!(state.hood && state.hood.name) && (mapImage || state.walls.length || state.tokens.some(t => t.kind === 'mob')) && !confirm(`Open ${name}? It replaces the maps and mobs on screen. To keep them, choose "+ New neighborhood" first.`)) return renderBoard();
-  let idx; try { idx = await mapLib.read(name, HOOD_FILE); } catch (x) { return toast(`Couldn't read ${name}.`); }
+  let idx; try { idx = await mapLib.read(name, HOOD_FILE); } catch (x) { hoodNote = String(x && x.message || x); return toast(`Couldn't read ${name}: ${hoodNote}`); }
   hoodBusy = true; clearTimeout(hoodSaveT);
   try {
     if (state.hood && state.hood.name && mapLibState === 'ready') { if (!(await flushMode('explore')) || !(await flushMode('combat'))) return; }

@@ -1,1 +1,0 @@
-{"app": "dcc-vtt-neighborhood", "v": 1, "name": "Prickly Pack Alleys", "floor": 1, "maps": [{"id": "ex1pap", "slot": "explore", "name": "Explore map", "file": "explore.json"}, {"id": "bt1pap", "slot": "battle", "name": "Pack Alley Pall", "file": "battle-pack-alley-pall.json"}, {"id": "bs1pap", "slot": "boss", "name": "The Bar Render", "file": "boss-the-bar-render.json"}]}
