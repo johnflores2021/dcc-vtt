@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0215</title>
+<title>DCC VTT — Combat Core v.0216</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -17877,7 +17877,7 @@ document.addEventListener('change', e => {
      blips. Mobs that would see you roll nothing: you roll Stealth against their Surprise, and any you fail against notice you.
    • 🤫 Open quietly: opens the door with a Stealth Check against the Surprise of the unaware Mobs that would see you. Beat them
      all and you're unnoticed (as with Sneak: your first Attack on an unaware Mob has Advantage); fail and those Mobs join the fight.
-   • ✊ Knock: every creature within 60 ft beyond the door hears it. In a fight, unaware Mobs there join and come for the knocker.
+   • ✊ Knock: every creature within 30 ft beyond the door hears it (v.0216: was 60 ft). In a fight, unaware Mobs there join and come for the knocker.
    • 🪑 Barricade: wedge it shut. Mobs that open doors can't; anything that wants through has to bash it (Str vs 15 instead of 10).
      Any crawler at the door can clear the barricade (1 Action).
    • 🛡 Hold it shut: until the end of the next round's Mob turn, as long as you stay next to it. A Mob forcing it rolls Str
@@ -17885,9 +17885,10 @@ document.addEventListener('change', e => {
    GM: right-click a door marker for its settings: 🧱 Thick (no listening), 🔒 Locked (crawlers can't open it; Mobs have to bash
    it, Str vs 15), and clearing a barricade or a hold. Table rulings: the book has no door rules for combat beyond forcing a
    stuck door (Str, Difficulty 10). */
+const KNOCK_FT = 30; // how far a knock carries beyond the door
 const DOOR_ACTS = { open: '🚪 Open', quiet: '🤫 Open quietly', peek: '👁 Peek', listen: '👂 Listen', knock: '✊ Knock', barricade: '🪑 Barricade', hold: '🛡 Hold it shut', unbar: '🪑 Clear the barricade', close: '🚪 Close' };
 const DOOR_ACT_TIPS = { open: 'Open the door.', quiet: 'Stealth Check: open it without the Mobs beyond noticing.', peek: 'Open a crack, look, close it again. Stealth Check against anyone who would see you.',
-  listen: 'Perception Check: hear what is beyond.', knock: 'Everything within 60 ft beyond hears it and comes to look.', barricade: 'Wedge it shut: Mobs have to bash it (Str vs 15).',
+  listen: 'Perception Check: hear what is beyond.', knock: 'Everything within 30 ft beyond the door hears it and comes to look.', barricade: 'Wedge it shut: Mobs have to bash it (Str vs 15).',
   hold: 'Hold it shut until the end of the next Mob turn. Mobs forcing it roll Str against your Str.', unbar: 'Take the barricade down.', close: 'Close the door.' };
 const dInfo = w => { const k = doorKey(w); state.doorInfo = state.doorInfo || {}; return state.doorInfo[k] || (state.doorInfo[k] = {}); };
 const dInfoPeek = w => ((state.doorInfo || {})[doorKey(w)]) || {};
@@ -17982,7 +17983,7 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
     return '';
   }
   if (how === 'knock') {
-    const near = doorBeyond(c, w, 60);
+    const near = doorBeyond(c, w, KNOCK_FT);
     if (state.combat.active) { const un = near.filter(m => m.unaware); engageGroup(un).forEach(m => { delete m.engFresh; }); un.forEach(m => { m.aiGrudge = c.id; delete m.engFresh; }); }
     log(`✊ ${name} knocks on the door${cost}. ${near.length ? `Within earshot beyond: ${near.map(m => m.name).join(', ')}.` : 'Nothing is close enough to hear.'}`);
     if (!IS_PLAYER && !state.combat.active && near.length) toast(`✊ ${name} knocks: ${near.length} creature${near.length > 1 ? 's' : ''} within earshot.`);
@@ -18241,7 +18242,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .doorBashFx .dbDust, .doorBashFx .dbSp { transform-box: fill-box; transform-origin: center }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0215';
+const APP_VERSION = 'v.0216';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
