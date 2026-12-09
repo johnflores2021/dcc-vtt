@@ -543,10 +543,6 @@
      },
      {
       "type": "item",
-      "ref": "y5i5y98"
-     },
-     {
-      "type": "item",
       "ref": "4dgxaui"
      },
      {
@@ -579,23 +575,6 @@
         "rank": 3
        }
       ],
-      "grantSpells": []
-     },
-     {
-      "slot": "none",
-      "qty": 1,
-      "weight": 0,
-      "hands": 1,
-      "shield": false,
-      "accType": "",
-      "consumable": true,
-      "notes": "Permanently gain +2 Ranks in a Skill.",
-      "skill": "",
-      "broken": false,
-      "id": "y5i5y98",
-      "name": "Potion of +2 Skill (Permanent)",
-      "mods": {},
-      "grantSkills": [],
       "grantSpells": []
      },
      {
