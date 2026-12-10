@@ -306,6 +306,7 @@ scenario('Rounds & board', '🤖 Auto moves the steps on by itself', 'With Auto 
   await T.fight(gob);
   const c = state.combat, at = () => `R${c.round} S${c.step}`, waitFor = async (ok, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (ok()) return true; await scnSleep(100); } return ok(); };
   SCN.autoOK = true; mutate(() => { state.autoPhases = true; });
+  for (let k = 0; k < 4; k++) { renderChrome(); mutate(() => {}); } T.check('just one Auto button, however often the bar redraws', document.querySelectorAll('#topbar .tb-auto').length === 1, document.querySelectorAll('#topbar .tb-auto').length);
   try {
     T.check('the fight is on Declare', c.step === 0 && !c.setup, at());
     T.check('Declare moves on to React by itself', await waitFor(() => c.step === 1, 6000), at());

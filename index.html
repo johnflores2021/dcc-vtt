@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0264</title>
+<title>DCC VTT — Combat Core v.0265</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -20455,7 +20455,9 @@ function autoTick() {
 }
 if (!IS_PLAYER) setInterval(autoTick, 300);
 renderTopbar = (orig => function () {
-  const r = orig.apply(this, arguments), el = $('#topbar'); if (!el || state.mode === 'explore') return r;
+  const r = orig.apply(this, arguments), el = $('#topbar'); if (!el) return r;
+  el.querySelectorAll('.tb-auto').forEach(b => b.remove()); // the bar only rebuilds when it changes: never stack a second one
+  if (state.mode === 'explore') return r;
   const anchor = el.querySelector('.tb-next') || el.querySelector('[data-act="combatResume"]'); if (!anchor) return r;
   anchor.insertAdjacentHTML('afterend', `<button class="tb-btn tb-auto ${state.autoPhases ? 'on' : ''}" data-act="autoPhases" title="${state.autoPhases
     ? 'Auto is on: each step moves on by itself once nothing is left to do (finished roll cards close themselves). Click to turn it off.'
@@ -20911,6 +20913,7 @@ scenario('Rounds & board', '🤖 Auto moves the steps on by itself', 'With Auto 
   await T.fight(gob);
   const c = state.combat, at = () => `R${c.round} S${c.step}`, waitFor = async (ok, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (ok()) return true; await scnSleep(100); } return ok(); };
   SCN.autoOK = true; mutate(() => { state.autoPhases = true; });
+  for (let k = 0; k < 4; k++) { renderChrome(); mutate(() => {}); } T.check('just one Auto button, however often the bar redraws', document.querySelectorAll('#topbar .tb-auto').length === 1, document.querySelectorAll('#topbar .tb-auto').length);
   try {
     T.check('the fight is on Declare', c.step === 0 && !c.setup, at());
     T.check('Declare moves on to React by itself', await waitFor(() => c.step === 1, 6000), at());
@@ -20926,7 +20929,7 @@ scenario('Rounds & board', '🤖 Auto moves the steps on by itself', 'With Auto 
   } finally { SCN.autoOK = false; state.autoPhases = false; if (state.roll) mutate(() => closeRoll()); }
 });
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0264';
+const APP_VERSION = 'v.0265';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

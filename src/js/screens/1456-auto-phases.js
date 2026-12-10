@@ -50,7 +50,9 @@ function autoTick() {
 }
 if (!IS_PLAYER) setInterval(autoTick, 300);
 renderTopbar = (orig => function () {
-  const r = orig.apply(this, arguments), el = $('#topbar'); if (!el || state.mode === 'explore') return r;
+  const r = orig.apply(this, arguments), el = $('#topbar'); if (!el) return r;
+  el.querySelectorAll('.tb-auto').forEach(b => b.remove()); // the bar only rebuilds when it changes: never stack a second one
+  if (state.mode === 'explore') return r;
   const anchor = el.querySelector('.tb-next') || el.querySelector('[data-act="combatResume"]'); if (!anchor) return r;
   anchor.insertAdjacentHTML('afterend', `<button class="tb-btn tb-auto ${state.autoPhases ? 'on' : ''}" data-act="autoPhases" title="${state.autoPhases
     ? 'Auto is on: each step moves on by itself once nothing is left to do (finished roll cards close themselves). Click to turn it off.'
