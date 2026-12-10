@@ -404,3 +404,16 @@ scenario('Crawlers', 'Two pistols: a bad miss means reloading', 'Testy holds two
   mutate(() => { A.empty = true; }); act('endCombat'); await T.wait(100);
   T.check('after the fight every gun is loaded', !A.empty && !B.empty);
 });
+
+// v.0274: the living stand on top of the dead; status icons
+scenario('Rounds & board', 'Standing on a body', 'Testy steps onto a dead Goblin’s square: his token is drawn on top of the body, not under it. His Debuffs and Buffs show as small icons.', async T => {
+  T.board({ cols: 12, rows: 8 });
+  const cody = T.crawler({ name: 'Testy', x: 5, y: 4 }), g = T.mob({ name: 'Goblin', x: 5, y: 4, hbSlots: 1, hb: 1 }); T.show();
+  mutate(() => { g.dead = true; g.hb = 0; }); await T.wait(300);
+  const els = [...document.querySelectorAll('#tokens .token')].map(e => e.dataset.id);
+  T.check('the body is drawn first, Testy on top of it', els.indexOf(g.id) >= 0 && els.indexOf(g.id) < els.indexOf(cody.id), els.join(','));
+  mutate(() => { cody.debuffs = [{ name: 'Poisoned', stacks: 2 }]; cody.buffs = [{ name: 'Oakhide', rounds: 3 }]; });
+  const h = statusIconsHTML(cody);
+  T.check('a Debuff icon with its stacks', /☠️<i>×2<\/i>/.test(h));
+  T.check('a Buff icon with its rounds left', /class="stIc buff"/.test(h) && /<i>3r<\/i>/.test(h));
+});

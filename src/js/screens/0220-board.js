@@ -1,5 +1,6 @@
 /* ---------- Board ---------- */
 function applyView() { $('#board').style.transform = `translate(${view.tx}px,${view.ty}px) scale(${view.s})`; }
+const tokLayer = t => t.dead ? 0 : IS_DECK && typeof deckClaim === 'function' && t.id === deckClaim() ? 2 : 1;
 function fitView() {
   const r = $('#wrap').getBoundingClientRect(), W = boardW(), H = boardH();
   if (!W || !H || !r.width) return;
@@ -31,7 +32,7 @@ function renderBoard() {
   $('#objects').innerHTML = objectsHTML();
 
   const asParty = exploringParty() && state.party.set;
-  patchTokens($('#tokens'), partyTokenHTML(c, m) + state.tokens.filter(t => !(IS_PLAYER && t.hidden) && inScene(t) && !(asParty && t.kind === 'crawler')).map(t => {
+  patchTokens($('#tokens'), partyTokenHTML(c, m) + state.tokens.filter(t => !(IS_PLAYER && t.hidden) && inScene(t) && !(asParty && t.kind === 'crawler')).sort((a, b) => tokLayer(a) - tokLayer(b)) /* v.0274: the dead lie underneath; anyone standing on a body is drawn on top; on a deck, your own crawler is always on top (so you can grab it) */.map(t => {
     const d = t.size * c, px = m.offX + t.x * c, py = m.offY + t.y * c;
     const cls = ['token', t.kind, isBoss(t) ? 'boss' : '', state.sel.attacker === t.id ? 'attacker' : '', state.sel.target === t.id ? 'target' : '',
                  t.hidden ? 'hiddenTok' : '', t.dead ? 'dead' : '', t.dying != null && !t.dead ? 'dying' : '',

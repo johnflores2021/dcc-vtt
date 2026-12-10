@@ -14,3 +14,7 @@ dmgImpactMs = (orig => function (d) {
   if (d && !state.fxOff && /dirt clod/i.test(String(d.name || ''))) return Math.round(DIRT_MS * DIRT_FLY);
   return orig.apply(this, arguments);
 })(dmgImpactMs);
+// v.0274 (GM note): the "took a hit" shake and the death shatter read the Health Bar straight off the game state, so on the
+// decks (where they run as soon as the new state arrives) they played at Reveal, before the dice and the shot. They now see the
+// target as it was until the hit lands, like the board does, and play when it does.
+juice = (orig => function () { return typeof withHeld === 'function' ? withHeld(() => orig.apply(this, arguments)) : orig.apply(this, arguments); })(juice);
