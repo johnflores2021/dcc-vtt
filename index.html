@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0281</title>
+<title>DCC VTT — Combat Core v.0282</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -15437,6 +15437,7 @@ let deckAtkTab = 'hot';
 function atkOnHot(t, k) {
   if (!t || !k) return true;
   if (k.swapId) return true;
+  if (/^unarmed combat\b/i.test(k.name || '')) return true; // v.0282 (GM): hands are always equipped: Unarmed Combat never needs a Hotlist slot
   if (/\(spell\)$/i.test(k.name || '')) { const n = k.name.replace(/\s*\(spell\)$/i, ''); return (t.hotbar || []).some(h => h && h.type === 'spell' && low(h.ref) === low(n)); }
   if (k.itemId && heldItems(t).some(i => i.id === k.itemId)) return true;
   if (k.fromSkill) { const n = String(k.name).replace(/\s*\(untrained\)$/i, ''); return (t.hotbar || []).some(h => h && h.type === 'skill' && low(h.ref) === low(n)) || !!k.itemId; }
@@ -21303,6 +21304,18 @@ scenario('Rounds & board', '🤖 Auto plays a CPU crawler’s whole turn', 'Davi
     T.check('then the round moves on', await waitFor(() => c.round > r0, 40000), `R${c.round} S${c.step}`);
   } finally { SCN.autoOK = false; state.autoPhases = false; state.claims = was; if (state.roll) mutate(() => closeRoll()); }
 });
+
+// v.0282: hands are always equipped
+scenario('Crawlers', 'Everyone can throw a punch', 'Unarmed Combat is always on the Hotlist, slotted or not; a crawler without the Skill still gets an untrained punch (Disadvantage).', async T => {
+  T.board({ cols: 12, rows: 8 });
+  const a = T.crawler({ name: 'Testy', x: 3, y: 3, skills: [{ name: 'Unarmed Combat', rank: 3 }] }), b = T.crawler({ name: 'Proxy', x: 3, y: 5, skills: [] }), g = T.mob({ name: 'Goblin', x: 4, y: 3 }); T.show();
+  const ka = crawlerAttacks(a).find(k => /^Unarmed Combat$/.test(k.name)), kb = crawlerAttacks(b).find(k => /^Unarmed Combat/.test(k.name));
+  T.check('Testy’s Unarmed Combat counts as on the Hotlist', ka && atkOnHot(a, ka));
+  T.check('Proxy, without the Skill, still has a punch', kb && /untrained/.test(kb.name) && kb.untrained, kb && kb.name);
+  T.check('only one Unarmed attack each', crawlerAttacks(a).filter(k => /^Unarmed Combat/.test(k.name)).length === 1);
+  mutate(() => { a.cpu = true; delete g.unaware; }); const plan = cpuAttackPlan(a);
+  T.check('a CPU crawler uses it', plan && /^Unarmed Combat/.test(plan.a.name), plan && plan.a.name);
+});
 /* ---------- v.0270 (GM request): handguns are reloaded, gun by gun ----------
    v.0271: the book's rule (Handgun, p. Skills): "Spend one Action to reload after a Major Fail or worse." A Handgun weapon that
    rolls a Major Fail or a Critical Fail on its Attack is empty; an empty gun can't fire until it's reloaded, which is 1 Action
@@ -21750,8 +21763,17 @@ if (IS_DECK) {
   });
 }
 document.head.insertAdjacentHTML('beforeend', `<style>#bugBtn { position: relative } #bugBtn .bugIn { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 9px; background: #ef4444; color: #fff; font: 800 10px/16px Inter, system-ui; text-align: center }</style>`);
+/* ---------- v.0282 (GM request): everyone can throw a punch ----------
+   Unarmed Combat is always there as a 1 Action Attack (it counts as on the ⚡ Hotlist, see 1295). A crawler without the Skill
+   still gets it, untrained: Rank 0, rolled with Disadvantage (p. 58), like any other untrained Attack. */
+crawlerAttacks = (orig => function (t, noSwap) {
+  const a = orig.apply(this, arguments); if (!t || t.kind !== 'crawler' || t.pet) return a;
+  if (a.some(k => /^unarmed combat\b/i.test(k.name || ''))) return a;
+  const u = typeof untrainedAttack === 'function' && untrainedAttack(t, 'Unarmed Combat'); if (!u) return a;
+  return [...a, { ...u, name: 'Unarmed Combat (untrained)' }];
+})(crawlerAttacks);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0281';
+const APP_VERSION = 'v.0282';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

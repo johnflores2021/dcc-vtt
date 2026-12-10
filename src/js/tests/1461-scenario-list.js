@@ -567,3 +567,15 @@ scenario('Rounds & board', '🤖 Auto plays a CPU crawler’s whole turn', 'Davi
     T.check('then the round moves on', await waitFor(() => c.round > r0, 40000), `R${c.round} S${c.step}`);
   } finally { SCN.autoOK = false; state.autoPhases = false; state.claims = was; if (state.roll) mutate(() => closeRoll()); }
 });
+
+// v.0282: hands are always equipped
+scenario('Crawlers', 'Everyone can throw a punch', 'Unarmed Combat is always on the Hotlist, slotted or not; a crawler without the Skill still gets an untrained punch (Disadvantage).', async T => {
+  T.board({ cols: 12, rows: 8 });
+  const a = T.crawler({ name: 'Testy', x: 3, y: 3, skills: [{ name: 'Unarmed Combat', rank: 3 }] }), b = T.crawler({ name: 'Proxy', x: 3, y: 5, skills: [] }), g = T.mob({ name: 'Goblin', x: 4, y: 3 }); T.show();
+  const ka = crawlerAttacks(a).find(k => /^Unarmed Combat$/.test(k.name)), kb = crawlerAttacks(b).find(k => /^Unarmed Combat/.test(k.name));
+  T.check('Testy’s Unarmed Combat counts as on the Hotlist', ka && atkOnHot(a, ka));
+  T.check('Proxy, without the Skill, still has a punch', kb && /untrained/.test(kb.name) && kb.untrained, kb && kb.name);
+  T.check('only one Unarmed attack each', crawlerAttacks(a).filter(k => /^Unarmed Combat/.test(k.name)).length === 1);
+  mutate(() => { a.cpu = true; delete g.unaware; }); const plan = cpuAttackPlan(a);
+  T.check('a CPU crawler uses it', plan && /^Unarmed Combat/.test(plan.a.name), plan && plan.a.name);
+});

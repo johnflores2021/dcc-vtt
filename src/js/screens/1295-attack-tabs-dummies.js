@@ -5,6 +5,7 @@ let deckAtkTab = 'hot';
 function atkOnHot(t, k) {
   if (!t || !k) return true;
   if (k.swapId) return true;
+  if (/^unarmed combat\b/i.test(k.name || '')) return true; // v.0282 (GM): hands are always equipped: Unarmed Combat never needs a Hotlist slot
   if (/\(spell\)$/i.test(k.name || '')) { const n = k.name.replace(/\s*\(spell\)$/i, ''); return (t.hotbar || []).some(h => h && h.type === 'spell' && low(h.ref) === low(n)); }
   if (k.itemId && heldItems(t).some(i => i.id === k.itemId)) return true;
   if (k.fromSkill) { const n = String(k.name).replace(/\s*\(untrained\)$/i, ''); return (t.hotbar || []).some(h => h && h.type === 'skill' && low(h.ref) === low(n)) || !!k.itemId; }
