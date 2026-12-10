@@ -514,3 +514,77 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R2 Alyssa rolls Club vs The Bar Render: d20 1 → 1 +4 = 5 vs DC 15
 
 > **Handled in v.0163 (4:14 PM batch):** 1 a Natural 1 gets the Natural 20 finish (chips tumble away, the die meets a red NATURAL 1 plate), on single rolls and Evade rows · 2 what a hit did to a Mob (DR, slots, Health Bar) is GM-only on the damage card; players see their dice and damage total · 3 the hit lands when the damage count finishes: every screen keeps showing the target as it was (Health Bar, Dying, defeated, Debuffs) until its count ends, and the swing animation plays then
+
+## 12/10/2026, 8:04:31 AM (5 notes)
+
+### 1. when the crawlers have a -modifer to dice rolls its calculating it instantly instead of at the point that negative value pulses
+- **When:** 12/5/2026, 4:51:41 PM · v.0163 · johnflores2021.github.io
+- **Situation:** battle map · combat round 3, Step 2: React · Floor 1 · GM tab: inspect · decks: 2 · online: on
+- **Selected:** Cody (crawler L6, HB 2/10, MP 3, Actions 1, Major Injury/Minor Injury)
+- **Open roll:** Evade ×1
+- **Last log lines:**
+  - R2 Alyssa rolls Club vs The Bar Render: d20 11 → 11 +4 = 15 vs DC 15
+  - R2 Alyssa — Club vs The Bar Render: Standard Success
+  - R2 Alyssa Club damage = 5 (1d6: 1d6[1] +3 + Rank +1)
+  - R2 The Bar Render takes 5 → −1 DR = 4 Bludgeoning → 1 slot (slot = 4). HB 1/11.
+  - R3 Round 3 begins.
+  - R3 🤖 3 Mobs planned their turns. Adjust anything, then move on.
+  - R3 Declarations revealed: 5. Crawlers may react.
+  - R3 Cody Evades (1 Action): The Bar Render: Punch d20 8 → 3 vs 15 = Major Fail — locked in
+
+### 2. does the book cover down ranking certain spells simliar to magic missile
+- **When:** 12/9/2026, 8:31:54 AM · v.0163 · johnflores2021.github.io
+- **Situation:** battle map · combat round 2, Step 4: Act · Floor 1 · GM tab: inspect · decks: 3 · online: on
+- **Selected:** Cody (crawler L6, HB 10/10, MP 4, Actions 2)
+- **Last log lines:**
+  - R2 Round 2 begins.
+  - R2 🤖 3 Mobs planned their turns. Adjust anything, then move on.
+  - R2 Declarations revealed: 3. Crawlers may react.
+  - R2 Gobblin’ Gators 7 moves.
+  - R2 Barflie 7 moves.
+  - R2 Gobblin’ Gators 8 moves.
+  - R2 Crawler Action Phase.
+  - R2 Cody moves 5 ft (the Step of their next Action, which then brings no second Step). 5 ft of Steps left.
+
+### 3. crawlers should be able to trade items from there inventory with each other
+- **When:** 12/9/2026, 2:46:50 PM · v.0207 · johnflores2021.github.io
+- **Situation:** battle map · combat round 4, Step 3: Resolve · Floor 1 · GM tab: inspect · decks: 3 · online: on
+- **Selected:** Homogenous Humors (mob, HB 1/3)
+- **Last log lines:**
+  - R3 🚪 Cody closes a door (1 Action).
+  - R4 Round 4 begins.
+  - R4 🤖 3 Mobs planned their turns. Adjust anything, then move on.
+  - R4 Loaded the saved copy of Alyssa.
+  - R4 Declarations revealed: 3. Crawlers may react.
+  - R4 Homogenous Humors moves.
+  - R4 Homogenous Humors 2 moves.
+  - R4 Homogenous Humors 3 moves.
+
+### 4. spell animations seem to be playing when the attack roll finishes then again when the dmg roll finishes
+- **When:** 12/9/2026, 3:46:01 PM · v.0212 · johnflores2021.github.io
+- **Situation:** battle map · combat round 11, Step 4: Act · Floor 1 · GM tab: inspect · decks: 4 · online: on
+- **Selected:** Cody (crawler L6, HB 10/10, MP 4, Actions 1)
+- **Open roll:** Soul Collector (Spell) vs Homogenous Humors → Standard Success
+- **Last log lines:**
+  - R11 Cody moves 10 ft (the Step of their next Action, which then brings no second Step). 0 ft of Steps left.
+  - R11 David Rang moves 10 ft (the Step of their next Action, which then brings no second Step). 0 ft of Steps left.
+  - R11 🚪 Cody opens a door (1 Action).
+  - R11 David Rang spends 4 Mana on Soul Collector.
+  - R11 David Rang rolls Soul Collector (Spell) vs Homogenous Humors: d20 12 → 12 +6 = 18 vs DC 13
+  - R11 David Rang — Soul Collector (Spell) vs Homogenous Humors: Standard Success
+  - R11 David Rang Soul Collector (Spell) damage = 7 (1d4: 1d4[4] +3)
+  - R11 Homogenous Humors takes 7 → −2 DR = 5 Necrotic → 1 slot (slot = 2). HB 0/3. Homogenous Humors is defeated.
+
+### 5. add ability or me to privately message crawlers
+- **When:** 12/9/2026, 4:36:43 PM · v.0221 · johnflores2021.github.io
+- **Situation:** battle map · combat round 1, Step 1: Declare · TV covered · Floor 1 · GM tab: session · decks: 3 · online: on
+- **Selected:** Pack Rat (mob, HB 2/2)
+- **Last log lines:**
+  - R1 ✅ Edit mode off: everything is live.
+  - R1 ✏️ Edit mode: changes stay on this screen until you publish.
+  - R1 ✅ Edit mode off: everything is live.
+  - R1 🎭 GM released Cody from its deck.
+  - R1 🎭 GM released David Rang from its deck.
+  - R1 🎭 A player deck claimed David Rang.
+  - R1 TV covered: "The GM is setting up the board".
+  - R1 📣 David Rang: Hello?
