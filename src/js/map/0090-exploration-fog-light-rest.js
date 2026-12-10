@@ -141,12 +141,29 @@ function renderFog() {
 let showGeom = true, wallAnchor = null;
 const LIGHT_PRESETS = [['#ffb057', 'Torch'], ['#ff8a3d', 'Fire'], ['#e6f0f0', 'Pale'], ['#46d9d2', 'Blue-green'], ['#5dffb0', 'Green magic'], ['#b07bff', 'Purple magic']];
 let lightPreset = { r: 4, color: '#ffb057' };
+// v.0260 (GM request): how far a light's glow reaches before walls, closed doors and sight lines stop it (windows let it through):
+// rays from the light, cut at the first wall, as a polygon in squares. Same walls as the light rules (lightLevelAt).
+let lightReachMemo = new Map();
+function lightReach(L, R) {
+  const walls = sightWalls(), key = `${L.x},${L.y},${R}|${walls.length}|${JSON.stringify(walls)}`; if (lightReachMemo.has(key)) return lightReachMemo.get(key);
+  if (lightReachMemo.size > 200) lightReachMemo = new Map();
+  const ox = num(L.x), oy = num(L.y), near = walls.filter(w => Math.min(Math.hypot(w[0] - ox, w[1] - oy), Math.hypot(w[2] - ox, w[3] - oy), segPtDist(w[0], w[1], w[2], w[3], ox, oy)) <= R + .01);
+  const angs = []; for (let i = 0; i < 120; i++) angs.push(i / 120 * Math.PI * 2);
+  for (const w of near) for (const [x, y] of [[w[0], w[1]], [w[2], w[3]]]) { const a = Math.atan2(y - oy, x - ox); angs.push(a - 1e-4, a, a + 1e-4); }
+  angs.sort((a, b) => a - b);
+  const pts = angs.map(a => { const dx = Math.cos(a), dy = Math.sin(a); let t = R;
+    for (const w of near) { const ex = w[2] - w[0], ey = w[3] - w[1], den = dx * ey - dy * ex; if (Math.abs(den) < 1e-9) continue;
+      const qx = w[0] - ox, qy = w[1] - oy, tt = (qx * ey - qy * ex) / den, u = (qx * dy - qy * dx) / den; if (tt > 1e-6 && u >= -1e-6 && u <= 1 + 1e-6 && tt < t) t = tt; }
+    return [ox + dx * t, oy + dy * t]; });
+  lightReachMemo.set(key, pts); return pts;
+}
 function geomSVG() {
   const m = state.map, c = m.cell; let g = '';
   for (const L of state.lights || []) { // a soft glow everyone sees
     const id = 'lg' + String(L.id || L.x + '_' + L.y).replace(/[^\w]/g, ''), r = num(L.r, 4) * c;
-    g += `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${esc(L.color)}" stop-opacity=".22"/><stop offset="1" stop-color="${esc(L.color)}" stop-opacity="0"/></radialGradient></defs>
-      <circle cx="${m.offX + L.x * c}" cy="${m.offY + L.y * c}" r="${r}" fill="url(#${id})">${lightAnimSVG(L, r)}</circle>`;
+    const poly = lightReach(L, num(L.r, 4)).map(([px, py]) => `${(m.offX + px * c).toFixed(1)},${(m.offY + py * c).toFixed(1)}`).join(' '); // v.0260: the glow stops at walls
+    g += `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${esc(L.color)}" stop-opacity=".22"/><stop offset="1" stop-color="${esc(L.color)}" stop-opacity="0"/></radialGradient><clipPath id="${id}c"><polygon points="${poly}"/></clipPath></defs>
+      <g clip-path="url(#${id}c)"><circle cx="${m.offX + L.x * c}" cy="${m.offY + L.y * c}" r="${r}" fill="url(#${id})">${lightAnimSVG(L, r)}</circle></g>`;
   }
   const tool = boardMode && [...LINE_KINDS, 'door', 'light'].includes(boardMode.kind);
   if (IS_PLAYER || !(showGeom || tool)) return g;

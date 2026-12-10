@@ -226,3 +226,17 @@ scenario('Spells & Skills', 'Shock Treatment’s end-of-round jolt', 'At Rank 10
   T.check('Clean Up: the jolt lands', (state.endDice || []).length === 0 && state.log.some(l => /takes .* Electric at the end of the round/.test(l)));
   T.check('…and does damage (or hits DR)', m.hb <= hb);
 });
+
+// ===== Light =====
+scenario('Light', 'Light stops at walls', 'A torch next to a wall: its glow and its light stay on its side; through an open door the light gets out, a closed door stops it.', async T => {
+  T.board({ cols: 20, rows: 12, walls: [[8, 0, 8, 5, 'wall'], [8, 5, 8, 6, 'door', 'dA'], [8, 6, 8, 12, 'wall']], ambient: 'dark' });
+  state.lights = [{ id: 'L1', x: 7.5, y: 5.5, r: 5, color: '#ffb057', name: 'Torch' }]; T.crawler({ name: 'Cody', x: 5, y: 5 }); T.show();
+  await T.say('A torch in the left room; the door is shut.', 1800);
+  const poly = lightReach(state.lights[0], 5);
+  T.check('the glow doesn’t cross the wall', poly.every(([x]) => x <= 8.001), Math.max(...poly.map(p => p[0])).toFixed(2));
+  T.check('the far side is dark', lightLevelAt(9.5, 5.5) === 'dark', lightLevelAt(9.5, 5.5));
+  T.check('this side is lit', lightLevelAt(6.5, 5.5) === 'bright');
+  mutate(() => { doorW()[4] = 'open'; }); await T.say('Open the door…', 1800);
+  T.check('light spills through the open door', lightReach(state.lights[0], 5).some(([x]) => x > 8.5));
+  T.check('the square past the doorway is lit now', lightLevelAt(9.5, 5.5) !== 'dark', lightLevelAt(9.5, 5.5));
+});
