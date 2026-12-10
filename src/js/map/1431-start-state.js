@@ -45,6 +45,7 @@ async function startReset() {
     const left = (snap.spots || []).length ? crew.slice(placeOnStart(crew)) : crew;
     for (const t of left) { const p = saved[t.id]; if (p) { t.x = p.x; t.y = p.y; } }
     crew.forEach(t => { delete t.sneak; delete t.walking; t.actions = 0; }); }
+  if (state.fog) state.fog.explored = []; // v.0253: the fog closes in again; only what the crawlers can see right now is uncovered (refilled on save)
   pushUndo(undoSnap); if (typeof importUndo !== 'undefined') importUndo = { snap: undoSnap, img: prevImg, mode };
   log(`↺ The ${mode === 'explore' ? 'Explore' : 'Battle'} board is back to its start state.`); sceneSwitched = true; commit(); fitView();
   toast('↺ Board reset to its start state. Undo brings back what was there.');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0252</title>
+<title>DCC VTT — Combat Core v.0253</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -18575,6 +18575,7 @@ async function startReset() {
     const left = (snap.spots || []).length ? crew.slice(placeOnStart(crew)) : crew;
     for (const t of left) { const p = saved[t.id]; if (p) { t.x = p.x; t.y = p.y; } }
     crew.forEach(t => { delete t.sneak; delete t.walking; t.actions = 0; }); }
+  if (state.fog) state.fog.explored = []; // v.0253: the fog closes in again; only what the crawlers can see right now is uncovered (refilled on save)
   pushUndo(undoSnap); if (typeof importUndo !== 'undefined') importUndo = { snap: undoSnap, img: prevImg, mode };
   log(`↺ The ${mode === 'explore' ? 'Explore' : 'Battle'} board is back to its start state.`); sceneSwitched = true; commit(); fitView();
   toast('↺ Board reset to its start state. Undo brings back what was there.');
@@ -19949,7 +19950,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .doorMk.smashed { opacity: .45; filter: grayscale(.4) }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0252';
+const APP_VERSION = 'v.0253';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
