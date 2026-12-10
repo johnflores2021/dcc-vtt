@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0268</title>
+<title>DCC VTT — Combat Core v.0269</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -18168,7 +18168,7 @@ wrap.addEventListener('contextmenu', e => {
     <label class="row" style="cursor:pointer"><input type="checkbox" data-doorset="locked" data-door="${k}" ${i.locked ? 'checked' : ''}> 🔒 Locked: crawlers can't open it; Mobs have to bash it (Str vs 15)</label>
     ${i.barricade ? `<div class="row"><span class="grow">🪑 Barricaded${by ? ' by ' + esc(by.name) : ''}</span><button class="sm" data-doorset="clearBar" data-door="${k}">Clear</button></div>` : ''}
     ${h ? `<div class="row"><span class="grow">🛡 Held shut by ${esc(h.name)}</span><button class="sm" data-doorset="clearHold" data-door="${k}">Let go</button></div>` : ''}
-    ${crew.length ? `<h3 style="margin-top:10px">Act for a crawler at this door</h3>${crew.map(c => `<div class="row small" style="flex-wrap:wrap;gap:4px"><b style="width:70px">${esc(c.name)}</b>${doorActsFor(c, w).map(a => `<button class="sm" data-dooract="${a}" data-door="${k}" data-who="${c.id}" title="${esc(DOOR_ACT_TIPS[a])}">${DOOR_ACTS[a]}</button>`).join('')}</div>`).join('')}` : '<div class="muted small" style="margin-top:8px">Stand a crawler next to it to act for them from here.</div>'}`);
+    ${crew.length ? `<h3 style="margin-top:10px">Act for a crawler at this door</h3>${crew.map(c => `<div class="row small" style="flex-wrap:wrap;gap:4px"><b style="width:70px">${esc(c.name)}</b>${doorActsFor(c, w).map(a => `<button class="sm" data-dooract="${a}" data-door="${k}" data-who="${c.id}" title="${esc((typeof DOOR_ACT_GM !== 'undefined' ? DOOR_ACT_GM : DOOR_ACT_TIPS)[a] || DOOR_ACT_TIPS[a])}">${DOOR_ACTS[a]}</button>`).join('')}</div>`).join('')}` : '<div class="muted small" style="margin-top:8px">Stand a crawler next to it to act for them from here.</div>'}`);
 }, true);
 document.addEventListener('change', e => {
   const el = e.target; if (!el || !el.dataset || !el.dataset.doorset || IS_PLAYER) return;
@@ -19734,7 +19734,7 @@ const BRACE_Q = [null,
 const BAR_RANGE_FT = 10;
 const FURNITURE = [['Chair', '🪑', 2], ['Stool', '🪑', 2], ['Barrel', '🛢️', 2], ['Table', '🟫', 3], ['Desk', '🗄️', 3], ['Crate', '📦', 3], ['Bookshelf', '📚', 4], ['Cabinet', '🗄️', 4], ['Statue', '🗿', 4]];
 FURNITURE.forEach(([name, icon, size]) => OBJECT_TEMPLATES.push({ name, icon, color: '#a16207', light: 0, cat: 'Furniture', movable: true, size,
-  notes: `Movable (${ITEM_SIZES[size][0]}, about a ${ITEM_SIZES[size][1].toLowerCase()}). Can barricade a door: +${BAR_SIZE[size].bonus}${BAR_SIZE[size].acts > 1 ? ', 2 Actions' : ''}.` }));
+  notes: `Movable (${ITEM_SIZES[size][0]}, about a ${ITEM_SIZES[size][1].toLowerCase()}). Can barricade a door: ${barWord(BAR_SIZE[size].bonus)}${BAR_SIZE[size].acts > 1 ? ', 2 Actions' : ''}.` }));
 placeObject = (orig => function (tpl, x, y) { const o = orig.apply(this, arguments); if (o && tpl && tpl.movable) { o.movable = true; o.size = num(tpl.size, 2); } return o; })(placeObject);
 const braceQ = i => { if (!i) return 0; if (num(i.brace)) return Math.min(4, num(i.brace)); const m = /door brace(?: \((makeshift|sturdy|reinforced|masterwork)\))?/i.exec(i.name || ''); return m ? (m[1] ? BRACE_Q.findIndex(q => q && q.name.toLowerCase() === m[1].toLowerCase()) : 1) : 0; };
 const itemBarSize = i => !i || i.lootBox ? 0 : num(i.size) >= 2 ? Math.min(4, num(i.size)) : 0;
@@ -19783,7 +19783,7 @@ doorAct = (orig => function (c, w, how) {
     if (!doorActsFor(c, w).includes('barricade')) return w[4] === 'open' ? 'Close the door first.' : i.barricade ? 'It is already barricaded.' : "That door can't be barricaded now.";
     if (fight && state.combat.step !== 3) return 'In combat, door actions happen in Step 4 (Act).';
     const list = barSources(c, w), want = String(how).split('|')[1], pick = want ? list.find(s => s.key === want) : list[0];
-    if (!pick) return `${name} has nothing to barricade with: a chair, table or crate within 10 ft, a big item in the pack, or a Door Brace.`;
+    if (!pick) return `${name} has nothing to barricade with: a chair, table or crate close by, something big in the pack, or a Door Brace.`;
     if (fight && num(c.actions) < pick.acts) return `${name} needs ${pick.acts} Actions for that (has ${num(c.actions)}).`;
     pushUndo(JSON.stringify(state)); if (fight) c.actions -= pick.acts;
     const cell = barSideCell(w, c), [src, id] = pick.key.split(':'), bar = { by: c.id, src, id, name: pick.label.replace(/^\S+\s/, ''), bonus: pick.bonus, cell };
@@ -19809,12 +19809,12 @@ if (!IS_PLAYER) document.addEventListener('click', e => {
 doorMenu = (orig => function (me, w, coords) {
   const r = orig.apply(this, arguments), btn = document.querySelector('#modal [data-dooract="barricade"]'); if (!btn) return r;
   const list = barSources(me, w), fight = doorFight();
-  btn.outerHTML = list.length ? list.map(s => `<button class="sm" data-dooract="barricade|${s.key}" data-door="${coords.join(',')}"><b>🪑 Barricade with ${esc(s.label)}</b><span class="muted small">+${s.bonus} to break it${fight ? ` · ${s.acts} Action${s.acts > 1 ? 's' : ''}` : s.acts > 1 ? ' · takes a while (2 Actions in a fight)' : ''}</span></button>`).join('')
-    : `<button class="sm" disabled><b>🪑 Barricade</b><span class="muted small">Nothing to use: a chair, table or crate within 10 ft, a big item in your pack, or a Door Brace.</span></button>`;
+  btn.outerHTML = list.length ? list.map(s => `<button class="sm" data-dooract="barricade|${s.key}" data-door="${coords.join(',')}"><b>🪑 Barricade with ${esc(s.label)}</b><span class="muted small">${IS_PLAYER ? barWord(s.bonus) : `+${s.bonus} to break it`}${fight ? ` · ${s.acts} Action${s.acts > 1 ? 's' : ''}` : s.acts > 1 ? ' · takes a while (2 Actions in a fight)' : ''}</span></button>`).join('')
+    : `<button class="sm" disabled><b>🪑 Barricade</b><span class="muted small">Nothing to use: a chair, table or crate close by, something big in your pack, or a Door Brace.</span></button>`;
   return r;
 })(doorMenu);
 // door badge tooltip: what's holding it
-doorMarksHTML = (orig => function () { return orig.apply(this, arguments).replace(/(<div class="doorMk[^"]*" data-door="([^"]+)")/g, (all, open, k) => { const w = doorFind(k.split(',').map(Number)), b = w && dInfoPeek(w).barricade; return b ? `${open} title="Barricaded with ${esc(b.name || 'something')} (+${barBonus(b)})"` : all; }); })(doorMarksHTML);
+doorMarksHTML = (orig => function () { return orig.apply(this, arguments).replace(/(<div class="doorMk[^"]*" data-door="([^"]+)")/g, (all, open, k) => { const w = doorFind(k.split(',').map(Number)), b = w && dInfoPeek(w).barricade; return b ? `${open} title="Barricaded with ${esc(b.name || 'something')}${IS_PLAYER ? '' : ` (+${barBonus(b)})`}"` : all; }); })(doorMarksHTML);
 objectsHTML = (orig => function () { return orig.apply(this, arguments).replace(/(<div class="obj )([^"]*" data-obj="([^"]+)")/g, (all, a, rest, id) => { const o = (state.objects || []).find(x => x.id === id); return o && o.barricadedIn ? `${a}inBar ${rest}` : all; }); })(objectsHTML);
 
 // ===== Workshop: 🔩 Door Brace, in four qualities =====
@@ -19837,7 +19837,7 @@ craftForm2 = (orig => function (t, P, f) {
 craftResolve = (orig => function (p, ok, miss, tier) {
   const r = orig.apply(this, arguments);
   if (p.kind === 'brace' && ok) { const t = tok(p.crawlerId), qi = Math.min(4, Math.max(1, num(p.bonus, 1))), q = BRACE_Q[qi];
-    if (t) { addToBag(t, { name: `Door Brace (${q.name})`, brace: qi, size: 1, notes: `Barricade a door: +${q.bonus} to break it. 2 Actions to set up. Take it down to reuse it; bashed open, it breaks.` }); p.result = `Door Brace (${q.name}) is ready.`; } }
+    if (t) { addToBag(t, { name: `Door Brace (${q.name})`, brace: qi, size: 1, notes: `Barricade a door: ${barWord(q.bonus)}. 2 Actions to set up. Take it down to reuse it; bashed open, it breaks.` }); p.result = `Door Brace (${q.name}) is ready.`; } }
   return r;
 })(craftResolve);
 
@@ -19845,12 +19845,12 @@ craftResolve = (orig => function (p, ok, miss, tier) {
 function envHTML(me) {
   const rows = [], c = state.combat;
   for (const w of (state.walls || []).filter(w => isDoorW(w) && doorReach(me, w))) {
-    const i = dInfoPeek(w), h = doorHold(w), k = [w[0], w[1], w[2], w[3]].join(','), st_ = [w[4] === 'open' ? 'open' : 'closed', i.locked && '🔒 locked', i.barricade && `🪑 barricaded (${esc(i.barricade.name || '')} +${barBonus(i.barricade)})`, h && `🛡 held by ${esc(h.name)}`].filter(Boolean).join(' · ');
+    const i = dInfoPeek(w), h = doorHold(w), k = [w[0], w[1], w[2], w[3]].join(','), st_ = [w[4] === 'open' ? 'open' : 'closed', i.locked && '🔒 locked', i.barricade && `🪑 barricaded (${esc(i.barricade.name || '')}${IS_PLAYER ? '' : ` +${barBonus(i.barricade)}`})`, h && `🛡 held by ${esc(h.name)}`].filter(Boolean).join(' · ');
     rows.push(`<div class="envRow"><span class="grow">🚪 <b>Door</b> <span class="muted small">${st_}</span></span>${w[4] === 'open' ? `<button class="sm" data-envdoor="${k}" data-how="close">Close</button>` : `<button class="sm pri" data-envdoor="${k}">Actions…</button>`}</div>`);
   }
   for (const o of (state.objects || []).filter(o => o.movable && !o.hidden && distFt(me, { x: num(o.x), y: num(o.y), size: 1 }) <= BAR_RANGE_FT)) {
     const s = BAR_SIZE[Math.min(4, num(o.size))] || BAR_SIZE[2];
-    rows.push(`<div class="envRow"><span class="grow">${esc(o.icon || '🪑')} <b>${esc(o.name)}</b> <span class="muted small">${(ITEM_SIZES[num(o.size)] || ['?'])[0]}${o.barricadedIn ? ' · in a barricade' : ` · can barricade a door (+${s.bonus})`}</span></span></div>`);
+    rows.push(`<div class="envRow"><span class="grow">${esc(o.icon || '🪑')} <b>${esc(o.name)}</b> <span class="muted small">${(ITEM_SIZES[num(o.size)] || ['?'])[0]}${o.barricadedIn ? ' · in a barricade' : ` · can barricade a door (${IS_PLAYER ? barWord(s.bonus) : '+' + s.bonus})`}</span></span></div>`);
   }
   for (const dp of (state.drops || []).filter(dp => distFt(me, { x: dp.x, y: dp.y, size: 1 }) <= 5))
     rows.push(`<div class="envRow"><span class="grow">🎒 <b>${esc(dp.item.name)}</b> <span class="muted small">on the ground</span></span><button class="sm" data-inv="pickup" data-drop="${dp.id}">Pick up${c.active ? ' (Step)' : ''}</button></div>`);
@@ -20503,6 +20503,32 @@ dmgImpactMs = (orig => function (d) {
   if (d && !state.fxOff && /dirt clod/i.test(String(d.name || ''))) return Math.round(DIRT_MS * DIRT_FLY);
   return orig.apply(this, arguments);
 })(dmgImpactMs);
+/* ---------- v.0269 (GM request): crawlers don't see the math behind door options ----------
+   What a crawler reads about a door (the door menu, the barricade picker, 🌍 Around you, Door Brace and furniture notes, the
+   barricaded door's tooltip on the TV and decks) is plain words now: no Difficulties, no target numbers, no +bonuses, no
+   distances. How risky or how sturdy something is comes across in words ("much harder to break", "very risky without Stealth").
+   The GM's screen keeps the numbers: the GM's door panel buttons show them, the log has every roll. */
+const DOOR_ACT_GM = { ...DOOR_ACT_TIPS }; // the GM keeps the exact rules
+Object.assign(DOOR_ACT_TIPS, {
+  open: 'Open the door.', close: 'Close the door.',
+  quiet: 'Ease it open without the Mobs beyond noticing. Stealth helps a lot; without it, it’s very risky.',
+  peek: 'Open a crack, take a look, close it again. Anyone who’d see you might notice. Stealth helps a lot; without it, it’s very risky.',
+  listen: 'Listen for anything beyond the door. Perception helps.',
+  knock: 'Anything near the other side hears it and comes to look.',
+  hold: 'Hold it shut until after the Mobs’ next turn. Anything forcing it has to out-muscle you.',
+  barricade: 'Push something against it: a chair, table or crate close by, something big enough from your pack, or a Door Brace. Bigger things make it harder to break.',
+  unbar: 'Take the barricade down.',
+  breach: 'Throw your weight into it and burst it in. Whoever’s behind it may be knocked down, anyone close is staggered. Loud. Locked or barricaded doors are harder.'
+});
+function barWord(bonus) { const b = num(bonus); return b <= 3 ? 'a little harder to break' : b <= 5 ? 'harder to break' : b <= 8 ? 'much harder to break' : b <= 12 ? 'far harder to break' : 'very hard to break'; }
+// furniture and Door Braces made before this still carry "+N" in their notes: players get the words instead
+const barNoteWords = s => typeof s !== 'string' ? s : s.replace(/(Can barricade a door|Barricade a door): \+(\d+)( to break it)?/g, (all, lead, n) => `${lead}: ${barWord(n)}`);
+playerState = (orig => function () {
+  const s = orig.apply(this, arguments);
+  (s.objects || []).forEach((o, i) => { if (o && /barricade a door: \+/i.test(o.notes || '')) s.objects[i] = { ...o, notes: barNoteWords(o.notes) }; });
+  (s.tokens || []).forEach(t => { if (Array.isArray(t.inventory) && t.inventory.some(i => /barricade a door: \+/i.test(i && i.notes || ''))) t.inventory = t.inventory.map(i => i && /barricade a door: \+/i.test(i.notes || '') ? { ...i, notes: barNoteWords(i.notes) } : i); });
+  return s;
+})(playerState);
 /* ---------- v.0256: 🧪 Scenarios — the rules, played out and checked ----------
    GM Tools → 🧪 Scenarios. Each scenario builds a small test board, plays something out and checks that it came out right.
    • ▶ Watch: plays it on your screen with every animation, a caption saying what's happening, and ✔ / ✘ for each check.
@@ -20986,8 +21012,18 @@ scenario('Spells & Skills', 'Dirt Clod: the hit waits on every screen', 'Testy r
   T.check('the hit lands when the clod reaches the Goblin', r && r.dmg && dmgImpactMs(r.dmg) > 1400, r && r.dmg && dmgImpactMs(r.dmg));
   await T.wait(r && r.dmg ? dmgShowMs(r.dmg) + dmgImpactMs(r.dmg) + 1200 : 1000); if (state.roll === r) mutate(() => closeRoll());
 });
+
+// v.0269: no math in what crawlers read about doors
+scenario('Doors', 'Door options read as plain words', 'What a crawler reads about a door (the menu, barricade choices, a Door Brace’s note) has no Difficulties, target numbers, +bonuses or distances. The GM still sees the numbers.', async T => {
+  const nums = /\d|\+\s*\d|vs\b/;
+  const bad = Object.entries(DOOR_ACT_TIPS).filter(([, v]) => nums.test(v)).map(([k]) => k);
+  T.check('no numbers in any door option', !bad.length, bad.join(', '));
+  T.check('the GM keeps the exact rules', /19/.test(DOOR_ACT_GM.quiet) && /15/.test(DOOR_ACT_GM.breach || DOOR_ACT_GM.barricade || ''));
+  T.check('a sturdier barricade reads as harder to break', barWord(3) !== barWord(8) && /harder/.test(barWord(5)));
+  T.check('an old Door Brace note loses its +N', !/\+\d/.test(barNoteWords('Barricade a door: +10 to break it. 2 Actions to set up.')), barNoteWords('Barricade a door: +10 to break it. 2 Actions to set up.'));
+});
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0268';
+const APP_VERSION = 'v.0269';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

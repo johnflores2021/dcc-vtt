@@ -22,7 +22,7 @@ const BRACE_Q = [null,
 const BAR_RANGE_FT = 10;
 const FURNITURE = [['Chair', '🪑', 2], ['Stool', '🪑', 2], ['Barrel', '🛢️', 2], ['Table', '🟫', 3], ['Desk', '🗄️', 3], ['Crate', '📦', 3], ['Bookshelf', '📚', 4], ['Cabinet', '🗄️', 4], ['Statue', '🗿', 4]];
 FURNITURE.forEach(([name, icon, size]) => OBJECT_TEMPLATES.push({ name, icon, color: '#a16207', light: 0, cat: 'Furniture', movable: true, size,
-  notes: `Movable (${ITEM_SIZES[size][0]}, about a ${ITEM_SIZES[size][1].toLowerCase()}). Can barricade a door: +${BAR_SIZE[size].bonus}${BAR_SIZE[size].acts > 1 ? ', 2 Actions' : ''}.` }));
+  notes: `Movable (${ITEM_SIZES[size][0]}, about a ${ITEM_SIZES[size][1].toLowerCase()}). Can barricade a door: ${barWord(BAR_SIZE[size].bonus)}${BAR_SIZE[size].acts > 1 ? ', 2 Actions' : ''}.` }));
 placeObject = (orig => function (tpl, x, y) { const o = orig.apply(this, arguments); if (o && tpl && tpl.movable) { o.movable = true; o.size = num(tpl.size, 2); } return o; })(placeObject);
 const braceQ = i => { if (!i) return 0; if (num(i.brace)) return Math.min(4, num(i.brace)); const m = /door brace(?: \((makeshift|sturdy|reinforced|masterwork)\))?/i.exec(i.name || ''); return m ? (m[1] ? BRACE_Q.findIndex(q => q && q.name.toLowerCase() === m[1].toLowerCase()) : 1) : 0; };
 const itemBarSize = i => !i || i.lootBox ? 0 : num(i.size) >= 2 ? Math.min(4, num(i.size)) : 0;
@@ -71,7 +71,7 @@ doorAct = (orig => function (c, w, how) {
     if (!doorActsFor(c, w).includes('barricade')) return w[4] === 'open' ? 'Close the door first.' : i.barricade ? 'It is already barricaded.' : "That door can't be barricaded now.";
     if (fight && state.combat.step !== 3) return 'In combat, door actions happen in Step 4 (Act).';
     const list = barSources(c, w), want = String(how).split('|')[1], pick = want ? list.find(s => s.key === want) : list[0];
-    if (!pick) return `${name} has nothing to barricade with: a chair, table or crate within 10 ft, a big item in the pack, or a Door Brace.`;
+    if (!pick) return `${name} has nothing to barricade with: a chair, table or crate close by, something big in the pack, or a Door Brace.`;
     if (fight && num(c.actions) < pick.acts) return `${name} needs ${pick.acts} Actions for that (has ${num(c.actions)}).`;
     pushUndo(JSON.stringify(state)); if (fight) c.actions -= pick.acts;
     const cell = barSideCell(w, c), [src, id] = pick.key.split(':'), bar = { by: c.id, src, id, name: pick.label.replace(/^\S+\s/, ''), bonus: pick.bonus, cell };
@@ -97,12 +97,12 @@ if (!IS_PLAYER) document.addEventListener('click', e => {
 doorMenu = (orig => function (me, w, coords) {
   const r = orig.apply(this, arguments), btn = document.querySelector('#modal [data-dooract="barricade"]'); if (!btn) return r;
   const list = barSources(me, w), fight = doorFight();
-  btn.outerHTML = list.length ? list.map(s => `<button class="sm" data-dooract="barricade|${s.key}" data-door="${coords.join(',')}"><b>🪑 Barricade with ${esc(s.label)}</b><span class="muted small">+${s.bonus} to break it${fight ? ` · ${s.acts} Action${s.acts > 1 ? 's' : ''}` : s.acts > 1 ? ' · takes a while (2 Actions in a fight)' : ''}</span></button>`).join('')
-    : `<button class="sm" disabled><b>🪑 Barricade</b><span class="muted small">Nothing to use: a chair, table or crate within 10 ft, a big item in your pack, or a Door Brace.</span></button>`;
+  btn.outerHTML = list.length ? list.map(s => `<button class="sm" data-dooract="barricade|${s.key}" data-door="${coords.join(',')}"><b>🪑 Barricade with ${esc(s.label)}</b><span class="muted small">${IS_PLAYER ? barWord(s.bonus) : `+${s.bonus} to break it`}${fight ? ` · ${s.acts} Action${s.acts > 1 ? 's' : ''}` : s.acts > 1 ? ' · takes a while (2 Actions in a fight)' : ''}</span></button>`).join('')
+    : `<button class="sm" disabled><b>🪑 Barricade</b><span class="muted small">Nothing to use: a chair, table or crate close by, something big in your pack, or a Door Brace.</span></button>`;
   return r;
 })(doorMenu);
 // door badge tooltip: what's holding it
-doorMarksHTML = (orig => function () { return orig.apply(this, arguments).replace(/(<div class="doorMk[^"]*" data-door="([^"]+)")/g, (all, open, k) => { const w = doorFind(k.split(',').map(Number)), b = w && dInfoPeek(w).barricade; return b ? `${open} title="Barricaded with ${esc(b.name || 'something')} (+${barBonus(b)})"` : all; }); })(doorMarksHTML);
+doorMarksHTML = (orig => function () { return orig.apply(this, arguments).replace(/(<div class="doorMk[^"]*" data-door="([^"]+)")/g, (all, open, k) => { const w = doorFind(k.split(',').map(Number)), b = w && dInfoPeek(w).barricade; return b ? `${open} title="Barricaded with ${esc(b.name || 'something')}${IS_PLAYER ? '' : ` (+${barBonus(b)})`}"` : all; }); })(doorMarksHTML);
 objectsHTML = (orig => function () { return orig.apply(this, arguments).replace(/(<div class="obj )([^"]*" data-obj="([^"]+)")/g, (all, a, rest, id) => { const o = (state.objects || []).find(x => x.id === id); return o && o.barricadedIn ? `${a}inBar ${rest}` : all; }); })(objectsHTML);
 
 // ===== Workshop: 🔩 Door Brace, in four qualities =====
@@ -125,7 +125,7 @@ craftForm2 = (orig => function (t, P, f) {
 craftResolve = (orig => function (p, ok, miss, tier) {
   const r = orig.apply(this, arguments);
   if (p.kind === 'brace' && ok) { const t = tok(p.crawlerId), qi = Math.min(4, Math.max(1, num(p.bonus, 1))), q = BRACE_Q[qi];
-    if (t) { addToBag(t, { name: `Door Brace (${q.name})`, brace: qi, size: 1, notes: `Barricade a door: +${q.bonus} to break it. 2 Actions to set up. Take it down to reuse it; bashed open, it breaks.` }); p.result = `Door Brace (${q.name}) is ready.`; } }
+    if (t) { addToBag(t, { name: `Door Brace (${q.name})`, brace: qi, size: 1, notes: `Barricade a door: ${barWord(q.bonus)}. 2 Actions to set up. Take it down to reuse it; bashed open, it breaks.` }); p.result = `Door Brace (${q.name}) is ready.`; } }
   return r;
 })(craftResolve);
 
@@ -133,12 +133,12 @@ craftResolve = (orig => function (p, ok, miss, tier) {
 function envHTML(me) {
   const rows = [], c = state.combat;
   for (const w of (state.walls || []).filter(w => isDoorW(w) && doorReach(me, w))) {
-    const i = dInfoPeek(w), h = doorHold(w), k = [w[0], w[1], w[2], w[3]].join(','), st_ = [w[4] === 'open' ? 'open' : 'closed', i.locked && '🔒 locked', i.barricade && `🪑 barricaded (${esc(i.barricade.name || '')} +${barBonus(i.barricade)})`, h && `🛡 held by ${esc(h.name)}`].filter(Boolean).join(' · ');
+    const i = dInfoPeek(w), h = doorHold(w), k = [w[0], w[1], w[2], w[3]].join(','), st_ = [w[4] === 'open' ? 'open' : 'closed', i.locked && '🔒 locked', i.barricade && `🪑 barricaded (${esc(i.barricade.name || '')}${IS_PLAYER ? '' : ` +${barBonus(i.barricade)}`})`, h && `🛡 held by ${esc(h.name)}`].filter(Boolean).join(' · ');
     rows.push(`<div class="envRow"><span class="grow">🚪 <b>Door</b> <span class="muted small">${st_}</span></span>${w[4] === 'open' ? `<button class="sm" data-envdoor="${k}" data-how="close">Close</button>` : `<button class="sm pri" data-envdoor="${k}">Actions…</button>`}</div>`);
   }
   for (const o of (state.objects || []).filter(o => o.movable && !o.hidden && distFt(me, { x: num(o.x), y: num(o.y), size: 1 }) <= BAR_RANGE_FT)) {
     const s = BAR_SIZE[Math.min(4, num(o.size))] || BAR_SIZE[2];
-    rows.push(`<div class="envRow"><span class="grow">${esc(o.icon || '🪑')} <b>${esc(o.name)}</b> <span class="muted small">${(ITEM_SIZES[num(o.size)] || ['?'])[0]}${o.barricadedIn ? ' · in a barricade' : ` · can barricade a door (+${s.bonus})`}</span></span></div>`);
+    rows.push(`<div class="envRow"><span class="grow">${esc(o.icon || '🪑')} <b>${esc(o.name)}</b> <span class="muted small">${(ITEM_SIZES[num(o.size)] || ['?'])[0]}${o.barricadedIn ? ' · in a barricade' : ` · can barricade a door (${IS_PLAYER ? barWord(s.bonus) : '+' + s.bonus})`}</span></span></div>`);
   }
   for (const dp of (state.drops || []).filter(dp => distFt(me, { x: dp.x, y: dp.y, size: 1 }) <= 5))
     rows.push(`<div class="envRow"><span class="grow">🎒 <b>${esc(dp.item.name)}</b> <span class="muted small">on the ground</span></span><button class="sm" data-inv="pickup" data-drop="${dp.id}">Pick up${c.active ? ' (Step)' : ''}</button></div>`);

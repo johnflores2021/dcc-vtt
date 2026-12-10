@@ -353,3 +353,13 @@ scenario('Spells & Skills', 'Dirt Clod: the hit waits on every screen', 'Testy r
   T.check('the hit lands when the clod reaches the Goblin', r && r.dmg && dmgImpactMs(r.dmg) > 1400, r && r.dmg && dmgImpactMs(r.dmg));
   await T.wait(r && r.dmg ? dmgShowMs(r.dmg) + dmgImpactMs(r.dmg) + 1200 : 1000); if (state.roll === r) mutate(() => closeRoll());
 });
+
+// v.0269: no math in what crawlers read about doors
+scenario('Doors', 'Door options read as plain words', 'What a crawler reads about a door (the menu, barricade choices, a Door Brace’s note) has no Difficulties, target numbers, +bonuses or distances. The GM still sees the numbers.', async T => {
+  const nums = /\d|\+\s*\d|vs\b/;
+  const bad = Object.entries(DOOR_ACT_TIPS).filter(([, v]) => nums.test(v)).map(([k]) => k);
+  T.check('no numbers in any door option', !bad.length, bad.join(', '));
+  T.check('the GM keeps the exact rules', /19/.test(DOOR_ACT_GM.quiet) && /15/.test(DOOR_ACT_GM.breach || DOOR_ACT_GM.barricade || ''));
+  T.check('a sturdier barricade reads as harder to break', barWord(3) !== barWord(8) && /harder/.test(barWord(5)));
+  T.check('an old Door Brace note loses its +N', !/\+\d/.test(barNoteWords('Barricade a door: +10 to break it. 2 Actions to set up.')), barNoteWords('Barricade a door: +10 to break it. 2 Actions to set up.'));
+});
