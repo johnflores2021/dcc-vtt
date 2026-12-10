@@ -37,6 +37,15 @@ aiField = (orig => function (m, budget) {
   const out = orig.apply(this, arguments), shut = withDoors(aiDoorCtx.doors, 'door', () => findPath(m, m, null, budget)) || new Map();
   return out.map(s => shut.has(CK(s.x, s.y)) ? s : { ...s, cost: s.cost + 5 }).filter(s => s.cost <= budget || s.cost === 0);
 })(aiField);
+function aiDoorRoute(m, c, bashable) { // the door worth bashing to get at c, or null when walking around is as good
+  const LIM = 400, near = f => { let best = null; for (const [k, cost] of f) { const [x, y] = k.split(',').map(Number); if (distFt({ ...m, x, y }, c) <= 5 && (!best || cost < best.cost)) best = { x, y, cost }; } return best; };
+  let shut = null, open = null;
+  try { shut = near(findPath(m, m, null, LIM) || new Map()); open = near(withDoors(bashable, 'open', () => findPath(m, m, null, LIM)) || new Map()); } catch (e) { return null; }
+  if (!open || (shut && shut.cost <= open.cost + 10)) return null; // bashing costs an Action: only worth it if it saves more than that
+  const p = withDoors(bashable, 'open', () => findPath(m, m, { x: open.x, y: open.y })), path = (p && p.path) || [], s = m.size || 1;
+  for (let i = 1; i < path.length; i++) for (const w of bashable) if (anyCross([w], path[i - 1].x + s / 2, path[i - 1].y + s / 2, path[i].x + s / 2, path[i].y + s / 2)) return w;
+  return null;
+}
 function aiWithDoorsOpen(m, doors, fn) { aiDoorCtx = { m, doors }; try { return withDoors(doors, 'open', fn); } finally { aiDoorCtx = null; } }
 aiPlanOne = (orig => function (m, reserved, opts) {
   const mode = mobDoorMode(m), self = this, args = arguments;
@@ -50,10 +59,14 @@ aiPlanOne = (orig => function (m, reserved, opts) {
   if ((plain && plain.atkIdx >= 0) || !bashable.length) return plain;
   const ideal = aiWithDoorsOpen(m, doors, () => orig.apply(self, args)); if (!ideal || (ideal.atkIdx < 0 && !ideal.moveTo)) return plain;
   const c = tok(ideal.targetId || ideal.focusId) || state.tokens.find(t => t.kind === 'crawler' && t.name === ideal.targetName); if (!c) return plain;
+  // v.0244 (bug): only go for a door when the way through it is actually shorter than the way around (or there's no way around),
+  // and only a door on that way. Before, a basher that couldn't attack this turn went for the door nearest its target even with an
+  // open path to it, so it ran from door to door.
+  const via = aiDoorRoute(m, c, bashable); if (!via) return plain;
   const mv = m.tier !== 'mob' ? (aiMove(m) ? 10 : 0) : (aiMove(m) ? mobLegs(m).atk : 0);
   const spots = aiField(m, mv).filter(s => s.cost === 0 || !aiTaken(m, s.x, s.y, reserved));
   let best = null;
-  for (const w of bashable) {
+  for (const w of [via]) {
     const p = doorMid(w), dc = Math.hypot(p.x - (c.x + .5), p.y - (c.y + .5));
     for (const s of spots) { if (!doorReach({ ...m, x: s.x, y: s.y }, w)) continue; const key = dc * 10 + s.cost / 5; if (!best || key < best.key) best = { w, s, key }; }
   }
