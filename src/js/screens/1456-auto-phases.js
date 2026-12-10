@@ -10,7 +10,7 @@
    A roll card that's finished (revealed, damage shown) closes by itself after a moment, like pressing Done.
    Setup (Step 0) and starting combat stay with the GM. The button shows what it's waiting on. Off by default. */
 const AUTO = { key: '', since: null, rollId: null, rollAt: 0, why: '' };
-const AUTO_DWELL = [2500, 1200, 2000, 1500, 2500]; // ms of "nothing to do" before each step moves on
+const AUTO_DWELL = [2500, 3500, 3500, 1500, 2500]; // v.0270: React and Resolve hold 3½ s so crawlers see their Evade dice and how the attacks went // ms of "nothing to do" before each step moves on
 function autoCrew() { return state.tokens.filter(t => t.kind === 'crawler' && inScene(t) && !t.dead && t.dying == null); }
 function autoRollDone(r) {
   if (!r || !r.revealed || (r.ctx && r.ctx.retarget)) return false;
@@ -22,6 +22,7 @@ function autoWaitingOn() { // '' = nothing left to do in this step
   if (!c.active) return 'off'; if (c.paused) return 'paused'; if (c.setup) return 'Setup is yours';
   const m = $('#modal'); if (m && m.classList.contains('on')) return 'a pop-up';
   const r = state.roll;
+  for (const q of (typeof allRolls === 'function' ? allRolls() : [r]).filter(Boolean)) if (typeof dmgBusyD20 === 'function' && dmgBusyD20(q)) return 'dice rolling'; // v.0270: dice still tumbling on screen
   if (r) { const who = tok(r.crawlerId); return autoRollDone(r) ? 'roll card' : r.revealed ? 'the hit' : `${who ? who.name + '’s' : 'a'} roll`; }
   if ((state.rollQueue || []).length) return 'rolls';
   if (state.resolveQ || state.tokens.some(t => t.walking)) return 'Mobs moving';

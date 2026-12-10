@@ -47,9 +47,9 @@ function iconCat(t, name, a) {
   return 'skill';
 }
 const iconCatStyle = cat => { const c = ICON_CATS[cat] || ICON_CATS.skill; return `--ih:${c[0]};--is:${c[1]}%`; };
-function iconBtnHTML(key, name, tip, off, open, cat) {
+function iconBtnHTML(key, name, tip, off, open, cat, label) { // v.0270: label (optional) — what shows under the icon, e.g. "Handgun · Flintlock of the Gator"
   const ic = iconFor(name); cat = cat || iconCat(null, name, null); ABTIPS[key] = tip.replace('</div>', `<span class="tp-tag icCat" style="${iconCatStyle(cat)}">${esc((ICON_CATS[cat] || ICON_CATS.skill)[2])}</span></div>`);
-  return `<button class="abBtn ic${off ? ' off' : ''}${open ? ' on' : ''}" data-ab="${esc(key)}" data-tip="ab:${esc(key)}" data-cat="${cat}" style="${iconCatStyle(cat)}\" aria-label="${esc(name)}"><span class="abI${ic.text ? ' txt' : ''}">${esc(ic.glyph)}</span><span class="abL">${esc(String(name).replace(/\s*\(Spell\)$/i, ''))}</span></button>`;
+  return `<button class="abBtn ic${off ? ' off' : ''}${open ? ' on' : ''}" data-ab="${esc(key)}" data-tip="ab:${esc(key)}" data-cat="${cat}" style="${iconCatStyle(cat)}\" aria-label="${esc(name)}"><span class="abI${ic.text ? ' txt' : ''}">${esc(ic.glyph)}</span><span class="abL">${esc(label || String(name).replace(/\s*\(Spell\)$/i, ''))}</span></button>`;
 }
 function attackTip(t, a) {
   const spell = /\(spell\)$/i.test(a.name || ''), bare = String(a.name).replace(/\s*\((Spell|untrained)\)\s*$/i, ''), d = spell ? spellDef(bare) : skillDef(bare);
@@ -76,10 +76,13 @@ function iconize(rows, t, where) { // rows: elements in one list → one icon ba
   for (const r of rows) {
     const b = r.querySelector('b'); if (!b) continue;
     const raw = b.textContent.trim(), name = raw.replace(/^\p{Extended_Pictographic}️?\s*/u, '').trim();
-    const a = atks.find(x => x.name === name) || atks.find(x => x.name === name + ' (Spell)');
-    const key = `${t.id}:${where}:${name}`, open = abOpen.has(key);
-    const bs = [...r.querySelectorAll('button')], off = !bs.length || bs.every(x => x.disabled) || /no one in range/i.test(r.textContent);
-    btns.push(iconBtnHTML(key, name, a ? attackTip(t, a) : plainTip(t, name, where === 'spl' ? 'spell' : ''), off, open, iconCat(t, a ? a.name : name, a)));
+    // v.0270: two guns (or swords…) of the same Skill each get their own icon, named after the weapon, with that weapon's tooltip
+    const wn = [...r.querySelectorAll('.tag')].map(x => x.textContent.trim()).find(x => atks.some(k => k.name === name && k.wname === x)) || '';
+    const a = (wn && atks.find(x => x.name === name && x.wname === wn)) || atks.find(x => x.name === name) || atks.find(x => x.name === name + ' (Spell)');
+    const key = `${t.id}:${where}:${name}${wn ? ':' + wn : ''}`, open = abOpen.has(key);
+    const bs = [...r.querySelectorAll('button')], off = !bs.length || bs.every(x => x.disabled) || /no one in range/i.test(r.textContent)
+      || (a && typeof gunEmpty === 'function' && gunEmpty(itemOf(t, a.itemId || '') || itemOf(t, a.swapId || ''))); // v.0270: an empty gun's icon is greyed out
+    btns.push(iconBtnHTML(key, name, a ? attackTip(t, a) : plainTip(t, name, where === 'spl' ? 'spell' : ''), off, open, iconCat(t, a ? a.name : name, a), wn ? wn.replace(/^.*\bof (the )?/i, '') : ''));
     const pop = document.createElement('div'); pop.className = 'abPop'; pop.dataset.abpop = key; pop.hidden = !open; r.before(pop); pop.appendChild(r); pops.push(pop);
   }
   if (!btns.length) return;

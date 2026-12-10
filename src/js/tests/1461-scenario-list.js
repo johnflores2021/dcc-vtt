@@ -85,6 +85,12 @@ scenario('Doors', 'Peeking in the dark', 'Testy peeks through a door in a dark d
   mutate(() => doorAct(cody, doorW(), 'peek')); await T.wait(2400);
   const h = (state.gmHidden || []).slice(-1)[0] || {};
   T.check('only the Darkvision Mob noticed', /noticed by Darkvision guy$/.test(h.detail || ''), h.detail);
+  const L = state.log.filter(l => /peeks through the door/.test(l)).slice(-1)[0] || '';
+  T.check('too dark for Testy to see them either', /nothing \(too dark\)/.test(L), L);
+  await T.say('Now with Darkvision.'); mutate(() => { cody.darkvision = true; state.combat.active = false; }); T.roll(20);
+  mutate(() => doorAct(cody, doorW(), 'peek')); await T.wait(1200);
+  const L2 = state.log.filter(l => /peeks through the door/.test(l)).slice(-1)[0] || '';
+  T.check('with Darkvision he sees the Mobs', /sees .*Near/.test(L2), L2);
 });
 scenario('Doors', 'A failed peek starts the fight', 'Testy fumbles a peek: combat starts straight at Declare, and the Mobs who saw him have their turns planned.', async T => {
   T.board({ cols: 30, walls: ONE_DOOR(5, 2) });
@@ -362,4 +368,32 @@ scenario('Doors', 'Door options read as plain words', 'What a crawler reads abou
   T.check('the GM keeps the exact rules', /19/.test(DOOR_ACT_GM.quiet) && /15/.test(DOOR_ACT_GM.breach || DOOR_ACT_GM.barricade || ''));
   T.check('a sturdier barricade reads as harder to break', barWord(3) !== barWord(8) && /harder/.test(barWord(5)));
   T.check('an old Door Brace note loses its +N', !/\+\d/.test(barNoteWords('Barricade a door: +10 to break it. 2 Actions to set up.')), barNoteWords('Barricade a door: +10 to break it. 2 Actions to set up.'));
+});
+
+// v.0270: handguns hold one shot; each gun reloads on its own; the attack says which gun
+scenario('Crawlers', 'Two pistols: fire, reload, gun by gun', 'Testy holds two pistols. Firing one leaves it empty (it can’t fire again until reloaded); the other still can. Reloading is 1 Action in a fight. A gun that “reloads itself” does so at the end of a round it wasn’t fired. The roll card names the gun.', async T => {
+  T.board({ cols: 20, rows: 10 });
+  const c = T.crawler({ name: 'Testy', x: 3, y: 5, dex: 10, skills: [{ name: 'Handgun', rank: 3 }] });
+  const g = T.mob({ name: 'Goblin', x: 8, y: 5, hbSlots: 50, hb: 50, dex: 1 });
+  mutate(() => { c.inventory.push({ id: 'gA', name: 'Flintlock of the Gator', slot: 'hand', skill: 'Handgun', hands: 1, mods: {}, notes: 'Shoots a crocodile on a big hit.' },
+    { id: 'gB', name: 'Flintlock of the Deathroll', slot: 'hand', skill: 'Handgun', hands: 1, mods: {}, notes: "Reloads itself if it isn't used during a round of combat." },
+    { id: 'am', name: 'Bullets', slot: 'none', qty: 20, consumable: true, mods: {} }); equipItem(c, 'gA'); equipItem(c, 'gB'); });
+  mutate(() => { startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 3; c.actions = 2; delete g.unaware; });
+  const atks = crawlerAttacks(c), iA = atks.findIndex(a => a.itemId === 'gA'), iB = atks.findIndex(a => a.itemId === 'gB');
+  T.check('each pistol has its own attack', iA >= 0 && iB >= 0 && iA !== iB, `${iA}/${iB}`);
+  T.check('the attack’s tooltip names the gun and what it does', /Flintlock of the Gator/.test(attackTip(c, atks[iA])) && /crocodile/.test(attackTip(c, atks[iA])));
+  T.roll(15); act('inspAttack', c.id, { dataset: { k: String(iA), tgt: g.id } }); await T.wait(300);
+  T.check('the roll card names the gun', state.roll && /Handgun \(Flintlock of the Gator\) vs Goblin/.test(state.roll.label), state.roll && state.roll.label);
+  mutate(() => closeRoll());
+  const A = itemOf(c, 'gA'), B = itemOf(c, 'gB');
+  T.check('the Gator is empty after the shot', A.empty === true);
+  T.check('an empty gun can’t fire', /empty/.test(attackBlocked(c, crawlerAttacks(c)[iA]) || ''), attackBlocked(c, crawlerAttacks(c)[iA]));
+  T.check('the other pistol still can', !attackBlocked(c, crawlerAttacks(c)[iB]), attackBlocked(c, crawlerAttacks(c)[iB]));
+  T.check('the deck shows a Reload button for the Gator', /data-deckreload="gA"/.test(gunsHTML(c, true)) && !/data-deckreload="gB"/.test(gunsHTML(c, true)));
+  const ap = c.actions; act('reloadGun', `${c.id}|gA`); await T.wait(100);
+  T.check('reloading takes 1 Action', !A.empty && c.actions === ap - 1, `${A.empty} ${ap}→${c.actions}`);
+  mutate(() => { B.empty = true; B.firedRound = state.combat.round - 1; cleanUp(); });
+  T.check('the Deathroll reloads itself after a round it wasn’t fired', !B.empty);
+  mutate(() => { A.empty = true; }); act('endCombat'); await T.wait(100);
+  T.check('after the fight every gun is loaded', !A.empty && !B.empty);
 });

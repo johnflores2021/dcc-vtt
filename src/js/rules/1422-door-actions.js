@@ -111,14 +111,17 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
   }
   if (how === 'peek' || how === 'quiet') {
     w[4] = 'open'; const eye = doorEye(c);
-    const seen = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && distFt(eye, m) <= 120 && losOK(eye, m) && (lightOf(m) !== 'dark' || seesInDark(c)));
+    // v.0270 (GM note): darkness works both ways. Standing in the dark, too dark for the Mobs to see you, you can't make them
+    // out either, unless you see in the dark (Darkvision and the like). A Mob standing in the dark stays unseen too.
+    const tooDark = !seesInDark(c) && lightOf(eye) === 'dark';
+    const seen = tooDark ? [] : state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && distFt(eye, m) <= 120 && losOK(eye, m) && (lightOf(m) !== 'dark' || seesInDark(c)));
     // v.0238 (GM request): a Mob only notices a peek or a quiet open if it could actually see you: within 120 ft, and not if
     // you're in darkness, unless it sees in the dark (Darkvision and the like). Same sight rule as Mobs joining a fight.
     const watchers = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && losOK(m, eye) && (!state.combat.active || m.unaware)
       && distFt(m, eye) <= MOB_SIGHT_FT && (lightOf(eye) !== 'dark' || seesInDark(m)));
     if (how === 'peek') w[4] = 'door';
     const st_ = watchers.length ? doorStealthVs(c, watchers) : null;
-    if (how === 'peek') { seen.forEach(m => { m.crewKnows = 1; }); doorBlips(c, seen.map(m => blip(m, true, '👁'))); deckNote(c, seen.length ? `👁 Through the gap: ${seen.length} creature${seen.length > 1 ? 's' : ''}. Marked on your map.` : '👁 You peek: nobody in sight.'); }
+    if (how === 'peek') { seen.forEach(m => { m.crewKnows = 1; }); doorBlips(c, seen.map(m => blip(m, true, '👁'))); deckNote(c, seen.length ? `👁 Through the gap: ${seen.length} creature${seen.length > 1 ? 's' : ''}. Marked on your map.` : tooDark ? '👁 You peek, but it’s too dark to make anything out.' : '👁 You peek: nobody in sight.'); }
     if (st_ && typeof hiddenLog === 'function') hiddenLog('stealth', { who: c, label: how === 'peek' ? 'Peek (Stealth)' : 'Open quietly (Stealth)', total: st_.tot, nat: st_.nat, ok: !st_.caught.length, dc: st_.dc,
       detail: st_.caught.length ? `noticed by ${st_.caught.map(m => m.name).join(', ')}` : `unnoticed by ${watchers.map(m => m.name).join(', ')}` });
     let tail = '';
@@ -126,7 +129,7 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
       if (st_.caught.length) { tail = ` · ${st_.txt}: noticed by ${st_.caught.map(m => m.name).join(', ')}`; if (state.combat.active) engageGroup(st_.caught).forEach(m => { delete m.engFresh; }); else if (!noticedFight(c, st_.caught, `${st_.caught[0].name}${st_.caught.length > 1 ? ' and others' : ''} notice${st_.caught.length > 1 ? '' : 's'} ${name} at the door`) && !IS_PLAYER) toast(`👀 ${st_.caught[0].name}${st_.caught.length > 1 ? ' and others' : ''} noticed ${name}. Start the fight when you're ready.`); }
       else { tail = ` · ${st_.txt}: unnoticed`; if (how === 'quiet' && state.combat.active) c.sneak = true; }
     }
-    if (how === 'peek') log(`👁 ${name} peeks through the door${cost}: sees ${seen.length ? seen.map(m => m.name).join(', ') : 'nobody'}${tail}.`);
+    if (how === 'peek') log(`👁 ${name} peeks through the door${cost}: sees ${seen.length ? seen.map(m => m.name).join(', ') : tooDark ? 'nothing (too dark)' : 'nobody'}${tail}.`);
     else { log(`🤫 ${name} opens the door quietly${cost}${tail || ' · nobody there to notice'}.`); if (st_ && !st_.caught.length) deckNote(c, '🤫 The door opens without a sound. Nobody noticed you.'); else if (st_) deckNote(c, '🤫 It creaks. You were noticed.'); }
     return '';
   }

@@ -174,7 +174,7 @@ if (IS_DECK) {
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('[data-dkins],[data-dkatk],[data-dktgt],[data-dkz],[data-dkmap],#dkSwitch'); if (!b || b.disabled) return;
     if (b.id === 'dkSwitch' || b.dataset.dkmap != null) { dkMapView = b.id === 'dkSwitch' ? !dkMapView : true; dkLayout(); return; }
-    if (b.dataset.dkz) { const k = b.dataset.dkz; if (k === 'in') dkZoomBy(1.25); else if (k === 'out') dkZoomBy(0.8); else if (k === 'me') dkCenterMe(); else fitView(); return; }
+    if (b.dataset.dkz) { const k = b.dataset.dkz; if (k === 'in') dkZoomBy(1.25); else if (k === 'out') dkZoomBy(0.8); else if (k === 'me') dkCenterMe(); else fitView(true); return; }
     if (b.dataset.dkins) { deckInsp = b.dataset.dkins; renderDeck(); renderBoard(); return; }
     if (b.dataset.dktgt) { deckTgt = b.dataset.dktgt; renderDeck(); return; }
     if (b.dataset.dkatk != null) { deckTgt = b.dataset.tgt; deckSend('deckAtk', { k: num(b.dataset.dkatk), target: b.dataset.tgt }); }

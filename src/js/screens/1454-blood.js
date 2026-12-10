@@ -137,12 +137,14 @@ function sprayTick(now) {
   }
   ctx.globalAlpha = 1; if (SPRAY.length) sprayRaf = requestAnimationFrame(sprayTick); else ctx.clearRect(0, 0, cv.width, cv.height);
 }
-function bleedSync() {
+function bleedSync() { // (bleedSync.waited: hits this screen held back, so they always get their spray)
   for (const ev of state.bleedq || []) {
     if (bloodPlayed.has(ev.id)) continue;
-    if (Date.now() - ev.t > 9000 || Date.now() - bloodBorn < 1200) { bloodPlayed.add(ev.id); continue; } // old news on a screen that just opened
+    // v.0270 (bug): a hit still waiting for its dice and animation waits here first, however long that takes. Before, a slow one
+    // (Dirt Clod, dramatic dice) passed the 9-second "old news" mark while it waited, so its splatter appeared early with no spray.
+    const held = typeof dmgHolding === 'function' && dmgHolding(); if (held && held.before && held.before.id === ev.targetId) { bleedSync.waited.add(ev.id); clearTimeout(bleedSync.t); bleedSync.t = setTimeout(bleedSync, 80); continue; } // wait for the hit to land here
+    if (Date.now() - bloodBorn < 1200 || (!bleedSync.waited.has(ev.id) && Date.now() - ev.t > 9000)) { bloodPlayed.add(ev.id); continue; } // old news on a screen that just opened
     if (IS_PLAYER && !state.tokens.some(t => t.id === ev.targetId)) { bloodPlayed.add(ev.id); continue; } // players can't see that one: nothing shows
-    const held = typeof dmgHolding === 'function' && dmgHolding(); if (held && held.before && held.before.id === ev.targetId) { clearTimeout(bleedSync.t); bleedSync.t = setTimeout(bleedSync, 80); continue; } // wait for the hit to land here
     sprayPlay(ev);
   }
 }
@@ -169,3 +171,5 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #bloodLayer, #bloodSpray { position: absolute; left: 0; top: 0; pointer-events: none }
   #bloodSpray { z-index: 5 }
 </style>`);
+
+bleedSync.waited = new Set();
