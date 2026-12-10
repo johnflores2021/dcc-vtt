@@ -7,7 +7,7 @@
      • a crawler has hit it.
    👂 Listening still shows its own blips for the round. Everything resets when combat ends. */
 function crewKnowsScan() {
-  if (IS_PLAYER || !state.combat.active) return;
+  if (IS_PLAYER) return; // v.0254: in or out of a fight
   const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t));
   for (const m of state.tokens) {
     if (m.kind !== 'mob' || m.dead || m.crewKnows || !inScene(m)) continue;
@@ -18,7 +18,7 @@ function crewKnowsScan() {
 }
 tidy = (orig => function () {
   const r = orig.apply(this, arguments); if (IS_PLAYER) return r;
-  if (!state.combat.active) { for (const t of state.tokens) if (t.crewKnows) delete t.crewKnows; return r; }
+  // v.0254: a Mob the crawlers know about stays known after the fight too (a Reset to start or loading a board forgets it)
   try { crewKnowsScan(); } catch (e) {}
   return r;
 })(tidy);
