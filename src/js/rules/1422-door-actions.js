@@ -95,6 +95,8 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
     const r = throwD20(mode), tot = r.kept + rk + statMod(st(c, 'int')), near = doorBeyond(c, w, 40);
     const heard = near.filter(m => r.kept === 20 || (r.kept !== 1 && tot >= surpriseOf(m)));
     doorBlips(c, heard.map(m => blip(m, tot >= surpriseOf(m) + 5, '👂')));
+    if (typeof hiddenLog === 'function') hiddenLog('listen', { who: c, label: 'Listen at a door (Perception)', total: tot, nat: r.kept, ok: heard.length > 0, dis: mode === 'dis',
+      detail: near.length ? near.map(m => `${m.name} ${heard.includes(m) ? 'heard' : 'not heard'} (vs ${surpriseOf(m)})`).join(', ') : 'nothing within earshot' });
     log(`👂 ${name} listens at the door${cost}: Perception ${tot}${!rk ? ' (untrained)' : ''} → hears ${heard.length ? heard.map(m => m.name).join(', ') : 'nothing'}${near.length > heard.length ? ` (${near.length - heard.length} unheard)` : ''}.`);
     deckNote(c, heard.length ? `👂 You hear ${heard.length === 1 ? 'something' : heard.length + ' creatures'} beyond the door. Marked on your map this round.` : '👂 You listen… nothing you can make out.');
     return '';
@@ -106,6 +108,8 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
     if (how === 'peek') w[4] = 'door';
     const st_ = watchers.length ? doorStealthVs(c, watchers) : null;
     if (how === 'peek') { seen.forEach(m => { m.crewKnows = 1; }); doorBlips(c, seen.map(m => blip(m, true, '👁'))); deckNote(c, seen.length ? `👁 Through the gap: ${seen.length} creature${seen.length > 1 ? 's' : ''}. Marked on your map.` : '👁 You peek: nobody in sight.'); }
+    if (st_ && typeof hiddenLog === 'function') hiddenLog('stealth', { who: c, label: how === 'peek' ? 'Peek (Stealth)' : 'Open quietly (Stealth)', total: st_.tot, nat: st_.nat, ok: !st_.caught.length, dis: !rankOf(c, 'Stealth'),
+      detail: st_.caught.length ? `noticed by ${st_.caught.map(m => m.name).join(', ')}` : `unnoticed by ${watchers.map(m => m.name).join(', ')}` });
     let tail = '';
     if (st_) {
       if (st_.caught.length) { tail = ` · ${st_.txt}: noticed by ${st_.caught.map(m => m.name).join(', ')}`; if (state.combat.active) engageGroup(st_.caught).forEach(m => { delete m.engFresh; }); else if (!IS_PLAYER) toast(`👀 ${st_.caught[0].name}${st_.caught.length > 1 ? ' and others' : ''} may have noticed ${name}.`); }

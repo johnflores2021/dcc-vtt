@@ -38,3 +38,9 @@ You only need Python 3. There are no packages to install.
 - **To add code, add a file** whose number falls between its neighbours, for example `1195-my-feature.js`. The numbers go up in steps of 10 to leave room. The build stops if two files share a number.
 - **Many features are layered:** a later file replaces a function with a version that calls the earlier one (`fn = (orig => function (...) { … orig(...) … })(fn)`). When you change a behaviour, search all of `src/js` for the function's name to find every layer. Merging those layers back into one plain function, whenever a function gets touched, is the ongoing cleanup.
 - **The GM screen holds the real state.** Players only ever receive `playerState()`, a filtered copy. Players send requests that the GM side checks in `handleRequest`.
+
+## Conventions for new features
+
+- **Hidden rolls:** any roll the players don't see (passive checks, GM-side rolls, checks whose result is secret) must call
+  `hiddenLog(cat, { who, label, total, dc, nat, ok, dis, detail })` so it shows in the GM's 🙈 Hidden rolls list, in the right
+  subtab (`HIDDEN_CATS` in `src/js/rules/1435-hidden-rolls.js`: traps, listening, stealth, spotting; add a category if none fits).

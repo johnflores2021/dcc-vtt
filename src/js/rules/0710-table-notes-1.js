@@ -179,6 +179,7 @@ function detectSweep() {
       const rk = rankOf(roller, 'Perception'), mod = rk + statMod(st(roller, 'int')), dis = !rk || (lv !== 'bright' && !seesInDark(roller));
       const r = throwD20(dis ? 'dis' : 'normal'), total = r.kept + mod, dc = surpriseOf(m), ok = r.kept !== 1 && (r.kept === 20 || total >= dc);
       m.detLast = `${roller.name}: ${total} vs ${dc}${dis ? ' (Disadvantage)' : ''} ${ok ? '— spotted' : '— missed'}`;
+      if (typeof hiddenLog === 'function') hiddenLog('spot', { who: roller, label: 'Perception vs a hidden Mob', total, dc, nat: r.kept, ok, dis, detail: `${ok ? 'spotted' : 'missed'} ${m.name}` });
       if (ok) { m.hidden = false; log(`👁 ${roller.name} spots ${m.name}! (Perception ${total} vs ${dc})`); toast(`👁 ${roller.name} spots ${m.name}!`); break; }
     }
   }
