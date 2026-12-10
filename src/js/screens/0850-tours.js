@@ -68,7 +68,7 @@ const DECK_TOURS = [
   { k: 'combat', icon: '⚔️', name: 'Combat', sub: 'React, roll and attack', steps: [
     { sel: ['#deckApp .deckMapBox', '#wrap'], go: tourDeck('combat'), t: 'Your map', x: 'What your crawler can see, and how far you can move this turn. Drag your own token on the map to move; tap any token to inspect it.' },
     { sel: ['#deckApp .deckCall', '#deckApp .tiles'], go: tourDeck('combat'), t: 'Step 2: React', x: 'When mobs come at you, this bar lists what\'s incoming. 🛡️ Evade (1 Action), then Lock in so the GM can move on.' },
-    { sel: ['#deckApp .rxBox', '#deckApp .deckBody'], go: tourDeck('combat'), t: 'Your rolls', x: 'When you roll, a card shows here: spend ★ AI Favor to reroll, or Reveal. When an ally barely fails, you can Intervene with +1d6.' },
+    { sel: ['#deckApp .rxBox', '#deckApp .deckBody'], go: tourDeck('combat'), t: 'Your rolls', x: 'When you roll, a card shows here: spend ★ AI Favor to reroll, or Commit to lock it in. When an ally barely fails, you can Intervene with +1d6.' },
     { sel: ['#deckApp .deckBody .deckRow', '#deckApp .deckBody'], go: tourDeck('combat'), t: 'Attacks', x: 'Your weapons and attack Skills with to-hit, damage and range. "I attack" tells the GM what you\'re doing.' }] },
   { k: 'skills', icon: '🔮', name: 'Skills and Spells', sub: 'What you can do', steps: [
     { sel: '#deckApp .deckBody', go: tourDeck('skills'), t: 'Skills', x: 'Each Skill with its Rank. Use tells the GM; passive Skills work on their own.' },

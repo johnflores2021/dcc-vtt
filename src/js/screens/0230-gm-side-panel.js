@@ -158,7 +158,7 @@ function rollSection() {
   if (!r.revealed) {
     const canFavor = c && c.favor > 0 && !r.rerolled && r.nat !== 1;
     h += `<div class="row" style="margin-top:8px"><button data-act="favorReroll" ${canFavor ? '' : 'disabled'} title="Once per Check, before the result is announced. Not on a Natural 1.">★ AI Favor reroll (${c ? c.favor : 0})</button>
-      <span class="grow"></span><button class="pri" data-act="revealRoll">Reveal result</button></div>
+      <span class="grow"></span><button class="pri" data-act="revealRoll" title="Lock in this roll and show how it went">Commit</button></div>
       ${r.nat === 1 ? '<div class="small bad">Natural 1: AI Favor can\'t reroll it.</div>' : ''}`;
   } else {
     const helpers = state.tokens.filter(t => t.kind === 'crawler' && t.id !== r.crawlerId && !t.dead && t.dying == null && (!state.combat.active || t.actions > 0));

@@ -37,7 +37,7 @@ diceFly = function (THREE, G, run) {
 rollCardHTML = (orig => function (r, gm) {
   const h = orig(r, gm); if (!IS_DECK || !r || r.batch || r.revealed || r.crawlerId !== deckClaim()) return h;
   const t = tok(r.crawlerId); if (!t || t.dead) return h;
-  return h + `<div class="row rcBtns" style="justify-content:center;gap:8px;margin-top:10px"><button class="pri" data-deck="rx" data-a="rxReveal" data-id="${t.id}">Reveal</button></div>`;
+  return h + `<div class="row rcBtns" style="justify-content:center;gap:8px;margin-top:10px"><button class="pri" data-deck="rx" data-a="rxReveal" data-id="${t.id}" title="Lock in this roll and see how it went">Commit</button></div>`;
 })(rollCardHTML);
 if (IS_DECK) $('#rollCard').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.stopPropagation(); }); // a tap on the buttons doesn't start a map pan
 

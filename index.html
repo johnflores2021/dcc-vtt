@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0284</title>
+<title>DCC VTT — Combat Core v.0285</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -3237,7 +3237,7 @@ function rollSection() {
   if (!r.revealed) {
     const canFavor = c && c.favor > 0 && !r.rerolled && r.nat !== 1;
     h += `<div class="row" style="margin-top:8px"><button data-act="favorReroll" ${canFavor ? '' : 'disabled'} title="Once per Check, before the result is announced. Not on a Natural 1.">★ AI Favor reroll (${c ? c.favor : 0})</button>
-      <span class="grow"></span><button class="pri" data-act="revealRoll">Reveal result</button></div>
+      <span class="grow"></span><button class="pri" data-act="revealRoll" title="Lock in this roll and show how it went">Commit</button></div>
       ${r.nat === 1 ? '<div class="small bad">Natural 1: AI Favor can\'t reroll it.</div>' : ''}`;
   } else {
     const helpers = state.tokens.filter(t => t.kind === 'crawler' && t.id !== r.crawlerId && !t.dead && t.dying == null && (!state.combat.active || t.actions > 0));
@@ -5738,7 +5738,7 @@ function handleRequest(m) { // GM side: player decks ask, the GM's app decides
 function deckRollHTML(t) { // the player's own open roll (AI Favor / reveal), and chances to help others
   const r = state.roll, c = state.combat, out = []; if (t.dead || t.dying != null) return '';
   if (r && !r.batch && r.crawlerId === t.id && !r.revealed) out.push(`<div class="rxBox"><div class="rxH"><b>🎲 ${esc(r.label)}</b><span class="muted small">d20 ${r.dice.join('/')} → ${r.total}</span></div>
-    <div class="row"><button class="sm" data-deck="rx" data-a="rxFavor" data-id="${t.id}" ${t.favor > 0 && !r.rerolled && r.nat !== 1 ? '' : 'disabled'}>★ AI Favor reroll (${t.favor})</button><span class="grow"></span><button class="sm pri" data-deck="rx" data-a="rxReveal" data-id="${t.id}">Reveal</button></div></div>`);
+    <div class="row"><button class="sm" data-deck="rx" data-a="rxFavor" data-id="${t.id}" ${t.favor > 0 && !r.rerolled && r.nat !== 1 ? '' : 'disabled'}>★ AI Favor reroll (${t.favor})</button><span class="grow"></span><button class="sm pri" data-deck="rx" data-a="rxReveal" data-id="${t.id}" title="Lock in this roll and see how it went">Commit</button></div></div>`);
   if (r && !r.batch && r.revealed && !r.sealed && r.crawlerId !== t.id && r.kind !== 'stat' && r.tier && !SUCCESS_TIERS.includes(r.tier) && r.tier !== 'Critical Fail' && (!c.active || t.actions > 0)) {
     const who = tok(r.crawlerId); out.push(`<div class="rxBox"><div class="rxH"><b>🤝 Intervene</b><span class="muted small">${esc(who ? who.name : 'An ally')}: ${esc(r.tier)} on ${esc(r.label)}</span></div><div class="row"><span class="muted small grow">Add 1d6 to their roll${c.active ? ' · 1 Action' : ''}</span><button class="sm pri" data-deck="rx" data-a="rxInterv" data-id="${t.id}">+1d6</button></div></div>`);
   }
@@ -11257,7 +11257,7 @@ const DECK_TOURS = [
   { k: 'combat', icon: '⚔️', name: 'Combat', sub: 'React, roll and attack', steps: [
     { sel: ['#deckApp .deckMapBox', '#wrap'], go: tourDeck('combat'), t: 'Your map', x: 'What your crawler can see, and how far you can move this turn. Drag your own token on the map to move; tap any token to inspect it.' },
     { sel: ['#deckApp .deckCall', '#deckApp .tiles'], go: tourDeck('combat'), t: 'Step 2: React', x: 'When mobs come at you, this bar lists what\'s incoming. 🛡️ Evade (1 Action), then Lock in so the GM can move on.' },
-    { sel: ['#deckApp .rxBox', '#deckApp .deckBody'], go: tourDeck('combat'), t: 'Your rolls', x: 'When you roll, a card shows here: spend ★ AI Favor to reroll, or Reveal. When an ally barely fails, you can Intervene with +1d6.' },
+    { sel: ['#deckApp .rxBox', '#deckApp .deckBody'], go: tourDeck('combat'), t: 'Your rolls', x: 'When you roll, a card shows here: spend ★ AI Favor to reroll, or Commit to lock it in. When an ally barely fails, you can Intervene with +1d6.' },
     { sel: ['#deckApp .deckBody .deckRow', '#deckApp .deckBody'], go: tourDeck('combat'), t: 'Attacks', x: 'Your weapons and attack Skills with to-hit, damage and range. "I attack" tells the GM what you\'re doing.' }] },
   { k: 'skills', icon: '🔮', name: 'Skills and Spells', sub: 'What you can do', steps: [
     { sel: '#deckApp .deckBody', go: tourDeck('skills'), t: 'Skills', x: 'Each Skill with its Rank. Use tells the GM; passive Skills work on their own.' },
@@ -12497,7 +12497,7 @@ diceFly = function (THREE, G, run) {
 rollCardHTML = (orig => function (r, gm) {
   const h = orig(r, gm); if (!IS_DECK || !r || r.batch || r.revealed || r.crawlerId !== deckClaim()) return h;
   const t = tok(r.crawlerId); if (!t || t.dead) return h;
-  return h + `<div class="row rcBtns" style="justify-content:center;gap:8px;margin-top:10px"><button class="pri" data-deck="rx" data-a="rxReveal" data-id="${t.id}">Reveal</button></div>`;
+  return h + `<div class="row rcBtns" style="justify-content:center;gap:8px;margin-top:10px"><button class="pri" data-deck="rx" data-a="rxReveal" data-id="${t.id}" title="Lock in this roll and see how it went">Commit</button></div>`;
 })(rollCardHTML);
 if (IS_DECK) $('#rollCard').addEventListener('pointerdown', e => { if (e.target.closest('button')) e.stopPropagation(); }); // a tap on the buttons doesn't start a map pan
 
@@ -21801,7 +21801,7 @@ crawlerAttacks = (orig => function (t, noSwap) {
   return [...a, { ...u, name: 'Unarmed Combat (untrained)' }];
 })(crawlerAttacks);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0284';
+const APP_VERSION = 'v.0285';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
