@@ -337,3 +337,19 @@ scenario('Doors', 'A basher squares up to the door', 'The Ogre comes at the door
   d = T.mine(og)[0]; at = d && d.moveTo ? `${d.moveTo.x},${d.moveTo.y}` : 'stays';
   T.check('front taken: it bashes from the corner instead', d && d.bashDoor && (at === '10,4' || at === '10,6'), `${at} ${d && d.bashDoor}`);
 });
+
+// v.0268: the TV and decks hold the hit too; Dirt Clod lands when the clod does
+scenario('Spells & Skills', 'Dirt Clod: the hit waits on every screen', 'Testy reveals a Dirt Clod hit that kills a Goblin. The TV and decks get what the Goblin looked like before the hit (its Health Bar as a percentage), so they don’t show it dead before the dice roll; and the hit lands when the clod reaches the Goblin.', async T => {
+  T.board({ cols: 20, rows: 10 }); state.fxOff = false;
+  const c = T.crawler({ name: 'Testy', x: 3, y: 5, int: 14, mp: 20, spells: [{ name: 'Dirt Clod', rank: 1 }] }); c.hotbar[0] = { type: 'spell', ref: 'Dirt Clod' };
+  const g = T.mob({ name: 'Goblin', x: 9, y: 5, hbSlots: 4, hb: 1, dex: 1 }); T.show();
+  const i = crawlerAttacks(c).findIndex(a => a.name.startsWith('Dirt Clod'));
+  T.roll(19); T.roll(19); act('inspAttack', c.id, { dataset: { k: String(i), tgt: g.id } }); const r = state.roll; await T.wait(2600);
+  mutate(() => revealRoll()); await T.wait(300);
+  const ps = playerState(), b = ps.roll && ps.roll.dmg && ps.roll.dmg.before;
+  T.check('the Goblin is down', g.dead);
+  T.check('the TV and decks get the Goblin as it was before the hit', b && b.id === g.id && b.dead === false, b && JSON.stringify(b));
+  T.check('…with its Health Bar only as a percentage', b && b.hb === 25, b && b.hb);
+  T.check('the hit lands when the clod reaches the Goblin', r && r.dmg && dmgImpactMs(r.dmg) > 1400, r && r.dmg && dmgImpactMs(r.dmg));
+  await T.wait(r && r.dmg ? dmgShowMs(r.dmg) + dmgImpactMs(r.dmg) + 1200 : 1000); if (state.roll === r) mutate(() => closeRoll());
+});

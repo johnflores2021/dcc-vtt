@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0267</title>
+<title>DCC VTT — Combat Core v.0268</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -20487,6 +20487,22 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .tb-btn.tb-auto { white-space: nowrap; max-width: 230px; overflow: hidden; text-overflow: ellipsis }
 .tb-btn.tb-auto.on { background: #0e7490; border-color: #22d3ee; color: #ecfeff; box-shadow: 0 0 0 1px #22d3ee55, 0 0 12px #22d3ee44 }
 </style>`);
+/* ---------- v.0268 (GM note): on the TV and the decks, the hit waits for the dice too ----------
+   Each screen keeps showing the target as it was (Health Bar, Dying, defeated) until its own damage count ends and the
+   animation reaches the target. The screens that only get what players may see never got the "as it was" snapshot (it was
+   stripped with the Mob's exact numbers), so there the damage and the death played at once, before the dice had rolled.
+   They get it now, with a Mob's Health Bar as a percentage like everything else they see. And Dirt Clod lands when the clod
+   does (about 1.6 s into its 2.3 s throw), not when it leaves the caster's hand. */
+playerState = (orig => function () {
+  const s = orig.apply(this, arguments), d = state.roll && state.roll.dmg, b = d && d.before;
+  if (b && s.roll && s.roll.dmg) { const t = tok(b.id);
+    s.roll.dmg.before = t && t.kind === 'mob' ? { ...b, hb: Math.round(100 * num(b.hb) / Math.max(1, num(t.hbSlots))) } : { ...b }; }
+  return s;
+})(playerState);
+dmgImpactMs = (orig => function (d) {
+  if (d && !state.fxOff && /dirt clod/i.test(String(d.name || ''))) return Math.round(DIRT_MS * DIRT_FLY);
+  return orig.apply(this, arguments);
+})(dmgImpactMs);
 /* ---------- v.0256: 🧪 Scenarios — the rules, played out and checked ----------
    GM Tools → 🧪 Scenarios. Each scenario builds a small test board, plays something out and checks that it came out right.
    • ▶ Watch: plays it on your screen with every animation, a caption saying what's happening, and ✔ / ✘ for each check.
@@ -20954,8 +20970,24 @@ scenario('Doors', 'A basher squares up to the door', 'The Ogre comes at the door
   d = T.mine(og)[0]; at = d && d.moveTo ? `${d.moveTo.x},${d.moveTo.y}` : 'stays';
   T.check('front taken: it bashes from the corner instead', d && d.bashDoor && (at === '10,4' || at === '10,6'), `${at} ${d && d.bashDoor}`);
 });
+
+// v.0268: the TV and decks hold the hit too; Dirt Clod lands when the clod does
+scenario('Spells & Skills', 'Dirt Clod: the hit waits on every screen', 'Testy reveals a Dirt Clod hit that kills a Goblin. The TV and decks get what the Goblin looked like before the hit (its Health Bar as a percentage), so they don’t show it dead before the dice roll; and the hit lands when the clod reaches the Goblin.', async T => {
+  T.board({ cols: 20, rows: 10 }); state.fxOff = false;
+  const c = T.crawler({ name: 'Testy', x: 3, y: 5, int: 14, mp: 20, spells: [{ name: 'Dirt Clod', rank: 1 }] }); c.hotbar[0] = { type: 'spell', ref: 'Dirt Clod' };
+  const g = T.mob({ name: 'Goblin', x: 9, y: 5, hbSlots: 4, hb: 1, dex: 1 }); T.show();
+  const i = crawlerAttacks(c).findIndex(a => a.name.startsWith('Dirt Clod'));
+  T.roll(19); T.roll(19); act('inspAttack', c.id, { dataset: { k: String(i), tgt: g.id } }); const r = state.roll; await T.wait(2600);
+  mutate(() => revealRoll()); await T.wait(300);
+  const ps = playerState(), b = ps.roll && ps.roll.dmg && ps.roll.dmg.before;
+  T.check('the Goblin is down', g.dead);
+  T.check('the TV and decks get the Goblin as it was before the hit', b && b.id === g.id && b.dead === false, b && JSON.stringify(b));
+  T.check('…with its Health Bar only as a percentage', b && b.hb === 25, b && b.hb);
+  T.check('the hit lands when the clod reaches the Goblin', r && r.dmg && dmgImpactMs(r.dmg) > 1400, r && r.dmg && dmgImpactMs(r.dmg));
+  await T.wait(r && r.dmg ? dmgShowMs(r.dmg) + dmgImpactMs(r.dmg) + 1200 : 1000); if (state.roll === r) mutate(() => closeRoll());
+});
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0267';
+const APP_VERSION = 'v.0268';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
