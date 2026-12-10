@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0229</title>
+<title>DCC VTT — Combat Core v.0230</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -18771,7 +18771,10 @@ function doorFxSfx(kind) {
 function doorFxShow(e) {
   const board = $('#board'); if (!board || !e.door) return;
   const m = state.map, c = m.cell, P = (x, y) => [m.offX + x * c, m.offY + y * c];
-  const [x1, y1] = P(e.door[0], e.door[1]), [x2, y2] = P(e.door[2], e.door[3]), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, len = Math.hypot(x2 - x1, y2 - y1) || 1;
+  // v.0230: the hinge is the end that's joined to a wall, so the door swings open from the wall it hangs on
+  const joined = (x, y) => (state.walls || []).some(w => !isDoorW(w) && w[4] !== 'open' && [[w[0], w[1]], [w[2], w[3]]].some(([a, b]) => Math.abs(a - x) < .02 && Math.abs(b - y) < .02));
+  const hingeA = joined(e.door[0], e.door[1]) || !joined(e.door[2], e.door[3]), D = hingeA ? e.door : [e.door[2], e.door[3], e.door[0], e.door[1]];
+  const [x1, y1] = P(D[0], D[1]), [x2, y2] = P(D[2], D[3]), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, len = Math.hypot(x2 - x1, y2 - y1) || 1;
   let nx = -(y2 - y1) / len, ny = (x2 - x1) / len; // unit normal; point it away from the crawler (toward the far side)
   const cr = e.by && tok(e.by); if (cr) { const ex = m.offX + (cr.x + (cr.size || 1) / 2) * c, ey = m.offY + (cr.y + (cr.size || 1) / 2) * c; if ((ex - mx) * nx + (ey - my) * ny > 0) { nx = -nx; ny = -ny; } }
   const ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, side = (-(y2 - y1) * nx + (x2 - x1) * ny) >= 0 ? 1 : -1; // swing toward the far side
@@ -18779,11 +18782,11 @@ function doorFxShow(e) {
   const far = k => [mx + nx * c * k, my + ny * c * k], near = k => [mx - nx * c * k, my - ny * c * k];
   const icon = (g, x, y, cls = '', d = 0) => `<text class="dfxIcon ${cls}" x="${x}" y="${y}" font-size="${c * .42}" text-anchor="middle" dominant-baseline="middle" style="animation-delay:${d}s">${g}</text>`;
   let body = '', dur = 2600;
-  const swingTo = 75 * side;
+  const swingTo = 90 * side;
   if (e.kind === 'open') { body = doorLine('dfxSwing', `--to:${swingTo}deg`); dur = 1300; }
   else if (e.kind === 'close') { body = doorLine('dfxSwingIn', `--from:${swingTo}deg`); dur = 1100; }
   else if (e.kind === 'quiet') { body = doorLine('dfxSwing slow', `--to:${swingTo}deg`) + icon('🤫', ...near(.75), 'float') ; dur = 2600; }
-  else if (e.kind === 'peek') { body = doorLine('dfxPeek', `--to:${22 * side}deg`) + icon('👁', ...far(.35), 'glint', .45); dur = 2300; }
+  else if (e.kind === 'peek') { body = doorLine('dfxPeek', `--to:${25 * side}deg`) + icon('👁', ...far(.35), 'glint', .45); dur = 2300; }
   else if (e.kind === 'listen') {
     body = [0, .45, .9].map(d => `<circle class="dfxRipIn" cx="${far(1.6)[0]}" cy="${far(1.6)[1]}" r="${c * .9}" fill="none" stroke="#93c5fd" stroke-width="2" style="animation-delay:${d}s"/>`).join('') + icon('👂', ...near(.7), 'pulse');
     dur = 2700;
@@ -18828,7 +18831,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   @keyframes dfxPlankOff { 0% { opacity: 1 } 100% { opacity: 0; transform: translate(calc(var(--fx) * 2.5), calc(var(--fy) * 2.5)) rotate(70deg) } }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0229';
+const APP_VERSION = 'v.0230';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
