@@ -297,7 +297,7 @@ function act(name, id, el) {
       const t = tok(id); if (!t) return false;
       const base = t.name.replace(/\s+\d+$/, ''), n = state.tokens.filter(x => x.name.replace(/\s+\d+$/, '') === base).length + 1;
       const p = viewCenterCell();
-      const copy = JSON.parse(JSON.stringify(t)); Object.assign(copy, { id: uid(), name: `${base} ${n}`, x: p.x, y: p.y, hb: t.hbSlots, mp: mpMax(t), dead: false, dying: null, debuffs: [], actions: state.combat.active ? actionsMax(t) : 0 });
+      const copy = JSON.parse(JSON.stringify(t)); Object.assign(copy, { id: uid(), name: t.kind === 'mob' && !isBoss(t) ? mobNumName(base) : `${base} ${n}`, rnum: t.kind === 'mob' && !isBoss(t), x: p.x, y: p.y, hb: t.hbSlots, mp: mpMax(t), dead: false, dying: null, debuffs: [], actions: state.combat.active ? actionsMax(t) : 0 });
       state.tokens.push(copy); openTok = copy.id;
     });
     case 'del': { const t = tok(id); if (!t || !confirm(`Delete ${t.name}? Undo can bring it back.`)) return; return mutate(() => { state.tokens = state.tokens.filter(x => x.id !== id); }); }

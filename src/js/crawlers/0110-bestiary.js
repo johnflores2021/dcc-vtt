@@ -10,7 +10,7 @@ function spawnFromBestiary(e, n) {
     const t = tokenDefaults('mob'), p = viewCenterCell();
     const base = e.name, same = state.tokens.filter(x => x.name === base || x.name.startsWith(base + ' ')).length;
     Object.assign(t, {
-      name: same ? `${base} ${same + 1}` : base, x: p.x, y: p.y,
+      name: /Boss/.test(e.tier) ? (same ? `${base} ${same + 1}` : base) : mobNumName(base), rnum: !/Boss/.test(e.tier), x: p.x, y: p.y, // v.0232: random numbers, see 1438
       tier: TIER_MAP[e.tier] || 'mob', type: e.type || '', level: e.level || 1,
       sizeClass: e.sizeClass || 4, size: (e.sizeClass || 4) <= 4 ? 1 : e.sizeClass === 5 ? 2 : e.sizeClass === 6 ? 3 : 4,
       str: e.str || 1, int: e.int || 1, con: e.con || 1, dex: e.dex || 1, cha: e.cha || 1,
