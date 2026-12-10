@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0251</title>
+<title>DCC VTT — Combat Core v.0252</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -18533,7 +18533,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    • 💾 Save as start state: remembers this board exactly as it is (map art, grid, walls and door states, lights, props, objects
      and traps, fog, mobs with their Health Bars, debuffs and positions, door settings, start spots). Kept on this PC, one for the
      Explore board and one for the Battle board.
-   • ↺ Reset to start: puts the board back to that (not during a fight). Crawlers go to the start spots; their own Health Bars,
+   • ↺ Reset to start: puts the board back to that (v.0252: also mid-fight, which ends the fight). Crawlers go back to where they stood when it was saved (or the start spots, if marked); their own Health Bars,
      Mana and gear aren't touched. Undo (Ctrl+Z) brings back what was there before.
    • 🚩 Start spots: click squares on the map to mark them (click again to remove), Esc or the button to finish. New crawler
      tokens appear on the first free start spot, crawlers step onto them when a fight starts on this board, and a Reset puts
@@ -18552,22 +18552,29 @@ function placeOnStart(list) { // crawlers onto the start spots, in order
 }
 async function startSave() {
   if (!state.hood) state.hood = { name: '', maps: [] };
-  const mode = state.mode, snap = { map: captureMode(mode), spots: startSpots(mode), doorInfo: JSON.parse(JSON.stringify(state.doorInfo || {})), at: Date.now() };
+  const mode = state.mode, snap = { map: captureMode(mode), spots: startSpots(mode), doorInfo: JSON.parse(JSON.stringify(state.doorInfo || {})), at: Date.now(),
+    crawlers: Object.fromEntries(state.tokens.filter(t => t.kind === 'crawler' && inScene(t) && t.x != null).map(t => [t.id, { x: t.x, y: t.y, name: t.name }])) }; // v.0252: where each crawler stood
   try { await idbSet(startKey(mode), snap); } catch (e) { return toast("Couldn't save the start state in this browser."); }
   mutate(() => { (state.startMeta = state.startMeta || {})[mode] = { at: snap.at, mobs: (snap.map.mobs || []).length }; log(`📌 Start state saved for the ${mode === 'explore' ? 'Explore' : 'Battle'} board.`); });
   toast('📌 Start state saved.');
 }
 async function startReset() {
-  const mode = state.mode; if (state.combat.active) return toast('End combat first, then reset the board.');
+  const mode = state.mode;
   let snap = null; try { snap = await idbGet(startKey(mode)); } catch (e) {}
   if (!snap) return toast('No start state saved for this board yet.');
-  if (!confirm(`Reset the ${mode === 'explore' ? 'Explore' : 'Battle'} board to its start state? Mobs, doors, traps, fog and everything set up on it go back to how they were saved. Undo brings this back.`)) return;
+  if (!confirm(`Reset the ${mode === 'explore' ? 'Explore' : 'Battle'} board to its start state? Mobs, doors, traps, fog and everything set up on it go back to how they were saved, and the crawlers go back to where they started.${state.combat.active ? ' The fight that is running ends.' : ''} Undo brings this back.`)) return;
   const prevImg = mapImage, undoSnap = JSON.stringify(state);
+  if (state.combat.active) { try { if (typeof resolveFlush === 'function') resolveFlush(); } catch (e) {} state.combat.active = false; state.combat.round = 0; state.combat.step = 0; delete state.combat.setup; delete state.combat.quiet; delete state.combat.paused; try { if (typeof setupEditLeave === 'function') setupEditLeave(); } catch (e) {} state.tokens.forEach(t => { t.advVs = []; delete t.unaware; }); }
+  state.evades = {}; state.pending = []; state.roll = null;
   applyToMode(mode, snap.map);
   state.startSpots = state.startSpots || {}; state.startSpots[mode] = snap.spots || [];
   state.doorInfo = snap.doorInfo || {}; state.decls = []; state.bashq = []; state.listenHeard = {};
   if (mode === 'explore') { const p = (snap.spots || [])[0]; if (p && state.party) { state.party.x = p.x; state.party.y = p.y; } }
-  else placeOnStart(state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t)));
+  else { // v.0252: crawlers back where they stood when it was saved (or onto the 🚩 start spots, if you've marked them)
+    const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t)), saved = snap.crawlers || {};
+    const left = (snap.spots || []).length ? crew.slice(placeOnStart(crew)) : crew;
+    for (const t of left) { const p = saved[t.id]; if (p) { t.x = p.x; t.y = p.y; } }
+    crew.forEach(t => { delete t.sneak; delete t.walking; t.actions = 0; }); }
   pushUndo(undoSnap); if (typeof importUndo !== 'undefined') importUndo = { snap: undoSnap, img: prevImg, mode };
   log(`↺ The ${mode === 'explore' ? 'Explore' : 'Battle'} board is back to its start state.`); sceneSwitched = true; commit(); fitView();
   toast('↺ Board reset to its start state. Undo brings back what was there.');
@@ -19942,7 +19949,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .doorMk.smashed { opacity: .45; filter: grayscale(.4) }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0251';
+const APP_VERSION = 'v.0252';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
