@@ -3,7 +3,8 @@
    (the door slamming whoever's behind it and Staggering the rest within 10 ft was already there, v.0231, both sides alike):
    • The Mob comes through with the bash: when its bash bursts the door, it uses its Step to push into the doorway square on
      the far side, in the same turn (if that square is free; whoever just got slammed there keeps it).
-   • Cunning Mobs don't take the bait: a 🐺 Hunter, 🏹 Skirmisher, 🛡 Guard or 🐀 Coward that knows crawlers are lying in wait
+   • Cunning Mobs don't take the bait: a 🐺 Hunter, 🏹 Skirmisher, 🛡 Guard or 🐀 Coward with hands and wits (v.0284: not beasts,
+     animals and other door-bashers by nature, which charge) that knows crawlers are lying in wait
      within 15 ft on the other side won't bash; it hangs back at least 15 ft from the door on its own side and waits for them to
      open it. 🪓 Brutes, 🧟 Mindless Mobs and 👑 Bosses bash anyway.
    • Bashing is loud: every attempt, burst or not, is heard by unaware Mobs within 60 ft (around walls, through doors at half),
@@ -21,6 +22,7 @@ function doorFarCell(m, w) { // the doorway square on the other side from m
 aiPlanOne = (orig => function (m, reserved) {
   const plan = orig.apply(this, arguments);
   if (!plan || !plan.bashDoor || !DOOR_CUNNING.includes(aiPersona(m))) return plan;
+  if (doorGuess(m) === 'bash') return plan; // v.0284 (GM note): beasts and animals don't read an ambush: a spotted peek gets them charging the door
   const w = doorByKey(plan.bashDoor); if (!w) return plan;
   const amb = doorAmbushers(m, w); if (!amb.length) return plan;
   // hang back: the nearest square on its own side at least 15 ft from the door (or stay, if it's already there)

@@ -470,9 +470,9 @@ scenario('Doors', 'Ambush at the door: the Ogre comes through', 'Testy stands ri
   await T.fight(og2); const d2 = T.mine(og2)[0]; T.roll(19); mutate(() => mobBashNow(d2)); await T.wait(600);
   T.check('the Ogre bursts through into the doorway', og2.x === 9 && og2.y === 5, `${og2.x},${og2.y}`);
 });
-scenario('Doors', 'A Hunter won’t walk into an ambush', 'Testy waits right by a closed door. A Hunter on the other side won’t bash its way into that; it hangs back and waits. With Testy far away, it bashes.', async T => {
+scenario('Doors', 'A cunning Mob won’t walk into an ambush', 'Testy waits right by a closed door. A Goblin Scout (a Hunter with wits) on the other side won’t bash its way into that; it hangs back and waits. With Testy far away, it bashes.', async T => {
   T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
-  const h = T.mob({ name: 'Wolf', x: 13, y: 5, str: 30, doorMode: 'bash', aiPersona: 'hunter' }), cody = T.crawler({ name: 'Testy', x: 8, y: 5 }); T.show();
+  const h = T.mob({ name: 'Goblin Scout', type: 'Humanoid', x: 13, y: 5, str: 30, doorMode: 'bash', aiPersona: 'hunter' }), cody = T.crawler({ name: 'Testy', x: 8, y: 5 }); T.show();
   await T.fight(h);
   let d = T.mine(h)[0];
   T.check('it doesn’t bash', d && !d.bashDoor, d && d.aiWhy);
@@ -480,7 +480,7 @@ scenario('Doors', 'A Hunter won’t walk into an ambush', 'Testy waits right by 
   T.check('at least 15 ft from the door', d && distFt(doorSpot(doorW()), { ...h, x: (d.moveTo || h).x, y: (d.moveTo || h).y }) >= 15);
   await T.say('Testy walks away from the door.');
   T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
-  const h2 = T.mob({ name: 'Wolf', x: 13, y: 5, str: 30, doorMode: 'bash', aiPersona: 'hunter' }); T.crawler({ name: 'Testy', x: 1, y: 5 }); T.show();
+  const h2 = T.mob({ name: 'Goblin Scout', type: 'Humanoid', x: 13, y: 5, str: 30, doorMode: 'bash', aiPersona: 'hunter' }); T.crawler({ name: 'Testy', x: 1, y: 5 }); T.show();
   await T.fight(h2); d = T.mine(h2)[0];
   T.check('no one lying in wait: it bashes', d && d.bashDoor, d && d.aiWhy);
 });
@@ -589,4 +589,15 @@ scenario('Doors', 'Beasts bash, people open', 'Beasts and other animal-like Mobs
   T.check('an Aberrant bashes', g('Mind Horror', 'Aberrant') === 'bash'); T.check('a swarm bashes', g('Glimmermote Swarm', 'Celestial Janitor') === 'bash');
   T.check('a Humanoid opens', g('Goblin', 'Humanoid') === 'open'); T.check('a Rat Brute (Humanoid) opens', g('Rat Brute', 'Humanoid') === 'open');
   T.check('a Troglodyte opens', g('Troglodyte Pygmy', 'Mutated') === 'open');
+});
+
+// v.0284: a beast that spots a peek charges the door
+scenario('Doors', 'A spotted peek brings the beast', 'Testy peeks and a Wolf (a beast, a Hunter) sees him. It doesn’t hang back like a cunning Mob would: it goes for the door.', async T => {
+  T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
+  const w = T.mob({ name: 'Wolf', type: 'Beast', x: 12, y: 5, str: 30 }), cody = T.crawler({ name: 'Testy', x: 9, y: 5 }); T.show();
+  T.check('a Wolf bashes doors and hunts', mobDoorMode(w) === 'bash' && aiPersona(w) === 'hunter');
+  T.roll(1); mutate(() => doorAct(cody, doorW(), 'peek')); await T.wait(1500);
+  T.check('the peek is spotted and the fight starts', state.combat.active && !w.unaware);
+  const d = T.mine(w)[0];
+  T.check('the Wolf goes for the door', d && d.bashDoor && !/waits back/.test(d.aiWhy || ''), d && d.aiWhy);
 });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0283</title>
+<title>DCC VTT — Combat Core v.0284</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -21211,9 +21211,9 @@ scenario('Doors', 'Ambush at the door: the Ogre comes through', 'Testy stands ri
   await T.fight(og2); const d2 = T.mine(og2)[0]; T.roll(19); mutate(() => mobBashNow(d2)); await T.wait(600);
   T.check('the Ogre bursts through into the doorway', og2.x === 9 && og2.y === 5, `${og2.x},${og2.y}`);
 });
-scenario('Doors', 'A Hunter won’t walk into an ambush', 'Testy waits right by a closed door. A Hunter on the other side won’t bash its way into that; it hangs back and waits. With Testy far away, it bashes.', async T => {
+scenario('Doors', 'A cunning Mob won’t walk into an ambush', 'Testy waits right by a closed door. A Goblin Scout (a Hunter with wits) on the other side won’t bash its way into that; it hangs back and waits. With Testy far away, it bashes.', async T => {
   T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
-  const h = T.mob({ name: 'Wolf', x: 13, y: 5, str: 30, doorMode: 'bash', aiPersona: 'hunter' }), cody = T.crawler({ name: 'Testy', x: 8, y: 5 }); T.show();
+  const h = T.mob({ name: 'Goblin Scout', type: 'Humanoid', x: 13, y: 5, str: 30, doorMode: 'bash', aiPersona: 'hunter' }), cody = T.crawler({ name: 'Testy', x: 8, y: 5 }); T.show();
   await T.fight(h);
   let d = T.mine(h)[0];
   T.check('it doesn’t bash', d && !d.bashDoor, d && d.aiWhy);
@@ -21221,7 +21221,7 @@ scenario('Doors', 'A Hunter won’t walk into an ambush', 'Testy waits right by 
   T.check('at least 15 ft from the door', d && distFt(doorSpot(doorW()), { ...h, x: (d.moveTo || h).x, y: (d.moveTo || h).y }) >= 15);
   await T.say('Testy walks away from the door.');
   T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
-  const h2 = T.mob({ name: 'Wolf', x: 13, y: 5, str: 30, doorMode: 'bash', aiPersona: 'hunter' }); T.crawler({ name: 'Testy', x: 1, y: 5 }); T.show();
+  const h2 = T.mob({ name: 'Goblin Scout', type: 'Humanoid', x: 13, y: 5, str: 30, doorMode: 'bash', aiPersona: 'hunter' }); T.crawler({ name: 'Testy', x: 1, y: 5 }); T.show();
   await T.fight(h2); d = T.mine(h2)[0];
   T.check('no one lying in wait: it bashes', d && d.bashDoor, d && d.aiWhy);
 });
@@ -21330,6 +21330,17 @@ scenario('Doors', 'Beasts bash, people open', 'Beasts and other animal-like Mobs
   T.check('an Aberrant bashes', g('Mind Horror', 'Aberrant') === 'bash'); T.check('a swarm bashes', g('Glimmermote Swarm', 'Celestial Janitor') === 'bash');
   T.check('a Humanoid opens', g('Goblin', 'Humanoid') === 'open'); T.check('a Rat Brute (Humanoid) opens', g('Rat Brute', 'Humanoid') === 'open');
   T.check('a Troglodyte opens', g('Troglodyte Pygmy', 'Mutated') === 'open');
+});
+
+// v.0284: a beast that spots a peek charges the door
+scenario('Doors', 'A spotted peek brings the beast', 'Testy peeks and a Wolf (a beast, a Hunter) sees him. It doesn’t hang back like a cunning Mob would: it goes for the door.', async T => {
+  T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
+  const w = T.mob({ name: 'Wolf', type: 'Beast', x: 12, y: 5, str: 30 }), cody = T.crawler({ name: 'Testy', x: 9, y: 5 }); T.show();
+  T.check('a Wolf bashes doors and hunts', mobDoorMode(w) === 'bash' && aiPersona(w) === 'hunter');
+  T.roll(1); mutate(() => doorAct(cody, doorW(), 'peek')); await T.wait(1500);
+  T.check('the peek is spotted and the fight starts', state.combat.active && !w.unaware);
+  const d = T.mine(w)[0];
+  T.check('the Wolf goes for the door', d && d.bashDoor && !/waits back/.test(d.aiWhy || ''), d && d.aiWhy);
 });
 /* ---------- v.0270 (GM request): handguns are reloaded, gun by gun ----------
    v.0271: the book's rule (Handgun, p. Skills): "Spend one Action to reload after a Major Fail or worse." A Handgun weapon that
@@ -21573,7 +21584,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    (the door slamming whoever's behind it and Staggering the rest within 10 ft was already there, v.0231, both sides alike):
    • The Mob comes through with the bash: when its bash bursts the door, it uses its Step to push into the doorway square on
      the far side, in the same turn (if that square is free; whoever just got slammed there keeps it).
-   • Cunning Mobs don't take the bait: a 🐺 Hunter, 🏹 Skirmisher, 🛡 Guard or 🐀 Coward that knows crawlers are lying in wait
+   • Cunning Mobs don't take the bait: a 🐺 Hunter, 🏹 Skirmisher, 🛡 Guard or 🐀 Coward with hands and wits (v.0284: not beasts,
+     animals and other door-bashers by nature, which charge) that knows crawlers are lying in wait
      within 15 ft on the other side won't bash; it hangs back at least 15 ft from the door on its own side and waits for them to
      open it. 🪓 Brutes, 🧟 Mindless Mobs and 👑 Bosses bash anyway.
    • Bashing is loud: every attempt, burst or not, is heard by unaware Mobs within 60 ft (around walls, through doors at half),
@@ -21591,6 +21603,7 @@ function doorFarCell(m, w) { // the doorway square on the other side from m
 aiPlanOne = (orig => function (m, reserved) {
   const plan = orig.apply(this, arguments);
   if (!plan || !plan.bashDoor || !DOOR_CUNNING.includes(aiPersona(m))) return plan;
+  if (doorGuess(m) === 'bash') return plan; // v.0284 (GM note): beasts and animals don't read an ambush: a spotted peek gets them charging the door
   const w = doorByKey(plan.bashDoor); if (!w) return plan;
   const amb = doorAmbushers(m, w); if (!amb.length) return plan;
   // hang back: the nearest square on its own side at least 15 ft from the door (or stay, if it's already there)
@@ -21788,7 +21801,7 @@ crawlerAttacks = (orig => function (t, noSwap) {
   return [...a, { ...u, name: 'Unarmed Combat (untrained)' }];
 })(crawlerAttacks);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0283';
+const APP_VERSION = 'v.0284';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
