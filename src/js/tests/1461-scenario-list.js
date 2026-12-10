@@ -371,7 +371,7 @@ scenario('Doors', 'Door options read as plain words', 'What a crawler reads abou
 });
 
 // v.0270: handguns hold one shot; each gun reloads on its own; the attack says which gun
-scenario('Crawlers', 'Two pistols: fire, reload, gun by gun', 'Testy holds two pistols. Firing one leaves it empty (it can’t fire again until reloaded); the other still can. Reloading is 1 Action in a fight. A gun that “reloads itself” does so at the end of a round it wasn’t fired. The roll card names the gun.', async T => {
+scenario('Crawlers', 'Two pistols: a bad miss means reloading', 'Testy holds two pistols. A hit leaves the gun loaded; a Major Fail or worse (here a natural 1) empties it, and it can’t fire until reloaded; the other pistol still can. Reloading is 1 Action in a fight. A gun that “reloads itself” does so at the end of a round it wasn’t fired. The roll card names the gun.', async T => {
   T.board({ cols: 20, rows: 10 });
   const c = T.crawler({ name: 'Testy', x: 3, y: 5, dex: 10, skills: [{ name: 'Handgun', rank: 3 }] });
   const g = T.mob({ name: 'Goblin', x: 8, y: 5, hbSlots: 50, hb: 50, dex: 1 });
@@ -384,9 +384,13 @@ scenario('Crawlers', 'Two pistols: fire, reload, gun by gun', 'Testy holds two p
   T.check('the attack’s tooltip names the gun and what it does', /Flintlock of the Gator/.test(attackTip(c, atks[iA])) && /crocodile/.test(attackTip(c, atks[iA])));
   T.roll(15); act('inspAttack', c.id, { dataset: { k: String(iA), tgt: g.id } }); await T.wait(300);
   T.check('the roll card names the gun', state.roll && /Handgun \(Flintlock of the Gator\) vs Goblin/.test(state.roll.label), state.roll && state.roll.label);
-  mutate(() => closeRoll());
   const A = itemOf(c, 'gA'), B = itemOf(c, 'gB');
-  T.check('the Gator is empty after the shot', A.empty === true);
+  mutate(() => revealRoll()); await T.wait(200);
+  T.check('a hit: the Gator is still loaded', !A.empty, state.roll && state.roll.tier);
+  mutate(() => closeRoll()); mutate(() => { c.actions = 2; });
+  T.roll(1); act('inspAttack', c.id, { dataset: { k: String(iA), tgt: g.id } }); await T.wait(300); mutate(() => revealRoll()); await T.wait(200);
+  T.check('a natural 1 (worse than a Major Fail): the Gator needs reloading', A.empty === true, state.roll && state.roll.tier);
+  mutate(() => closeRoll()); mutate(() => { c.actions = 2; });
   T.check('an empty gun can’t fire', /empty/.test(attackBlocked(c, crawlerAttacks(c)[iA]) || ''), attackBlocked(c, crawlerAttacks(c)[iA]));
   T.check('the other pistol still can', !attackBlocked(c, crawlerAttacks(c)[iB]), attackBlocked(c, crawlerAttacks(c)[iB]));
   T.check('the deck shows a Reload button for the Gator', /data-deckreload="gA"/.test(gunsHTML(c, true)) && !/data-deckreload="gB"/.test(gunsHTML(c, true)));

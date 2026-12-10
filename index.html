@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0270</title>
+<title>DCC VTT — Combat Core v.0271</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -21058,7 +21058,7 @@ scenario('Doors', 'Door options read as plain words', 'What a crawler reads abou
 });
 
 // v.0270: handguns hold one shot; each gun reloads on its own; the attack says which gun
-scenario('Crawlers', 'Two pistols: fire, reload, gun by gun', 'Testy holds two pistols. Firing one leaves it empty (it can’t fire again until reloaded); the other still can. Reloading is 1 Action in a fight. A gun that “reloads itself” does so at the end of a round it wasn’t fired. The roll card names the gun.', async T => {
+scenario('Crawlers', 'Two pistols: a bad miss means reloading', 'Testy holds two pistols. A hit leaves the gun loaded; a Major Fail or worse (here a natural 1) empties it, and it can’t fire until reloaded; the other pistol still can. Reloading is 1 Action in a fight. A gun that “reloads itself” does so at the end of a round it wasn’t fired. The roll card names the gun.', async T => {
   T.board({ cols: 20, rows: 10 });
   const c = T.crawler({ name: 'Testy', x: 3, y: 5, dex: 10, skills: [{ name: 'Handgun', rank: 3 }] });
   const g = T.mob({ name: 'Goblin', x: 8, y: 5, hbSlots: 50, hb: 50, dex: 1 });
@@ -21071,9 +21071,13 @@ scenario('Crawlers', 'Two pistols: fire, reload, gun by gun', 'Testy holds two p
   T.check('the attack’s tooltip names the gun and what it does', /Flintlock of the Gator/.test(attackTip(c, atks[iA])) && /crocodile/.test(attackTip(c, atks[iA])));
   T.roll(15); act('inspAttack', c.id, { dataset: { k: String(iA), tgt: g.id } }); await T.wait(300);
   T.check('the roll card names the gun', state.roll && /Handgun \(Flintlock of the Gator\) vs Goblin/.test(state.roll.label), state.roll && state.roll.label);
-  mutate(() => closeRoll());
   const A = itemOf(c, 'gA'), B = itemOf(c, 'gB');
-  T.check('the Gator is empty after the shot', A.empty === true);
+  mutate(() => revealRoll()); await T.wait(200);
+  T.check('a hit: the Gator is still loaded', !A.empty, state.roll && state.roll.tier);
+  mutate(() => closeRoll()); mutate(() => { c.actions = 2; });
+  T.roll(1); act('inspAttack', c.id, { dataset: { k: String(iA), tgt: g.id } }); await T.wait(300); mutate(() => revealRoll()); await T.wait(200);
+  T.check('a natural 1 (worse than a Major Fail): the Gator needs reloading', A.empty === true, state.roll && state.roll.tier);
+  mutate(() => closeRoll()); mutate(() => { c.actions = 2; });
   T.check('an empty gun can’t fire', /empty/.test(attackBlocked(c, crawlerAttacks(c)[iA]) || ''), attackBlocked(c, crawlerAttacks(c)[iA]));
   T.check('the other pistol still can', !attackBlocked(c, crawlerAttacks(c)[iB]), attackBlocked(c, crawlerAttacks(c)[iB]));
   T.check('the deck shows a Reload button for the Gator', /data-deckreload="gA"/.test(gunsHTML(c, true)) && !/data-deckreload="gB"/.test(gunsHTML(c, true)));
@@ -21085,10 +21089,10 @@ scenario('Crawlers', 'Two pistols: fire, reload, gun by gun', 'Testy holds two p
   T.check('after the fight every gun is loaded', !A.empty && !B.empty);
 });
 /* ---------- v.0270 (GM request): handguns are reloaded, gun by gun ----------
-   Table rule: every Handgun weapon (Frank's flintlocks, any pistol) holds one shot. Firing it leaves it empty; an empty gun
-   can't fire until it's reloaded, which is 1 Action in a fight (Step 4, Act) and free outside one. (The book only asks for a
-   reload after a Major Fail or worse; this is stricter, so a gun with `noReload: true` on it is left out.)
-   • The deck's Combat tab and the GM's Inspect show a 🔫 row per handgun in hand: Loaded / Empty, and 🔄 Reload on each.
+   v.0271: the book's rule (Handgun, p. Skills): "Spend one Action to reload after a Major Fail or worse." A Handgun weapon that
+   rolls a Major Fail or a Critical Fail on its Attack is empty; an empty gun can't fire until it's reloaded, which is 1 Action
+   in a fight (Step 4, Act) and free outside one. (A gun with `noReload: true` on it is left out.)
+   • The deck's Combat tab and the GM's Inspect show a 🔫 row per handgun in hand: Loaded / Empty, and 🔄 Reload on an empty one.
    • A weapon whose notes say it "reloads itself" (Flintlock of the Deathroll) does so at the end of any round of combat in
      which it wasn't fired.
    • When a fight ends, every gun is loaded again (there's time between fights). */
@@ -21103,9 +21107,18 @@ startRoll = (orig => function (opts) {
   const k = opts && opts.kind === 'attack' && opts.ctx && opts.ctx.attack, c = k && tok(opts.crawlerId), w = atkWeapon(c, k);
   if (gunEmpty(w)) return `${w.name} is empty: reload it first.`;
   const err = orig.apply(this, arguments);
-  if (!err && isGun(w)) { w.empty = true; w.firedRound = state.combat.active ? state.combat.round : null; }
+  if (!err && isGun(w)) w.firedRound = state.combat.active ? state.combat.round : null;
   return err;
 })(startRoll);
+const RELOAD_TIERS = ['Major Fail', 'Critical Fail']; // "after a Major Fail or worse"
+revealRoll = (orig => function () {
+  const r = state.roll, res = orig.apply(this, arguments);
+  if (r && r.revealed && r.kind === 'attack' && RELOAD_TIERS.includes(r.tier)) {
+    const c = tok(r.crawlerId), w = atkWeapon(c, r.ctx && r.ctx.attack);
+    if (isGun(w) && !w.empty) { w.empty = true; log(`🔫 ${w.name} needs reloading (${r.tier}): 1 Action.`); if (c) deckNote(c, `🔫 ${w.name} jams on the ${r.tier}. Reload it before it fires again (1 Action).`); }
+  }
+  return res;
+})(revealRoll);
 function reloadGun(c, id) { // returns a message when it can't, '' when done
   const w = c && itemOf(c, id), fight = state.combat.active;
   if (!c || !isGun(w)) return 'That isn’t a gun.'; if (!w.empty) return `${w.name} is already loaded.`;
@@ -21166,7 +21179,7 @@ startRoll = (orig => function (opts) {
 })(startRoll);
 document.head.insertAdjacentHTML('beforeend', `<style>.tp-w { margin: 4px 0 6px; padding: 5px 7px; border-radius: 6px; background: #0f172a; border: 1px solid #334155 } .tp-w .tp-n { margin-top: 3px } .tp-tag.warn { background: #78350f; color: #fde68a }</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0270';
+const APP_VERSION = 'v.0271';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

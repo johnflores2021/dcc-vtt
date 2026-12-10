@@ -1,8 +1,8 @@
 /* ---------- v.0270 (GM request): handguns are reloaded, gun by gun ----------
-   Table rule: every Handgun weapon (Frank's flintlocks, any pistol) holds one shot. Firing it leaves it empty; an empty gun
-   can't fire until it's reloaded, which is 1 Action in a fight (Step 4, Act) and free outside one. (The book only asks for a
-   reload after a Major Fail or worse; this is stricter, so a gun with `noReload: true` on it is left out.)
-   • The deck's Combat tab and the GM's Inspect show a 🔫 row per handgun in hand: Loaded / Empty, and 🔄 Reload on each.
+   v.0271: the book's rule (Handgun, p. Skills): "Spend one Action to reload after a Major Fail or worse." A Handgun weapon that
+   rolls a Major Fail or a Critical Fail on its Attack is empty; an empty gun can't fire until it's reloaded, which is 1 Action
+   in a fight (Step 4, Act) and free outside one. (A gun with `noReload: true` on it is left out.)
+   • The deck's Combat tab and the GM's Inspect show a 🔫 row per handgun in hand: Loaded / Empty, and 🔄 Reload on an empty one.
    • A weapon whose notes say it "reloads itself" (Flintlock of the Deathroll) does so at the end of any round of combat in
      which it wasn't fired.
    • When a fight ends, every gun is loaded again (there's time between fights). */
@@ -17,9 +17,18 @@ startRoll = (orig => function (opts) {
   const k = opts && opts.kind === 'attack' && opts.ctx && opts.ctx.attack, c = k && tok(opts.crawlerId), w = atkWeapon(c, k);
   if (gunEmpty(w)) return `${w.name} is empty: reload it first.`;
   const err = orig.apply(this, arguments);
-  if (!err && isGun(w)) { w.empty = true; w.firedRound = state.combat.active ? state.combat.round : null; }
+  if (!err && isGun(w)) w.firedRound = state.combat.active ? state.combat.round : null;
   return err;
 })(startRoll);
+const RELOAD_TIERS = ['Major Fail', 'Critical Fail']; // "after a Major Fail or worse"
+revealRoll = (orig => function () {
+  const r = state.roll, res = orig.apply(this, arguments);
+  if (r && r.revealed && r.kind === 'attack' && RELOAD_TIERS.includes(r.tier)) {
+    const c = tok(r.crawlerId), w = atkWeapon(c, r.ctx && r.ctx.attack);
+    if (isGun(w) && !w.empty) { w.empty = true; log(`🔫 ${w.name} needs reloading (${r.tier}): 1 Action.`); if (c) deckNote(c, `🔫 ${w.name} jams on the ${r.tier}. Reload it before it fires again (1 Action).`); }
+  }
+  return res;
+})(revealRoll);
 function reloadGun(c, id) { // returns a message when it can't, '' when done
   const w = c && itemOf(c, id), fight = state.combat.active;
   if (!c || !isGun(w)) return 'That isn’t a gun.'; if (!w.empty) return `${w.name} is already loaded.`;
