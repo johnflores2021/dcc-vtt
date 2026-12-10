@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0241</title>
+<title>DCC VTT — Combat Core v.0242</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -19333,13 +19333,18 @@ function noticedFight(c, noticers, why) {
 const swarmUnit = t => Math.max(1, num(t.baseSize, 1));
 const swarmSqueezes = t => !!t && typeof swarmOn === 'function' && swarmOn(t);
 function swarmFitsAt(t, x, y) { try { return !!findPath({ ...t, __proxy: true, __fitsAt: true, passCrawlers: false }, { x, y }, null); } catch (e) { return false; } }
+// v.0242: a swarm can bunch up and stop in a narrow space: it shrinks to the biggest square that fits there (never smaller
+// than its creatures) and spreads back out to its full size once there's room. Bunched up, it's narrower, so its width
+// bonus to damage dice shrinks too.
+const swarmNatural = t => { const cap = swarmCap(t); return cap ? Math.min(4, Math.max(1, Math.ceil(Math.sqrt(Math.ceil(Math.max(1, swarmAlive(t)) / cap))))) : Math.max(1, num(t.size, 1)); };
+function swarmFitSize(t, x, y) { const u = swarmUnit(t); for (let k = Math.max(u, swarmNatural(t)); k >= u; k--) if (swarmFitsAt({ ...t, size: k }, x, y)) return k; return 0; }
 function swarmFindPath(t, from, to, limit) {
-  const s = Math.max(1, num(t.size, 1)), u = swarmUnit(t), proxy = { ...t, size: u, __proxy: true, passCrawlers: true };
+  const s = Math.max(1, swarmNatural(t)), u = swarmUnit(t), proxy = { ...t, size: u, __proxy: true, passCrawlers: true };
   const sx = Math.round(from.x), sy = Math.round(from.y);
   const lim = limit != null ? limit : 5 * (Math.max(Math.abs(Math.round(to.x) - sx), Math.abs(Math.round(to.y) - sy)) + 40);
   const flow = findPath(proxy, { x: sx, y: sy }, null, lim) || new Map(); // where its lead creatures can get to, and the cost
   const out = new Map();
-  for (const [k, cost] of flow) { const [x, y] = k.split(',').map(Number); if ((x === sx && y === sy) || swarmFitsAt(t, x, y)) out.set(k, cost); }
+  for (const [k, cost] of flow) { const [x, y] = k.split(',').map(Number); if ((x === sx && y === sy) || swarmFitSize(t, x, y)) out.set(k, cost); }
   if (limit != null) return out;
   const tx = Math.round(to.x), ty = Math.round(to.y), cost = out.get(CK(tx, ty)); if (cost == null) return null;
   const p = findPath(proxy, { x: sx, y: sy }, { x: tx, y: ty });
@@ -19358,17 +19363,24 @@ aiBestSpot = (orig => function (m, c, a, spots, reserved, prefFar) {
   return best < 0 ? orig.apply(this, arguments) : orig.call(this, m, c, a, scored.filter(([, n]) => n === best).map(([sp]) => sp), reserved, prefFar);
 })(aiBestSpot);
 // ===== The squeeze: the GM's app records the route when a swarm couldn't have moved as one solid block =====
+function swarmFitHere(t) { // bunch up or spread out to fit where it stands
+  if (!swarmOn(t) || t.x == null || !inScene(t)) return;
+  const k = swarmFitSize(t, Math.round(t.x), Math.round(t.y)); if (!k) return;
+  if (k !== t.size) t.size = k; if (k < swarmNatural(t)) t.bunched = true; else delete t.bunched;
+}
+swarmSync = (orig => function (t) { const r = orig.apply(this, arguments); try { if (!IS_PLAYER) swarmFitHere(t); } catch (e) {} return r; })(swarmSync);
 function swarmMoveCheck() {
   if (IS_PLAYER) return;
   for (const t of state.tokens) {
     if (t.kind !== 'mob' || t.x == null) continue;
     const at = { x: Math.round(t.x), y: Math.round(t.y), sc: t.scene || '' }, was = t._flowAt; t._flowAt = at;
-    if (!was || was.sc !== at.sc || (was.x === at.x && was.y === at.y) || !swarmOn(t) || num(t.size, 1) <= swarmUnit(t)) continue;
-    let solid = null; try { solid = findPath({ ...t, __proxy: true, passCrawlers: true }, was, at); } catch (e) {}
-    if (solid) continue; // it could move as one block: a normal glide
+    const s0 = num(t.size, 1); if (swarmOn(t) && t.x != null) swarmFitHere(t);
+    if (!was || was.sc !== at.sc || (was.x === at.x && was.y === at.y) || !swarmOn(t) || Math.max(s0, swarmNatural(t)) <= swarmUnit(t)) continue;
+    let solid = null; try { solid = findPath({ ...t, size: Math.max(s0, swarmNatural(t)), __proxy: true, passCrawlers: true }, was, at); } catch (e) {}
+    if (solid && !t.bunched) continue; // it could move as one block: a normal glide
     let p = null; try { p = findPath({ ...t, size: swarmUnit(t), __proxy: true, passCrawlers: true }, was, at); } catch (e) {}
     if (!p || !p.path || p.path.length < 2) continue;
-    t.squeeze = { id: uid(), at: Date.now(), from: { x: was.x, y: was.y }, path: p.path.slice(0, 80), s: num(t.size, 1), u: swarmUnit(t) };
+    t.squeeze = { id: uid(), at: Date.now(), from: { x: was.x, y: was.y }, path: p.path.slice(0, 80), s: s0, s1: num(t.size, 1), u: swarmUnit(t) };
   }
 }
 mutate = (orig => function (fn) { return orig(() => { const r = fn(); if (r !== false) { try { swarmMoveCheck(); } catch (e) { console.error(e); } } return r; }); })(mutate);
@@ -19378,7 +19390,7 @@ const congaSeen = new Set();
 function congaPlay(t, el) {
   const q = t.squeeze, c = state.map.cell, layer = el.parentNode && el.parentNode.parentNode; if (!q || !layer || state.fxOff) return;
   const px = (x, y, sz) => ({ x: state.map.offX + (x + sz / 2) * c, y: state.map.offY + (y + sz / 2) * c });
-  const pts = [px(q.from.x, q.from.y, q.s), ...q.path.slice(1, -1).map(p => px(p.x, p.y, q.u)), px(t.x, t.y, q.s)];
+  const pts = [px(q.from.x, q.from.y, q.s), ...q.path.slice(1, -1).map(p => px(p.x, p.y, q.u)), px(t.x, t.y, q.s1 || q.s)];
   const seg = []; let L = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); seg.push(d); L += d; }
   if (L < 1) return;
   const at = d => { let i = 0; while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; } const f = seg[i] ? Math.min(1, d / seg[i]) : 0, a = pts[i], b = pts[i + 1] || a; return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, ang: Math.atan2(b.y - a.y, b.x - a.x) }; };
@@ -19419,8 +19431,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .token.congaPool { animation: congaPool .65s cubic-bezier(.3,1.6,.5,1) }
   @keyframes congaPool { 0% { transform: scale(.35, .35); opacity: .2 } 55% { transform: scale(1.12, .9); opacity: 1 } 80% { transform: scale(.96, 1.04) } 100% { transform: none } }
 </style>`);
+swarmHTML = (orig => function (m) { const h = orig.apply(this, arguments); return m && m.bunched && h ? h.replace(' squares</span>', ' squares · bunched up to fit</span>') : h; })(swarmHTML);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0241';
+const APP_VERSION = 'v.0242';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
