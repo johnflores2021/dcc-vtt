@@ -756,3 +756,47 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
   - R0 💥 Frank tries to break through the door (1 Action): d20 15 + 1 Str = 16 vs 11 → it bursts open!
   - R0 👂 The crash brings Canidna 11, Homogenous Humors 2 into the fight.
+
+## 12/10/2026, 2:08:52 PM (3 notes)
+
+### 1. when crawlers peak and probably other door functions i see no indicator that they did or didnt get detected while doing it. id say if they get detected lots flash a banner for a few seconds that says SPOTTED
+- **When:** 12/10/2026, 2:04:26 PM · v.0273 · johnflores2021.github.io
+- **Situation:** battle map · combat round 5, Step 2: React · Floor 1 · GM tab: inspect · decks: 7 · online: on
+- **Selected:** Frank (crawler L5, HB 4/10, MP 4, Actions 2, Fatigued)
+- **Last log lines:**
+  - R1 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+  - R0 Frank moves 10 ft (the Step of their next Action, which then brings no second Step). 0 ft left before their next Action.
+  - R0 Frank moves 30 ft (1 Move Action, −1 AP + the Step of their next Action, which then brings no second Step). 0 ft left before their next Action.
+  - R0 👁 Frank peeks through the door (1 Action): sees Homogenous Humors 4 · Stealth 7: noticed by Homogenous Humors 4.
+  - R1 ⚔️ Mobs are in the fight: Round 1 starts at Step 1.
+  - R1 🤖 1 Mob planned its turn. Adjust anything, then move on.
+  - R1 Declarations revealed: 1. Crawlers may react.
+
+### 2. when a mob bashes a door the crawlers should get the banner that the mob did that buuuut they should not see the math below it
+- **When:** 12/10/2026, 2:05:35 PM · v.0273 · johnflores2021.github.io
+- **Situation:** battle map · combat round 6, Step 4: Act · Floor 1 · GM tab: inspect · decks: 7 · online: on
+- **Selected:** Frank (crawler L5, HB 9/10, MP 4, Actions 2, Fatigued)
+- **Last log lines:**
+  - R1 Healing Potion → Frank: Frank heals 5 slot(s). HB 9/10.
+  - R1 Frank moves 40 ft (1 Move Action, −1 AP). 0 ft left before their next Action.
+  - R2 Round 2 begins.
+  - R2 🤖 1 Mob planned its turn. Adjust anything, then move on.
+  - R2 Declarations revealed: 1. Crawlers may react.
+  - R2 Homogenous Humors 4 moves.
+  - R2 💥 Homogenous Humors 4 bashes the door: d20 5 + 1 Str = 6 vs 10 → it holds.
+  - R2 Crawler Action Phase.
+
+### 3. crawler roll banner for evading is still going away way to fast when automation is on
+- **When:** 12/10/2026, 2:08:48 PM · v.0274 · johnflores2021.github.io
+- **Situation:** battle map · combat round 9, Step 3: Resolve · Floor 1 · GM tab: inspect · decks: 7 · online: on
+- **Selected:** Frank (crawler L5, HB 3/10, MP 4, Actions 1, Fatigued)
+- **Last log lines:**
+  - R1 Declarations revealed: 2. Crawlers may react.
+  - R1 Frank Evades (1 Action): Barflie 18: Club d20 3 → 6 vs 14 = Standard Fail · Barflie 12: Club d20 4 → 7 vs 14 = Standard Fail — locked in
+  - R1 Barflie 18 moves and uses Club: 1d6+3 = 4 → Frank
+  - R1 Barflie 12 moves and uses Club: 1d6+3 = 8 → Frank
+  - R1 Frank's Evade vs Barflie 18: Club: Standard Fail
+  - R1 Frank's Evade vs Barflie 12: Club: Standard Fail
+  - R1 Frank takes 4 Bludgeoning → 2 slots (slot = 2). HB 7/10.
+  - R1 Frank takes 8 Bludgeoning → 4 slots (slot = 2). HB 3/10.
