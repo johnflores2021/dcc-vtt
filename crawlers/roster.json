@@ -1,7 +1,7 @@
 {
  "app": "dcc-vtt-crawlers",
  "v": 1,
- "savedAt": 1796858747443,
+ "savedAt": 1796912782440,
  "crawlers": [
   {
    "name": "Alyssa",
@@ -823,7 +823,7 @@
   },
   {
    "name": "David Rang",
-   "savedAt": 1796858747436,
+   "savedAt": 1796912782440,
    "level": 1,
    "race": "Human",
    "cls": "",
@@ -843,9 +843,9 @@
     "dex": 2,
     "cha": 3,
     "hbSlots": 10,
-    "hb": 10,
+    "hb": 8,
     "slotOverride": 0,
-    "mp": 6,
+    "mp": 2,
     "mpExtra": 0,
     "dr": "",
     "move": 20,
@@ -963,7 +963,7 @@
     "inventory": [
      {
       "slot": "none",
-      "qty": 5,
+      "qty": 4,
       "weight": 0,
       "hands": 1,
       "shield": false,
@@ -1029,27 +1029,32 @@
      "pack rat"
     ],
     "mv": {
-     "round": 14,
-     "used": 5,
+     "round": 9,
+     "used": 0,
      "moves": 0,
-     "early": 1,
-     "step": 5,
+     "early": 0,
+     "step": 10,
      "left": 0,
-     "seen": 0
+     "seen": 2
     },
     "lastMove": {
-     "ft": 5,
+     "ft": 15,
      "rough": false
     },
     "buffs": [],
-    "atkR": 11,
+    "atkR": 8,
     "cdR": {
-     "Soul Collector": 11
+     "Soul Collector": 8
     },
     "lastShot": {
-     "round": 11,
+     "round": 8,
      "itemId": "",
      "skill": "Soul Collector"
+    },
+    "potions": {
+     "stat": 0,
+     "skill": 0,
+     "lastRound": 7
     }
    }
   },
