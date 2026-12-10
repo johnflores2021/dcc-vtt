@@ -1,0 +1,72 @@
+/* ---------- v.0264 (GM request): 🤖 Auto — the combat steps move on by themselves ----------
+   A toggle next to the phase button on the top bar. While it's on, the app moves to the next step as soon as nothing is
+   left that someone has to do, after a short beat so everyone sees what happened:
+   • Declare: the Mobs have planned → on to React.
+   • React: every crawler is locked in (or has nothing to react to) → Resolve.
+   • Resolve: the Mobs are done walking, bashing and attacking → Act.
+   • Act: every crawler has spent or ended their Actions → Clean Up. (The "Everyone's done" pop-up is skipped.)
+   • Clean Up → next round.
+   It always waits for: a roll a player still has to reveal, a hit that's still landing, a pop-up that's open, Mobs moving.
+   A roll card that's finished (revealed, damage shown) closes by itself after a moment, like pressing Done.
+   Setup (Step 0) and starting combat stay with the GM. The button shows what it's waiting on. Off by default. */
+const AUTO = { key: '', since: null, rollId: null, rollAt: 0, why: '' };
+const AUTO_DWELL = [2500, 1200, 2000, 1500, 2500]; // ms of "nothing to do" before each step moves on
+function autoCrew() { return state.tokens.filter(t => t.kind === 'crawler' && inScene(t) && !t.dead && t.dying == null); }
+function autoRollDone(r) {
+  if (!r || !r.revealed || (r.ctx && r.ctx.retarget)) return false;
+  if (r.kind === 'attack' && SUCCESS_TIERS.includes(r.tier) && !r.damageDone && !r.sealed) return false;
+  return !(typeof dmgHolding === 'function' && dmgHolding());
+}
+function autoWaitingOn() { // '' = nothing left to do in this step
+  const c = state.combat;
+  if (!c.active) return 'off'; if (c.paused) return 'paused'; if (c.setup) return 'Setup is yours';
+  const m = $('#modal'); if (m && m.classList.contains('on')) return 'a pop-up';
+  const r = state.roll;
+  if (r) { const who = tok(r.crawlerId); return autoRollDone(r) ? 'roll card' : r.revealed ? 'the hit' : `${who ? who.name + '’s' : 'a'} roll`; }
+  if ((state.rollQueue || []).length) return 'rolls';
+  if (state.resolveQ || state.tokens.some(t => t.walking)) return 'Mobs moving';
+  if ((state.decls || []).some(d => d.bashDoor && !d.bashDone && c.step >= 2 && (doorByKey(d.bashDoor) || [])[4] === 'door')) return 'a door bash';
+  if (typeof bleedWait !== 'undefined' && bleedWait && bleedWait.length) return 'the hit';
+  const crew = autoCrew();
+  if (c.step === 1 && c.round > 0) { const n = crew.filter(t => !isLocked(t)); if (n.length) return n.map(t => t.name).join(', '); }
+  if (c.step === 3) { const n = crew.filter(t => num(t.actions) > 0); if (n.length) return n.map(t => t.name).join(', '); }
+  return '';
+}
+function autoLabel() {
+  if (!state.autoPhases) return '🤖 Auto';
+  const w = AUTO.why; return `🤖 Auto${w === '' ? ' · ▸' : w === 'off' ? '' : ` · ${esc(w.length > 22 ? w.slice(0, 21) + '…' : w)}`}`;
+}
+function autoTick() {
+  if (IS_PLAYER || !state.autoPhases || (typeof SCN !== 'undefined' && SCN.running && !SCN.autoOK)) { AUTO.since = null; return; }
+  const c = state.combat, key = `${c.active}|${c.round}|${c.step}|${!!c.setup}`;
+  if (key !== AUTO.key) { AUTO.key = key; AUTO.since = null; }
+  const r = state.roll; // a finished roll card closes itself after a moment
+  if (r && autoRollDone(r)) { if (AUTO.rollId !== r.id) { AUTO.rollId = r.id; AUTO.rollAt = Date.now(); } else if (Date.now() - AUTO.rollAt > 2600) { AUTO.rollId = null; act('closeRoll'); } }
+  const why = autoWaitingOn(); if (why !== AUTO.why) { AUTO.why = why; const b = document.querySelector('[data-act="autoPhases"]'); if (b) b.innerHTML = autoLabel(); }
+  if (why) { AUTO.since = null; return; }
+  if (AUTO.since == null) { AUTO.since = Date.now(); return; }
+  if (Date.now() - AUTO.since < (AUTO_DWELL[c.round === 0 ? 3 : c.step] || 1500)) return;
+  AUTO.since = null; AUTO.key = ''; act('nextStep');
+}
+if (!IS_PLAYER) setInterval(autoTick, 300);
+renderTopbar = (orig => function () {
+  const r = orig.apply(this, arguments), el = $('#topbar'); if (!el || state.mode === 'explore') return r;
+  const anchor = el.querySelector('.tb-next') || el.querySelector('[data-act="combatResume"]'); if (!anchor) return r;
+  anchor.insertAdjacentHTML('afterend', `<button class="tb-btn tb-auto ${state.autoPhases ? 'on' : ''}" data-act="autoPhases" title="${state.autoPhases
+    ? 'Auto is on: each step moves on by itself once nothing is left to do (finished roll cards close themselves). Click to turn it off.'
+    : 'Turn on Auto: the combat steps move on by themselves once nobody has anything left to do. Setup and starting combat stay with you.'}">${autoLabel()}</button>`);
+  return r;
+})(renderTopbar);
+act = (orig => function (name) {
+  if (name === 'autoPhases') { mutate(() => { state.autoPhases = !state.autoPhases; }); AUTO.since = null; AUTO.why = '?'; toast(state.autoPhases ? '🤖 Auto on: steps move on by themselves.' : '🤖 Auto off.'); return; }
+  if (name === 'nextStep') { AUTO.since = null; } // a manual move restarts the beat
+  return orig.apply(this, arguments);
+})(act);
+openModal = (orig => function (html) { // the "Everyone's done — move on?" question answers itself
+  if (state.autoPhases && !IS_PLAYER && /Everyone's done/.test(String(html))) return;
+  return orig.apply(this, arguments);
+})(openModal);
+document.head.insertAdjacentHTML('beforeend', `<style>
+.tb-btn.tb-auto { white-space: nowrap; max-width: 230px; overflow: hidden; text-overflow: ellipsis }
+.tb-btn.tb-auto.on { background: #0e7490; border-color: #22d3ee; color: #ecfeff; box-shadow: 0 0 0 1px #22d3ee55, 0 0 12px #22d3ee44 }
+</style>`);

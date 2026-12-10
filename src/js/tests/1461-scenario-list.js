@@ -298,3 +298,25 @@ scenario('Rounds & board', 'Saved boards keep start spots and crawler places', '
     T.check('crawlers stand where they did when it was saved', cody.x === 6 && cody.y === 7 && al.x === 8 && al.y === 7, `${cody.x},${cody.y} / ${al.x},${al.y}`);
   } finally { savedBoards.list = was; if (A) sbFiles.delete(A.path + '@' + A.sha); if (B) sbFiles.delete(B.path + '@' + B.sha); }
 });
+
+// v.0264: 🤖 Auto
+scenario('Rounds & board', '🤖 Auto moves the steps on by itself', 'With Auto on, Declare moves on by itself, React waits for Cody to lock in, Resolve waits for the Goblin, Act waits for Cody to end his turn, then Clean Up rolls into the next round.', async T => {
+  T.board({ cols: 20, rows: 10 });
+  const cody = T.crawler({ name: 'Cody', x: 4, y: 5, hbSlots: 20, hb: 20 }), gob = T.mob({ name: 'Goblin', x: 7, y: 5, hbSlots: 30, hb: 30 }); T.show();
+  await T.fight(gob);
+  const c = state.combat, at = () => `R${c.round} S${c.step}`, waitFor = async (ok, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (ok()) return true; await scnSleep(100); } return ok(); };
+  SCN.autoOK = true; mutate(() => { state.autoPhases = true; });
+  try {
+    T.check('the fight is on Declare', c.step === 0 && !c.setup, at());
+    T.check('Declare moves on to React by itself', await waitFor(() => c.step === 1, 6000), at());
+    await scnSleep(2500); T.check('React waits for Cody to lock in', c.step === 1 && /Cody/.test(AUTO.why), `${at()} · ${AUTO.why}`);
+    mutate(() => { state.locked[cody.id] = true; });
+    T.check('…then Resolve runs', await waitFor(() => c.step >= 2, 5000), at());
+    T.check('Resolve finishes and Act begins', await waitFor(() => c.step === 3, 20000), at());
+    await scnSleep(2500); T.check('Act waits for Cody', c.step === 3 && /Cody/.test(AUTO.why), `${at()} · ${AUTO.why}`);
+    const r0 = c.round; mutate(() => { endTurn(cody); });
+    T.check('Clean Up, then the next round', await waitFor(() => c.round === r0 + 1 && c.step >= 0, 9000), at());
+    mutate(() => { state.autoPhases = false; }); const k = at(); await scnSleep(4000);
+    T.check('Auto off: nothing moves on', at() === k, `${k} → ${at()}`);
+  } finally { SCN.autoOK = false; state.autoPhases = false; if (state.roll) mutate(() => closeRoll()); }
+});
