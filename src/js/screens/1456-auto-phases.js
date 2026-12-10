@@ -23,7 +23,8 @@ function autoWaitingOn() { // '' = nothing left to do in this step
   const m = $('#modal'); if (m && m.classList.contains('on')) return 'a pop-up';
   const r = state.roll;
   for (const q of (typeof allRolls === 'function' ? allRolls() : [r]).filter(Boolean)) if (typeof dmgBusyD20 === 'function' && dmgBusyD20(q)) return 'dice rolling'; // v.0270: dice still tumbling on screen
-  if (r) { const who = tok(r.crawlerId); return autoRollDone(r) ? 'roll card' : r.revealed ? 'the hit' : `${who ? who.name + '’s' : 'a'} roll`; }
+  const sealedEvade = r && r.kind === 'evade' && c.active && c.step < 2; // v.0275: a locked-in Evade card stays up through React without holding it
+  if (r && !sealedEvade) { const who = tok(r.crawlerId); return autoRollDone(r) ? 'roll card' : r.revealed ? 'the hit' : `${who ? who.name + '’s' : 'a'} roll`; }
   if ((state.rollQueue || []).length) return 'rolls';
   if (state.resolveQ || state.tokens.some(t => t.walking)) return 'Mobs moving';
   if ((state.decls || []).some(d => d.bashDoor && !d.bashDone && c.step >= 2 && (doorByKey(d.bashDoor) || [])[4] === 'door')) return 'a door bash';
@@ -42,7 +43,10 @@ function autoTick() {
   const c = state.combat, key = `${c.active}|${c.round}|${c.step}|${!!c.setup}`;
   if (key !== AUTO.key) { AUTO.key = key; AUTO.since = null; }
   const r = state.roll; // a finished roll card closes itself after a moment
-  if (r && autoRollDone(r)) { if (AUTO.rollId !== r.id) { AUTO.rollId = r.id; AUTO.rollAt = Date.now(); } else if (Date.now() - AUTO.rollAt > 2600) { AUTO.rollId = null; act('closeRoll'); } }
+  // v.0275 (GM note): an Evade card stays until its results have been up for 6 s in Resolve (never closed while it's still sealed)
+  const evade = r && r.kind === 'evade', keep = evade ? 6000 : 2600, ready = r && autoRollDone(r) && !(evade && c.active && c.step < 2);
+  if (ready) { if (AUTO.rollId !== r.id) { AUTO.rollId = r.id; AUTO.rollAt = Date.now(); } else if (Date.now() - AUTO.rollAt > keep) { AUTO.rollId = null; act('closeRoll'); } }
+  else if (r && AUTO.rollId === r.id) AUTO.rollId = null;
   const why = autoWaitingOn(); if (why !== AUTO.why) { AUTO.why = why; const b = document.querySelector('[data-act="autoPhases"]'); if (b) b.innerHTML = autoLabel(); }
   if (why) { AUTO.since = null; return; }
   if (AUTO.since == null) { AUTO.since = Date.now(); return; }
@@ -73,3 +77,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .tb-btn.tb-auto { white-space: nowrap; max-width: 230px; overflow: hidden; text-overflow: ellipsis }
 .tb-btn.tb-auto.on { background: #0e7490; border-color: #22d3ee; color: #ecfeff; box-shadow: 0 0 0 1px #22d3ee55, 0 0 12px #22d3ee44 }
 </style>`);
+// v.0275: an Evade card's results show in Step 3 (Resolve), as the card promises ("Results revealed in Phase 3")
+nextStep = (orig => function () {
+  const r = orig.apply(this, arguments), c = state.combat;
+  if (c.active && c.step === 2) for (const q of (typeof allRolls === 'function' ? allRolls() : [state.roll]).filter(Boolean)) if (q.kind === 'evade' && q.sealed) delete q.sealed;
+  return r;
+})(nextStep);

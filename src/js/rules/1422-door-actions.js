@@ -125,6 +125,9 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
     if (st_ && typeof hiddenLog === 'function') hiddenLog('stealth', { who: c, label: how === 'peek' ? 'Peek (Stealth)' : 'Open quietly (Stealth)', total: st_.tot, nat: st_.nat, ok: !st_.caught.length, dc: st_.dc,
       detail: st_.caught.length ? `noticed by ${st_.caught.map(m => m.name).join(', ')}` : `unnoticed by ${watchers.map(m => m.name).join(', ')}` });
     let tail = '';
+    // v.0275 (GM note): getting spotted at a door is loud and clear on every screen; slipping by unnoticed tells just that crawler
+    if (st_ && st_.caught.length) { celebrate('👀 SPOTTED!', [`${name} was seen at the door`], '#ef4444'); deckNote(c, '👀 Spotted! Something on the other side saw you.'); }
+    else if (st_ && how === 'peek') deckNote(c, '🥷 Unnoticed: nobody saw you peek.');
     if (st_) {
       if (st_.caught.length) { tail = ` · ${st_.txt}: noticed by ${st_.caught.map(m => m.name).join(', ')}`; if (state.combat.active) engageGroup(st_.caught).forEach(m => { delete m.engFresh; }); else if (!noticedFight(c, st_.caught, `${st_.caught[0].name}${st_.caught.length > 1 ? ' and others' : ''} notice${st_.caught.length > 1 ? '' : 's'} ${name} at the door`) && !IS_PLAYER) toast(`👀 ${st_.caught[0].name}${st_.caught.length > 1 ? ' and others' : ''} noticed ${name}. Start the fight when you're ready.`); }
       else { tail = ` · ${st_.txt}: unnoticed`; if (how === 'quiet' && state.combat.active) c.sneak = true; }

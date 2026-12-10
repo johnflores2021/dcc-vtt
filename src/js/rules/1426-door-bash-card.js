@@ -12,18 +12,19 @@ function bashCardShow(e) {
   const el = document.createElement('div'); el.className = 'bashCard';
   const sign = v => `${v >= 0 ? '+' : '−'} ${Math.abs(v)}`;
   el.innerHTML = `<div class="bcH">💥 ${esc(e.name)} bashes the door${e.why ? ` <span class="bcWhy">(${esc(e.why)})</span>` : ''}</div>
-    <div class="bcRow"><div class="bcDie"><span>?</span></div><div class="bcMath">d20 <b class="bcNat">?</b> ${sign(e.mod)} Str = <b class="bcTot">?</b> <span class="muted">vs ${e.dc}</span></div></div>
-    ${e.hold ? `<div class="bcHold">🛡 ${esc(e.hold.name)} holds: d20 ${e.hold.nat} ${sign(e.hold.mod)} Str = <b>${e.hold.tot}</b></div>` : ''}
+    <div class="bcRow"><div class="bcDie"><span>?</span></div>${IS_PLAYER ? '<div class="bcMath muted">…</div>' /* v.0275 (GM note): players see what happens, not the math */ : `<div class="bcMath">d20 <b class="bcNat">?</b> ${sign(e.mod)} Str = <b class="bcTot">?</b> <span class="muted">vs ${e.dc}</span></div>`}</div>
+    ${e.hold ? (IS_PLAYER ? `<div class="bcHold">🛡 ${esc(e.hold.name)} is holding it shut</div>` : `<div class="bcHold">🛡 ${esc(e.hold.name)} holds: d20 ${e.hold.nat} ${sign(e.hold.mod)} Str = <b>${e.hold.tot}</b></div>`) : ''}
     <div class="bcOut"></div>`;
   box.appendChild(el);
   try { doorBashFx(e); } catch (x) {}
   const face = el.querySelector('.bcDie span'); let n = 0;
   const spin = setInterval(() => { face.textContent = 1 + Math.floor(Math.random() * 20); if (++n > 12) { clearInterval(spin); land(); } }, 70);
   function land() {
-    face.textContent = e.nat; el.querySelector('.bcNat').textContent = e.nat; el.querySelector('.bcTot').textContent = e.tot;
-    el.querySelector('.bcDie').classList.add(e.nat === 20 ? 'n20' : e.nat === 1 ? 'n1' : 'ok');
+    if (IS_PLAYER) { face.textContent = e.ok ? '💥' : '🚪'; const mt = el.querySelector('.bcMath'); if (mt) mt.textContent = ''; }
+    else { face.textContent = e.nat; el.querySelector('.bcNat').textContent = e.nat; el.querySelector('.bcTot').textContent = e.tot; }
+    el.querySelector('.bcDie').classList.add(IS_PLAYER ? (e.ok ? 'n1' : 'ok') : e.nat === 20 ? 'n20' : e.nat === 1 ? 'n1' : 'ok');
     try { doorBashLand(e); } catch (x) {}
-    const out = el.querySelector('.bcOut'); out.textContent = e.ok ? 'The door bursts open!' : 'The door holds.'; el.classList.add(e.ok ? 'burst' : 'held');
+    const out = el.querySelector('.bcOut'); out.textContent = e.ok ? 'The door bursts open!' : e.hold ? `${e.hold.name} holds it shut!` : 'The door holds.'; el.classList.add(e.ok ? 'burst' : 'held');
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 500); }, 2600);
   }
 }

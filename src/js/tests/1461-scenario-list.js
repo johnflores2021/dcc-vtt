@@ -417,3 +417,22 @@ scenario('Rounds & board', 'Standing on a body', 'Testy steps onto a dead Goblin
   T.check('a Debuff icon with its stacks', /☠️<i>×2<\/i>/.test(h));
   T.check('a Buff icon with its rounds left', /class="stIc buff"/.test(h) && /<i>3r<\/i>/.test(h));
 });
+
+// v.0275: with Auto on, an Evade card stays up long enough to read
+scenario('Rounds & board', '🤖 Auto leaves Evade dice up to read', 'Testy Evades the Goblin in React with Auto on. The card stays up while it’s locked in, shows its results in Resolve, and only closes after they’ve been up for a while.', async T => {
+  T.board({ cols: 20, rows: 10 });
+  const cody = T.crawler({ name: 'Testy', x: 4, y: 5, hbSlots: 20, hb: 20, dex: 10 }), gob = T.mob({ name: 'Goblin', x: 5, y: 5, hbSlots: 30, hb: 30 }); T.show();
+  await T.fight(gob); mutate(() => nextStep()); // React
+  const c = state.combat, waitFor = async (ok, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (ok()) return true; await scnSleep(100); } return ok(); };
+  T.check('the Goblin is attacking Testy', incomingFor(cody).length > 0, incomingFor(cody).length);
+  mutate(() => { evadeAll(cody); state.locked[cody.id] = true; }); const r = state.roll;
+  T.check('an Evade card is up, locked in', r && r.kind === 'evade' && r.sealed);
+  SCN.autoOK = true; mutate(() => { state.autoPhases = true; });
+  try {
+    await scnSleep(3000); T.check('Auto doesn’t close it while it’s locked in', state.roll === r, `${c.step}`);
+    T.check('Resolve comes', await waitFor(() => c.step >= 2, 8000), c.step);
+    T.check('the results are revealed in Resolve', !r.sealed);
+    const t0 = Date.now(); await waitFor(() => state.roll !== r, 20000); const up = Date.now() - t0;
+    T.check('it stayed up at least 6 s in Resolve before closing', up >= 5500, up + ' ms');
+  } finally { SCN.autoOK = false; state.autoPhases = false; if (state.roll) mutate(() => closeRoll()); }
+});
