@@ -511,3 +511,29 @@ scenario('Doors', 'Debris cloud: breaking in pays off', 'The Ogre bashes the doo
   T.check('his Evade is free (no Action)', rec && rec.free && t2.actions === ap, `${rec && rec.free} ${ap}→${t2.actions}`);
   if (state.roll) mutate(() => closeRoll());
 });
+
+// v.0279: ammo supply
+scenario('Crawlers', 'Ammo: refills, loot, gathering arrows', 'The GM gives Testy +10 bullets; found ammo joins his stack; a gun-toting Mob’s loot pile has rounds in it; an archer gathers back half her arrows after the fight.', async T => {
+  T.board({ cols: 20, rows: 10 });
+  const c = T.crawler({ name: 'Testy', x: 3, y: 5, dex: 10, skills: [{ name: 'Handgun', rank: 3 }] });
+  mutate(() => { c.inventory.push({ id: 'g1', name: 'Bronze Gen Pistol', slot: 'hand', skill: 'Handgun', hands: 1, mods: {} }, { id: 'b1', name: 'Bullets', slot: 'none', qty: 5, consumable: true, mods: {} }); equipItem(c, 'g1'); });
+  T.check('Inspect shows his ammo with ＋10 / ＋20', /data-act="ammoAdd" data-id="[^"]+\|Handgun\|10"/.test(ammoRowHTML(c)));
+  act('ammoAdd', `${c.id}|Handgun|10`); await T.wait(100);
+  T.check('＋10 goes onto his Bullets', itemOf(c, 'b1').qty === 15, itemOf(c, 'b1').qty);
+  mutate(() => addToBag(c, { name: 'Handgun rounds', slot: 'none', consumable: true, qty: 6, mods: {} }));
+  T.check('found “Handgun rounds” join his Bullets', itemOf(c, 'b1').qty === 21 && !(c.inventory || []).some(i => i.name === 'Handgun rounds'), itemOf(c, 'b1').qty);
+  const g = T.mob({ name: 'Goblin Gunner', x: 8, y: 5, attacks: [{ name: 'Rusty Pistol', hit: 3, dmg: '1d6', range: 60 }] }); mutate(() => { g.dead = true; g.hb = 0; state.mode = 'combat'; });
+  lootAct('lootPiles'); await T.wait(100);
+  const pile = (state.drops || []).find(d => d.item && d.item.pile && /Goblin Gunner/.test(d.item.name));
+  T.check('the gunner’s loot pile has rounds in it', pile && pile.item.pile.items.some(i => i.name === 'Handgun rounds' && i.qty >= 2), pile && pile.item.name);
+  T.check('a loot box for Testy can hold his ammo', (() => { for (let k = 0; k < 40; k++) if (rollLootBox('bronze', c).items.some(i => /rounds/i.test(i.name))) return true; return false; })());
+  await T.say('An archer shoots six arrows, then the fight ends.');
+  const a = T.crawler({ name: 'Proxy', x: 3, y: 7, dex: 10, skills: [{ name: 'Bow', rank: 3 }] }), tgt = T.mob({ name: 'Target', x: 12, y: 7, hbSlots: 99, hb: 99, dex: 1 });
+  mutate(() => { a.inventory.push({ id: 'bw', name: 'Shortbow', slot: 'hand', skill: 'Bow', hands: 2, mods: {} }, { id: 'ar', name: 'Arrows', slot: 'none', qty: 10, consumable: true, mods: {} }); equipItem(a, 'bw');
+    startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 3; delete tgt.unaware; });
+  const ib = crawlerAttacks(a).findIndex(x => /bow/i.test(x.name));
+  for (let k = 0; k < 6; k++) { mutate(() => { a.actions = 2; }); act('inspAttack', a.id, { dataset: { k: String(ib), tgt: tgt.id } }); await T.wait(60); mutate(() => closeRoll()); }
+  T.check('six arrows used', itemOf(a, 'ar').qty === 4, itemOf(a, 'ar').qty);
+  act('endCombat'); await T.wait(100);
+  T.check('she gathers back three after the fight', itemOf(a, 'ar').qty === 7, itemOf(a, 'ar').qty);
+});

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0278</title>
+<title>DCC VTT — Combat Core v.0279</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -21225,6 +21225,32 @@ scenario('Doors', 'Debris cloud: breaking in pays off', 'The Ogre bashes the doo
   T.check('his Evade is free (no Action)', rec && rec.free && t2.actions === ap, `${rec && rec.free} ${ap}→${t2.actions}`);
   if (state.roll) mutate(() => closeRoll());
 });
+
+// v.0279: ammo supply
+scenario('Crawlers', 'Ammo: refills, loot, gathering arrows', 'The GM gives Testy +10 bullets; found ammo joins his stack; a gun-toting Mob’s loot pile has rounds in it; an archer gathers back half her arrows after the fight.', async T => {
+  T.board({ cols: 20, rows: 10 });
+  const c = T.crawler({ name: 'Testy', x: 3, y: 5, dex: 10, skills: [{ name: 'Handgun', rank: 3 }] });
+  mutate(() => { c.inventory.push({ id: 'g1', name: 'Bronze Gen Pistol', slot: 'hand', skill: 'Handgun', hands: 1, mods: {} }, { id: 'b1', name: 'Bullets', slot: 'none', qty: 5, consumable: true, mods: {} }); equipItem(c, 'g1'); });
+  T.check('Inspect shows his ammo with ＋10 / ＋20', /data-act="ammoAdd" data-id="[^"]+\|Handgun\|10"/.test(ammoRowHTML(c)));
+  act('ammoAdd', `${c.id}|Handgun|10`); await T.wait(100);
+  T.check('＋10 goes onto his Bullets', itemOf(c, 'b1').qty === 15, itemOf(c, 'b1').qty);
+  mutate(() => addToBag(c, { name: 'Handgun rounds', slot: 'none', consumable: true, qty: 6, mods: {} }));
+  T.check('found “Handgun rounds” join his Bullets', itemOf(c, 'b1').qty === 21 && !(c.inventory || []).some(i => i.name === 'Handgun rounds'), itemOf(c, 'b1').qty);
+  const g = T.mob({ name: 'Goblin Gunner', x: 8, y: 5, attacks: [{ name: 'Rusty Pistol', hit: 3, dmg: '1d6', range: 60 }] }); mutate(() => { g.dead = true; g.hb = 0; state.mode = 'combat'; });
+  lootAct('lootPiles'); await T.wait(100);
+  const pile = (state.drops || []).find(d => d.item && d.item.pile && /Goblin Gunner/.test(d.item.name));
+  T.check('the gunner’s loot pile has rounds in it', pile && pile.item.pile.items.some(i => i.name === 'Handgun rounds' && i.qty >= 2), pile && pile.item.name);
+  T.check('a loot box for Testy can hold his ammo', (() => { for (let k = 0; k < 40; k++) if (rollLootBox('bronze', c).items.some(i => /rounds/i.test(i.name))) return true; return false; })());
+  await T.say('An archer shoots six arrows, then the fight ends.');
+  const a = T.crawler({ name: 'Proxy', x: 3, y: 7, dex: 10, skills: [{ name: 'Bow', rank: 3 }] }), tgt = T.mob({ name: 'Target', x: 12, y: 7, hbSlots: 99, hb: 99, dex: 1 });
+  mutate(() => { a.inventory.push({ id: 'bw', name: 'Shortbow', slot: 'hand', skill: 'Bow', hands: 2, mods: {} }, { id: 'ar', name: 'Arrows', slot: 'none', qty: 10, consumable: true, mods: {} }); equipItem(a, 'bw');
+    startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 3; delete tgt.unaware; });
+  const ib = crawlerAttacks(a).findIndex(x => /bow/i.test(x.name));
+  for (let k = 0; k < 6; k++) { mutate(() => { a.actions = 2; }); act('inspAttack', a.id, { dataset: { k: String(ib), tgt: tgt.id } }); await T.wait(60); mutate(() => closeRoll()); }
+  T.check('six arrows used', itemOf(a, 'ar').qty === 4, itemOf(a, 'ar').qty);
+  act('endCombat'); await T.wait(100);
+  T.check('she gathers back three after the fight', itemOf(a, 'ar').qty === 7, itemOf(a, 'ar').qty);
+});
 /* ---------- v.0270 (GM request): handguns are reloaded, gun by gun ----------
    v.0271: the book's rule (Handgun, p. Skills): "Spend one Action to reload after a Major Fail or worse." A Handgun weapon that
    rolls a Major Fail or a Critical Fail on its Attack is empty; an empty gun can't fire until it's reloaded, which is 1 Action
@@ -21545,8 +21571,77 @@ evadeAll = (orig => function (c) {
   mobs.forEach(m => { m.edge = 'dis'; });
   try { return orig.apply(this, arguments); } finally { mobs.forEach((m, i) => { if (was[i] === undefined) delete m.edge; else m.edge = was[i]; }); }
 })(evadeAll);
+/* ---------- v.0279 (GM request): where ammo comes from ----------
+   • GM quick refill: a crawler's Inspect (GM) shows a 🎯 row per kind of ammo their Attacks use, with what's left and
+     ＋10 / ＋20 buttons (it goes onto their existing stack, or starts one).
+   • Ammo in loot: a 💰 loot pile left by a Mob that fought with a bow, crossbow or gun has some of that ammo in it; any other
+     pile has a 1-in-3 chance of a handful of something the party shoots. A loot box for a crawler who uses ammo has an
+     even chance of some of theirs (more in better boxes).
+   • Picking up spent arrows: when a fight ends, each crawler gathers back half the arrows and bolts they shot in it (rounded
+     down). Bullets and shells are gone for good.
+   • Ammo picked up joins the stack of that kind the crawler already has ("Handgun rounds" go onto Frank's "Bullets").
+   (Selling ammo packs in 🛒 Shops is pinned for the shop overhaul.) */
+const ammoKindOfItem = i => i && i.slot === 'none' && Object.keys(AMMO_RX).find(k => AMMO_RX[k].test(i.name || '')) || '';
+const ammoKindsOf = c => [...new Set((c && c.kind === 'crawler' ? crawlerAttacks(c) : []).map(a => a.ammo).filter(Boolean))];
+function ammoGive(c, kind, n) { // onto their stack of that kind, or a new one
+  if (!c || !kind || n <= 0) return; const s = ammoStack(c, kind) || (c.inventory || []).find(i => ammoKindOfItem(i) === kind);
+  if (s) s.qty = num(s.qty, 1) + n; else addToBag(c, { name: AMMO_NAME[kind], slot: 'none', consumable: true, qty: n, notes: `${kind} ammunition: each ${kind} Attack uses one.`, mods: {} });
+}
+addToBag = (orig => function (t, item) { // found ammo joins the stack they already have
+  const kind = ammoKindOfItem(item);
+  if (kind && t && t.kind === 'crawler') { const s = ammoStack(t, kind); if (s && s !== item) { s.qty = num(s.qty, 1) + num(item.qty, 1); return s; } }
+  return orig.apply(this, arguments);
+})(addToBag);
+// ----- GM quick refill -----
+function ammoRowHTML(c) {
+  const kinds = [...new Set([...ammoKindsOf(c), ...(c.inventory || []).map(ammoKindOfItem).filter(Boolean)])]; if (!kinds.length) return '';
+  return `<div class="gunRow">${kinds.map(k => `<span class="gunChip ${ammoLeft(c, k) ? '' : 'empty'}">🎯 <b>${esc((ammoStack(c, k) || {}).name || AMMO_NAME[k])}</b> <i>×${ammoLeft(c, k)}</i><button class="sm" data-act="ammoAdd" data-id="${c.id}|${k}|10">＋10</button><button class="sm" data-act="ammoAdd" data-id="${c.id}|${k}|20">＋20</button></span>`).join('')}</div>`;
+}
+inspectCrawler = (orig => function (t) { const h = orig.apply(this, arguments); return IS_PLAYER ? h : ammoRowHTML(t) + h; })(inspectCrawler);
+act = (orig => function (name, id) {
+  if (name === 'ammoAdd') { const [tid, kind, n] = String(id).split('|'), c = tok(tid); if (c && AMMO_NAME[kind]) mutate(() => { ammoGive(c, kind, num(n)); log(`🎯 ${c.name} gets ${n} ${(ammoStack(c, kind) || {}).name || AMMO_NAME[kind]}.`); }); return; }
+  return orig.apply(this, arguments);
+})(act);
+// ----- ammo in loot piles -----
+const mobAmmoKind = m => { const s = (m.attacks || []).map(a => `${a.name} ${a.notes || ''}`).join(' ');
+  return /shotgun|blunderbuss/i.test(s) ? 'Shotgun' : /\b(gun|pistol|rifle|musket|revolver|handgun|flintlock)\b/i.test(s) ? 'Handgun' : /crossbow/i.test(s) ? 'Crossbow' : /\b(bow|longbow|shortbow|arrow)\b/i.test(s) ? 'Bow' : ''; };
+const partyAmmoKinds = () => [...new Set(state.tokens.filter(t => t.kind === 'crawler' && !t.dead).flatMap(ammoKindsOf))];
+lootAct = (orig => function (name, id) {
+  if (name !== 'lootPiles') return orig.apply(this, arguments);
+  const before = new Set((state.drops || []).map(d => d.id)), r = orig.apply(this, arguments);
+  const fresh = (state.drops || []).filter(d => !before.has(d.id) && d.item && d.item.pile); if (!fresh.length) return r;
+  mutate(() => { for (const d of fresh) {
+    const m = state.tokens.find(t => t.kind === 'mob' && t.dead && t.x === d.x && t.y === d.y), own = m && mobAmmoKind(m), party = partyAmmoKinds();
+    const kind = own || (party.length && Math.random() < 1 / 3 ? pick(party) : ''); if (!kind) continue;
+    const n = own ? dN(2, 6) : dN(1, 6) + 1; d.item.pile.items = d.item.pile.items || []; d.item.pile.items.push(it(AMMO_NAME[kind], { consumable: true, qty: n, notes: `${kind} ammunition: each ${kind} Attack uses one.` }));
+    d.item.name = d.item.name.replace(/\)$/, `, ${n} ${AMMO_NAME[kind]})`);
+  } });
+  return r;
+})(lootAct);
+// ----- ammo in loot boxes -----
+rollLootBox = (orig => function (tierKey, crawler) {
+  const box = orig.apply(this, arguments), kinds = ammoKindsOf(crawler);
+  if (kinds.length && Math.random() < .5) { const k = pick(kinds), n = dN(2, 6) + 4 * Math.max(0, tierIdx(tierKey));
+    box.items.push(it(AMMO_NAME[k], { consumable: true, qty: n, notes: `${k} ammunition: each ${k} Attack uses one.` })); }
+  return box;
+})(rollLootBox);
+// ----- gathering spent arrows and bolts after a fight -----
+startRoll = (orig => function (opts) {
+  const k = opts && opts.kind === 'attack' && opts.ctx && opts.ctx.attack, c = k && tok(opts.crawlerId), kind = c && ammoKindFor(c, k);
+  const err = orig.apply(this, arguments);
+  if (!err && state.combat.active && (kind === 'Bow' || kind === 'Crossbow')) { c.spentAmmo = c.spentAmmo || {}; c.spentAmmo[kind] = num(c.spentAmmo[kind]) + 1; }
+  return err;
+})(startRoll);
+act = (orig => function (name) {
+  if (name === 'endCombat') for (const c of state.tokens) if (c.kind === 'crawler' && c.spentAmmo) {
+    const got = Object.entries(c.spentAmmo).map(([k, n]) => [k, Math.floor(num(n) / 2)]).filter(([, n]) => n > 0);
+    got.forEach(([k, n]) => ammoGive(c, k, n)); delete c.spentAmmo;
+    if (got.length && !c.dead) { const txt = got.map(([k, n]) => `${n} ${AMMO_NAME[k].toLowerCase()}`).join(' and '); log(`🏹 ${c.name} gathers back ${txt} after the fight.`); deckNote(c, `🏹 You gather back ${txt}.`); }
+  }
+  return orig.apply(this, arguments);
+})(act);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0278';
+const APP_VERSION = 'v.0279';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
