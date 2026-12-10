@@ -321,3 +321,19 @@ scenario('Rounds & board', '🤖 Auto moves the steps on by itself', 'With Auto 
     T.check('Auto off: nothing moves on', at() === k, `${k} → ${at()}`);
   } finally { SCN.autoOK = false; state.autoPhases = false; if (state.roll) mutate(() => closeRoll()); }
 });
+
+// v.0267: bashers stand in front of the door
+scenario('Doors', 'A basher squares up to the door', 'The Ogre comes at the door from the side. It takes the square right in front of the door to bash it, even though a corner square is a step closer — and only bashes from the corner when the front is taken.', async T => {
+  T.board({ walls: ONE_DOOR(10, 5) });
+  let og = T.mob({ name: 'Ogre', x: 11, y: 3, str: 40, doorMode: 'bash' }); T.crawler({ name: 'Testy', x: 6, y: 5 }); T.show();
+  await T.fight(og);
+  let d = T.mine(og)[0], at = d && d.moveTo ? `${d.moveTo.x},${d.moveTo.y}` : 'stays';
+  T.check('it plans to bash the door', d && d.bashDoor, d && JSON.stringify(d));
+  T.check('it stands right in front of the door', at === '10,5', at);
+  T.board({ walls: ONE_DOOR(10, 5) });
+  og = T.mob({ name: 'Ogre', x: 11, y: 3, str: 40, doorMode: 'bash' }); T.crawler({ name: 'Testy', x: 6, y: 5 });
+  T.mob({ name: 'Ogre Pal', x: 10, y: 5, unaware: true }); T.show(); // someone's already in front of it
+  await T.fight(og);
+  d = T.mine(og)[0]; at = d && d.moveTo ? `${d.moveTo.x},${d.moveTo.y}` : 'stays';
+  T.check('front taken: it bashes from the corner instead', d && d.bashDoor && (at === '10,4' || at === '10,6'), `${at} ${d && d.bashDoor}`);
+});

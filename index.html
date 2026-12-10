@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0266</title>
+<title>DCC VTT — Combat Core v.0267</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -17867,7 +17867,17 @@ function aiDoorRoute(m, c, bashable) { // the door worth bashing to get at c, or
   if (!open || (shut && shut.cost <= open.cost + 10)) return null; // bashing costs an Action: only worth it if it saves more than that
   const p = withDoors(bashable, 'open', () => findPath(m, m, { x: open.x, y: open.y })), path = (p && p.path) || [], s = m.size || 1;
   for (let i = 1; i < path.length; i++) for (const w of bashable) if (anyCross([w], path[i - 1].x + s / 2, path[i - 1].y + s / 2, path[i].x + s / 2, path[i].y + s / 2)) return w;
+  // v.0267 (bug): a diagonal step past the door's end clips its corner, which the crossing test misses; the door is still the way in
+  for (let i = 1; i < path.length; i++) { const ax = path[i - 1].x + s / 2, ay = path[i - 1].y + s / 2, bx = path[i].x + s / 2, by = path[i].y + s / 2;
+    for (const w of bashable) for (const [px, py] of [[w[0], w[1]], [w[2], w[3]]]) { const dx = bx - ax, dy = by - ay, u = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      if (Math.hypot(ax + u * dx - px, ay + u * dy - py) < .05) return w; } }
   return null;
+}
+// v.0267 (GM request): a Mob bashing a door stands in front of it, not off to the side at an angle, when it can
+function doorFront(t, w) { // the token sits squarely in front of the door (its side lines up with the door's span), not off a corner
+  const s = Math.max(1, num(t.size, 1)), cx = t.x + s / 2, cy = t.y + s / 2, [x1, y1, x2, y2] = w, dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
+  const along = ((cx - x1) * dx + (cy - y1) * dy) / L; // where its middle falls along the door line
+  return along + s / 2 > .05 && along - s / 2 < L - .05;
 }
 function aiWithDoorsOpen(m, doors, fn) { aiDoorCtx = { m, doors }; try { return withDoors(doors, 'open', fn); } finally { aiDoorCtx = null; } }
 aiPlanOne = (orig => function (m, reserved, opts) {
@@ -17891,7 +17901,7 @@ aiPlanOne = (orig => function (m, reserved, opts) {
   let best = null;
   for (const w of [via]) {
     const p = doorMid(w), dc = Math.hypot(p.x - (c.x + .5), p.y - (c.y + .5));
-    for (const s of spots) { if (!doorReach({ ...m, x: s.x, y: s.y }, w)) continue; const key = dc * 10 + s.cost / 5; if (!best || key < best.key) best = { w, s, key }; }
+    for (const s of spots) { if (!doorReach({ ...m, x: s.x, y: s.y }, w)) continue; const key = (doorFront({ ...m, x: s.x, y: s.y }, w) ? 0 : 1e4) + dc * 10 + s.cost / 5; if (!best || key < best.key) best = { w, s, key }; } // v.0267: square in front of the door first; an angle only when there's no other way
   }
   if (!best) return plain; // can't reach a door this turn: keep closing in
   return { moveTo: best.s.cost ? best.s : { x: m.x, y: m.y }, cost: best.s.cost, atkIdx: -1, focusId: c.id, bashDoor: doorKey(best.w),
@@ -20928,8 +20938,24 @@ scenario('Rounds & board', '🤖 Auto moves the steps on by itself', 'With Auto 
     T.check('Auto off: nothing moves on', at() === k, `${k} → ${at()}`);
   } finally { SCN.autoOK = false; state.autoPhases = false; if (state.roll) mutate(() => closeRoll()); }
 });
+
+// v.0267: bashers stand in front of the door
+scenario('Doors', 'A basher squares up to the door', 'The Ogre comes at the door from the side. It takes the square right in front of the door to bash it, even though a corner square is a step closer — and only bashes from the corner when the front is taken.', async T => {
+  T.board({ walls: ONE_DOOR(10, 5) });
+  let og = T.mob({ name: 'Ogre', x: 11, y: 3, str: 40, doorMode: 'bash' }); T.crawler({ name: 'Testy', x: 6, y: 5 }); T.show();
+  await T.fight(og);
+  let d = T.mine(og)[0], at = d && d.moveTo ? `${d.moveTo.x},${d.moveTo.y}` : 'stays';
+  T.check('it plans to bash the door', d && d.bashDoor, d && JSON.stringify(d));
+  T.check('it stands right in front of the door', at === '10,5', at);
+  T.board({ walls: ONE_DOOR(10, 5) });
+  og = T.mob({ name: 'Ogre', x: 11, y: 3, str: 40, doorMode: 'bash' }); T.crawler({ name: 'Testy', x: 6, y: 5 });
+  T.mob({ name: 'Ogre Pal', x: 10, y: 5, unaware: true }); T.show(); // someone's already in front of it
+  await T.fight(og);
+  d = T.mine(og)[0]; at = d && d.moveTo ? `${d.moveTo.x},${d.moveTo.y}` : 'stays';
+  T.check('front taken: it bashes from the corner instead', d && d.bashDoor && (at === '10,4' || at === '10,6'), `${at} ${d && d.bashDoor}`);
+});
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0266';
+const APP_VERSION = 'v.0267';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

@@ -44,7 +44,17 @@ function aiDoorRoute(m, c, bashable) { // the door worth bashing to get at c, or
   if (!open || (shut && shut.cost <= open.cost + 10)) return null; // bashing costs an Action: only worth it if it saves more than that
   const p = withDoors(bashable, 'open', () => findPath(m, m, { x: open.x, y: open.y })), path = (p && p.path) || [], s = m.size || 1;
   for (let i = 1; i < path.length; i++) for (const w of bashable) if (anyCross([w], path[i - 1].x + s / 2, path[i - 1].y + s / 2, path[i].x + s / 2, path[i].y + s / 2)) return w;
+  // v.0267 (bug): a diagonal step past the door's end clips its corner, which the crossing test misses; the door is still the way in
+  for (let i = 1; i < path.length; i++) { const ax = path[i - 1].x + s / 2, ay = path[i - 1].y + s / 2, bx = path[i].x + s / 2, by = path[i].y + s / 2;
+    for (const w of bashable) for (const [px, py] of [[w[0], w[1]], [w[2], w[3]]]) { const dx = bx - ax, dy = by - ay, u = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+      if (Math.hypot(ax + u * dx - px, ay + u * dy - py) < .05) return w; } }
   return null;
+}
+// v.0267 (GM request): a Mob bashing a door stands in front of it, not off to the side at an angle, when it can
+function doorFront(t, w) { // the token sits squarely in front of the door (its side lines up with the door's span), not off a corner
+  const s = Math.max(1, num(t.size, 1)), cx = t.x + s / 2, cy = t.y + s / 2, [x1, y1, x2, y2] = w, dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
+  const along = ((cx - x1) * dx + (cy - y1) * dy) / L; // where its middle falls along the door line
+  return along + s / 2 > .05 && along - s / 2 < L - .05;
 }
 function aiWithDoorsOpen(m, doors, fn) { aiDoorCtx = { m, doors }; try { return withDoors(doors, 'open', fn); } finally { aiDoorCtx = null; } }
 aiPlanOne = (orig => function (m, reserved, opts) {
@@ -68,7 +78,7 @@ aiPlanOne = (orig => function (m, reserved, opts) {
   let best = null;
   for (const w of [via]) {
     const p = doorMid(w), dc = Math.hypot(p.x - (c.x + .5), p.y - (c.y + .5));
-    for (const s of spots) { if (!doorReach({ ...m, x: s.x, y: s.y }, w)) continue; const key = dc * 10 + s.cost / 5; if (!best || key < best.key) best = { w, s, key }; }
+    for (const s of spots) { if (!doorReach({ ...m, x: s.x, y: s.y }, w)) continue; const key = (doorFront({ ...m, x: s.x, y: s.y }, w) ? 0 : 1e4) + dc * 10 + s.cost / 5; if (!best || key < best.key) best = { w, s, key }; } // v.0267: square in front of the door first; an angle only when there's no other way
   }
   if (!best) return plain; // can't reach a door this turn: keep closing in
   return { moveTo: best.s.cost ? best.s : { x: m.x, y: m.y }, cost: best.s.cost, atkIdx: -1, focusId: c.id, bashDoor: doorKey(best.w),
