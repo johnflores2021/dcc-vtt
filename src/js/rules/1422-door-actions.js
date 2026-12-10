@@ -25,9 +25,11 @@ const DOOR_ACT_TIPS = { open: 'Open the door.', quiet: 'Risky Stealth Check (19+
   hold: 'Hold it shut until the end of the next Mob turn. Mobs forcing it roll Str against your Str.', unbar: 'Take the barricade down.', close: 'Close the door.' };
 const dInfo = w => { const k = doorKey(w); state.doorInfo = state.doorInfo || {}; return state.doorInfo[k] || (state.doorInfo[k] = {}); };
 const dInfoPeek = w => ((state.doorInfo || {})[doorKey(w)]) || {};
+const DOOR_HOLD_BREAKERS = /^(take ?down|prone|stunned|paralyzed|asleep|unconscious|knocked out|terrified|fear|held|grappled|restrained|mind ?control)/i;
 function doorHold(w) { // the crawler holding it shut right now, if any
   const h = dInfoPeek(w).held; if (!h) return null; const c = tok(h.by);
   if (!c || c.dead || c.dying != null || w[4] !== 'door' || !doorReach(c, w)) return null;
+  if ((c.debuffs || []).some(d => DOOR_HOLD_BREAKERS.test(d.name))) { const k = doorKey(w); if (state.doorInfo && state.doorInfo[k]) delete state.doorInfo[k].held; return null; } // v.0248: knocked down, stunned, asleep… lets go of the door for good
   if (state.combat.active ? state.combat.round > h.round + 1 || (state.combat.round === h.round + 1 && state.combat.step > 2) : h.round !== 'x') return null;
   return c;
 }

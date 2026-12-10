@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0247</title>
+<title>DCC VTT — Combat Core v.0248</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -17968,9 +17968,11 @@ const DOOR_ACT_TIPS = { open: 'Open the door.', quiet: 'Risky Stealth Check (19+
   hold: 'Hold it shut until the end of the next Mob turn. Mobs forcing it roll Str against your Str.', unbar: 'Take the barricade down.', close: 'Close the door.' };
 const dInfo = w => { const k = doorKey(w); state.doorInfo = state.doorInfo || {}; return state.doorInfo[k] || (state.doorInfo[k] = {}); };
 const dInfoPeek = w => ((state.doorInfo || {})[doorKey(w)]) || {};
+const DOOR_HOLD_BREAKERS = /^(take ?down|prone|stunned|paralyzed|asleep|unconscious|knocked out|terrified|fear|held|grappled|restrained|mind ?control)/i;
 function doorHold(w) { // the crawler holding it shut right now, if any
   const h = dInfoPeek(w).held; if (!h) return null; const c = tok(h.by);
   if (!c || c.dead || c.dying != null || w[4] !== 'door' || !doorReach(c, w)) return null;
+  if ((c.debuffs || []).some(d => DOOR_HOLD_BREAKERS.test(d.name))) { const k = doorKey(w); if (state.doorInfo && state.doorInfo[k]) delete state.doorInfo[k].held; return null; } // v.0248: knocked down, stunned, asleep… lets go of the door for good
   if (state.combat.active ? state.combat.round > h.round + 1 || (state.combat.round === h.round + 1 && state.combat.step > 2) : h.round !== 'x') return null;
   return c;
 }
@@ -19662,7 +19664,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #packFx .packMini.lead > span { border-color: #fde047; border-width: 2px }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0247';
+const APP_VERSION = 'v.0248';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
