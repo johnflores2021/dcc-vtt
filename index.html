@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0236</title>
+<title>DCC VTT — Combat Core v.0237</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -14143,7 +14143,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.gm:not(.gm-edit) #maptools [data-act="geomTool"], body.gm:not(.gm-edit) #maptools [data-act="propsTool"], body.gm:not(.gm-edit) #maptools [data-act="gridToggle"],
   body.gm:not(.gm-edit) #maptools [data-act="fogReset"], body.gm:not(.gm-edit) #maptools [data-pbsel="fogr"],
   body.gm:not(.gm-edit) #maptools [data-act="brush"]:not([data-id="reveal"]):not([data-id="hide"]),
-  body.gm:not(.gm-edit) #tabs [data-id="objects"], body.gm:not(.gm-edit) #tabs [data-id="traps"], body.gm:not(.gm-edit) #tabs [data-id="library"],
+  body.gm:not(.gm-edit) #tabs [data-id="objects"], body.gm:not(.gm-edit) #tabs [data-id="traps"],
   body.gm:not(.gm-edit) #tabs [data-id="map"], body.gm:not(.gm-edit) #tabs [data-id="assets"], #setupBtn { display: none !important; }
   .mt-btn.edit-btn { background: #2a1f05; border-color: #b7791f; color: #fbbf24 }
   .edit-banner { background: rgba(60, 40, 5, .96) !important; border-color: #f59e0b !important; color: #fde68a }
@@ -18667,6 +18667,7 @@ act = (orig => function (name) {
   return orig.apply(this, arguments);
 })(act);
 /* ---------- v.0224 (GM request): the 📚 Library (Skills, Spells, Buffs, Debuffs…) is a normal tab again, not only in ✏️ Edit ---------- */
+// v.0237: the style rule that still hid the tab outside Edit is gone too (src/js/screens/1210-edit-mode.js)
 { const i = EDIT_TABS.indexOf('library'); if (i >= 0) EDIT_TABS.splice(i, 1); }
 /* ---------- v.0225–0227 (GM request): the GM sees every hidden roll ----------
    RULE FOR NEW FEATURES: every roll the players don't see must go through hiddenLog(cat, {...}) so it shows up here,
@@ -19293,7 +19294,7 @@ hoodSection = (orig => function () { return orig.apply(this, arguments) + `<div 
   <div class="row" style="margin-top:6px"><button class="sm pri" data-act="sbOpen">🏘 Open saved boards</button></div></div>`; })(hoodSection);
 document.head.insertAdjacentHTML('beforeend', `<style>.sbSave { border: 1px solid #27334d; border-radius: 12px; padding: 10px; background: #0f172a }</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0236';
+const APP_VERSION = 'v.0237';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

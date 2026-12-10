@@ -86,7 +86,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.gm:not(.gm-edit) #maptools [data-act="geomTool"], body.gm:not(.gm-edit) #maptools [data-act="propsTool"], body.gm:not(.gm-edit) #maptools [data-act="gridToggle"],
   body.gm:not(.gm-edit) #maptools [data-act="fogReset"], body.gm:not(.gm-edit) #maptools [data-pbsel="fogr"],
   body.gm:not(.gm-edit) #maptools [data-act="brush"]:not([data-id="reveal"]):not([data-id="hide"]),
-  body.gm:not(.gm-edit) #tabs [data-id="objects"], body.gm:not(.gm-edit) #tabs [data-id="traps"], body.gm:not(.gm-edit) #tabs [data-id="library"],
+  body.gm:not(.gm-edit) #tabs [data-id="objects"], body.gm:not(.gm-edit) #tabs [data-id="traps"],
   body.gm:not(.gm-edit) #tabs [data-id="map"], body.gm:not(.gm-edit) #tabs [data-id="assets"], #setupBtn { display: none !important; }
   .mt-btn.edit-btn { background: #2a1f05; border-color: #b7791f; color: #fbbf24 }
   .edit-banner { background: rgba(60, 40, 5, .96) !important; border-color: #f59e0b !important; color: #fde68a }
