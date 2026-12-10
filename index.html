@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0232</title>
+<title>DCC VTT — Combat Core v.0233</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -6134,7 +6134,7 @@ function setSwarm(t, n) {
 function swarmMerge(t) {
   if (!t || t.kind !== 'mob' || t.dead) return '';
   if (!swarmCap(t)) return `${t.name} is Large or bigger and can't merge into a swarm.`;
-  const same = state.tokens.filter(o => o !== t && o.kind === 'mob' && !o.dead && o.name.replace(/\s*\d+$/, '') === t.name.replace(/\s*\d+$/, '') && inScene(o) && distFt(t, o) <= 5);
+  const same = state.tokens.filter(o => o !== t && o.kind === 'mob' && !o.dead && mobKin(o) === mobKin(t) && inScene(o) && distFt(t, o) <= 5);
   if (!same.length) return `No other ${t.name} within 5 ft to merge.`;
   if (num(t.swarm, 1) <= 1) { t.unitSlots = t.hbSlots; t.baseSize = t.size; t.swarm = 1; }
   let n = num(t.swarm, 1), hb = t.hb; const gone = [];
@@ -18911,7 +18911,7 @@ doorAct = (orig => function (c, w, how) {
    target buttons and the log, so the table can still call them out. Mobs already on a board are renumbered once. */
 function mobNumName(base, skip) {
   base = String(base || 'Mob').replace(/\s+\d+$/, '');
-  const used = new Set(state.tokens.filter(o => o !== skip && o.kind === 'mob' && String(o.name || '').replace(/\s+\d+$/, '') === base)
+  const used = new Set(state.tokens.filter(o => o !== skip && o.kind === 'mob' && mobKin(o) === base)
     .map(o => (/\s(\d+)$/.exec(o.name || '') || [])[1]).filter(Boolean).map(Number));
   const top = Math.max(20, used.size * 2 + 6), free = [];
   for (let i = 1; i <= top; i++) if (!used.has(i)) free.push(i);
@@ -18921,12 +18921,29 @@ function renumberMobs() {
   if (IS_PLAYER) return;
   for (const t of state.tokens) {
     if (t.kind !== 'mob' || t.rnum || t.ghost || t.pet || isBoss(t)) continue;
-    t.name = mobNumName(t.name, t); t.rnum = true;
+    const n = /\s(\d+)$/.exec(mobNumName(mobKin(t), t))[1]; t.name = `${String(t.name || '').replace(/\s+\d+$/, '')} ${n}`; t.rnum = true; // v.0233: a swarm keeps its "Swarm"
   }
 }
 mutate = (orig => function (fn) { return orig(() => { const r = fn(); if (r !== false) { try { renumberMobs(); } catch (e) { console.error(e); } } return r; }); })(mutate);
+/* ---------- v.0233 (GM request): a swarm's name says it's a swarm ----------
+   When Mobs become a swarm (raising the count or 🔗 Merge adjacent), "Pack Rat 7" becomes "Pack Rat Swarm 7". It keeps its
+   number, picture and book entry. When it drops back to a single Mob (count set to ×1, or only one left alive) it goes back to
+   "Pack Rat 7". Mobs whose book name already ends in "Swarm" are left alone. A dead swarm keeps its swarm name. */
+const mobKin = o => { const b = String((o && o.name) || '').replace(/\s+\d+$/, ''); return o && o.swarmNamed ? b.replace(/\s+Swarm$/i, '') : b; }; // the name without its number or added "Swarm"
+function swarmName(t) {
+  if (!t || t.kind !== 'mob' || t.dead) return;
+  const want = num(t.swarm, 1) > 1 && swarmAlive(t) > 1, m = /\s(\d+)$/.exec(t.name || ''), tail = m ? ' ' + m[1] : '', kin = mobKin(t);
+  if (want && !t.swarmNamed) {
+    if (/\bswarm$/i.test(kin)) return;
+    if (!t.art) { const k = artKeyFor(t); if (k) t.art = k; } // keep the Mob's picture once the name changes
+    t.name = `${kin} Swarm${tail}`; t.swarmNamed = true;
+  } else if (!want && t.swarmNamed) { t.name = kin + tail; delete t.swarmNamed; }
+}
+setSwarm = (orig => function (t, n) { const r = orig(t, n); swarmName(t); return r && t ? r.replace(/^.*? is now a ×/, `${t.name} is now a ×`) : r; })(setSwarm);
+swarmMerge = (orig => function (t) { const was = t && t.name, r = orig(t); swarmName(t); return r && t && was !== t.name ? r.replace(/ merged into a ×/, ` merged into ${t.name}, a ×`) : r; })(swarmMerge);
+mutate = (orig => function (fn) { return orig(() => { const r = fn(); if (r !== false && !IS_PLAYER) { try { state.tokens.forEach(swarmName); } catch (e) { console.error(e); } } return r; }); })(mutate);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0232';
+const APP_VERSION = 'v.0233';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

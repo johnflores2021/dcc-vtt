@@ -6,7 +6,7 @@
    target buttons and the log, so the table can still call them out. Mobs already on a board are renumbered once. */
 function mobNumName(base, skip) {
   base = String(base || 'Mob').replace(/\s+\d+$/, '');
-  const used = new Set(state.tokens.filter(o => o !== skip && o.kind === 'mob' && String(o.name || '').replace(/\s+\d+$/, '') === base)
+  const used = new Set(state.tokens.filter(o => o !== skip && o.kind === 'mob' && mobKin(o) === base)
     .map(o => (/\s(\d+)$/.exec(o.name || '') || [])[1]).filter(Boolean).map(Number));
   const top = Math.max(20, used.size * 2 + 6), free = [];
   for (let i = 1; i <= top; i++) if (!used.has(i)) free.push(i);
@@ -16,7 +16,7 @@ function renumberMobs() {
   if (IS_PLAYER) return;
   for (const t of state.tokens) {
     if (t.kind !== 'mob' || t.rnum || t.ghost || t.pet || isBoss(t)) continue;
-    t.name = mobNumName(t.name, t); t.rnum = true;
+    const n = /\s(\d+)$/.exec(mobNumName(mobKin(t), t))[1]; t.name = `${String(t.name || '').replace(/\s+\d+$/, '')} ${n}`; t.rnum = true; // v.0233: a swarm keeps its "Swarm"
   }
 }
 mutate = (orig => function (fn) { return orig(() => { const r = fn(); if (r !== false) { try { renumberMobs(); } catch (e) { console.error(e); } } return r; }); })(mutate);

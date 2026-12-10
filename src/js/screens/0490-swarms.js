@@ -30,7 +30,7 @@ function setSwarm(t, n) {
 function swarmMerge(t) {
   if (!t || t.kind !== 'mob' || t.dead) return '';
   if (!swarmCap(t)) return `${t.name} is Large or bigger and can't merge into a swarm.`;
-  const same = state.tokens.filter(o => o !== t && o.kind === 'mob' && !o.dead && o.name.replace(/\s*\d+$/, '') === t.name.replace(/\s*\d+$/, '') && inScene(o) && distFt(t, o) <= 5);
+  const same = state.tokens.filter(o => o !== t && o.kind === 'mob' && !o.dead && mobKin(o) === mobKin(t) && inScene(o) && distFt(t, o) <= 5);
   if (!same.length) return `No other ${t.name} within 5 ft to merge.`;
   if (num(t.swarm, 1) <= 1) { t.unitSlots = t.hbSlots; t.baseSize = t.size; t.swarm = 1; }
   let n = num(t.swarm, 1), hb = t.hb; const gone = [];
