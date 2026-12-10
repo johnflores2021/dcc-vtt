@@ -7,7 +7,7 @@
      Surprise; the deck shows 👂 blips for this round (rough spots; exact, with size, if you beat it by 5+). Thick doors
      (GM setting) can't be listened through.
    • 👁 Peek: open it a crack, look, close it, all in the one Action. Everything you could see through the doorway shows as 👁
-     blips. Mobs that would see you roll nothing: you roll Stealth against their Surprise, and any you fail against notice you.
+     blips. Mobs that would see you roll nothing: you roll Stealth (v.0236: Difficulty 19, see doorStealthVs), and any you fail against notice you.
    • 🤫 Open quietly: opens the door with a Stealth Check against the Surprise of the unaware Mobs that would see you. Beat them
      all and you're unnoticed (as with Sneak: your first Attack on an unaware Mob has Advantage); fail and those Mobs join the fight.
    • ✊ Knock: every creature within 30 ft beyond the door hears it (v.0216: was 60 ft). In a fight, unaware Mobs there join and come for the knocker.
@@ -20,7 +20,7 @@
    stuck door (Str, Difficulty 10). */
 const KNOCK_FT = 30; // how far a knock carries beyond the door
 const DOOR_ACTS = { open: '🚪 Open', quiet: '🤫 Open quietly', peek: '👁 Peek', listen: '👂 Listen', knock: '✊ Knock', barricade: '🪑 Barricade', hold: '🛡 Hold it shut', unbar: '🪑 Clear the barricade', close: '🚪 Close' };
-const DOOR_ACT_TIPS = { open: 'Open the door.', quiet: 'Stealth Check: open it without the Mobs beyond noticing.', peek: 'Open a crack, look, close it again. Stealth Check against anyone who would see you.',
+const DOOR_ACT_TIPS = { open: 'Open the door.', quiet: 'Risky Stealth Check (19+): open it without the Mobs beyond noticing. Untrained, only a 19 or 20 works.', peek: 'Open a crack, look, close it again. Risky Stealth Check (19+) against anyone who would see you. Untrained, only a 19 or 20 works.',
   listen: 'Perception Check: hear what is beyond.', knock: 'Everything within 30 ft beyond the door hears it and comes to look.', barricade: 'Wedge it shut: Mobs have to bash it (Str vs 15).',
   hold: 'Hold it shut until the end of the next Mob turn. Mobs forcing it roll Str against your Str.', unbar: 'Take the barricade down.', close: 'Close the door.' };
 const dInfo = w => { const k = doorKey(w); state.doorInfo = state.doorInfo || {}; return state.doorInfo[k] || (state.doorInfo[k] = {}); };
@@ -46,10 +46,16 @@ function doorBeyond(c, w, ft) { // creatures near the door that this crawler can
   const eye = doorEye(c), sp = doorSpot(w);
   return state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && distFt(sp, m) <= ft && (m.hidden || !losOK(eye, m)));
 }
-function doorStealthVs(c, mobs) { // one Stealth Check against each Mob's Surprise
-  const rk = rankOf(c, 'Stealth'), mod = rk + statMod(st(c, 'dex')), r = throwD20(rk ? 'normal' : 'dis'), tot = r.kept + mod;
-  const caught = mobs.filter(m => r.kept === 1 || (r.kept !== 20 && tot < surpriseOf(m)));
-  return { tot, nat: r.kept, caught, txt: `Stealth ${tot}${rk ? '' : ' (untrained)'}` };
+/* v.0236 (GM request): peeking and opening quietly are high-risk. One Stealth Check against a Difficulty of 19 (or a watching
+   Mob's Surprise, if that's higher). Untrained: a plain d20 with no bonuses, so only a 19 or 20 gets past (a 90% chance of
+   being noticed). With Stealth Ranks: d20 + Stealth Ranks + Dex Mod, so every Rank helps. A natural 20 always gets past, a
+   natural 1 is always noticed. */
+const DOOR_STEALTH_DC = 19;
+function doorStealthVs(c, mobs) { // one Stealth Check against each watching Mob
+  const rk = rankOf(c, 'Stealth'), mod = rk ? rk + statMod(st(c, 'dex')) : 0, r = throwD20('normal'), tot = r.kept + mod;
+  const dcOf = m => Math.max(DOOR_STEALTH_DC, surpriseOf(m));
+  const caught = mobs.filter(m => r.kept === 1 || (r.kept !== 20 && tot < dcOf(m)));
+  return { tot, nat: r.kept, caught, dc: Math.max(...mobs.map(dcOf)), txt: `Stealth ${tot}${rk ? '' : ' (untrained: needs a 19+)'}` };
 }
 function doorBlips(c, list, icon) { // shown on that crawler's deck until the round moves on (or ~45 s out of a fight)
   state.listenHeard = state.listenHeard || {};
@@ -108,7 +114,7 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
     if (how === 'peek') w[4] = 'door';
     const st_ = watchers.length ? doorStealthVs(c, watchers) : null;
     if (how === 'peek') { seen.forEach(m => { m.crewKnows = 1; }); doorBlips(c, seen.map(m => blip(m, true, '👁'))); deckNote(c, seen.length ? `👁 Through the gap: ${seen.length} creature${seen.length > 1 ? 's' : ''}. Marked on your map.` : '👁 You peek: nobody in sight.'); }
-    if (st_ && typeof hiddenLog === 'function') hiddenLog('stealth', { who: c, label: how === 'peek' ? 'Peek (Stealth)' : 'Open quietly (Stealth)', total: st_.tot, nat: st_.nat, ok: !st_.caught.length, dis: !rankOf(c, 'Stealth'),
+    if (st_ && typeof hiddenLog === 'function') hiddenLog('stealth', { who: c, label: how === 'peek' ? 'Peek (Stealth)' : 'Open quietly (Stealth)', total: st_.tot, nat: st_.nat, ok: !st_.caught.length, dc: st_.dc,
       detail: st_.caught.length ? `noticed by ${st_.caught.map(m => m.name).join(', ')}` : `unnoticed by ${watchers.map(m => m.name).join(', ')}` });
     let tail = '';
     if (st_) {
