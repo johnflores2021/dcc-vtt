@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0257</title>
+<title>DCC VTT — Combat Core v.0258</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -2385,7 +2385,7 @@ function skillAttack(t, sk) {
   for (const [need, txt] of [[5, d.r5], [10, d.r10], [15, d.r15]]) {
     if (rank < need || !txt) continue;
     if (/\b(?:1|one) rank damage die/i.test(txt) && !/\bif\b/i.test(txt)) rankN++;
-    if (!/\bif\b|or better|\bon an? /i.test(txt)) for (const m of txt.matchAll(/the target gains the ([A-Z][\w’' -]+?) Debuff/g)) onHit.push(m[1].trim());
+    if (!/\bif\b|or better|\bon an? /i.test(txt)) for (const m of txt.matchAll(/[Tt]he target gains the ([A-Z][\w’' -]+?) Debuff/g)) onHit.push(m[1].trim());
   }
   const gd = gearMod(t, 'dmg');
   return { name: d.n, hit: rank + statMod(st(t, hitStat)) + gearMod(t, 'hit'), dmg: compactDice(dice.join('+') + (dmgStat ? `+${statMod(st(t, dmgStat))}` : '') + (gd ? `${gd > 0 ? '+' : ''}${gd}` : '')),
@@ -12202,17 +12202,18 @@ spellAttackOf = function (t, name, rank) {
   const sd = spellDef(name); if (!sd) return null;
   const m = /(\d+d\d+)\s*\+\s*(Int|Cha|Con|Str|Dex)\s+(\w+)/i.exec(sd.r1 || ''), rng = /(\d+)\s*ft/i.exec(sd.rng || '');
   if (!m) return null;
-  rank = num(rank); const sk = statKey(m[2]), sm = statMod(st(t, sk)), onHit = []; let base = m[1], extra = [], rankN = 0; // v.0164: Rank dice only from "1 Rank damage die" Upgrades (p. 176)
+  rank = num(rank); const sk = statKey(m[2]), sm = statMod(st(t, sk)), onHit = []; let base = m[1], extra = [], rankN = 0, endDie = 0, mult = 1; // v.0164: Rank dice only from "1 Rank damage die" Upgrades (p. 176)
   for (const [need, raw] of [[5, sd.r5], [10, sd.r10], [15, sd.r15]]) {
     if (rank < need || !raw) continue; const txt = String(raw).replace(/\s+/g, ' ');
     const add = /^\s*(?:Rank \d+:)?\s*\+\s*(\d+)\s*d\s*(\d+)\s+(?:base\s+|[A-Za-z]+\s+)?damage/i.exec(txt); // "+2d2 base damage", "+1d10 Fire damage"
     if (add) extra.push(`${add[1]}d${add[2]}`);
     const to = /damage increases to (\d+\s*d\s*\d+)\s*\+\s*(?:Int|Cha|Con|Str|Dex)/i.exec(txt); // "damage increases to 2d8 + Cha"
     if (to) base = to[1].replace(/\s+/g, '');
-    if (/(?:1|one) rank damage die/i.test(txt) && !/\bif\b/i.test(txt) && !/\d+\s*Mana:\s*Add (?:1|one) Rank damage die/i.test(txt)) rankN++; // v.0257: not an option you pick (Magic Missile's "6 Mana: Add 1 Rank damage die")
-    if (!/\bif\b|or better|\bon an? /i.test(txt)) for (const x of txt.matchAll(/the target gains the ([A-Z][\w’' -]+?) Debuff/g)) onHit.push(x[1].trim());
+    if (/(?:1|one) rank damage die/i.test(txt) && !/\bif\b/i.test(txt) && !/\d+\s*Mana:\s*Add (?:1|one) Rank damage die/i.test(txt)) { if (/rank damage die[^.]*at the end of the round/i.test(txt)) endDie++; else rankN++; } // v.0258: Shock Treatment's die lands at the end of the round // v.0257: not an option you pick (Magic Missile's "6 Mana: Add 1 Rank damage die")
+    if (!/\bif\b|or better|\bon an? /i.test(txt)) for (const x of txt.matchAll(/[Tt]he target gains the ([A-Z][\w’' -]+?) Debuff/g)) onHit.push(x[1].trim()); // v.0258: also "The target gains…"
+    const mx = !/\bif\b|\bon an? |\bwhen\b/i.test(txt) && /deals base damage\s*[×x]\s*(\d+)/i.exec(txt); if (mx) mult = Math.max(mult, +mx[1]); // v.0258: Magic Missile R15 "base damage ×3"
   }
-  return { name: name + ' (Spell)', hit: rank + sm, dmg: compactDice([base, ...extra].join('+') + `+${sm}`), rankDie: rankDie(rank), rankDice: rankN, onHit,
+  return { name: name + ' (Spell)', hit: rank + sm, dmg: compactDice(String(compactDice([base, ...extra].join('+'))).replace(/(\d+)d(\d+)/g, (q, n, d) => `${n * mult}d${d}`) + `+${sm}`), rankDie: rankDie(rank), rankDice: rankN, endDie, onHit,
     type: m[3][0].toUpperCase() + m[3].slice(1).toLowerCase(), range: rng ? +rng[1] : /sight/i.test(sd.rng || '') ? 1000 : 5, notes: `${sd.mana} Mana per cast`, autoSpell: true, rank, hitStat: sk };
 };
 syncSpellAttacks = function (t) { // learned Spells and Spells from equipped gear
@@ -20148,6 +20149,33 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .choiceOpt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 10px; text-align: left }
   .choiceOpt b { font-size: 15px } .choiceOpt span { font-size: 12px; opacity: .8 } .choiceOpt.std { border-color: #a78bfa }
 </style>`);
+/* ---------- v.0258 (rules audit): Rank damage dice that land at the end of the round ----------
+   Shock Treatment (Rank 10+): "add 1 Rank damage die (Electric) at the end of the round". A hit now leaves the target
+   crackling (⚡ on its card in the log); in Step 5 (Clean Up) it takes the Rank die as Electric damage. Out of a fight it lands
+   straight away. Before, the die was added to the hit itself. */
+rollCrawlerDamage = (orig => function () {
+  const r = state.roll, a = r && r.ctx && r.ctx.attack, was = r && r.damageDone, res = orig.apply(this, arguments);
+  if (r && !was && r.damageDone && a && num(a.endDie) > 0 && a.rankDie) {
+    const t = tok(r.ctx.targetId), c = tok(r.crawlerId); if (t && !t.dead) {
+      const e = { id: uid(), targetId: t.id, die: a.rankDie, n: num(a.endDie), type: 'Electric', by: c ? c.name : '', what: String(a.name || '').replace(/ \(Spell\)$/, '') };
+      if (state.combat.active) { (state.endDice = state.endDice || []).push(e); log(`⚡ ${t.name} crackles: ${e.what} deals ${e.n > 1 ? e.n + '× ' : ''}${e.die} Electric at the end of the round.`); }
+      else endDieLand(e);
+    }
+  }
+  return res;
+})(rollCrawlerDamage);
+function endDieLand(e) {
+  const t = tok(e.targetId); if (!t || t.dead) return;
+  const rolls = Array.from({ length: e.n }, () => rollExpr(e.die)).filter(Boolean), tot = rolls.reduce((x, y) => x + y.total, 0);
+  log(`⚡ ${e.what}${e.by ? ` (${e.by})` : ''}: ${t.name} takes ${rolls.map(x => x.detail).join(' + ')} = ${tot} Electric at the end of the round.`);
+  log(applyDamage(t, tot, { type: 'Electric' }));
+}
+cleanUp = (orig => function () {
+  const list = (state.endDice || []).slice(); state.endDice = [];
+  for (const e of list) try { endDieLand(e); } catch (x) { console.warn(x); }
+  return orig.apply(this, arguments);
+})(cleanUp);
+startCombat = (orig => function () { state.endDice = []; return orig.apply(this, arguments); })(startCombat);
 /* ---------- v.0256: 🧪 Scenarios — the rules, played out and checked ----------
    GM Tools → 🧪 Scenarios. Each scenario builds a small test board, plays something out and checks that it came out right.
    • ▶ Watch: plays it on your screen with every animation, a caption saying what's happening, and ✔ / ✘ for each check.
@@ -20482,8 +20510,30 @@ scenario('Spells & Skills', 'Magic Missile’s Rank dice', 'At Rank 5 it rolls 2
   let r = await scnCast(T, mage, dummy, 'Magic Missile', '5'); T.check('5 Mana: no Rank die rolled', r && r.dmg && !r.dmg.dice.some(d => d.l === 'rank'));
   r = await scnCast(T, mage, dummy, 'Magic Missile', '6'); T.check('6 Mana: exactly one Rank die', r && r.dmg && r.dmg.dice.filter(d => d.l === 'rank').length === 1, r && r.dmg && r.dmg.dice.filter(d => d.l === 'rank').length);
 });
+scenario('Spells & Skills', 'Rank dice audit: the book’s upgrades', 'Every “add 1 Rank damage die” is counted only where the book means it: Magic Missile (×3 at Rank 15, Burned at 10), Shock Treatment (at the end of the round), Dirt Clod, Bow, Slingshot, Noggin Nocker.', async T => {
+  T.board(); const t = T.crawler({ name: 'Tester', str: 6, dex: 6, int: 6, con: 6 });
+  const sp = (n, r) => spellAttackOf(t, n, r), sk = (n, r) => skillAttack(t, { name: n, rank: r });
+  T.check('Magic Missile R5: no Rank die', rankDiceOf(sp('Magic Missile', 5)) === 0);
+  T.check('Magic Missile R10: Burned on a hit', sp('Magic Missile', 10).onHit.includes('Burned'), sp('Magic Missile', 10).onHit);
+  T.check('Magic Missile R15: base damage ×3 (9d4)', /^9d4\+/.test(sp('Magic Missile', 15).dmg), sp('Magic Missile', 15).dmg);
+  T.check('Shock Treatment R10: its die waits for the end of the round', rankDiceOf(sp('Shock Treatment', 10)) === 0 && sp('Shock Treatment', 10).endDie === 1);
+  T.check('Dirt Clod R15: one Rank die', rankDiceOf(sp('Dirt Clod', 15)) === 1); T.check('Dirt Clod R10: none', rankDiceOf(sp('Dirt Clod', 10)) === 0);
+  T.check('Bow R10: one Rank die', rankDiceOf(sk('Bow', 10)) === 1); T.check('Slingshot R15: two', rankDiceOf(sk('Slingshot', 15)) === 2); T.check('Noggin Nocker R10: one', rankDiceOf(sk('Noggin Nocker', 10)) === 1);
+});
+scenario('Spells & Skills', 'Shock Treatment’s end-of-round jolt', 'At Rank 10 the hit itself has no Rank die; the target crackles and takes the Rank die as Electric in Step 5 (Clean Up).', async T => {
+  T.board({ cols: 20, rows: 10 });
+  const z = T.crawler({ name: 'Zapper', x: 3, y: 5, int: 16, mp: 60, mpExtra: 60, spells: [{ name: 'Shock Treatment', rank: 10 }] }); z.hotbar[0] = { type: 'spell', ref: 'Shock Treatment' };
+  const m = T.mob({ name: 'Training Dummy', x: 4, y: 5, hbSlots: 60, hb: 60, dex: 1 }); T.show();
+  mutate(() => startCombat(false)); delete m.unaware; mutate(() => { if (state.combat.setup) nextStep(); state.combat.step = 3; z.actions = 2; });
+  const r = await scnCast(T, z, m, 'Shock Treatment');
+  T.check('no Rank die on the hit', r && r.dmg && !r.dmg.dice.some(d => d.l === 'rank'));
+  T.check('the target is crackling', (state.endDice || []).some(e => e.targetId === m.id));
+  const hb = m.hb; await T.next(1); await T.wait(800);
+  T.check('Clean Up: the jolt lands', (state.endDice || []).length === 0 && state.log.some(l => /takes .* Electric at the end of the round/.test(l)));
+  T.check('…and does damage (or hits DR)', m.hb <= hb);
+});
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0257';
+const APP_VERSION = 'v.0258';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

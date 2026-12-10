@@ -28,7 +28,7 @@ function skillAttack(t, sk) {
   for (const [need, txt] of [[5, d.r5], [10, d.r10], [15, d.r15]]) {
     if (rank < need || !txt) continue;
     if (/\b(?:1|one) rank damage die/i.test(txt) && !/\bif\b/i.test(txt)) rankN++;
-    if (!/\bif\b|or better|\bon an? /i.test(txt)) for (const m of txt.matchAll(/the target gains the ([A-Z][\w’' -]+?) Debuff/g)) onHit.push(m[1].trim());
+    if (!/\bif\b|or better|\bon an? /i.test(txt)) for (const m of txt.matchAll(/[Tt]he target gains the ([A-Z][\w’' -]+?) Debuff/g)) onHit.push(m[1].trim());
   }
   const gd = gearMod(t, 'dmg');
   return { name: d.n, hit: rank + statMod(st(t, hitStat)) + gearMod(t, 'hit'), dmg: compactDice(dice.join('+') + (dmgStat ? `+${statMod(st(t, dmgStat))}` : '') + (gd ? `${gd > 0 ? '+' : ''}${gd}` : '')),

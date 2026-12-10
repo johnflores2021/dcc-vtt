@@ -204,3 +204,25 @@ scenario('Spells & Skills', 'Magic Missile’s Rank dice', 'At Rank 5 it rolls 2
   let r = await scnCast(T, mage, dummy, 'Magic Missile', '5'); T.check('5 Mana: no Rank die rolled', r && r.dmg && !r.dmg.dice.some(d => d.l === 'rank'));
   r = await scnCast(T, mage, dummy, 'Magic Missile', '6'); T.check('6 Mana: exactly one Rank die', r && r.dmg && r.dmg.dice.filter(d => d.l === 'rank').length === 1, r && r.dmg && r.dmg.dice.filter(d => d.l === 'rank').length);
 });
+scenario('Spells & Skills', 'Rank dice audit: the book’s upgrades', 'Every “add 1 Rank damage die” is counted only where the book means it: Magic Missile (×3 at Rank 15, Burned at 10), Shock Treatment (at the end of the round), Dirt Clod, Bow, Slingshot, Noggin Nocker.', async T => {
+  T.board(); const t = T.crawler({ name: 'Tester', str: 6, dex: 6, int: 6, con: 6 });
+  const sp = (n, r) => spellAttackOf(t, n, r), sk = (n, r) => skillAttack(t, { name: n, rank: r });
+  T.check('Magic Missile R5: no Rank die', rankDiceOf(sp('Magic Missile', 5)) === 0);
+  T.check('Magic Missile R10: Burned on a hit', sp('Magic Missile', 10).onHit.includes('Burned'), sp('Magic Missile', 10).onHit);
+  T.check('Magic Missile R15: base damage ×3 (9d4)', /^9d4\+/.test(sp('Magic Missile', 15).dmg), sp('Magic Missile', 15).dmg);
+  T.check('Shock Treatment R10: its die waits for the end of the round', rankDiceOf(sp('Shock Treatment', 10)) === 0 && sp('Shock Treatment', 10).endDie === 1);
+  T.check('Dirt Clod R15: one Rank die', rankDiceOf(sp('Dirt Clod', 15)) === 1); T.check('Dirt Clod R10: none', rankDiceOf(sp('Dirt Clod', 10)) === 0);
+  T.check('Bow R10: one Rank die', rankDiceOf(sk('Bow', 10)) === 1); T.check('Slingshot R15: two', rankDiceOf(sk('Slingshot', 15)) === 2); T.check('Noggin Nocker R10: one', rankDiceOf(sk('Noggin Nocker', 10)) === 1);
+});
+scenario('Spells & Skills', 'Shock Treatment’s end-of-round jolt', 'At Rank 10 the hit itself has no Rank die; the target crackles and takes the Rank die as Electric in Step 5 (Clean Up).', async T => {
+  T.board({ cols: 20, rows: 10 });
+  const z = T.crawler({ name: 'Zapper', x: 3, y: 5, int: 16, mp: 60, mpExtra: 60, spells: [{ name: 'Shock Treatment', rank: 10 }] }); z.hotbar[0] = { type: 'spell', ref: 'Shock Treatment' };
+  const m = T.mob({ name: 'Training Dummy', x: 4, y: 5, hbSlots: 60, hb: 60, dex: 1 }); T.show();
+  mutate(() => startCombat(false)); delete m.unaware; mutate(() => { if (state.combat.setup) nextStep(); state.combat.step = 3; z.actions = 2; });
+  const r = await scnCast(T, z, m, 'Shock Treatment');
+  T.check('no Rank die on the hit', r && r.dmg && !r.dmg.dice.some(d => d.l === 'rank'));
+  T.check('the target is crackling', (state.endDice || []).some(e => e.targetId === m.id));
+  const hb = m.hb; await T.next(1); await T.wait(800);
+  T.check('Clean Up: the jolt lands', (state.endDice || []).length === 0 && state.log.some(l => /takes .* Electric at the end of the round/.test(l)));
+  T.check('…and does damage (or hits DR)', m.hb <= hb);
+});
