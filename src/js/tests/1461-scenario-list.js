@@ -579,3 +579,14 @@ scenario('Crawlers', 'Everyone can throw a punch', 'Unarmed Combat is always on 
   mutate(() => { a.cpu = true; delete g.unaware; }); const plan = cpuAttackPlan(a);
   T.check('a CPU crawler uses it', plan && /^Unarmed Combat/.test(plan.a.name), plan && plan.a.name);
 });
+
+// v.0283: beasts bash doors
+scenario('Doors', 'Beasts bash, people open', 'Beasts and other animal-like Mobs default to bashing doors; Mobs with hands open them.', async T => {
+  const g = (name, type) => doorGuess({ name, type });
+  T.check('a Beast bashes', g('Wolf', 'Beast') === 'bash'); T.check('a Critter bashes', g('Giant Frenzied Gerbil', 'Critter') === 'bash');
+  T.check('a feral Rodent bashes', g('Tatera', 'Rodent, Feral') === 'bash'); T.check('a Monstrous hog bashes', g('Gobblin’ Hog', 'Monstrous') === 'bash');
+  T.check('a Mutated llama bashes', g('Bad Llama', 'Mutated') === 'bash'); T.check('a Zombie bashes', g('Shambling Acid Impaler', 'Zombie') === 'bash');
+  T.check('an Aberrant bashes', g('Mind Horror', 'Aberrant') === 'bash'); T.check('a swarm bashes', g('Glimmermote Swarm', 'Celestial Janitor') === 'bash');
+  T.check('a Humanoid opens', g('Goblin', 'Humanoid') === 'open'); T.check('a Rat Brute (Humanoid) opens', g('Rat Brute', 'Humanoid') === 'open');
+  T.check('a Troglodyte opens', g('Troglodyte Pygmy', 'Mutated') === 'open');
+});

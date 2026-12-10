@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0282</title>
+<title>DCC VTT — Combat Core v.0283</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -17841,8 +17841,12 @@ inspDebuffs = (orig => function (t) { return orig.apply(this, arguments) + (t.in
    crawlers are, so a crawler who ducks behind a door is still the one they come for. */
 const DOOR_MODES = { open: '🚪 Opens doors', bash: '💥 Bashes doors', none: "🚫 Can't get through doors" };
 function doorGuess(m) {
-  const ty = String(m.type || '').toLowerCase();
-  if (/ooze|insect|animal|beast|reptile|aberration|amalgam|plant|vermin|swarm|undead|construct|elemental/.test(ty)) return 'bash';
+  const ty = String(m.type || '').toLowerCase(), nm = String(m.name || '').toLowerCase();
+  if (/ooze|insect|animal|beast|reptil|aberra|amalgam|plant|vermin|swarm|undead|construct|elemental/.test(ty) || /\bswarm\b/.test(nm)) return 'bash';
+  // v.0283 (GM): beasts bash doors. Animal-like types the bestiary spells differently, and mindless zombies, bash too
+  if (/critter|rodent|feral|goat|llama|monstrous|fish|arachnid|spider|avian|bird|shark|whale|orca|lizard|cnidaria|jelly|winged guardian|sasquatch|mantaur|dragon|zombie|wolf|hound|hog|boar|bear/.test(ty)) return 'bash';
+  // a type that doesn't say (Mutated, a custom Mob…) but a name that does; anything humanoid keeps its hands
+  if (!/humanoid|goblin|kobold|guard|janitor|cyborg|fairy|human/.test(ty) && /llama|vespa|wasp|hornet|hog|boar|wolf|hound|spider|gerbil|beetle|bear\b|croc|gator|snake|serpent|toad|frog|crab|scorpion|bat\b|worm/.test(nm)) return 'bash';
   return 'open';
 }
 const mobDoorMode = m => (m.doorMode && DOOR_MODES[m.doorMode]) ? m.doorMode : doorGuess(m);
@@ -21316,6 +21320,17 @@ scenario('Crawlers', 'Everyone can throw a punch', 'Unarmed Combat is always on 
   mutate(() => { a.cpu = true; delete g.unaware; }); const plan = cpuAttackPlan(a);
   T.check('a CPU crawler uses it', plan && /^Unarmed Combat/.test(plan.a.name), plan && plan.a.name);
 });
+
+// v.0283: beasts bash doors
+scenario('Doors', 'Beasts bash, people open', 'Beasts and other animal-like Mobs default to bashing doors; Mobs with hands open them.', async T => {
+  const g = (name, type) => doorGuess({ name, type });
+  T.check('a Beast bashes', g('Wolf', 'Beast') === 'bash'); T.check('a Critter bashes', g('Giant Frenzied Gerbil', 'Critter') === 'bash');
+  T.check('a feral Rodent bashes', g('Tatera', 'Rodent, Feral') === 'bash'); T.check('a Monstrous hog bashes', g('Gobblin’ Hog', 'Monstrous') === 'bash');
+  T.check('a Mutated llama bashes', g('Bad Llama', 'Mutated') === 'bash'); T.check('a Zombie bashes', g('Shambling Acid Impaler', 'Zombie') === 'bash');
+  T.check('an Aberrant bashes', g('Mind Horror', 'Aberrant') === 'bash'); T.check('a swarm bashes', g('Glimmermote Swarm', 'Celestial Janitor') === 'bash');
+  T.check('a Humanoid opens', g('Goblin', 'Humanoid') === 'open'); T.check('a Rat Brute (Humanoid) opens', g('Rat Brute', 'Humanoid') === 'open');
+  T.check('a Troglodyte opens', g('Troglodyte Pygmy', 'Mutated') === 'open');
+});
 /* ---------- v.0270 (GM request): handguns are reloaded, gun by gun ----------
    v.0271: the book's rule (Handgun, p. Skills): "Spend one Action to reload after a Major Fail or worse." A Handgun weapon that
    rolls a Major Fail or a Critical Fail on its Attack is empty; an empty gun can't fire until it's reloaded, which is 1 Action
@@ -21773,7 +21788,7 @@ crawlerAttacks = (orig => function (t, noSwap) {
   return [...a, { ...u, name: 'Unarmed Combat (untrained)' }];
 })(crawlerAttacks);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0282';
+const APP_VERSION = 'v.0283';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

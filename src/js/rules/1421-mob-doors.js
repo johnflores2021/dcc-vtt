@@ -12,8 +12,12 @@
    crawlers are, so a crawler who ducks behind a door is still the one they come for. */
 const DOOR_MODES = { open: '🚪 Opens doors', bash: '💥 Bashes doors', none: "🚫 Can't get through doors" };
 function doorGuess(m) {
-  const ty = String(m.type || '').toLowerCase();
-  if (/ooze|insect|animal|beast|reptile|aberration|amalgam|plant|vermin|swarm|undead|construct|elemental/.test(ty)) return 'bash';
+  const ty = String(m.type || '').toLowerCase(), nm = String(m.name || '').toLowerCase();
+  if (/ooze|insect|animal|beast|reptil|aberra|amalgam|plant|vermin|swarm|undead|construct|elemental/.test(ty) || /\bswarm\b/.test(nm)) return 'bash';
+  // v.0283 (GM): beasts bash doors. Animal-like types the bestiary spells differently, and mindless zombies, bash too
+  if (/critter|rodent|feral|goat|llama|monstrous|fish|arachnid|spider|avian|bird|shark|whale|orca|lizard|cnidaria|jelly|winged guardian|sasquatch|mantaur|dragon|zombie|wolf|hound|hog|boar|bear/.test(ty)) return 'bash';
+  // a type that doesn't say (Mutated, a custom Mob…) but a name that does; anything humanoid keeps its hands
+  if (!/humanoid|goblin|kobold|guard|janitor|cyborg|fairy|human/.test(ty) && /llama|vespa|wasp|hornet|hog|boar|wolf|hound|spider|gerbil|beetle|bear\b|croc|gator|snake|serpent|toad|frog|crab|scorpion|bat\b|worm/.test(nm)) return 'bash';
   return 'open';
 }
 const mobDoorMode = m => (m.doorMode && DOOR_MODES[m.doorMode]) ? m.doorMode : doorGuess(m);
