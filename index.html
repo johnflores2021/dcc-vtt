@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0258</title>
+<title>DCC VTT — Combat Core v.0259</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -16316,10 +16316,15 @@ rollCardHTML = (orig => function (r, gm) {
 // Damage is applied when the hit is revealed, but every screen keeps showing the target as it was (Health Bar, Dying, defeated,
 // Debuffs) until its own damage count ends. The GM's screen plays the swing / bite / bolt animation at that moment too.
 const dmgShowMs = d => DMG_SPIN_MS + DMG_LEAD_MS + (1 + dmgChips(d).length) * DMG_STEP_MS + 150;
+// v.0259 (GM request): the hit lands when the animation reaches the target, not when it starts (beams, arrows, bolts travel)
+function dmgImpactMs(d) {
+  if (!d || state.fxOff) return 0; let ty = 'slash'; try { ty = inferVfx(String(d.name || ''), {}).type; } catch (e) {}
+  return ({ eyebeams: 460, beam: 520, arrow: 560, projectile: 600, lightning: 380, spit: 560, burst: 620, vortex: 520, slash: 260, bite: 300 })[ty] || 320;
+}
 function dmgHolding() { // the damage on the open roll hasn't finished showing on this screen yet
   const r = state.roll, d = r && !r.batch && r.dmg; if (!d || !d.before) return null;
   if (d.id !== DMG.id) return d; // not started yet (the d20 is still showing)
-  return Date.now() < DMG.start + dmgShowMs(d) ? d : null;
+  return Date.now() < DMG.start + dmgShowMs(d) + dmgImpactMs(d) ? d : null;
 }
 function withHeld(fn) {
   const d = dmgHolding(), t = d && tok(d.before.id); if (!t) return fn();
@@ -16333,13 +16338,18 @@ if (typeof renderHud === 'function') renderHud = (orig => function () { return w
 dmgStart = (orig => function (d) {
   orig.apply(this, arguments);
   const r = state.roll;
-  DMG.T.push(setTimeout(() => { // the count is done: show the real target, and (GM) play the hit
-    renderBoard(); renderSide(); if (IS_PLAYER && typeof renderHud === 'function') renderHud();
+  DMG.T.push(setTimeout(() => { // the count is done: (GM) play the hit…
     if (!IS_PLAYER && r && r.dmgVfx && !r.vfxDone) { const v = r.dmgVfx, c = tok(v.c), t = tok(v.t); r.vfxDone = true; if (c && t) mutate(() => { pushVfx(c, t, v.o); }); }
   }, dmgShowMs(d)));
+  DMG.t2 = setTimeout(() => { // …and when it gets there, the target shows what it did (Health Bar, Dying, defeated, Debuffs)
+    renderBoard(); renderSide(); if (IS_PLAYER && typeof renderHud === 'function') renderHud();
+    const t = d.before && tok(d.before.id); if (t) { const el = document.querySelector(`#tokens [data-id="${t.id}"]`); if (el && !state.fxOff) { el.classList.remove('hitLand'); void el.offsetWidth; el.classList.add('hitLand'); setTimeout(() => el.classList.remove('hitLand'), 520); } }
+  }, dmgShowMs(d) + dmgImpactMs(d)); DMG.T.push(DMG.t2);
 })(dmgStart);
 // a roll closed before its count finished still gets its swing
 closeRoll = (orig => function () { const r = state.roll; if (!IS_PLAYER && r && r.dmgVfx && !r.vfxDone) { r.vfxDone = true; const v = r.dmgVfx, c = tok(v.c), t = tok(v.t); if (c && t) pushVfx(c, t, v.o); } return orig.apply(this, arguments); })(closeRoll);
+
+document.head.insertAdjacentHTML('beforeend', `<style>.token.hitLand .disc { animation: hitLand .5s ease-out } @keyframes hitLand { 0% { filter: brightness(2.2) saturate(1.4); transform: scale(1.08) } 100% { filter: none; transform: none } }</style>`);
 /* ---------- v.0164 (GM request): clearing the dead ----------
    Dead Mobs stay on the map as bodies (they don't block movement or sight, and they can still be looted) until the GM clears them:
    • 💀 Clear dead (N) on the top bar: removes every dead Mob on the map you're looking at. Asks first if any
@@ -20478,7 +20488,7 @@ async function scnCast(T, c, tgt, name, choice) { // cast an attack Spell/Skill 
   T.roll(19); act('inspAttack', c.id, { dataset: { k: String(i), tgt: tgt.id, ...(choice ? { choice } : {}) } });
   const r = state.roll; await T.wait(2600);
   if (r && !r.revealed) mutate(() => revealRoll()); await T.wait(900);
-  if (r && !r.damageDone) mutate(() => rollCrawlerDamage()); await T.wait(3600);
+  if (r && !r.damageDone) mutate(() => rollCrawlerDamage()); await T.wait(r && r.dmg ? dmgShowMs(r.dmg) + dmgImpactMs(r.dmg) + 1400 : 1500); // the count, then the beams reach the target
   if (state.roll === r) mutate(() => closeRoll()); await T.wait(400);
   return r;
 }
@@ -20533,7 +20543,7 @@ scenario('Spells & Skills', 'Shock Treatment’s end-of-round jolt', 'At Rank 10
   T.check('…and does damage (or hits DR)', m.hb <= hb);
 });
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0258';
+const APP_VERSION = 'v.0259';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

@@ -172,7 +172,7 @@ async function scnCast(T, c, tgt, name, choice) { // cast an attack Spell/Skill 
   T.roll(19); act('inspAttack', c.id, { dataset: { k: String(i), tgt: tgt.id, ...(choice ? { choice } : {}) } });
   const r = state.roll; await T.wait(2600);
   if (r && !r.revealed) mutate(() => revealRoll()); await T.wait(900);
-  if (r && !r.damageDone) mutate(() => rollCrawlerDamage()); await T.wait(3600);
+  if (r && !r.damageDone) mutate(() => rollCrawlerDamage()); await T.wait(r && r.dmg ? dmgShowMs(r.dmg) + dmgImpactMs(r.dmg) + 1400 : 1500); // the count, then the beams reach the target
   if (state.roll === r) mutate(() => closeRoll()); await T.wait(400);
   return r;
 }

@@ -58,10 +58,15 @@ rollCardHTML = (orig => function (r, gm) {
 // Damage is applied when the hit is revealed, but every screen keeps showing the target as it was (Health Bar, Dying, defeated,
 // Debuffs) until its own damage count ends. The GM's screen plays the swing / bite / bolt animation at that moment too.
 const dmgShowMs = d => DMG_SPIN_MS + DMG_LEAD_MS + (1 + dmgChips(d).length) * DMG_STEP_MS + 150;
+// v.0259 (GM request): the hit lands when the animation reaches the target, not when it starts (beams, arrows, bolts travel)
+function dmgImpactMs(d) {
+  if (!d || state.fxOff) return 0; let ty = 'slash'; try { ty = inferVfx(String(d.name || ''), {}).type; } catch (e) {}
+  return ({ eyebeams: 460, beam: 520, arrow: 560, projectile: 600, lightning: 380, spit: 560, burst: 620, vortex: 520, slash: 260, bite: 300 })[ty] || 320;
+}
 function dmgHolding() { // the damage on the open roll hasn't finished showing on this screen yet
   const r = state.roll, d = r && !r.batch && r.dmg; if (!d || !d.before) return null;
   if (d.id !== DMG.id) return d; // not started yet (the d20 is still showing)
-  return Date.now() < DMG.start + dmgShowMs(d) ? d : null;
+  return Date.now() < DMG.start + dmgShowMs(d) + dmgImpactMs(d) ? d : null;
 }
 function withHeld(fn) {
   const d = dmgHolding(), t = d && tok(d.before.id); if (!t) return fn();
@@ -75,10 +80,15 @@ if (typeof renderHud === 'function') renderHud = (orig => function () { return w
 dmgStart = (orig => function (d) {
   orig.apply(this, arguments);
   const r = state.roll;
-  DMG.T.push(setTimeout(() => { // the count is done: show the real target, and (GM) play the hit
-    renderBoard(); renderSide(); if (IS_PLAYER && typeof renderHud === 'function') renderHud();
+  DMG.T.push(setTimeout(() => { // the count is done: (GM) play the hit…
     if (!IS_PLAYER && r && r.dmgVfx && !r.vfxDone) { const v = r.dmgVfx, c = tok(v.c), t = tok(v.t); r.vfxDone = true; if (c && t) mutate(() => { pushVfx(c, t, v.o); }); }
   }, dmgShowMs(d)));
+  DMG.t2 = setTimeout(() => { // …and when it gets there, the target shows what it did (Health Bar, Dying, defeated, Debuffs)
+    renderBoard(); renderSide(); if (IS_PLAYER && typeof renderHud === 'function') renderHud();
+    const t = d.before && tok(d.before.id); if (t) { const el = document.querySelector(`#tokens [data-id="${t.id}"]`); if (el && !state.fxOff) { el.classList.remove('hitLand'); void el.offsetWidth; el.classList.add('hitLand'); setTimeout(() => el.classList.remove('hitLand'), 520); } }
+  }, dmgShowMs(d) + dmgImpactMs(d)); DMG.T.push(DMG.t2);
 })(dmgStart);
 // a roll closed before its count finished still gets its swing
 closeRoll = (orig => function () { const r = state.roll; if (!IS_PLAYER && r && r.dmgVfx && !r.vfxDone) { r.vfxDone = true; const v = r.dmgVfx, c = tok(v.c), t = tok(v.t); if (c && t) pushVfx(c, t, v.o); } return orig.apply(this, arguments); })(closeRoll);
+
+document.head.insertAdjacentHTML('beforeend', `<style>.token.hitLand .disc { animation: hitLand .5s ease-out } @keyframes hitLand { 0% { filter: brightness(2.2) saturate(1.4); transform: scale(1.08) } 100% { filter: none; transform: none } }</style>`);
