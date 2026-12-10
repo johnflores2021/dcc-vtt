@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0287</title>
+<title>DCC VTT — Combat Core v.0288</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -17036,7 +17036,7 @@ function iconCat(t, name, a) {
 const iconCatStyle = cat => { const c = ICON_CATS[cat] || ICON_CATS.skill; return `--ih:${c[0]};--is:${c[1]}%`; };
 function iconBtnHTML(key, name, tip, off, open, cat, label, ammo, rng) { // v.0278: ammo (optional) — rounds left, shown top right; v.0286: rng { who, ft } for the range ring // v.0270: label (optional) — what shows under the icon, e.g. "Handgun · Flintlock of the Gator"
   const ic = iconFor(name); cat = cat || iconCat(null, name, null); ABTIPS[key] = tip.replace('</div>', `<span class="tp-tag icCat" style="${iconCatStyle(cat)}">${esc((ICON_CATS[cat] || ICON_CATS.skill)[2])}</span></div>`);
-  return `<button class="abBtn ic${off ? ' off' : ''}${open ? ' on' : ''}" data-ab="${esc(key)}" data-tip="ab:${esc(key)}"${rng && rng.ft > 0 ? ` data-rng="${rng.ft}" data-who="${esc(rng.who)}"` : ''}" data-cat="${cat}" style="${iconCatStyle(cat)}\" aria-label="${esc(name)}"><span class="abI${ic.text ? ' txt' : ''}">${esc(ic.glyph)}</span><span class="abL">${esc(label || String(name).replace(/\s*\(Spell\)$/i, ''))}</span>${ammo != null ? `<span class="abAmmo${ammo > 0 ? '' : ' out'}" title="${ammo} left">×${ammo}</span>` : ''}</button>`;
+  return `<button class="abBtn ic${off ? ' off' : ''}${open ? ' on' : ''}" data-ab="${esc(key)}" data-tip="ab:${esc(key)}"${rng && rng.ft > 0 ? ` data-rng="${rng.ft}" data-who="${esc(rng.who)}"` : ''}${rng && rng.atk != null && rng.atk >= 0 ? ` data-atk="${rng.atk}" data-who="${esc(rng.who)}"` : rng && rng.who ? ` data-abname="${esc(name)}" data-who="${esc(rng.who)}"` : ''}" data-cat="${cat}" style="${iconCatStyle(cat)}\" aria-label="${esc(name)}"><span class="abI${ic.text ? ' txt' : ''}">${esc(ic.glyph)}</span><span class="abL">${esc(label || String(name).replace(/\s*\(Spell\)$/i, ''))}</span>${ammo != null ? `<span class="abAmmo${ammo > 0 ? '' : ' out'}" title="${ammo} left">×${ammo}</span>` : ''}</button>`;
 }
 function attackTip(t, a) {
   const spell = /\(spell\)$/i.test(a.name || ''), bare = String(a.name).replace(/\s*\((Spell|untrained)\)\s*$/i, ''), d = spell ? spellDef(bare) : skillDef(bare);
@@ -17069,7 +17069,7 @@ function iconize(rows, t, where) { // rows: elements in one list → one icon ba
     const key = `${t.id}:${where}:${name}${wn ? ':' + wn : ''}`, open = abOpen.has(key);
     const bs = [...r.querySelectorAll('button')], off = !bs.length || bs.every(x => x.disabled) || /no one in range/i.test(r.textContent)
       || (a && typeof gunEmpty === 'function' && gunEmpty(itemOf(t, a.itemId || '') || itemOf(t, a.swapId || ''))); // v.0270: an empty gun's icon is greyed out
-    btns.push(iconBtnHTML(key, name, a ? attackTip(t, a) : plainTip(t, name, where === 'spl' ? 'spell' : ''), off, open, iconCat(t, a ? a.name : name, a), wn ? wn.replace(/^.*\bof (the )?/i, '') : '', a && a.ammo ? num(a.ammoLeft) : null, { who: t.id, ft: a ? num(a.range, 5) : abilityRangeFt(name) }));
+    btns.push(iconBtnHTML(key, name, a ? attackTip(t, a) : plainTip(t, name, where === 'spl' ? 'spell' : ''), off, open, iconCat(t, a ? a.name : name, a), wn ? wn.replace(/^.*\bof (the )?/i, '') : '', a && a.ammo ? num(a.ammoLeft) : null, { who: t.id, ft: a ? num(a.range, 5) : abilityRangeFt(name), atk: a ? atks.indexOf(a) : null }));
     const pop = document.createElement('div'); pop.className = 'abPop'; pop.dataset.abpop = key; pop.hidden = !open; r.before(pop); pop.appendChild(r); pops.push(pop);
   }
   if (!btns.length) return;
@@ -21396,6 +21396,27 @@ scenario('Spells & Skills', 'Pistol Whip', 'Frank cracks a Goblin with his pisto
   T.check('it’s used up', !c.whipFollow);
   if (state.roll) mutate(() => closeRoll());
 });
+
+// v.0288: why won't it work? — the button says
+scenario('Crawlers', 'Why won’t it work?', 'Each reason an ability can’t be used comes out short and clear: Mana, Actions, the wrong Step, range, line of sight, an empty gun.', async T => {
+  T.board({ cols: 20, rows: 10, walls: [[8, 0, 8, 10, 'wall']] });
+  const c = T.crawler({ name: 'Testy', x: 3, y: 5, int: 10, mp: 1, skills: [{ name: 'Unarmed Combat', rank: 3 }, { name: 'Handgun', rank: 3 }], spells: [{ name: 'Soul Collector', rank: 1 }] });
+  c.hotbar[0] = { type: 'spell', ref: 'Soul Collector' };
+  const g = T.mob({ name: 'Goblin', x: 12, y: 5 }); T.show();
+  const punch = () => crawlerAttacks(c).find(k => /^Unarmed Combat/.test(k.name));
+  T.check('not enough Mana', /Not enough Mana \(needs 4\)/.test(abilityWhyNot(c, null, 'Soul Collector')), abilityWhyNot(c, null, 'Soul Collector'));
+  mutate(() => { startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 1; c.actions = 2; delete g.unaware; });
+  T.check('wrong Step', abilityWhyNot(c, punch()) === 'Wait for Act', abilityWhyNot(c, punch()));
+  mutate(() => { state.combat.step = 3; c.actions = 0; });
+  T.check('no Actions', abilityWhyNot(c, punch()) === 'No Actions left', abilityWhyNot(c, punch()));
+  mutate(() => { c.actions = 2; });
+  T.check('out of range', abilityWhyNot(c, punch()) === 'Out of range', abilityWhyNot(c, punch()));
+  mutate(() => { c.inventory.push({ id: 'pz', name: 'Pistol', slot: 'hand', skill: 'Handgun', hands: 1, mods: {}, empty: true }, { id: 'bz', name: 'Bullets', slot: 'none', qty: 5, consumable: true, mods: {} }); equipItem(c, 'pz'); });
+  const gun = crawlerAttacks(c).find(k => /^Handgun/.test(k.name));
+  T.check('empty gun', abilityWhyNot(c, gun) === 'Gun empty: reload', abilityWhyNot(c, gun));
+  mutate(() => { delete itemOf(c, 'pz').empty; });
+  T.check('a wall in the way', abilityWhyNot(c, crawlerAttacks(c).find(k => /^Handgun/.test(k.name))) === 'No line of sight', abilityWhyNot(c, crawlerAttacks(c).find(k => /^Handgun/.test(k.name))));
+});
 /* ---------- v.0270 (GM request): handguns are reloaded, gun by gun ----------
    v.0271: the book's rule (Handgun, p. Skills): "Spend one Action to reload after a Major Fail or worse." A Handgun weapon that
    rolls a Major Fail or a Critical Fail on its Attack is empty; an empty gun can't fire until it's reloaded, which is 1 Action
@@ -21978,8 +21999,54 @@ act = (orig => function (name, id, el) {
   if (fired) { delete c.whipFollow; log(`🔫 ${c.name}'s follow-up shot is free.`); commit(); }
 })(act);
 nextStep = (orig => function () { const r = orig.apply(this, arguments); for (const t of state.tokens) if (t.whipFollow && !whipFollowOn(t)) delete t.whipFollow; return r; })(nextStep);
+/* ---------- v.0288 (GM request): an ability that can't be used says why, right on the button ----------
+   Click (or tap) an attack, Spell or Skill icon that can't be used right now and a short red line floats up off the button:
+   "Not enough Mana (needs 3)", "No Actions left", "Wait for Act", "Out of range", "No line of sight", "No target in sight",
+   "Gun empty: reload", "Out of ammo", "Recharging", "Not on your Hotlist", "Paralyzed"… Deck and GM screen alike. The panel
+   still opens as usual; this just answers "why won't it work?" before anyone has to ask. */
+function whyNotShort(txt) { // the game's own reasons, cut down to a few words
+  const s = String(txt || ''); if (!s) return '';
+  if (/is empty/i.test(s)) return 'Gun empty: reload'; if (/out of /i.test(s)) return 'Out of ammo';
+  if (/no Actions left|has no Actions/i.test(s)) return 'No Actions left'; if (/Mana/i.test(s) && /needs/i.test(s)) return 'Not enough Mana';
+  if (/Paralyzed/i.test(s)) return 'Paralyzed'; if (/Muted/i.test(s)) return 'Muted: no Spells'; if (/Enraged/i.test(s)) return 'Enraged: Attack or Move only';
+  if (/recharges|once per|short rest|used\b/i.test(s)) return 'Recharging';
+  return s.replace(/^[^:]+? (is|has|needs|can't) /, m => m).split(/[.:]/)[0].slice(0, 40);
+}
+function abilityWhyNot(t, a, name) {
+  const c = state.combat; if (!t) return '';
+  if (t.dead) return 'Dead'; if (t.dying != null) return 'Dying: can’t act';
+  const spellName = a ? (/\s\(Spell\)$/.test(a.name || '') ? a.name.replace(/\s\(Spell\)$/, '') : '') : (spellDef(String(name || '').replace(/\s*\(Spell\)$/i, '')) ? String(name).replace(/\s*\(Spell\)$/i, '') : '');
+  const db = debuffBlock(t, spellName ? 'spell' : a ? 'attack' : 'other'); if (db) return whyNotShort(db);
+  if (c.active && !c.setup && c.round > 0 && c.step !== 3 && a) return 'Wait for Act';
+  if (c.active && num(t.actions) < 1 && a) return 'No Actions left';
+  if (spellName) { const sd = spellDef(spellName), cost = sd && !(a && a.viaItem) ? parseInt(sd.mana, 10) || 0 : 0; if (cost > num(t.mp)) return `Not enough Mana (needs ${cost})`;
+    if (a && !a.viaItem && typeof atkOnHot === 'function' && !atkOnHot(t, a)) return 'Not on your Hotlist'; }
+  if (!a) return '';
+  const bl = typeof attackBlocked === 'function' && attackBlocked(t, a); if (bl) return whyNotShort(bl);
+  if (typeof skillCdWhy === 'function') { const cd = skillCdWhy(t, a.name); if (cd) return 'Recharging'; }
+  const foes = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !(IS_PLAYER && m.hidden));
+  if (!foes.length) return 'No target in sight';
+  const near = foes.filter(m => { try { return distFt(t, m) <= num(a.range, 5); } catch (e) { return false; } });
+  if (!near.length) return 'Out of range';
+  if (!near.some(m => { try { return losOK(t, m); } catch (e) { return true; } })) return 'No line of sight';
+  return '';
+}
+function floatFromButton(btn, text) {
+  const r = btn.getBoundingClientRect(), el = document.createElement('div'); el.className = 'whyNot'; el.textContent = text;
+  el.style.left = `${r.left + r.width / 2}px`; el.style.top = `${r.top}px`; document.body.appendChild(el); setTimeout(() => el.remove(), 1700);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.abBtn[data-who]'); if (!b) return;
+  const t = tok(b.dataset.who); if (!t || t.kind !== 'crawler') return;
+  const a = b.dataset.atk != null ? crawlerAttacks(t)[num(b.dataset.atk)] : null;
+  const why = abilityWhyNot(t, a, b.dataset.abname || ''); if (why) floatFromButton(b, why);
+}, true);
+document.head.insertAdjacentHTML('beforeend', `<style>
+.whyNot { position: fixed; z-index: 99999; transform: translate(-50%, -100%); pointer-events: none; white-space: nowrap; font: 900 14px var(--hud, Inter, system-ui); color: #fca5a5; text-shadow: 0 0 3px #000, 0 0 6px #000, 0 0 10px #7f1d1d; animation: whyUp 1.6s ease-out forwards }
+@keyframes whyUp { 0% { opacity: 0; margin-top: 6px } 12% { opacity: 1; margin-top: 0 } 70% { opacity: 1 } 100% { opacity: 0; margin-top: -34px } }
+</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0287';
+const APP_VERSION = 'v.0288';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

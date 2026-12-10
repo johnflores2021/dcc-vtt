@@ -646,3 +646,24 @@ scenario('Spells & Skills', 'Pistol Whip', 'Frank cracks a Goblin with his pisto
   T.check('it’s used up', !c.whipFollow);
   if (state.roll) mutate(() => closeRoll());
 });
+
+// v.0288: why won't it work? — the button says
+scenario('Crawlers', 'Why won’t it work?', 'Each reason an ability can’t be used comes out short and clear: Mana, Actions, the wrong Step, range, line of sight, an empty gun.', async T => {
+  T.board({ cols: 20, rows: 10, walls: [[8, 0, 8, 10, 'wall']] });
+  const c = T.crawler({ name: 'Testy', x: 3, y: 5, int: 10, mp: 1, skills: [{ name: 'Unarmed Combat', rank: 3 }, { name: 'Handgun', rank: 3 }], spells: [{ name: 'Soul Collector', rank: 1 }] });
+  c.hotbar[0] = { type: 'spell', ref: 'Soul Collector' };
+  const g = T.mob({ name: 'Goblin', x: 12, y: 5 }); T.show();
+  const punch = () => crawlerAttacks(c).find(k => /^Unarmed Combat/.test(k.name));
+  T.check('not enough Mana', /Not enough Mana \(needs 4\)/.test(abilityWhyNot(c, null, 'Soul Collector')), abilityWhyNot(c, null, 'Soul Collector'));
+  mutate(() => { startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 1; c.actions = 2; delete g.unaware; });
+  T.check('wrong Step', abilityWhyNot(c, punch()) === 'Wait for Act', abilityWhyNot(c, punch()));
+  mutate(() => { state.combat.step = 3; c.actions = 0; });
+  T.check('no Actions', abilityWhyNot(c, punch()) === 'No Actions left', abilityWhyNot(c, punch()));
+  mutate(() => { c.actions = 2; });
+  T.check('out of range', abilityWhyNot(c, punch()) === 'Out of range', abilityWhyNot(c, punch()));
+  mutate(() => { c.inventory.push({ id: 'pz', name: 'Pistol', slot: 'hand', skill: 'Handgun', hands: 1, mods: {}, empty: true }, { id: 'bz', name: 'Bullets', slot: 'none', qty: 5, consumable: true, mods: {} }); equipItem(c, 'pz'); });
+  const gun = crawlerAttacks(c).find(k => /^Handgun/.test(k.name));
+  T.check('empty gun', abilityWhyNot(c, gun) === 'Gun empty: reload', abilityWhyNot(c, gun));
+  mutate(() => { delete itemOf(c, 'pz').empty; });
+  T.check('a wall in the way', abilityWhyNot(c, crawlerAttacks(c).find(k => /^Handgun/.test(k.name))) === 'No line of sight', abilityWhyNot(c, crawlerAttacks(c).find(k => /^Handgun/.test(k.name))));
+});
