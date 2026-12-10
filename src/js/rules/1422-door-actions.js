@@ -53,11 +53,13 @@ function doorBeyond(c, w, ft) { // creatures near the door that this crawler can
    being noticed). With Stealth Ranks: d20 + Stealth Ranks + Dex Mod, so every Rank helps. A natural 20 always gets past, a
    natural 1 is always noticed. */
 const DOOR_STEALTH_DC = 19;
-function doorStealthVs(c, mobs) { // one Stealth Check against each watching Mob
-  const rk = rankOf(c, 'Stealth'), mod = rk ? rk + statMod(st(c, 'dex')) : 0, r = throwD20('normal'), tot = r.kept + mod;
+function doorStealthVs(c, mobs) { // v.0276 (GM request): a separate Stealth Check against each watching Mob
+  const rk = rankOf(c, 'Stealth'), mod = rk ? rk + statMod(st(c, 'dex')) : 0;
   const dcOf = m => Math.max(DOOR_STEALTH_DC, surpriseOf(m));
-  const caught = mobs.filter(m => r.kept === 1 || (r.kept !== 20 && tot < dcOf(m)));
-  return { tot, nat: r.kept, caught, dc: Math.max(...mobs.map(dcOf)), txt: `Stealth ${tot}${rk ? '' : ' (untrained: needs a 19+)'}` };
+  const rolls = mobs.map(m => { const r = throwD20('normal'), tot = r.kept + mod, dc = dcOf(m); return { m, nat: r.kept, tot, dc, ok: r.kept !== 1 && (r.kept === 20 || tot >= dc) }; });
+  const caught = rolls.filter(x => !x.ok).map(x => x.m), worst = rolls.reduce((a, x) => !a || x.tot < a.tot ? x : a, null);
+  return { rolls, tot: worst.tot, nat: worst.nat, caught, dc: Math.max(...rolls.map(x => x.dc)),
+    txt: `Stealth ${rolls.map(x => `${x.tot} vs ${x.m.name}${x.ok ? '' : ' ✗'}`).join(', ')}${rk ? '' : ' (untrained: needs a 19+)'}` };
 }
 function doorBlips(c, list, icon) { // shown on that crawler's deck until the round moves on (or ~45 s out of a fight)
   state.listenHeard = state.listenHeard || {};
@@ -122,8 +124,8 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
     if (how === 'peek') w[4] = 'door';
     const st_ = watchers.length ? doorStealthVs(c, watchers) : null;
     if (how === 'peek') { seen.forEach(m => { m.crewKnows = 1; }); doorBlips(c, seen.map(m => blip(m, true, '👁'))); deckNote(c, seen.length ? `👁 Through the gap: ${seen.length} creature${seen.length > 1 ? 's' : ''}. Marked on your map.` : tooDark ? '👁 You peek, but it’s too dark to make anything out.' : '👁 You peek: nobody in sight.'); }
-    if (st_ && typeof hiddenLog === 'function') hiddenLog('stealth', { who: c, label: how === 'peek' ? 'Peek (Stealth)' : 'Open quietly (Stealth)', total: st_.tot, nat: st_.nat, ok: !st_.caught.length, dc: st_.dc,
-      detail: st_.caught.length ? `noticed by ${st_.caught.map(m => m.name).join(', ')}` : `unnoticed by ${watchers.map(m => m.name).join(', ')}` });
+    if (st_ && typeof hiddenLog === 'function') for (const x of st_.rolls) hiddenLog('stealth', { who: c, label: `${how === 'peek' ? 'Peek' : 'Open quietly'} (Stealth) vs ${x.m.name}`, total: x.tot, nat: x.nat, ok: x.ok, dc: x.dc,
+      detail: x.ok ? `unnoticed by ${x.m.name}` : `noticed by ${x.m.name}` }); // one line per Mob, each with its own roll
     let tail = '';
     // v.0275 (GM note): getting spotted at a door is loud and clear on every screen; slipping by unnoticed tells just that crawler
     if (st_ && st_.caught.length) { celebrate('👀 SPOTTED!', [`${name} was seen at the door`], '#ef4444'); deckNote(c, '👀 Spotted! Something on the other side saw you.'); }

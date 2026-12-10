@@ -436,3 +436,15 @@ scenario('Rounds & board', '🤖 Auto leaves Evade dice up to read', 'Testy Evad
     T.check('it stayed up at least 6 s in Resolve before closing', up >= 5500, up + ' ms');
   } finally { SCN.autoOK = false; state.autoPhases = false; if (state.roll) mutate(() => closeRoll()); }
 });
+
+// v.0276: a peek is checked separately against each Mob
+scenario('Doors', 'A peek rolls against each Mob', 'Two Mobs watch the door. Testy’s peek gets its own Stealth roll against each: a 20 slips past one, a 1 gets him seen by the other.', async T => {
+  T.board({ cols: 20, rows: 10, walls: ONE_DOOR(5, 4) });
+  const cody = T.crawler({ name: 'Testy', x: 4, y: 4 }); const a = T.mob({ name: 'Lefty', x: 9, y: 3 }), b = T.mob({ name: 'Righty', x: 9, y: 6 }); T.show();
+  const n0 = (state.gmHidden || []).length; T.roll(20); T.roll(1);
+  mutate(() => doorAct(cody, doorW(), 'peek')); await T.wait(1500);
+  const lines = (state.gmHidden || []).slice(n0).filter(h => h.cat === 'stealth');
+  T.check('one secret roll per Mob', lines.length === 2, lines.map(h => h.label).join(' | '));
+  T.check('each with its own d20', lines.length === 2 && lines[0].nat !== lines[1].nat, lines.map(h => h.nat).join(','));
+  T.check('only one of them noticed him', lines.filter(h => !h.ok).length === 1 && lines.filter(h => h.ok).length === 1, lines.map(h => h.detail).join(' | '));
+});
