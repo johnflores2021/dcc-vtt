@@ -110,6 +110,7 @@ async function sbLoad(i) {
   pushUndo(snap); sbUndo = { snap, prevImg, oldTarget, mode: prevMode, target: mode };
   log(`🏘 Loaded board: ${e.hood} / ${e.file}.`); sceneSwitched = true; commit(); fitView();
   toast(`🏘 Loaded ${e.file} onto the ${board} board.`);
+  return 'loaded'; // v.0263: tells the add-ons it went through (the log is capped at 80 lines, so it can't be checked there)
 }
 undo = (orig => function () {
   const top = undoStack[undoStack.length - 1], r = orig.apply(this, arguments);

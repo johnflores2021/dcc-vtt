@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0262</title>
+<title>DCC VTT — Combat Core v.0263</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -19332,6 +19332,7 @@ async function sbLoad(i) {
   pushUndo(snap); sbUndo = { snap, prevImg, oldTarget, mode: prevMode, target: mode };
   log(`🏘 Loaded board: ${e.hood} / ${e.file}.`); sceneSwitched = true; commit(); fitView();
   toast(`🏘 Loaded ${e.file} onto the ${board} board.`);
+  return 'loaded'; // v.0263: tells the add-ons it went through (the log is capped at 80 lines, so it can't be checked there)
 }
 undo = (orig => function () {
   const top = undoStack[undoStack.length - 1], r = orig.apply(this, arguments);
@@ -20028,11 +20029,11 @@ function nudgeFree(t) { // move t to the nearest square it can stand on that nob
   return false;
 }
 sbLoad = (orig => async function (i) {
-  const e = savedBoards.list[i], n0 = (state.log || []).length, r = await orig.apply(this, arguments);
-  if (!e || (state.log || []).length === n0 || !(state.log || []).some((l, k) => k >= n0 && /Loaded board/.test(l))) return r; // cancelled or failed
+  const e = savedBoards.list[i], r = await orig.apply(this, arguments);
+  if (!e || r !== 'loaded') return r; // cancelled or failed
   let d = null; try { d = await sbFile(e); } catch (x) {} if (!d) return r;
   const mode = d.slot === 'explore' ? 'explore' : 'combat'; if (state.mode !== mode) return r;
-  if (Array.isArray(d.spots)) { state.startSpots = state.startSpots || {}; state.startSpots[mode] = d.spots.map(p => ({ x: p.x, y: p.y })); }
+  state.startSpots = state.startSpots || {}; state.startSpots[mode] = (Array.isArray(d.spots) ? d.spots : []).map(p => ({ x: p.x, y: p.y })); // an older save without spots doesn't keep the last board's
   if (d.doorInfo) state.doorInfo = { ...(state.doorInfo || {}), ...JSON.parse(JSON.stringify(d.doorInfo)) };
   const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t)), saved = d.crawlers || [];
   const left = startSpots(mode).length ? crew.slice(placeOnStart(crew)) : crew;
@@ -20042,6 +20043,11 @@ sbLoad = (orig => async function (i) {
   crew.forEach(t => { delete t.sneak; delete t.walking; });
   if (state.fog) state.fog.explored = [];
   sceneSwitched = true; commit(); fitView();
+  try { // v.0263: the loaded board becomes this board's 📌 start state, so ↺ Reset to start comes back here (not to the last map)
+    const snap = { map: captureMode(mode), spots: startSpots(mode), doorInfo: JSON.parse(JSON.stringify(state.doorInfo || {})), at: Date.now(),
+      crawlers: Object.fromEntries(state.tokens.filter(t => t.kind === 'crawler' && inScene(t) && t.x != null).map(t => [t.id, { x: t.x, y: t.y, name: t.name }])) };
+    await idbSet(startKey(mode), snap); mutate(() => { (state.startMeta = state.startMeta || {})[mode] = { at: snap.at, mobs: (snap.map.mobs || []).length }; });
+  } catch (x) {}
   return r;
 })(sbLoad);
 /* ---------- v.0257 (GM request): attacks with a choice ask for it, and Magic Missile gets its own look ----------
@@ -20800,8 +20806,33 @@ scenario('Spells & Skills', 'The damage number floats up when the hit lands', 'C
   T.check('the number floats up when the hit lands', seenAt != null && landAt != null && seenAt - landAt < 700, `seen ${seenAt} / landed ${landAt}`);
   if (state.roll === r) mutate(() => closeRoll());
 });
+
+// v.0263: saved boards bring their start spots, and crawlers don't carry over from the last board
+scenario('Rounds & board', 'Saved boards keep start spots and crawler places', 'Two saved boards: one with 🚩 start spots, one without. Loading each (even with a full log) puts the crawlers on that board’s spots, or where they stood when it was saved — never where they were on the last board.', async T => {
+  T.board({ cols: 20, rows: 12 });
+  const cody = T.crawler({ name: 'Cody', x: 2, y: 2 }), al = T.crawler({ name: 'Al', x: 3, y: 2 }); T.show();
+  const fake = (file, d) => { const e = { hood: 'Test Hood', file, path: `boards/Test Hood/${file}.json`, sha: 'scn-' + file }; sbFiles.set(e.path + '@' + e.sha, d); return e; };
+  const was = savedBoards.list; let A, B;
+  try {
+    mutate(() => { state.startSpots = { ...(state.startSpots || {}), [state.mode]: [{ x: 15, y: 9 }, { x: 16, y: 9 }] }; });
+    A = fake('With spots', JSON.parse(JSON.stringify(sbCapture('With spots'))));
+    mutate(() => { state.startSpots[state.mode] = []; cody.x = 6; cody.y = 7; al.x = 8; al.y = 7; });
+    B = fake('No spots', JSON.parse(JSON.stringify(sbCapture('No spots'))));
+    savedBoards.list = [A, B];
+    mutate(() => { for (let k = 0; k < 120; k++) log('filler'); cody.x = 1; cody.y = 10; al.x = 2; al.y = 10; }); // a long session: the log is full
+    await T.say('Loading the board with start spots…'); await sbLoad(0); await T.wait(600);
+    const sp = startSpots().map(p => p.x + ',' + p.y).join(' ');
+    T.check('its 🚩 start spots came with it', sp === '15,9 16,9', sp);
+    T.check('the crawlers are on them', [cody, al].every(t => t.y === 9 && (t.x === 15 || t.x === 16)), `${cody.x},${cody.y} / ${al.x},${al.y}`);
+    const st = await idbGet(startKey(state.mode));
+    T.check('↺ Reset to start now comes back to this board', st && (st.spots || []).length === 2 && st.crawlers && st.crawlers[cody.id] && st.crawlers[cody.id].y === 9);
+    await T.say('Loading the board without start spots…'); await sbLoad(1); await T.wait(600);
+    T.check('no start spots left over from the last board', !startSpots().length, startSpots().length);
+    T.check('crawlers stand where they did when it was saved', cody.x === 6 && cody.y === 7 && al.x === 8 && al.y === 7, `${cody.x},${cody.y} / ${al.x},${al.y}`);
+  } finally { savedBoards.list = was; if (A) sbFiles.delete(A.path + '@' + A.sha); if (B) sbFiles.delete(B.path + '@' + B.sha); }
+});
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0262';
+const APP_VERSION = 'v.0263';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

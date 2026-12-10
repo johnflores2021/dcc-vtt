@@ -273,3 +273,28 @@ scenario('Spells & Skills', 'The damage number floats up when the hit lands', 'C
   T.check('the number floats up when the hit lands', seenAt != null && landAt != null && seenAt - landAt < 700, `seen ${seenAt} / landed ${landAt}`);
   if (state.roll === r) mutate(() => closeRoll());
 });
+
+// v.0263: saved boards bring their start spots, and crawlers don't carry over from the last board
+scenario('Rounds & board', 'Saved boards keep start spots and crawler places', 'Two saved boards: one with 🚩 start spots, one without. Loading each (even with a full log) puts the crawlers on that board’s spots, or where they stood when it was saved — never where they were on the last board.', async T => {
+  T.board({ cols: 20, rows: 12 });
+  const cody = T.crawler({ name: 'Cody', x: 2, y: 2 }), al = T.crawler({ name: 'Al', x: 3, y: 2 }); T.show();
+  const fake = (file, d) => { const e = { hood: 'Test Hood', file, path: `boards/Test Hood/${file}.json`, sha: 'scn-' + file }; sbFiles.set(e.path + '@' + e.sha, d); return e; };
+  const was = savedBoards.list; let A, B;
+  try {
+    mutate(() => { state.startSpots = { ...(state.startSpots || {}), [state.mode]: [{ x: 15, y: 9 }, { x: 16, y: 9 }] }; });
+    A = fake('With spots', JSON.parse(JSON.stringify(sbCapture('With spots'))));
+    mutate(() => { state.startSpots[state.mode] = []; cody.x = 6; cody.y = 7; al.x = 8; al.y = 7; });
+    B = fake('No spots', JSON.parse(JSON.stringify(sbCapture('No spots'))));
+    savedBoards.list = [A, B];
+    mutate(() => { for (let k = 0; k < 120; k++) log('filler'); cody.x = 1; cody.y = 10; al.x = 2; al.y = 10; }); // a long session: the log is full
+    await T.say('Loading the board with start spots…'); await sbLoad(0); await T.wait(600);
+    const sp = startSpots().map(p => p.x + ',' + p.y).join(' ');
+    T.check('its 🚩 start spots came with it', sp === '15,9 16,9', sp);
+    T.check('the crawlers are on them', [cody, al].every(t => t.y === 9 && (t.x === 15 || t.x === 16)), `${cody.x},${cody.y} / ${al.x},${al.y}`);
+    const st = await idbGet(startKey(state.mode));
+    T.check('↺ Reset to start now comes back to this board', st && (st.spots || []).length === 2 && st.crawlers && st.crawlers[cody.id] && st.crawlers[cody.id].y === 9);
+    await T.say('Loading the board without start spots…'); await sbLoad(1); await T.wait(600);
+    T.check('no start spots left over from the last board', !startSpots().length, startSpots().length);
+    T.check('crawlers stand where they did when it was saved', cody.x === 6 && cody.y === 7 && al.x === 8 && al.y === 7, `${cody.x},${cody.y} / ${al.x},${al.y}`);
+  } finally { savedBoards.list = was; if (A) sbFiles.delete(A.path + '@' + A.sha); if (B) sbFiles.delete(B.path + '@' + B.sha); }
+});

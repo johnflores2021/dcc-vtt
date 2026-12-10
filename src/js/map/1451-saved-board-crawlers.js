@@ -29,11 +29,11 @@ function nudgeFree(t) { // move t to the nearest square it can stand on that nob
   return false;
 }
 sbLoad = (orig => async function (i) {
-  const e = savedBoards.list[i], n0 = (state.log || []).length, r = await orig.apply(this, arguments);
-  if (!e || (state.log || []).length === n0 || !(state.log || []).some((l, k) => k >= n0 && /Loaded board/.test(l))) return r; // cancelled or failed
+  const e = savedBoards.list[i], r = await orig.apply(this, arguments);
+  if (!e || r !== 'loaded') return r; // cancelled or failed
   let d = null; try { d = await sbFile(e); } catch (x) {} if (!d) return r;
   const mode = d.slot === 'explore' ? 'explore' : 'combat'; if (state.mode !== mode) return r;
-  if (Array.isArray(d.spots)) { state.startSpots = state.startSpots || {}; state.startSpots[mode] = d.spots.map(p => ({ x: p.x, y: p.y })); }
+  state.startSpots = state.startSpots || {}; state.startSpots[mode] = (Array.isArray(d.spots) ? d.spots : []).map(p => ({ x: p.x, y: p.y })); // an older save without spots doesn't keep the last board's
   if (d.doorInfo) state.doorInfo = { ...(state.doorInfo || {}), ...JSON.parse(JSON.stringify(d.doorInfo)) };
   const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t)), saved = d.crawlers || [];
   const left = startSpots(mode).length ? crew.slice(placeOnStart(crew)) : crew;
@@ -43,5 +43,10 @@ sbLoad = (orig => async function (i) {
   crew.forEach(t => { delete t.sneak; delete t.walking; });
   if (state.fog) state.fog.explored = [];
   sceneSwitched = true; commit(); fitView();
+  try { // v.0263: the loaded board becomes this board's 📌 start state, so ↺ Reset to start comes back here (not to the last map)
+    const snap = { map: captureMode(mode), spots: startSpots(mode), doorInfo: JSON.parse(JSON.stringify(state.doorInfo || {})), at: Date.now(),
+      crawlers: Object.fromEntries(state.tokens.filter(t => t.kind === 'crawler' && inScene(t) && t.x != null).map(t => [t.id, { x: t.x, y: t.y, name: t.name }])) };
+    await idbSet(startKey(mode), snap); mutate(() => { (state.startMeta = state.startMeta || {})[mode] = { at: snap.at, mobs: (snap.map.mobs || []).length }; });
+  } catch (x) {}
   return r;
 })(sbLoad);
