@@ -384,6 +384,9 @@ scenario('Crawlers', 'Two pistols: a bad miss means reloading', 'Testy holds two
   T.check('the attack’s tooltip names the gun and what it does', /Flintlock of the Gator/.test(attackTip(c, atks[iA])) && /crocodile/.test(attackTip(c, atks[iA])));
   T.roll(15); act('inspAttack', c.id, { dataset: { k: String(iA), tgt: g.id } }); await T.wait(300);
   T.check('the roll card names the gun', state.roll && /Handgun \(Flintlock of the Gator\) vs Goblin/.test(state.roll.label), state.roll && state.roll.label);
+  T.check('guns get the gunshot animation (not the arrow)', isGunName('Handgun') && isGunName('Shotgun') && !isGunName('Bow') && !isGunName('Magic Missile (Spell)'));
+  { const fx = state.fxOff; state.fxOff = false; const ms = dmgImpactMs({ name: 'Handgun' }); state.fxOff = fx;
+    T.check('the hit lands when the bullet does', ms === Math.round(GUN_MS * GUN_HIT), ms); }
   const A = itemOf(c, 'gA'), B = itemOf(c, 'gB');
   mutate(() => revealRoll()); await T.wait(200);
   T.check('a hit: the Gator is still loaded', !A.empty, state.roll && state.roll.tier);
