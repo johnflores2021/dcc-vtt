@@ -110,7 +110,10 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
   if (how === 'peek' || how === 'quiet') {
     w[4] = 'open'; const eye = doorEye(c);
     const seen = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && distFt(eye, m) <= 120 && losOK(eye, m) && (lightOf(m) !== 'dark' || seesInDark(c)));
-    const watchers = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && losOK(m, eye) && (!state.combat.active || m.unaware));
+    // v.0238 (GM request): a Mob only notices a peek or a quiet open if it could actually see you: within 120 ft, and not if
+    // you're in darkness, unless it sees in the dark (Darkvision and the like). Same sight rule as Mobs joining a fight.
+    const watchers = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && losOK(m, eye) && (!state.combat.active || m.unaware)
+      && distFt(m, eye) <= MOB_SIGHT_FT && (lightOf(eye) !== 'dark' || seesInDark(m)));
     if (how === 'peek') w[4] = 'door';
     const st_ = watchers.length ? doorStealthVs(c, watchers) : null;
     if (how === 'peek') { seen.forEach(m => { m.crewKnows = 1; }); doorBlips(c, seen.map(m => blip(m, true, '👁'))); deckNote(c, seen.length ? `👁 Through the gap: ${seen.length} creature${seen.length > 1 ? 's' : ''}. Marked on your map.` : '👁 You peek: nobody in sight.'); }
