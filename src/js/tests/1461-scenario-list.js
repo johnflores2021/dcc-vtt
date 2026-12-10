@@ -256,3 +256,20 @@ scenario('Blood', 'Blood sprays away from the hit and splatters', 'Cody hits a G
   T.check('killing it left a pool', (state.blood || []).some(s => s.kind === 'pool'));
   mutate(() => { state.bloodOff = true; }); T.check('🩸 Blood off: nothing is drawn', true); mutate(() => { state.bloodOff = false; });
 });
+
+// v.0262: the floating "−N" waits for the hit
+scenario('Spells & Skills', 'The damage number floats up when the hit lands', 'Cody fires Magic Missile at a Dummy. The red −N doesn’t float up while the damage dice are rolling — it comes with the hit, when the beams reach the target.', async T => {
+  T.board({ cols: 20, rows: 10 }); state.fxOff = false;
+  const mage = T.crawler({ name: 'Cody', x: 3, y: 5, int: 16, mp: 40, mpExtra: 40, spells: [{ name: 'Magic Missile', rank: 3 }] }); mage.hotbar[0] = { type: 'spell', ref: 'Magic Missile' };
+  const dummy = T.mob({ name: 'Training Dummy', x: 12, y: 5, hbSlots: 40, hb: 40, dex: 1 }); T.show();
+  const i = crawlerAttacks(mage).findIndex(a => a.name.startsWith('Magic Missile'));
+  T.roll(19); act('inspAttack', mage.id, { dataset: { k: String(i), tgt: dummy.id } }); const r = state.roll; await T.wait(2600);
+  if (r && !r.revealed) mutate(() => revealRoll()); await T.wait(900);
+  let nums;
+  const old = new Set(document.querySelectorAll('#floatLayer .floatTxt')), n0 = 0; nums = () => [...document.querySelectorAll('#floatLayer .floatTxt')].filter(e => !old.has(e) && /^−\d/.test(e.textContent)).length; if (r && !r.damageDone) mutate(() => rollCrawlerDamage());
+  const t0 = Date.now(); let early = 0, seenAt = null, landAt = null;
+  while (Date.now() - t0 < 14000 && seenAt == null) { await T.wait(80); const n = nums(), held = !!dmgHolding(); if (!held && landAt == null) landAt = Date.now() - t0; if (n > n0) { seenAt = Date.now() - t0; if (held) early++; } }
+  T.check('no number while the damage dice roll', !early, `seen at ${seenAt}ms, landed at ${landAt}ms`);
+  T.check('the number floats up when the hit lands', seenAt != null && landAt != null && seenAt - landAt < 700, `seen ${seenAt} / landed ${landAt}`);
+  if (state.roll === r) mutate(() => closeRoll());
+});

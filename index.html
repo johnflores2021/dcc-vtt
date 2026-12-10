@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0261</title>
+<title>DCC VTT — Combat Core v.0262</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -20374,6 +20374,29 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #bloodLayer, #bloodSpray { position: absolute; left: 0; top: 0; pointer-events: none }
   #bloodSpray { z-index: 5 }
 </style>`);
+/* ---------- v.0262 (GM note): the floating damage number waits for the hit too ----------
+   The "−N" that drifts up off a target, and the colored hit flash on its token, were made the moment the damage was worked out,
+   so they showed while the damage dice were still rolling. While a roll's damage is still counting (dmgHolding), they wait for
+   that target and play when the hit lands, with the Health Bar change and the impact flash. */
+const floatWait = new Set();
+renderFloats = (orig => function () {
+  const h = typeof dmgHolding === 'function' && dmgHolding(), id = h && h.before && h.before.id;
+  const all = state.floats || [], held = id ? all.filter(f => f.tokenId === id && !floatSeen.has(f.id)) : [];
+  held.forEach(f => { floatWait.add(f.id); if (!IS_PLAYER) f.t = Date.now(); }); // keep it fresh so it isn't dropped as old
+  if (!id) for (const f of all) if (floatWait.has(f.id)) { floatWait.delete(f.id); f.t = Date.now(); } // landed: play it now
+  if (floatWait.size && id) { clearTimeout(floatWait.t); const left = h.id === DMG.id ? DMG.start + dmgShowMs(h) + dmgImpactMs(h) - Date.now() : 250; floatWait.t = setTimeout(() => renderFloats(), Math.max(30, left + 30)); } // don't count on something else redrawing at the landing
+  if (!held.length) return orig.apply(this, arguments);
+  state.floats = all.filter(f => !held.includes(f)); try { return orig.apply(this, arguments); } finally { state.floats = all; }
+})(renderFloats);
+floatText = (orig => function () { // the 4-second trim would drop one that's still waiting
+  const keep = (state.floats || []).filter(f => floatWait.has(f.id)); orig.apply(this, arguments);
+  for (const f of keep) if (!state.floats.includes(f)) state.floats.unshift(f);
+})(floatText);
+renderBoard = (orig => function () { // no early hit flash on the target either (the hitLand flash plays when it lands)
+  const h = typeof dmgHolding === 'function' && dmgHolding(), id = h && h.before && h.before.id, fx = state.fx;
+  if (!id || !fx || !(fx.ids || []).includes(id)) return orig.apply(this, arguments);
+  state.fx = { ...fx, ids: fx.ids.filter(x => x !== id) }; try { return orig.apply(this, arguments); } finally { state.fx = fx; }
+})(renderBoard);
 /* ---------- v.0256: 🧪 Scenarios — the rules, played out and checked ----------
    GM Tools → 🧪 Scenarios. Each scenario builds a small test board, plays something out and checks that it came out right.
    • ▶ Watch: plays it on your screen with every animation, a caption saying what's happening, and ✔ / ✘ for each check.
@@ -20760,8 +20783,25 @@ scenario('Blood', 'Blood sprays away from the hit and splatters', 'Cody hits a G
   T.check('killing it left a pool', (state.blood || []).some(s => s.kind === 'pool'));
   mutate(() => { state.bloodOff = true; }); T.check('🩸 Blood off: nothing is drawn', true); mutate(() => { state.bloodOff = false; });
 });
+
+// v.0262: the floating "−N" waits for the hit
+scenario('Spells & Skills', 'The damage number floats up when the hit lands', 'Cody fires Magic Missile at a Dummy. The red −N doesn’t float up while the damage dice are rolling — it comes with the hit, when the beams reach the target.', async T => {
+  T.board({ cols: 20, rows: 10 }); state.fxOff = false;
+  const mage = T.crawler({ name: 'Cody', x: 3, y: 5, int: 16, mp: 40, mpExtra: 40, spells: [{ name: 'Magic Missile', rank: 3 }] }); mage.hotbar[0] = { type: 'spell', ref: 'Magic Missile' };
+  const dummy = T.mob({ name: 'Training Dummy', x: 12, y: 5, hbSlots: 40, hb: 40, dex: 1 }); T.show();
+  const i = crawlerAttacks(mage).findIndex(a => a.name.startsWith('Magic Missile'));
+  T.roll(19); act('inspAttack', mage.id, { dataset: { k: String(i), tgt: dummy.id } }); const r = state.roll; await T.wait(2600);
+  if (r && !r.revealed) mutate(() => revealRoll()); await T.wait(900);
+  let nums;
+  const old = new Set(document.querySelectorAll('#floatLayer .floatTxt')), n0 = 0; nums = () => [...document.querySelectorAll('#floatLayer .floatTxt')].filter(e => !old.has(e) && /^−\d/.test(e.textContent)).length; if (r && !r.damageDone) mutate(() => rollCrawlerDamage());
+  const t0 = Date.now(); let early = 0, seenAt = null, landAt = null;
+  while (Date.now() - t0 < 14000 && seenAt == null) { await T.wait(80); const n = nums(), held = !!dmgHolding(); if (!held && landAt == null) landAt = Date.now() - t0; if (n > n0) { seenAt = Date.now() - t0; if (held) early++; } }
+  T.check('no number while the damage dice roll', !early, `seen at ${seenAt}ms, landed at ${landAt}ms`);
+  T.check('the number floats up when the hit lands', seenAt != null && landAt != null && seenAt - landAt < 700, `seen ${seenAt} / landed ${landAt}`);
+  if (state.roll === r) mutate(() => closeRoll());
+});
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0261';
+const APP_VERSION = 'v.0262';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
