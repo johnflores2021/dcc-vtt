@@ -53,7 +53,7 @@ function autoTick() {
   if (Date.now() - AUTO.since < (AUTO_DWELL[c.round === 0 ? 3 : c.step] || 1500)) return;
   AUTO.since = null; AUTO.key = ''; act('nextStep');
 }
-if (!IS_PLAYER) setInterval(autoTick, 300);
+if (!IS_PLAYER) setInterval(() => autoTick(), 300); // by name, so later add-ons to autoTick run too
 renderTopbar = (orig => function () {
   const r = orig.apply(this, arguments), el = $('#topbar'); if (!el) return r;
   el.querySelectorAll('.tb-auto').forEach(b => b.remove()); // the bar only rebuilds when it changes: never stack a second one
@@ -83,3 +83,25 @@ nextStep = (orig => function () {
   if (c.active && c.step === 2) for (const q of (typeof allRolls === 'function' ? allRolls() : [state.roll]).filter(Boolean)) if (q.kind === 'evade' && q.sealed) delete q.sealed;
   return r;
 })(nextStep);
+// v.0281 (GM note): CPU crawlers under Auto. They play React by themselves, but in Act they wait for ▶ Act / 🤖 Act, so with
+// Auto on they just stood there (and Auto waited on them, or the step got moved on and they never acted: evade, evade, evade).
+// Now Auto starts their Act turn itself after a short beat, and once they've had it, their leftover Actions (nothing useful
+// to do) don't hold the step up.
+const autoCpuDone = t => typeof cpuOn === 'function' && cpuOn(t) && t.cpuTurn === `${state.combat.round}` && !(typeof cpuBusy !== 'undefined' && cpuBusy);
+autoWaitingOn = (orig => function () {
+  const c = state.combat;
+  if (c.active && c.step === 3 && !c.setup && typeof cpuBusy !== 'undefined' && cpuBusy) return 'CPU crawlers acting';
+  const w = orig.apply(this, arguments); if (!w || !(c.active && c.step === 3)) return w;
+  if (w !== autoCrew().filter(t => num(t.actions) > 0).map(t => t.name).join(', ')) return w; // waiting on something else (a roll, a pop-up…)
+  const left = autoCrew().filter(t => num(t.actions) > 0 && !autoCpuDone(t)); // CPU crawlers that had their turn are done
+  if (typeof cpuReady === 'function' && left.some(t => cpuReady(t) && t.cpuTurn !== `${c.round}`)) return 'CPU crawlers';
+  return left.map(t => t.name).join(', ');
+})(autoWaitingOn);
+autoTick = (orig => function () {
+  orig.apply(this, arguments);
+  const c = state.combat; if (IS_PLAYER || !state.autoPhases || !c.active || c.step !== 3 || c.setup || c.paused || (typeof SCN !== 'undefined' && SCN.running && !SCN.autoOK)) return;
+  if (typeof cpuReady !== 'function' || state.roll || (typeof cpuBusy !== 'undefined' && cpuBusy)) return;
+  const ready = state.tokens.filter(t => cpuReady(t) && t.cpuTurn !== `${c.round}`); if (!ready.length) return;
+  const k = `${c.round}|${c.step}`; if (AUTO.cpuKey !== k) { AUTO.cpuKey = k; AUTO.cpuAt = Date.now(); return; }
+  if (Date.now() - AUTO.cpuAt > 1500) { AUTO.cpuAt = Infinity; act('cpuGo'); }
+})(autoTick);

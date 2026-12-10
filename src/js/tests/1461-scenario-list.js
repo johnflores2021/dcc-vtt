@@ -552,3 +552,18 @@ scenario('Crawlers', 'A player reports a bug', 'Testy’s player sends a bug rep
     T.check('rejected: it’s gone', !(state.bugInbox || []).some(x => x.id === b.id));
   } finally { state.claims = was; closeModal(); }
 });
+
+// v.0281: CPU crawlers under Auto get their Act turn
+scenario('Rounds & board', '🤖 Auto plays a CPU crawler’s whole turn', 'David is CPU controlled and the GM has Auto on. He Evades in React by himself, and in Act Auto starts his turn: he attacks, then the round moves on. He doesn’t just Evade round after round.', async T => {
+  T.board({ cols: 14, rows: 8 });
+  const dv = T.crawler({ name: 'David', x: 3, y: 3, dex: 12, hbSlots: 30, hb: 30, skills: [{ name: 'Unarmed Combat', rank: 3 }], cpu: true }), g = T.mob({ name: 'Goblin', x: 4, y: 3, hbSlots: 60, hb: 60 }); T.show();
+  const was = state.claims; mutate(() => { state.claims = {}; });
+  await T.fight(g);
+  const c = state.combat, r0 = c.round, waitFor = async (ok, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (ok()) return true; await scnSleep(150); } return ok(); };
+  SCN.autoOK = true; mutate(() => { state.autoPhases = true; });
+  try {
+    T.check('Act comes', await waitFor(() => c.step === 3, 30000), `R${c.round} S${c.step}`);
+    T.check('Auto starts David’s Act turn and he attacks', await waitFor(() => state.log.some(l => /David/.test(l) && /Unarmed|attacks|rolls/i.test(l) && !/Evade/.test(l)), 25000), state.log.slice(-4).join(' | '));
+    T.check('then the round moves on', await waitFor(() => c.round > r0, 40000), `R${c.round} S${c.step}`);
+  } finally { SCN.autoOK = false; state.autoPhases = false; state.claims = was; if (state.roll) mutate(() => closeRoll()); }
+});

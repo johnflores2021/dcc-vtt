@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0280</title>
+<title>DCC VTT — Combat Core v.0281</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -17538,7 +17538,7 @@ function cpuAttackPlan(t) {
   const atks = crawlerAttacks(t), foes = validTargets(t).filter(x => x.kind === 'mob' && !x.dead && !x.unaware);
   let best = null;
   atks.forEach((a, i) => {
-    if (typeof atkOnHot === 'function' && !atkOnHot(t, a)) return; // off-Hotlist Spells need a Retrieve first: skip
+    if (/\(spell\)$/i.test(a.name || '') && typeof atkOnHot === 'function' && !atkOnHot(t, a)) return; // off-Hotlist Spells need a Retrieve first: skip (v.0281: only Spells; a Skill attack like Unarmed Combat doesn't need to be slotted)
     const spell = /\(spell\)$/i.test(a.name || ''), sd = spell && spellDef(a.name.replace(/\s*\(spell\)$/i, '')), cost = sd && !a.viaItem ? parseInt(sd.mana, 10) || 0 : 0;
     if (cost > num(t.mp)) return;
     const avg = aiAvg(a.dmg) + (a.rankDie && typeof rankDiceOf === 'function' ? rankDiceOf(a) * aiAvg(a.rankDie) : 0);
@@ -20491,7 +20491,7 @@ function autoTick() {
   if (Date.now() - AUTO.since < (AUTO_DWELL[c.round === 0 ? 3 : c.step] || 1500)) return;
   AUTO.since = null; AUTO.key = ''; act('nextStep');
 }
-if (!IS_PLAYER) setInterval(autoTick, 300);
+if (!IS_PLAYER) setInterval(() => autoTick(), 300); // by name, so later add-ons to autoTick run too
 renderTopbar = (orig => function () {
   const r = orig.apply(this, arguments), el = $('#topbar'); if (!el) return r;
   el.querySelectorAll('.tb-auto').forEach(b => b.remove()); // the bar only rebuilds when it changes: never stack a second one
@@ -20521,6 +20521,28 @@ nextStep = (orig => function () {
   if (c.active && c.step === 2) for (const q of (typeof allRolls === 'function' ? allRolls() : [state.roll]).filter(Boolean)) if (q.kind === 'evade' && q.sealed) delete q.sealed;
   return r;
 })(nextStep);
+// v.0281 (GM note): CPU crawlers under Auto. They play React by themselves, but in Act they wait for ▶ Act / 🤖 Act, so with
+// Auto on they just stood there (and Auto waited on them, or the step got moved on and they never acted: evade, evade, evade).
+// Now Auto starts their Act turn itself after a short beat, and once they've had it, their leftover Actions (nothing useful
+// to do) don't hold the step up.
+const autoCpuDone = t => typeof cpuOn === 'function' && cpuOn(t) && t.cpuTurn === `${state.combat.round}` && !(typeof cpuBusy !== 'undefined' && cpuBusy);
+autoWaitingOn = (orig => function () {
+  const c = state.combat;
+  if (c.active && c.step === 3 && !c.setup && typeof cpuBusy !== 'undefined' && cpuBusy) return 'CPU crawlers acting';
+  const w = orig.apply(this, arguments); if (!w || !(c.active && c.step === 3)) return w;
+  if (w !== autoCrew().filter(t => num(t.actions) > 0).map(t => t.name).join(', ')) return w; // waiting on something else (a roll, a pop-up…)
+  const left = autoCrew().filter(t => num(t.actions) > 0 && !autoCpuDone(t)); // CPU crawlers that had their turn are done
+  if (typeof cpuReady === 'function' && left.some(t => cpuReady(t) && t.cpuTurn !== `${c.round}`)) return 'CPU crawlers';
+  return left.map(t => t.name).join(', ');
+})(autoWaitingOn);
+autoTick = (orig => function () {
+  orig.apply(this, arguments);
+  const c = state.combat; if (IS_PLAYER || !state.autoPhases || !c.active || c.step !== 3 || c.setup || c.paused || (typeof SCN !== 'undefined' && SCN.running && !SCN.autoOK)) return;
+  if (typeof cpuReady !== 'function' || state.roll || (typeof cpuBusy !== 'undefined' && cpuBusy)) return;
+  const ready = state.tokens.filter(t => cpuReady(t) && t.cpuTurn !== `${c.round}`); if (!ready.length) return;
+  const k = `${c.round}|${c.step}`; if (AUTO.cpuKey !== k) { AUTO.cpuKey = k; AUTO.cpuAt = Date.now(); return; }
+  if (Date.now() - AUTO.cpuAt > 1500) { AUTO.cpuAt = Infinity; act('cpuGo'); }
+})(autoTick);
 /* ---------- v.0268 (GM note): on the TV and the decks, the hit waits for the dice too ----------
    Each screen keeps showing the target as it was (Health Bar, Dying, defeated) until its own damage count ends and the
    animation reaches the target. The screens that only get what players may see never got the "as it was" snapshot (it was
@@ -21266,6 +21288,21 @@ scenario('Crawlers', 'A player reports a bug', 'Testy’s player sends a bug rep
     T.check('rejected: it’s gone', !(state.bugInbox || []).some(x => x.id === b.id));
   } finally { state.claims = was; closeModal(); }
 });
+
+// v.0281: CPU crawlers under Auto get their Act turn
+scenario('Rounds & board', '🤖 Auto plays a CPU crawler’s whole turn', 'David is CPU controlled and the GM has Auto on. He Evades in React by himself, and in Act Auto starts his turn: he attacks, then the round moves on. He doesn’t just Evade round after round.', async T => {
+  T.board({ cols: 14, rows: 8 });
+  const dv = T.crawler({ name: 'David', x: 3, y: 3, dex: 12, hbSlots: 30, hb: 30, skills: [{ name: 'Unarmed Combat', rank: 3 }], cpu: true }), g = T.mob({ name: 'Goblin', x: 4, y: 3, hbSlots: 60, hb: 60 }); T.show();
+  const was = state.claims; mutate(() => { state.claims = {}; });
+  await T.fight(g);
+  const c = state.combat, r0 = c.round, waitFor = async (ok, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (ok()) return true; await scnSleep(150); } return ok(); };
+  SCN.autoOK = true; mutate(() => { state.autoPhases = true; });
+  try {
+    T.check('Act comes', await waitFor(() => c.step === 3, 30000), `R${c.round} S${c.step}`);
+    T.check('Auto starts David’s Act turn and he attacks', await waitFor(() => state.log.some(l => /David/.test(l) && /Unarmed|attacks|rolls/i.test(l) && !/Evade/.test(l)), 25000), state.log.slice(-4).join(' | '));
+    T.check('then the round moves on', await waitFor(() => c.round > r0, 40000), `R${c.round} S${c.step}`);
+  } finally { SCN.autoOK = false; state.autoPhases = false; state.claims = was; if (state.roll) mutate(() => closeRoll()); }
+});
 /* ---------- v.0270 (GM request): handguns are reloaded, gun by gun ----------
    v.0271: the book's rule (Handgun, p. Skills): "Spend one Action to reload after a Major Fail or worse." A Handgun weapon that
    rolls a Major Fail or a Critical Fail on its Attack is empty; an empty gun can't fire until it's reloaded, which is 1 Action
@@ -21714,7 +21751,7 @@ if (IS_DECK) {
 }
 document.head.insertAdjacentHTML('beforeend', `<style>#bugBtn { position: relative } #bugBtn .bugIn { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 9px; background: #ef4444; color: #fff; font: 800 10px/16px Inter, system-ui; text-align: center }</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0280';
+const APP_VERSION = 'v.0281';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

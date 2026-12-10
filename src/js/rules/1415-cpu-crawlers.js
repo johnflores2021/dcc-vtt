@@ -37,7 +37,7 @@ function cpuAttackPlan(t) {
   const atks = crawlerAttacks(t), foes = validTargets(t).filter(x => x.kind === 'mob' && !x.dead && !x.unaware);
   let best = null;
   atks.forEach((a, i) => {
-    if (typeof atkOnHot === 'function' && !atkOnHot(t, a)) return; // off-Hotlist Spells need a Retrieve first: skip
+    if (/\(spell\)$/i.test(a.name || '') && typeof atkOnHot === 'function' && !atkOnHot(t, a)) return; // off-Hotlist Spells need a Retrieve first: skip (v.0281: only Spells; a Skill attack like Unarmed Combat doesn't need to be slotted)
     const spell = /\(spell\)$/i.test(a.name || ''), sd = spell && spellDef(a.name.replace(/\s*\(spell\)$/i, '')), cost = sd && !a.viaItem ? parseInt(sd.mana, 10) || 0 : 0;
     if (cost > num(t.mp)) return;
     const avg = aiAvg(a.dmg) + (a.rankDie && typeof rankDiceOf === 'function' ? rankDiceOf(a) * aiAvg(a.rankDie) : 0);
