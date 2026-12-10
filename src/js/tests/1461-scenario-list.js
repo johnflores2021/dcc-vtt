@@ -381,6 +381,7 @@ scenario('Crawlers', 'Two pistols: a bad miss means reloading', 'Testy holds two
   mutate(() => { startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 3; c.actions = 2; delete g.unaware; });
   const atks = crawlerAttacks(c), iA = atks.findIndex(a => a.itemId === 'gA'), iB = atks.findIndex(a => a.itemId === 'gB');
   T.check('each pistol has its own attack', iA >= 0 && iB >= 0 && iA !== iB, `${iA}/${iB}`);
+  T.check('the gun’s icon shows ammo left (×20)', /class="abAmmo"[^>]*>×20</.test(iconBtnHTML('k', 'Handgun', '<div>x</div>', false, false, 'atk', 'Gator', atks[iA].ammoLeft)), atks[iA].ammoLeft);
   T.check('the attack’s tooltip names the gun and what it does', /Flintlock of the Gator/.test(attackTip(c, atks[iA])) && /crocodile/.test(attackTip(c, atks[iA])));
   T.roll(15); act('inspAttack', c.id, { dataset: { k: String(iA), tgt: g.id } }); await T.wait(300);
   T.check('the roll card names the gun', state.roll && /Handgun \(Flintlock of the Gator\) vs Goblin/.test(state.roll.label), state.roll && state.roll.label);

@@ -47,9 +47,9 @@ function iconCat(t, name, a) {
   return 'skill';
 }
 const iconCatStyle = cat => { const c = ICON_CATS[cat] || ICON_CATS.skill; return `--ih:${c[0]};--is:${c[1]}%`; };
-function iconBtnHTML(key, name, tip, off, open, cat, label) { // v.0270: label (optional) — what shows under the icon, e.g. "Handgun · Flintlock of the Gator"
+function iconBtnHTML(key, name, tip, off, open, cat, label, ammo) { // v.0278: ammo (optional) — rounds left, shown top right // v.0270: label (optional) — what shows under the icon, e.g. "Handgun · Flintlock of the Gator"
   const ic = iconFor(name); cat = cat || iconCat(null, name, null); ABTIPS[key] = tip.replace('</div>', `<span class="tp-tag icCat" style="${iconCatStyle(cat)}">${esc((ICON_CATS[cat] || ICON_CATS.skill)[2])}</span></div>`);
-  return `<button class="abBtn ic${off ? ' off' : ''}${open ? ' on' : ''}" data-ab="${esc(key)}" data-tip="ab:${esc(key)}" data-cat="${cat}" style="${iconCatStyle(cat)}\" aria-label="${esc(name)}"><span class="abI${ic.text ? ' txt' : ''}">${esc(ic.glyph)}</span><span class="abL">${esc(label || String(name).replace(/\s*\(Spell\)$/i, ''))}</span></button>`;
+  return `<button class="abBtn ic${off ? ' off' : ''}${open ? ' on' : ''}" data-ab="${esc(key)}" data-tip="ab:${esc(key)}" data-cat="${cat}" style="${iconCatStyle(cat)}\" aria-label="${esc(name)}"><span class="abI${ic.text ? ' txt' : ''}">${esc(ic.glyph)}</span><span class="abL">${esc(label || String(name).replace(/\s*\(Spell\)$/i, ''))}</span>${ammo != null ? `<span class="abAmmo${ammo > 0 ? '' : ' out'}" title="${ammo} left">×${ammo}</span>` : ''}</button>`;
 }
 function attackTip(t, a) {
   const spell = /\(spell\)$/i.test(a.name || ''), bare = String(a.name).replace(/\s*\((Spell|untrained)\)\s*$/i, ''), d = spell ? spellDef(bare) : skillDef(bare);
@@ -82,7 +82,7 @@ function iconize(rows, t, where) { // rows: elements in one list → one icon ba
     const key = `${t.id}:${where}:${name}${wn ? ':' + wn : ''}`, open = abOpen.has(key);
     const bs = [...r.querySelectorAll('button')], off = !bs.length || bs.every(x => x.disabled) || /no one in range/i.test(r.textContent)
       || (a && typeof gunEmpty === 'function' && gunEmpty(itemOf(t, a.itemId || '') || itemOf(t, a.swapId || ''))); // v.0270: an empty gun's icon is greyed out
-    btns.push(iconBtnHTML(key, name, a ? attackTip(t, a) : plainTip(t, name, where === 'spl' ? 'spell' : ''), off, open, iconCat(t, a ? a.name : name, a), wn ? wn.replace(/^.*\bof (the )?/i, '') : ''));
+    btns.push(iconBtnHTML(key, name, a ? attackTip(t, a) : plainTip(t, name, where === 'spl' ? 'spell' : ''), off, open, iconCat(t, a ? a.name : name, a), wn ? wn.replace(/^.*\bof (the )?/i, '') : '', a && a.ammo ? num(a.ammoLeft) : null));
     const pop = document.createElement('div'); pop.className = 'abPop'; pop.dataset.abpop = key; pop.hidden = !open; r.before(pop); pop.appendChild(r); pops.push(pop);
   }
   if (!btns.length) return;
@@ -119,3 +119,4 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .deckHot .row.chips { gap: 6px } .deckHot .abBtn { margin: 0 }
   .icWrap .abPop > .atkCard, .icWrap .abPop > .deckRow { margin: 0 }
 </style>`);
+document.head.insertAdjacentHTML('beforeend', `<style>.abBtn { position: relative } .abBtn .abAmmo { position: absolute; top: 2px; right: 3px; font: 800 10px/1 Inter, system-ui; padding: 2px 4px; border-radius: 6px; background: rgba(2,6,23,.85); border: 1px solid #a3a3a3; color: #fef3c7; pointer-events: none } .abBtn .abAmmo.out { border-color: #ef4444; color: #fecaca; background: rgba(127,29,29,.85) }</style>`); // v.0278: ammo left on the icon
