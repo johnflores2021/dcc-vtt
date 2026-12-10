@@ -12,9 +12,13 @@ const isEnemy = (a, b) => b !== a && !b.dead && inScene(b) && (a.kind === 'crawl
 function findPath(t, from, to, limit) { // limit (ft): return every reachable square and its cost instead of one path
   const s = Math.max(1, num(t.size, 1)), { cols, rows } = gridDims(), walls = moveWalls(), rough = difficultSet();
   const darkRough = t.kind === 'crawler' && !seesInDark(t) && state.mode === 'combat' && ambientLight() !== 'bright';
-  const enemyCells = new Set(); state.tokens.filter(o => isEnemy(t, o)).forEach(o => { for (let y = 0; y < o.size; y++) for (let x = 0; x < o.size; x++) enemyCells.add(CK(o.x + x, o.y + y)); });
-  if (tokensBlock()) state.tokens.filter(o => o !== t && !o.dead && inScene(o) && o.x != null).forEach(o => { for (let y = 0; y < o.size; y++) for (let x = 0; x < o.size; x++) enemyCells.add(CK(Math.round(o.x) + x, Math.round(o.y) + y)); }); // house rule: nobody walks through anybody
-  const fits = (x, y) => { if (x < 0 || y < 0 || x + s > cols || y + s > rows) return false; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = CK(x + i, y + j), o = OI.get(k); if (enemyCells.has(k) || (o && !o.open)) return false; } return true; }; // a square must be at least half open
+  if (!t.__proxy && typeof swarmSqueezes === 'function' && swarmSqueezes(t)) return swarmFindPath(t, from, to, limit); // v.0241: swarms flow through gaps and crawlers
+  const pass = o => t.passCrawlers && o.kind === 'crawler'; // v.0241: a flowing swarm moves through crawlers' squares
+  const enemyCells = new Set(); state.tokens.filter(o => isEnemy(t, o) && !pass(o)).forEach(o => { for (let y = 0; y < o.size; y++) for (let x = 0; x < o.size; x++) enemyCells.add(CK(o.x + x, o.y + y)); });
+  if (tokensBlock()) state.tokens.filter(o => o !== t && o.id !== t.id && !o.dead && inScene(o) && o.x != null && !pass(o)).forEach(o => { for (let y = 0; y < o.size; y++) for (let x = 0; x < o.size; x++) enemyCells.add(CK(Math.round(o.x) + x, Math.round(o.y) + y)); }); // house rule: nobody walks through anybody
+  const edgeMemo = new Map(), edgeCut = (x, y, h) => { const k = x + ',' + y + (h ? 'h' : 'v'); let v = edgeMemo.get(k); if (v === undefined) { v = h ? anyCross(walls, x + .5, y + .5, x + 1.5, y + .5) : anyCross(walls, x + .5, y + .5, x + .5, y + 1.5); edgeMemo.set(k, v); } return v; };
+  const whole = (x, y) => { for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { if (i < s - 1 && edgeCut(x + i, y + j, true)) return false; if (j < s - 1 && edgeCut(x + i, y + j, false)) return false; } return true; }; // v.0241: a big token can't straddle a wall (no 2×2 through a 5 ft door)
+  const fits = (x, y) => { if (x < 0 || y < 0 || x + s > cols || y + s > rows) return false; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = CK(x + i, y + j), o = OI.get(k); if (enemyCells.has(k) || (o && !o.open)) return false; } return s === 1 || whole(x, y); }; // a square must be at least half open
   const dark = darkRough ? darkSquares() : null;
   const costIn = (x, y) => { for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = CK(x + i, y + j); if (rough.has(k) || (darkRough && dark(x + i, y + j))) return 10; } return 5; };
   const key = (x, y) => y * cols + x, sx = Math.round(from.x), sy = Math.round(from.y), tx = to ? Math.round(to.x) : -1, ty = to ? Math.round(to.y) : -1;
@@ -22,6 +26,7 @@ function findPath(t, from, to, limit) { // limit (ft): return every reachable sq
   const repA = (x, y) => { const o = OI.get(CK(x, y)); return o ? [o.rx, o.ry] : [x + .5, y + .5]; };
   const hMax = (x, y) => { let v = -Infinity; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) v = Math.max(v, elevAt(x + i, y + j)); return v; };
   const climb = (ax, ay, bx, by) => elevOn ? Math.abs(hMax(bx, by) - hMax(ax, ay)) * ELEV_FT : 0;
+  if (t.__fitsAt) return fits(Math.round(from.x), Math.round(from.y)); // v.0241: can this token stand here?
   const manh = moveMetric() === 'manhattan', field = limit != null;
   if (!field && sx === tx && sy === ty) return { cost: 0, path: [{ x: sx, y: sy }], rough: false };
   if (!field && !fits(tx, ty)) return null;
