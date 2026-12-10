@@ -52,7 +52,7 @@ doorAct = (orig => function (c, w, how) {
   if (fight && state.combat.step !== 3) return 'In combat, door actions happen in Step 4 (Act).';
   if (fight && num(c.actions) < 1) return `${name} has no Actions left. That takes 1 Action.`;
   pushUndo(JSON.stringify(state)); if (fight) c.actions--;
-  const i = dInfo(w), holder = doorHold(w), dc = (i.locked || i.barricade ? 15 : 10) + F(), mod = statMod(st(c, 'str'));
+  const i = dInfo(w), holder = doorHold(w), dc = (i.locked ? 15 : 10) + (i.barricade ? barBonus(i.barricade) : 0) + F(), mod = statMod(st(c, 'str'));
   const r = throwD20('normal'), tot = r.kept + mod; let ok = r.kept !== 1 && (r.kept === 20 || tot >= dc), hold = null;
   if (ok && holder && holder.id !== c.id) { const hr = throwD20('normal'), hm = statMod(st(holder, 'str')), ht = hr.kept + hm; hold = { name: holder.name, nat: hr.kept, mod: hm, tot: ht }; if (tot <= ht) ok = false; }
   const mid = doorMid(w); if (inScene(c)) { c.bumpAt = Date.now(); c.bumpTo = { x: mid.x, y: mid.y }; }

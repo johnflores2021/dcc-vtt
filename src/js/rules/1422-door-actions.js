@@ -35,7 +35,7 @@ function doorHold(w) { // the crawler holding it shut right now, if any
 }
 function doorBlocked(w) { const i = dInfoPeek(w); return !!(i.locked || i.barricade || doorHold(w)); }
 function doorBash(m, w) { // a Mob forcing a door: Str vs 10 (stuck), 15 (locked / barricaded), and against whoever holds it
-  const i = dInfoPeek(w), dc = i.locked || i.barricade ? 15 : 10, holder = doorHold(w), mod = statMod(st(m, 'str'));
+  const i = dInfoPeek(w), dc = (i.locked ? 15 : 10) + (i.barricade ? barBonus(i.barricade) : 0), holder = doorHold(w), mod = statMod(st(m, 'str'));
   const r = throwD20('normal'), tot = r.kept + mod; let ok = r.kept !== 1 && (r.kept === 20 || tot >= dc), txt = `d20 ${r.kept} ${mod >= 0 ? '+' : '−'} ${Math.abs(mod)} Str = ${tot} vs ${dc}${i.barricade ? ' (barricaded)' : i.locked ? ' (locked)' : ''}`;
   let hold = null;
   if (ok && holder) { const hr = throwD20('normal'), hm = statMod(st(holder, 'str')), ht = hr.kept + hm; hold = { name: holder.name, nat: hr.kept, mod: hm, tot: ht }; if (tot <= ht) ok = false; txt += `; ${holder.name} holds with ${ht}`; }
