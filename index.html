@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0285</title>
+<title>DCC VTT — Combat Core v.0286</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -17034,9 +17034,9 @@ function iconCat(t, name, a) {
   return 'skill';
 }
 const iconCatStyle = cat => { const c = ICON_CATS[cat] || ICON_CATS.skill; return `--ih:${c[0]};--is:${c[1]}%`; };
-function iconBtnHTML(key, name, tip, off, open, cat, label, ammo) { // v.0278: ammo (optional) — rounds left, shown top right // v.0270: label (optional) — what shows under the icon, e.g. "Handgun · Flintlock of the Gator"
+function iconBtnHTML(key, name, tip, off, open, cat, label, ammo, rng) { // v.0278: ammo (optional) — rounds left, shown top right; v.0286: rng { who, ft } for the range ring // v.0270: label (optional) — what shows under the icon, e.g. "Handgun · Flintlock of the Gator"
   const ic = iconFor(name); cat = cat || iconCat(null, name, null); ABTIPS[key] = tip.replace('</div>', `<span class="tp-tag icCat" style="${iconCatStyle(cat)}">${esc((ICON_CATS[cat] || ICON_CATS.skill)[2])}</span></div>`);
-  return `<button class="abBtn ic${off ? ' off' : ''}${open ? ' on' : ''}" data-ab="${esc(key)}" data-tip="ab:${esc(key)}" data-cat="${cat}" style="${iconCatStyle(cat)}\" aria-label="${esc(name)}"><span class="abI${ic.text ? ' txt' : ''}">${esc(ic.glyph)}</span><span class="abL">${esc(label || String(name).replace(/\s*\(Spell\)$/i, ''))}</span>${ammo != null ? `<span class="abAmmo${ammo > 0 ? '' : ' out'}" title="${ammo} left">×${ammo}</span>` : ''}</button>`;
+  return `<button class="abBtn ic${off ? ' off' : ''}${open ? ' on' : ''}" data-ab="${esc(key)}" data-tip="ab:${esc(key)}"${rng && rng.ft > 0 ? ` data-rng="${rng.ft}" data-who="${esc(rng.who)}"` : ''}" data-cat="${cat}" style="${iconCatStyle(cat)}\" aria-label="${esc(name)}"><span class="abI${ic.text ? ' txt' : ''}">${esc(ic.glyph)}</span><span class="abL">${esc(label || String(name).replace(/\s*\(Spell\)$/i, ''))}</span>${ammo != null ? `<span class="abAmmo${ammo > 0 ? '' : ' out'}" title="${ammo} left">×${ammo}</span>` : ''}</button>`;
 }
 function attackTip(t, a) {
   const spell = /\(spell\)$/i.test(a.name || ''), bare = String(a.name).replace(/\s*\((Spell|untrained)\)\s*$/i, ''), d = spell ? spellDef(bare) : skillDef(bare);
@@ -17069,7 +17069,7 @@ function iconize(rows, t, where) { // rows: elements in one list → one icon ba
     const key = `${t.id}:${where}:${name}${wn ? ':' + wn : ''}`, open = abOpen.has(key);
     const bs = [...r.querySelectorAll('button')], off = !bs.length || bs.every(x => x.disabled) || /no one in range/i.test(r.textContent)
       || (a && typeof gunEmpty === 'function' && gunEmpty(itemOf(t, a.itemId || '') || itemOf(t, a.swapId || ''))); // v.0270: an empty gun's icon is greyed out
-    btns.push(iconBtnHTML(key, name, a ? attackTip(t, a) : plainTip(t, name, where === 'spl' ? 'spell' : ''), off, open, iconCat(t, a ? a.name : name, a), wn ? wn.replace(/^.*\bof (the )?/i, '') : '', a && a.ammo ? num(a.ammoLeft) : null));
+    btns.push(iconBtnHTML(key, name, a ? attackTip(t, a) : plainTip(t, name, where === 'spl' ? 'spell' : ''), off, open, iconCat(t, a ? a.name : name, a), wn ? wn.replace(/^.*\bof (the )?/i, '') : '', a && a.ammo ? num(a.ammoLeft) : null, { who: t.id, ft: a ? num(a.range, 5) : abilityRangeFt(name) }));
     const pop = document.createElement('div'); pop.className = 'abPop'; pop.dataset.abpop = key; pop.hidden = !open; r.before(pop); pop.appendChild(r); pops.push(pop);
   }
   if (!btns.length) return;
@@ -17107,6 +17107,15 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .icWrap .abPop > .atkCard, .icWrap .abPop > .deckRow { margin: 0 }
 </style>`);
 document.head.insertAdjacentHTML('beforeend', `<style>.abBtn { position: relative } .abBtn .abAmmo { position: absolute; top: 2px; right: 3px; font: 800 10px/1 Inter, system-ui; padding: 2px 4px; border-radius: 6px; background: rgba(2,6,23,.85); border: 1px solid #a3a3a3; color: #fef3c7; pointer-events: none } .abBtn .abAmmo.out { border-color: #ef4444; color: #fecaca; background: rgba(127,29,29,.85) }</style>`); // v.0278: ammo left on the icon
+// v.0286: how far a Spell or Skill reaches, from its book text ("100 Ft", "Touch"); 0 = no ring (Self, passive, unknown)
+function abilityRangeFt(name) {
+  const bare = String(name || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').replace(/^\p{Extended_Pictographic}️?\s*/u, '').trim();
+  const d = (typeof spellDef === 'function' && spellDef(bare)) || (typeof skillDef === 'function' && skillDef(bare)); if (!d) return 0;
+  const r = String(d.rng || ''); const mi = r.match(/(\d+)\s*mile/i); if (mi) return num(mi[1]) * 5280;
+  const m = r.match(/(\d+)\s*(ft|feet|foot)/i); if (m) return num(m[1]);
+  if (/sight/i.test(r)) return 1000; // Line of Sight: as far as they can see
+  return /touch|melee|adjacent/i.test(r) ? 5 : 0;
+}
 /* ---------- v.0182 (GM request): a 🛠 Skills button next to ⚡ Hotlist / 📚 Everything else ----------
    Skills don't need the Hotlist (p. 64: Make a Check), so utility Skills can no longer be put on it. Instead the attack list
    gets a third button, 🛠 Skills, with the crawler's utility Skills as icons (same hover / click rules as the rest):
@@ -21342,6 +21351,24 @@ scenario('Doors', 'A spotted peek brings the beast', 'Testy peeks and a Wolf (a 
   const d = T.mine(w)[0];
   T.check('the Wolf goes for the door', d && d.bashDoor && !/waits back/.test(d.aiWhy || ''), d && d.aiWhy);
 });
+
+// v.0286: clearer vitals; range ring
+scenario('Crawlers', 'Range ring and clear vitals', 'Pointing at Testy’s punch draws a 5 ft ring: the Goblin 10 ft away isn’t lit up; pointing at Magic Missile lights both Goblins. The deck shows Health, Mana and Actions in big print.', async T => {
+  T.board({ cols: 20, rows: 12 });
+  const c = T.crawler({ name: 'Testy', x: 4, y: 5, int: 14, mp: 20, hbSlots: 10, hb: 3, spells: [{ name: 'Magic Missile', rank: 1 }], skills: [{ name: 'Unarmed Combat', rank: 2 }] }); c.hotbar[0] = { type: 'spell', ref: 'Magic Missile' };
+  const near = T.mob({ name: 'Goblin', x: 6, y: 5 }), far = T.mob({ name: 'Far Goblin', x: 17, y: 5 }); T.show(); await T.wait(200);
+  T.check('a Spell’s reach comes from its book range', abilityRangeFt('Magic Missile') >= 100, abilityRangeFt('Magic Missile'));
+  const lit = () => [...document.querySelectorAll('#tokens .token.inRng')].map(e => e.dataset.id);
+  RR.hover = { who: c.id, ft: 5 }; rrPaint();
+  T.check('the 5 ft ring is drawn', getComputedStyle($('#rangeRing')).display === 'block' && /5 ft/.test($('#rangeRing').textContent));
+  T.check('the Goblin 10 ft away isn’t in reach', !lit().includes(near.id));
+  RR.hover = { who: c.id, ft: abilityRangeFt('Magic Missile') }; rrPaint();
+  T.check('Magic Missile reaches both Goblins', lit().includes(near.id) && lit().includes(far.id), lit().length);
+  RR.hover = null; rrPaint(); T.check('pointing away hides it', getComputedStyle($('#rangeRing')).display === 'none');
+  const v = vitalsHTML(c);
+  T.check('Health shows 3/10, low', /<b>3<\/b>\/10/.test(v) && /vBar hp low/.test(v));
+  T.check('Mana and Actions are there', /🔷 Mana/.test(v) && /⚡ Actions/.test(v));
+});
 /* ---------- v.0270 (GM request): handguns are reloaded, gun by gun ----------
    v.0271: the book's rule (Handgun, p. Skills): "Spend one Action to reload after a Major Fail or worse." A Handgun weapon that
    rolls a Major Fail or a Critical Fail on its Attack is empty; an empty gun can't fire until it's reloaded, which is 1 Action
@@ -21800,8 +21827,92 @@ crawlerAttacks = (orig => function (t, noSwap) {
   const u = typeof untrainedAttack === 'function' && untrainedAttack(t, 'Unarmed Combat'); if (!u) return a;
   return [...a, { ...u, name: 'Unarmed Combat (untrained)' }];
 })(crawlerAttacks);
+/* ---------- v.0286 (GM request): a crawler's Health, Mana and Actions, easy to read at a glance ----------
+   The deck's top panel was a row of tiny pips and "HB 8/10 MP 4/12 AP 2/2" in small print. Now each gets its own labelled row
+   with a big number: ❤️ Health as a segmented bar (one segment per Health Bar slot, green → yellow → red, pulsing when low),
+   🔷 Mana as a blue bar, ⚡ Actions as pips. Dying and Dead get a red banner. */
+function vitalsHTML(t) {
+  const c = state.combat, n = num(t.hbSlots), hb = Math.max(0, num(t.hb)), band = hbBand(hb, n), col = HB_COLORS[band];
+  const segs = n <= 40 ? Array.from({ length: n }, (_, i) => `<i class="${i < hb ? 'on' : ''}" style="${i < hb ? `background:${col}` : ''}"></i>`).join('')
+    : `<i class="fill" style="width:${Math.round(100 * hb / Math.max(1, n))}%;background:${col}"></i>`;
+  const mpM = mpMax(t), mp = Math.max(0, num(t.mp)), am = actionsMax(t), ap = c.active ? Math.max(0, num(t.actions)) : am;
+  const banner = t.dead ? '<div class="vBan dead">💀 Dead</div>' : t.dying != null ? `<div class="vBan dying">🩸 Dying: ${t.dying} round${t.dying === 1 ? '' : 's'} left</div>` : '';
+  return `<div class="vitals">${banner}
+    <div class="vRow"><span class="vL">❤️ Health</span><span class="vN" style="color:${col}"><b>${hb}</b>/${n}</span></div>
+    <div class="vBar hp ${band === 'r' && hb > 0 ? 'low' : ''} ${n > 40 ? 'cont' : ''}">${segs}</div>
+    ${mpM ? `<div class="vRow"><span class="vL">🔷 Mana</span><span class="vN mp"><b>${mp}</b>/${mpM}</span></div><div class="vBar mp"><i class="fill" style="width:${Math.round(100 * Math.min(mp, mpM) / Math.max(1, mpM))}%"></i></div>` : ''}
+    <div class="vRow"><span class="vL">⚡ Actions</span><span class="vAp">${Array.from({ length: am }, (_, i) => `<i class="${i < ap ? 'on' : ''}">⚡</i>`).join('')}<span class="vN ap"><b>${ap}</b>/${am}</span></span></div></div>`;
+}
+deckHTML = (orig => function () {
+  const h = orig.apply(this, arguments); if (!IS_DECK) return h;
+  const t = typeof dkMe === 'function' && dkMe(); if (!t) return h;
+  return h.replace('<div class="deckBars">', '<div class="deckBars">' + vitalsHTML(t));
+})(deckHTML);
+document.head.insertAdjacentHTML('beforeend', `<style>
+.deckBars > .dk-pips, .deckBars > .dk-pips + .row.small { display: none }
+.vitals { display: flex; flex-direction: column; gap: 4px }
+.vitals .vRow { display: flex; align-items: baseline; justify-content: space-between; gap: 8px }
+.vitals .vL { font: 800 11px var(--hud, monospace); letter-spacing: .08em; text-transform: uppercase; color: #cbd5e1 }
+.vitals .vN { font: 600 13px var(--hud, monospace); color: #94a3b8 } .vitals .vN b { font-size: 21px; font-weight: 900; margin-right: 1px; color: inherit }
+.vitals .vN.mp { color: #67e8f9 } .vitals .vN.ap { color: #fbbf24; margin-left: 8px }
+.vitals .vBar { display: flex; gap: 3px; height: 14px; margin-bottom: 4px }
+.vitals .vBar.hp i { flex: 1 1 0; border-radius: 3px; background: #1e293b; border: 1px solid #334155 }
+.vitals .vBar.hp i.on { border-color: rgba(255,255,255,.25); box-shadow: inset 0 -3px 0 rgba(0,0,0,.25), 0 0 6px rgba(255,255,255,.08) }
+.vitals .vBar.hp.cont, .vitals .vBar.mp { gap: 0; border-radius: 7px; background: #1e293b; border: 1px solid #334155; overflow: hidden }
+.vitals .vBar.hp.cont i.fill { flex: none; border: 0; border-radius: 0; height: 100% }
+.vitals .vBar.mp i.fill { display: block; height: 100%; background: linear-gradient(90deg, #0891b2, #22d3ee); box-shadow: 0 0 10px #22d3ee66 }
+.vitals .vBar.hp.low i.on { animation: vLow 1.2s ease-in-out infinite } @keyframes vLow { 50% { filter: brightness(1.6) } }
+.vitals .vAp { display: flex; align-items: baseline; gap: 2px } .vitals .vAp i { font-style: normal; font-size: 16px; filter: grayscale(1) opacity(.3) } .vitals .vAp i.on { filter: drop-shadow(0 0 4px #fbbf24aa) }
+.vitals .vBan { text-align: center; font: 900 13px var(--hud, monospace); letter-spacing: .08em; text-transform: uppercase; padding: 5px; border-radius: 8px }
+.vitals .vBan.dying { background: #7f1d1d; color: #fecaca; animation: vLow 1s ease-in-out infinite } .vitals .vBan.dead { background: #1f2937; color: #9ca3af }
+</style>`);
+/* ---------- v.0286 (GM request): a faint range ring when you point at an ability ----------
+   Hover an attack, Spell or Skill icon (deck or GM Inspect) and a faint ring is drawn on the map around that crawler showing
+   how far it reaches, with the distance on it; Mobs it can actually hit right now (in reach and in line of sight) get a soft
+   glow. On a touch screen (no hover) the ring shows while that icon's panel is open. The shape follows the range rule in use:
+   a square with the book's diagonals (every square around counts 5 ft), a circle with 📏 True-distance ranges. */
+const RR = { hover: null };
+function rrTarget() {
+  if (RR.hover) return RR.hover;
+  const b = document.querySelector('.abBtn.on[data-rng]'); return b ? { who: b.dataset.who, ft: num(b.dataset.rng) } : null;
+}
+function rrPaint() {
+  const box = $('#tokens'); if (!box) return;
+  let el = $('#rangeRing'); if (!el) { el = document.createElement('div'); el.id = 'rangeRing'; box.before(el); }
+  document.querySelectorAll('#tokens .token.inRng').forEach(e => e.classList.remove('inRng'));
+  const r = rrTarget(), t = r && tok(r.who);
+  if (!t || !r.ft || t.x == null || !inScene(t) || (IS_PLAYER && t.hidden)) { el.style.display = 'none'; return; }
+  const m = state.map, c = m.cell, s = num(t.size, 1), half = (r.ft / 5 + s / 2) * c, cx = m.offX + (t.x + s / 2) * c, cy = m.offY + (t.y + s / 2) * c;
+  const round = typeof rangeMetric === 'function' && rangeMetric() === 'true';
+  el.style.cssText = `display:block;left:${cx - half}px;top:${cy - half}px;width:${half * 2}px;height:${half * 2}px;border-radius:${round ? '50%' : `${c * .35}px`}`;
+  el.innerHTML = `<span>${r.ft} ft</span>`;
+  for (const o of state.tokens) {
+    if (o.kind !== 'mob' || o.dead || !inScene(o) || (IS_PLAYER && o.hidden)) continue;
+    let ok = false; try { ok = distFt(t, o) <= r.ft && losOK(t, o); } catch (e) {}
+    if (ok) { const te = document.querySelector(`#tokens .token[data-id="${CSS.escape(o.id)}"]`); if (te) te.classList.add('inRng'); }
+  }
+}
+document.addEventListener('mouseover', e => {
+  const b = e.target.closest && e.target.closest('.abBtn[data-rng]'); if (!b) return;
+  const n = { who: b.dataset.who, ft: num(b.dataset.rng) }; if (RR.hover && RR.hover.who === n.who && RR.hover.ft === n.ft) return;
+  RR.hover = n; rrPaint();
+});
+document.addEventListener('mouseout', e => {
+  const b = e.target.closest && e.target.closest('.abBtn[data-rng]'); if (!b || (e.relatedTarget && b.contains(e.relatedTarget))) return;
+  RR.hover = null; rrPaint();
+});
+renderBoard = (orig => function () { const r = orig.apply(this, arguments); try { rrPaint(); } catch (e) {} return r; })(renderBoard);
+if (typeof renderDeck === 'function') renderDeck = (orig => function () { const r = orig.apply(this, arguments); try { rrPaint(); } catch (e) {} return r; })(renderDeck);
+renderSide = (orig => function () { const r = orig.apply(this, arguments); try { rrPaint(); } catch (e) {} return r; })(renderSide);
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.abBtn')) setTimeout(rrPaint, 0); }); // a panel opened or closed
+document.head.insertAdjacentHTML('beforeend', `<style>
+#rangeRing { position: absolute; pointer-events: none; z-index: 1; border: 2px dashed rgba(56,189,248,.55); background: radial-gradient(closest-side, rgba(56,189,248,.04), rgba(56,189,248,.10)); box-shadow: 0 0 18px rgba(56,189,248,.18) inset; animation: rrIn .18s ease-out }
+#rangeRing span { position: absolute; top: -11px; left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 8px; background: rgba(8,47,73,.9); border: 1px solid rgba(56,189,248,.6); color: #bae6fd; font: 800 11px var(--hud, monospace); white-space: nowrap }
+@keyframes rrIn { from { opacity: 0; transform: scale(.96) } }
+.token.inRng .disc { box-shadow: 0 0 0 3px rgba(56,189,248,.75), 0 0 16px rgba(56,189,248,.6) !important }
+</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0285';
+const APP_VERSION = 'v.0286';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
