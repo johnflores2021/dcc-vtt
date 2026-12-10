@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0272</title>
+<title>DCC VTT — Combat Core v.0273</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -21184,7 +21184,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>.tp-w { margin: 4px 0 6px;
 /* ---------- v.0272 (GM request): a gun animation (was the arrow) ----------
    Handguns, flintlocks, pistols, rifles and the like: a star-shaped muzzle flash and a puff of smoke at the barrel, then a single
    bullet (a small slug with a bright tracer streak) flies straight to the target; on a hit a little spark burst where it lands,
-   on a miss it zips past and fades. Shotguns throw a small spread of pellets instead of one bullet. A sharp bang to go with it.
+   on a miss it zips past and fades. Shotguns throw a spread of pellets instead of one bullet (v.0273: eight, each landing in its own spot with its own little spark, and a bigger flash and boom). A sharp bang to go with it.
    The hit lands (damage, Health Bar, blood) the moment the bullet does. Same on the GM screen, the TV and the decks. */
 const GUN_MS = 950, GUN_FLASH = .16, GUN_HIT = .42; // the whole shot; the flash ends, the bullet arrives (fractions of GUN_MS)
 const GUN_RX = /\b(handgun|shotgun|gun|guns|pistol|pistols|flintlock|revolver|rifle|musket|blunderbuss|carbine|firearm)\b/i;
@@ -21192,7 +21192,7 @@ const isGunName = n => GUN_RX.test(String(n || '')) && !/\bspell\b/i.test(String
 pushVfx = (orig => function (src, dst, opts = {}) {
   if (!isGunName(opts.name) || opts.type) return orig.apply(this, arguments);
   const r = orig(src, dst, { ...opts, type: 'gunshot', color: '#ffd166' });
-  const ev = (state.vfxq || []).slice(-1)[0]; if (ev && ev.type === 'gunshot') { ev.snd = 'gun'; if (/shotgun|blunderbuss/i.test(String(opts.name))) ev.pellets = 5; }
+  const ev = (state.vfxq || []).slice(-1)[0]; if (ev && ev.type === 'gunshot') { ev.snd = 'gun'; if (/shotgun|blunderbuss/i.test(String(opts.name))) { ev.pellets = 8; ev.snd = 'shotgun'; } }
   return r;
 })(pushVfx);
 spawnVfx = (orig => function (ev) {
@@ -21202,7 +21202,9 @@ spawnVfx = (orig => function (ev) {
     let seed = 0; for (const ch of String(ev.id)) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
     const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     v.gun = { spin: rnd() * 6.28, sparks: Array.from({ length: 9 }, () => [rnd() * 6.28, .5 + rnd() * .8]), smoke: Array.from({ length: 5 }, () => [rnd() - .5, rnd() - .5, .6 + rnd() * .6]),
-      pellets: Array.from({ length: num(ev.pellets, 1) }, (_, i) => i === 0 && num(ev.pellets, 1) === 1 ? 0 : (rnd() - .5) * .32), side: rnd() < .5 ? -1 : 1 };
+      pellets: [0], side: rnd() < .5 ? -1 : 1 };
+    // v.0273: a shotgun's spread: every pellet its own angle, speed and landing spot (some short, some long, around the target)
+    if (num(ev.pellets) > 1) v.gun.shot = Array.from({ length: num(ev.pellets) }, () => ({ off: (rnd() - .5) * .5, sp: .8 + rnd() * .45, far: .82 + rnd() * .36, spk: rnd() * 6.28 }));
   }
 })(spawnVfx);
 function gunStar(ctx, x, y, r, rot, a) { // the muzzle flash: an 8-point star, white-hot in the middle
@@ -21225,7 +21227,26 @@ drawVfxInstances = (orig => function (ctx, gs, nowMs) {
       for (const [dx, dy, s] of G.smoke) { const k = Math.min(1, p / .9); if (k >= 1) continue;
         ctx.globalAlpha = .38 * (1 - k); ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.arc(mx + dx * gs * .35 + cos * gs * .1 * k, my + dy * gs * .25 - gs * .35 * k, gs * .12 * s * (1 + k * 1.4), 0, Math.PI * 2); ctx.fill(); }
       ctx.globalAlpha = 1;
-      if (p < GUN_FLASH) { const k = p / GUN_FLASH; gunStar(ctx, mx, my, gs * (.18 + .3 * Math.sin(Math.min(1, k * 1.6) * Math.PI / 2)), G.spin + k * .6, 1 - k * k); }
+      if (p < GUN_FLASH * (G.shot ? 1.3 : 1)) { const k = p / (GUN_FLASH * (G.shot ? 1.3 : 1)); gunStar(ctx, mx, my, gs * (.18 + .3 * Math.sin(Math.min(1, k * 1.6) * Math.PI / 2)) * (G.shot ? 1.45 : 1), G.spin + k * .6, 1 - k * k); }
+      if (G.shot) { // the shotgun's pellets
+        const len = Math.hypot(v.dx - v.sx, v.dy - v.sy) || 1, reach = len - gs * .48;
+        for (const P of G.shot) {
+          const a2 = ang + P.off + (v.isMiss ? G.side * .28 : 0), c2 = Math.cos(a2), s2 = Math.sin(a2), L = reach * (v.isMiss ? P.far + .45 : P.far);
+          const t0 = GUN_FLASH * .35, t1 = t0 + (GUN_HIT - t0) / P.sp, k = (p - t0) / (t1 - t0); if (k < 0) continue;
+          if (k < 1) { const d = L * k, bx = mx + c2 * d, by = my + s2 * d, tail = gs * .38;
+            const tr = ctx.createLinearGradient(bx - c2 * tail, by - s2 * tail, bx, by); tr.addColorStop(0, 'rgba(255,220,150,0)'); tr.addColorStop(1, 'rgba(255,236,190,.8)');
+            ctx.strokeStyle = tr; ctx.lineWidth = Math.max(1, gs * .03); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(bx - c2 * tail, by - s2 * tail); ctx.lineTo(bx, by); ctx.stroke();
+            ctx.fillStyle = '#d6b45a'; ctx.beginPath(); ctx.arc(bx, by, Math.max(1.5, gs * .04), 0, Math.PI * 2); ctx.fill(); continue; }
+          const q = (p - t1) / .22; if (q >= 1) continue; // where it lands: a little spark (a puff of dust when it misses)
+          const ix = mx + c2 * L, iy = my + s2 * L; ctx.globalAlpha = 1 - q;
+          if (v.isMiss) { ctx.fillStyle = 'rgba(160,150,140,.6)'; ctx.beginPath(); ctx.arc(ix, iy, gs * (.05 + q * .12), 0, Math.PI * 2); ctx.fill(); }
+          else { const fl = ctx.createRadialGradient(ix, iy, 0, ix, iy, gs * .16); fl.addColorStop(0, 'rgba(255,240,190,.9)'); fl.addColorStop(1, 'rgba(255,190,90,0)'); ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(ix, iy, gs * .16, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffe08a'; ctx.lineWidth = Math.max(1.3, gs * .035); for (let j = 0; j < 4; j++) { const aa = P.spk + j * 1.57, d0 = gs * .04, d1 = gs * (.11 + q * .16);
+              ctx.beginPath(); ctx.moveTo(ix + Math.cos(aa) * d0, iy + Math.sin(aa) * d0); ctx.lineTo(ix + Math.cos(aa) * d1, iy + Math.sin(aa) * d1); ctx.stroke(); } }
+          ctx.globalAlpha = 1;
+        }
+        ctx.restore(); continue;
+      }
       // the bullet(s)
       const len = Math.hypot(v.dx - v.sx, v.dy - v.sy) || 1, reach = len - gs * .45 - gs * .48, over = v.isMiss ? gs * 2.2 : 0;
       if (p >= GUN_FLASH * .4 && p < GUN_HIT + (v.isMiss ? .3 : 0)) {
@@ -21261,6 +21282,8 @@ dmgImpactMs = (orig => function (d) {
 })(dmgImpactMs);
 // sound: a sharp bang with a short tail
 playAtkSfx = (orig => function (kind) {
+  if (kind === 'shotgun') { const ac = sfxAudio(); if (!ac) return; const t = ac.currentTime + .01, out = ac.createGain(); out.gain.value = .6; out.connect(ac.destination);
+    sfxNoise(ac, out, t, .16, 2600, 500, .8, 'lowpass', .7); sfxNote(ac, out, t, 110, 35, .35, 'sine', .75); sfxNoise(ac, out, t + .08, .5, 900, 180, .3, 'lowpass', 1); return; } // a heavier boom
   if (kind !== 'gun') return orig.apply(this, arguments);
   const ac = sfxAudio(); if (!ac) return;
   const t = ac.currentTime + .01, out = ac.createGain(); out.gain.value = .55; out.connect(ac.destination);
@@ -21269,7 +21292,7 @@ playAtkSfx = (orig => function (kind) {
   sfxNoise(ac, out, t + .05, .35, 1400, 250, .25, 'lowpass', 1); // the echo
 })(playAtkSfx);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0272';
+const APP_VERSION = 'v.0273';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
