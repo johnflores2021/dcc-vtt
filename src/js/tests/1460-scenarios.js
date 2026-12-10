@@ -28,7 +28,7 @@ function scnKit(s, watch) { // what a scenario script gets
       try { if (typeof resolveFlush === 'function') resolveFlush(); } catch (e) {}
       Object.assign(state.combat, { active: false, round: 0, step: 0 }); delete state.combat.setup; delete state.combat.quiet; delete state.combat.paused;
       if (state.edit && state.edit.on) state.edit = { on: false };
-      Object.assign(state, { tokens: [], decls: [], objects: [], drops: [], lights: [], props: [], zones: [], trades: [], doorInfo: {}, doorfx: [], bashq: [], listenHeard: {}, evades: {}, pending: [], roll: null, safe: [] });
+      Object.assign(state, { blood: [], bleedq: [], tokens: [], decls: [], objects: [], drops: [], lights: [], props: [], zones: [], trades: [], doorInfo: {}, doorfx: [], bashq: [], listenHeard: {}, evades: {}, pending: [], roll: null, safe: [] });
       state.walls = walls.map(w => w.slice()); state.startSpots = { combat: [] };
       state.fog = { ...(state.fog || {}), on: fog, explored: [], ambient, radius: 8, difficult: [] };
       Object.assign(state.map, { cols, rows, offX: 0, offY: 0, cell: state.map.cell || 50 });

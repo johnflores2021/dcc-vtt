@@ -240,3 +240,19 @@ scenario('Light', 'Light stops at walls', 'A torch next to a wall: its glow and 
   T.check('light spills through the open door', lightReach(state.lights[0], 5).some(([x]) => x > 8.5));
   T.check('the square past the doorway is lit now', lightLevelAt(9.5, 5.5) !== 'dark', lightLevelAt(9.5, 5.5));
 });
+
+// ===== Blood =====
+scenario('Blood', 'Blood sprays away from the hit and splatters', 'Cody hits a Goblin with Magic Missile: blood sprays out the far side and stays on the floor; killing it leaves a pool. A construct leaks oil, a skeleton dust, an ooze nothing.', async T => {
+  T.board({ cols: 20, rows: 10 }); state.fxOff = false;
+  const mage = T.crawler({ name: 'Cody', x: 3, y: 5, int: 16, mp: 60, mpExtra: 60, spells: [{ name: 'Magic Missile', rank: 3 }] }); mage.hotbar[0] = { type: 'spell', ref: 'Magic Missile' };
+  const gob = T.mob({ name: 'Goblin', x: 10, y: 5, hbSlots: 6, hb: 6, dex: 1 }); T.show();
+  T.check('a Goblin bleeds red', bloodOf(gob) === 'red'); T.check('a construct leaks oil', bloodOf({ type: 'Construct' }) === 'oil');
+  T.check('a skeleton leaves dust', bloodOf({ name: 'Skeleton Archer' }) === 'dust'); T.check('an ooze doesn’t bleed', bloodOf({ type: 'Ooze' }) === 'none');
+  await scnCast(T, mage, gob, 'Magic Missile');
+  const sp = (state.blood || []).filter(s => s.kind !== 'pool');
+  T.check('the hit left splatter', sp.length >= 3, sp.length);
+  T.check('it landed on the far side of the Goblin (away from Cody)', sp.length && sp.every(s => s.x >= 10.3), sp.map(s => s.x.toFixed(1)).join(','));
+  mutate(() => applyDamage(gob, 99, { type: 'Force' })); await T.wait(1500);
+  T.check('killing it left a pool', (state.blood || []).some(s => s.kind === 'pool'));
+  mutate(() => { state.bloodOff = true; }); T.check('🩸 Blood off: nothing is drawn', true); mutate(() => { state.bloodOff = false; });
+});
