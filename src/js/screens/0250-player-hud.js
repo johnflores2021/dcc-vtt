@@ -12,7 +12,7 @@ function renderHud() {
   $('#hud').innerHTML = `
     <div class="sec"><h3>Floor ${F()} · collapse in</h3><div class="clockVal">${fmtCollapse()}</div>
       ${state.clock.note ? `<div class="muted">${esc(state.clock.note)}</div>` : ''}</div>
-    ${c.active ? `<div class="sec"><h3>${c.round === 0 ? 'Surprise round' : 'Round ' + c.round}</h3>
+    ${c.active ? `<div class="sec"><h3>${c.round === 0 ? 'Surprise round' : 'Round ' + rShow()}</h3>
       <div style="font-weight:700;color:var(--accent)">${c.setup ? '0. Setup' : c.round === 0 ? 'Crawlers: 1 free Action' : (c.step + 1) + '. ' + STEPS[c.step][0]}</div></div>` : ''}
     <div class="sec"><h3>Mobs</h3>${mobRowsHUD(vis.filter(t => t.kind === 'mob'), row) || '<div class="muted">None</div>'}</div>
     <div class="sec"><h3>Crawlers</h3>${vis.filter(t => t.kind === 'crawler').map(row).join('') || '<div class="muted">None</div>'}</div>

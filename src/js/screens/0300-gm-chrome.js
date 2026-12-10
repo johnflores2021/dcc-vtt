@@ -53,7 +53,7 @@ function renderTopbar() {
       <div class="tb-group tb-hood">${hoodChip().replace(/^<div class="pchip tools gm( hoodChip)?">/, '').replace(/<\/div>$/, '') || ''}</div>
       <div class="tb-group tb-mid">
         <span class="tb-k">FLOOR</span><button class="tb-mini" data-act="floorAdj" data-id="-1" aria-label="Floor down">−</button><b class="tb-num">${F()}</b><button class="tb-mini" data-act="floorAdj" data-id="1" aria-label="Floor up">+</button>
-        <span class="tb-k" style="margin-left:6px">RND</span><b class="tb-num">${c.active ? (c.round === 0 ? 'S' : c.round) : '—'}</b>
+        <span class="tb-k" style="margin-left:6px">RND</span><b class="tb-num">${c.active ? (c.round === 0 ? 'S' : rShow()) : '—'}</b>
         <span class="tb-sep"></span>${pills}${phaseBtn}
         <button class="tb-slider ${ex ? '' : 'battle'}" data-act="setMode" data-id="${ex ? 'combat' : 'explore'}" title="Switch between exploring and battle">
           <span class="l">🧭 Explore</span><i class="track"><i class="knob"></i></i><span class="r">⚔️ Battle</span></button></div>
@@ -143,8 +143,8 @@ function checkAnnounce() {
   let title, sub, tag;
   if (c.active && was[1] === '0') { title = c.round === 0 ? '⚡ SURPRISE ROUND' : '⚔️ BATTLE BEGINS'; sub = c.setup ? 'Step 0: Setup. Arrange the board, then move on.' : c.round === 0 ? 'Act before the enemy can react.' : `Round ${c.round} · Step 1: ${STEP_SHORT[0]} — ${STEP_INFO[0][1]}`; tag = 'ROUND ' + (c.round || 'S'); }
   else if (!c.active && was[1] === '1') { title = '🏁 COMBAT OVER'; sub = 'Clean up, loot and catch your breath.'; tag = 'BATTLE END'; }
-  else if (c.active && c.setup) { title = 'STEP 0: SETUP'; sub = 'Arrange the board, then move on.'; tag = `ROUND ${c.round} · SETUP`; }
-  else if (c.active) { title = `ROUND ${c.round} — STEP ${c.step + 1}: ${STEP_SHORT[c.step].toUpperCase()}`; sub = STEP_INFO[c.step][1]; tag = `ROUND ${c.round} · ${STEP_SHORT[c.step].toUpperCase()}`; }
+  else if (c.active && c.setup) { title = 'STEP 0: SETUP'; sub = 'Arrange the board, then move on.'; tag = `ROUND ${rShow()} · SETUP`; }
+  else if (c.active) { title = `ROUND ${rShow()} — STEP ${c.step + 1}: ${STEP_SHORT[c.step].toUpperCase()}`; sub = STEP_INFO[c.step][1]; tag = `ROUND ${rShow()} · ${STEP_SHORT[c.step].toUpperCase()}`; }
   else if (state.mode !== was[0]) { title = state.mode === 'explore' ? '🧭 EXPLORATION MODE' : '⚔️ BATTLE MAP'; sub = state.mode === 'explore' ? 'Free movement and role-play. Time passes as you travel.' : 'The battle map is up. Start combat when the fight begins.'; tag = state.mode === 'explore' ? 'EXPLORE' : 'BATTLE'; }
   else return;
   const a = $('#announce'); if (!a) return;

@@ -44,7 +44,7 @@ function nextStep() {
   if (c.step === 1) { c.step = 2; resolveAll(); return; }
   if (c.step === 2) { applyAllPending(); c.step = 3; log('Crawler Action Phase.'); return; }
   if (c.step === 3) { c.step = 4; cleanUp(); return; }
-  c.round++; c.step = 0; newRoundState(); log(`Round ${c.round} begins.`);
+  c.round++; c.step = 0; newRoundState(); log(`Round ${Math.max(1, c.round - num(c.roundBase))} begins.`);
 }
 const pendingOpen = () => state.pending.some(p => p.targets.some(x => !x.applied));
 

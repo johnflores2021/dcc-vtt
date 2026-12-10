@@ -4,8 +4,8 @@
 nextStep = (orig => function () {
   const c = state.combat, wasSetup = !IS_PLAYER && c.active && c.setup, r = orig.apply(this, arguments);
   if (wasSetup && !c.setup && c.active && c.round >= 1 && c.step === 0 && !fightingMobs().length) {
-    state.decls = state.decls.filter(d => d.resolved); c.step = 3; c.quiet = true;
-    log(`🌙 No Mobs are in the fight yet, so Round ${c.round} goes straight to Step 4 (Act).`);
+    state.decls = state.decls.filter(d => d.resolved); c.step = 3; c.quiet = true; c.roundBase = c.round;
+    log(`🌙 No Mobs are in the fight yet: Round 0, straight to Step 4 (Act). Round 1 starts when a Mob joins.`);
   }
   return r;
 })(nextStep);

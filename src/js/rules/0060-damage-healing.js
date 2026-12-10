@@ -64,5 +64,8 @@ function addDebuff(t, name, opts = {}) {
   t.debuffs.push({ name, stacks: 1, rounds: def.rounds ?? null });
   return `${t.name} gains ${name}.`;
 }
-function log(msg) { if (msg) state.log.push(`${state.combat.active ? 'R' + state.combat.round + ' ' : ''}${msg}`); }
+// v.0245 (GM request): the round number everyone sees. Rounds with no Mob in the fight show as Round 0, and the first round
+// with Mobs engaged is Round 1 (again after every lull). The app's own counter keeps running underneath (durations, cooldowns).
+function rShow() { const c = state.combat; return !c || !c.active || c.round === 0 || c.quiet ? 0 : Math.max(1, c.round - num(c.roundBase)); }
+function log(msg) { if (msg) state.log.push(`${state.combat.active ? 'R' + rShow() + ' ' : ''}${msg}`); }
 
