@@ -8,6 +8,7 @@ const DEBUFF_ICONS = { 'Blinded': '🙈', 'Blood Trail': '🩸', 'Burned': '🔥
   'Poisoned': '☠️', 'Queasy': '🤢', 'Sepsis': '🦠', 'Shit-Faced': '🍺', 'Shocked': '⚡', 'Sore as Shit': '😖', 'Staggered': '😵', 'Stiff Legs': '🦵',
   'Stunned': '💫', 'Take Down': '⤵️', 'Terrified': '😱', 'The Taint': '🕳️', 'Woozy': '🥴', 'Intimidated': '😨', 'Prone': '⤵️', 'Wet': '💧', 'Slowed': '🐌' };
 function statusGlyph(name, buff) {
+  if (name === 'Debris Cloud') return '🌫️'; // v.0277
   if (!buff && DEBUFF_ICONS[name]) return DEBUFF_ICONS[name];
   try { const ic = typeof iconFor === 'function' ? iconFor(name) : null; if (ic && ic.glyph && !ic.text) return ic.glyph; } catch (e) {}
   return buff ? '✨' : '⚠️';

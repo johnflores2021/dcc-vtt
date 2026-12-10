@@ -448,3 +448,65 @@ scenario('Doors', 'A peek rolls against each Mob', 'Two Mobs watch the door. Tes
   T.check('each with its own d20', lines.length === 2 && lines[0].nat !== lines[1].nat, lines.map(h => h.nat).join(','));
   T.check('only one of them noticed him', lines.filter(h => !h.ok).length === 1 && lines.filter(h => h.ok).length === 1, lines.map(h => h.detail).join(' | '));
 });
+
+// v.0277: door ambushes
+scenario('Doors', 'Ambush at the door: the Ogre comes through', 'Testy stands right behind the door, Proxy waits close by, a Pack Rat sleeps down the hall. The Ogre bashes: the door slams Testy (or he dodges), Proxy is Staggered, the noise wakes the rat. With nobody right behind it, the Ogre bursts through into the doorway.', async T => {
+  T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
+  const og = T.mob({ name: 'Ogre', x: 11, y: 5, str: 40, doorMode: 'bash', aiPersona: 'brute' }), cody = T.crawler({ name: 'Testy', x: 9, y: 5 }), al = T.crawler({ name: 'Proxy', x: 8, y: 6 });
+  const rat = T.mob({ name: 'Pack Rat', x: 22, y: 5, unaware: true }); T.show();
+  await T.fight(og);
+  const d = T.mine(og)[0]; T.check('the Ogre plans to bash', d && d.bashDoor, d && d.aiWhy);
+  T.roll(19); T.roll(2); mutate(() => mobBashNow(d)); await T.wait(600);
+  const L = state.log.slice(-8).join(' | ');
+  T.check('the door bursts open', doorW()[4] === 'open');
+  T.check('the door hits Testy (or he dodges it)', /slams into Testy|Testy dodges the door/.test(L), L);
+  T.check('Proxy is Staggered', (al.debuffs || []).some(x => x.name === 'Staggered'));
+  T.check('the noise brings the sleeping rat into the fight', !rat.unaware);
+  T.check('Testy’s in the doorway square, so the Ogre stays put', og.x === 11 && og.y === 5, `${og.x},${og.y}`);
+  await T.say('Again, with nobody right behind the door.');
+  T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
+  const og2 = T.mob({ name: 'Ogre', x: 11, y: 5, str: 40, doorMode: 'bash', aiPersona: 'brute' }); T.crawler({ name: 'Testy', x: 6, y: 5 }); T.show();
+  await T.fight(og2); const d2 = T.mine(og2)[0]; T.roll(19); mutate(() => mobBashNow(d2)); await T.wait(600);
+  T.check('the Ogre bursts through into the doorway', og2.x === 9 && og2.y === 5, `${og2.x},${og2.y}`);
+});
+scenario('Doors', 'A Hunter won’t walk into an ambush', 'Testy waits right by a closed door. A Hunter on the other side won’t bash its way into that; it hangs back and waits. With Testy far away, it bashes.', async T => {
+  T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
+  const h = T.mob({ name: 'Wolf', x: 13, y: 5, str: 30, doorMode: 'bash', aiPersona: 'hunter' }), cody = T.crawler({ name: 'Testy', x: 8, y: 5 }); T.show();
+  await T.fight(h);
+  let d = T.mine(h)[0];
+  T.check('it doesn’t bash', d && !d.bashDoor, d && d.aiWhy);
+  T.check('it waits back from the door', d && /waits back from the door/.test(d.aiWhy || ''), d && d.aiWhy);
+  T.check('at least 15 ft from the door', d && distFt(doorSpot(doorW()), { ...h, x: (d.moveTo || h).x, y: (d.moveTo || h).y }) >= 15);
+  await T.say('Testy walks away from the door.');
+  T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
+  const h2 = T.mob({ name: 'Wolf', x: 13, y: 5, str: 30, doorMode: 'bash', aiPersona: 'hunter' }); T.crawler({ name: 'Testy', x: 1, y: 5 }); T.show();
+  await T.fight(h2); d = T.mine(h2)[0];
+  T.check('no one lying in wait: it bashes', d && d.bashDoor, d && d.aiWhy);
+});
+
+// v.0277: 🌫 debris cloud for whoever breaks a door in
+scenario('Doors', 'Debris cloud: breaking in pays off', 'The Ogre bashes the door in: Testy’s Attacks on it this round have Disadvantage. Then Testy breaks a door in himself: the Goblin’s Attacks on him have Disadvantage, so his Evade is free.', async T => {
+  T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
+  const og = T.mob({ name: 'Ogre', x: 11, y: 5, str: 40, doorMode: 'bash', aiPersona: 'brute', hbSlots: 40, hb: 40 }), cody = T.crawler({ name: 'Testy', x: 6, y: 5, skills: [{ name: 'Unarmed Combat', rank: 3 }] }); T.show();
+  await T.fight(og); const d = T.mine(og)[0]; T.roll(19); mutate(() => mobBashNow(d)); await T.wait(400);
+  T.check('the Ogre is in a debris cloud', debrisOn(og) && (og.buffs || []).some(b => b.name === 'Debris Cloud'));
+  mutate(() => { state.combat.step = 3; cody.actions = 2; og.x = 7; og.y = 5; });
+  const i = crawlerAttacks(cody).findIndex(a => /unarmed/i.test(a.name)); act('inspAttack', cody.id, { dataset: { k: String(i), tgt: og.id } }); await T.wait(200);
+  T.check('Testy’s Attack on it has Disadvantage', state.roll && state.roll.mode === 'dis', state.roll && state.roll.mode);
+  mutate(() => closeRoll()); mutate(() => { state.combat.step = 4; nextStep(); });
+  T.check('the cloud is gone next round', !debrisOn(og) && !(og.buffs || []).some(b => b.debris));
+  await T.say('Now Testy breaks a door in.');
+  T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
+  const t2 = T.crawler({ name: 'Testy', x: 9, y: 5, str: 40 }), gob = T.mob({ name: 'Goblin', x: 12, y: 5 }); T.show();
+  await T.fight(gob); mutate(() => { state.combat.step = 3; t2.actions = 2; }); T.roll(19);
+  mutate(() => doorAct(t2, doorW(), 'breach')); await T.wait(300);
+  T.check('Testy is in a debris cloud', debrisOn(t2));
+  mutate(() => { state.combat.step = 4; nextStep(); }); await T.wait(300); // next round: the Goblin plans an Attack on Testy
+  mutate(() => { if (!incomingFor(t2).length) { gob.x = 10; gob.y = 5; mobAiPlanAll(); } nextStep(); }); // React
+  T.check('the Goblin is attacking Testy', incomingFor(t2).length > 0, incomingFor(t2).length);
+  const ap = t2.actions; mutate(() => evadeAll(t2));
+  const rec = Object.values(state.evades).find(e => e.crawlerId === t2.id);
+  T.check('still in the cloud on the Mobs’ turn', debrisOn(t2));
+  T.check('his Evade is free (no Action)', rec && rec.free && t2.actions === ap, `${rec && rec.free} ${ap}→${t2.actions}`);
+  if (state.roll) mutate(() => closeRoll());
+});

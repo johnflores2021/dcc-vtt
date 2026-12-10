@@ -40,10 +40,15 @@ aiField = (orig => function (m, budget) {
 function aiDoorRoute(m, c, bashable) { // the door worth bashing to get at c, or null when walking around is as good
   const LIM = 400, near = f => { let best = null; for (const [k, cost] of f) { const [x, y] = k.split(',').map(Number); if (distFt({ ...m, x, y }, c) <= 5 && (!best || cost < best.cost)) best = { x, y, cost }; } return best; };
   let shut = null, open = null;
-  try { shut = near(findPath(m, m, null, LIM) || new Map()); open = near(withDoors(bashable, 'open', () => findPath(m, m, null, LIM)) || new Map()); } catch (e) { return null; }
+  // v.0277 (bug): a square only counts as "next to" c if nothing walls them off: measured straight through a closed door, a crawler
+  // standing right behind it looked 5 ft away, so the Mob never bashed (the safest spot to wait was right behind the door)
+  const near2 = f => { let best = null; for (const [k, cost] of f) { const [x, y] = k.split(',').map(Number), at = { ...m, x, y }; if (distFt(at, c) <= 5 && losOK(at, c) && (!best || cost < best.cost)) best = { x, y, cost }; } return best; };
+  try { shut = near2(findPath(m, m, null, LIM) || new Map()); open = withDoors(bashable, 'open', () => near2(findPath(m, m, null, LIM) || new Map())); } catch (e) { return null; }
   if (!open || (shut && shut.cost <= open.cost + 10)) return null; // bashing costs an Action: only worth it if it saves more than that
   const p = withDoors(bashable, 'open', () => findPath(m, m, { x: open.x, y: open.y })), path = (p && p.path) || [], s = m.size || 1;
   for (let i = 1; i < path.length; i++) for (const w of bashable) if (anyCross([w], path[i - 1].x + s / 2, path[i - 1].y + s / 2, path[i].x + s / 2, path[i].y + s / 2)) return w;
+  // v.0277 (bug): the walk can end right at the door with the attack going through it (the crawler is just behind the door)
+  { const e = path.length ? path[path.length - 1] : { x: m.x, y: m.y }; for (const w of bashable) if (anyCross([w], e.x + s / 2, e.y + s / 2, c.x + (c.size || 1) / 2, c.y + (c.size || 1) / 2)) return w; }
   // v.0267 (bug): a diagonal step past the door's end clips its corner, which the crossing test misses; the door is still the way in
   for (let i = 1; i < path.length; i++) { const ax = path[i - 1].x + s / 2, ay = path[i - 1].y + s / 2, bx = path[i].x + s / 2, by = path[i].y + s / 2;
     for (const w of bashable) for (const [px, py] of [[w[0], w[1]], [w[2], w[3]]]) { const dx = bx - ax, dy = by - ay, u = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
