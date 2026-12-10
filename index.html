@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0245</title>
+<title>DCC VTT — Combat Core v.0246</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -19457,7 +19457,9 @@ swarmHTML = (orig => function (m) { const h = orig.apply(this, arguments); retur
    • It moves by its lead square, which fits anywhere one of its creatures fits (doors, 1-wide halls) and moves through crawlers'
      squares (it can't stop on one). Moving 10 ft or more, it streams along the way it went as a conga line, then spreads out.
    • Damage still gets the extra dice for a big swarm (+1 die per square of width it would have as a block). Squeezing costs nothing.
-   Replaces v.0241–0242's square footprint that stretched and bunched up. */
+   Replaces v.0241–0242's square footprint that stretched and bunched up.
+   v.0246: after a move the cloud trails behind the lead square (never ahead of it), so a full move can't spill creatures past
+   it; while planning where to go, only the lead square counts for reach. */
 const cloudOn = t => !!t && t.kind === 'mob' && typeof swarmOn === 'function' && swarmOn(t) && Array.isArray(t.cells) && t.cells.length > 0;
 function swarmFormCells(t) { // the squares its creatures spread over, nearest the lead square first: [[dx, dy, n], …]
   const cap = Math.max(1, swarmCap(t)), alive = Math.max(1, swarmAlive(t)), need = Math.ceil(alive / cap);
@@ -19465,7 +19467,11 @@ function swarmFormCells(t) { // the squares its creatures spread over, nearest t
   const taken = new Set(); for (const o of state.tokens) { if (o === t || o.dead || !inScene(o) || o.x == null) continue; const sz = Math.max(1, num(o.size, 1));
     const cl = o.kind === 'mob' && Array.isArray(o.cells) && swarmOn(o) ? o.cells.map(([dx, dy]) => [Math.round(o.x) + dx, Math.round(o.y) + dy]) : null;
     if (cl) cl.forEach(([x, y]) => taken.add(x + ',' + y)); else for (let j = 0; j < sz; j++) for (let i = 0; i < sz; i++) taken.add((Math.round(o.x) + i) + ',' + (Math.round(o.y) + j)); }
-  const ok = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && !taken.has(x + ',' + y) && swarmFitsAt({ ...t, size: 1, cells: null }, x, y);
+  // v.0246 (GM request): after a move the cloud trails behind its lead square, never past it: no square can be farther from where
+  // the move started than the lead square is (so the creatures can't spill out ahead of a full move onto a crawler out of reach)
+  const fr = t._trailFrom, lead = fr ? Math.max(Math.abs(ax - fr.x), Math.abs(ay - fr.y)) : 0;
+  const behind = (x, y) => !fr || !lead || Math.max(Math.abs(x - fr.x), Math.abs(y - fr.y)) <= lead;
+  const ok = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && !taken.has(x + ',' + y) && behind(x, y) && swarmFitsAt({ ...t, size: 1, cells: null }, x, y);
   const cut = (x, y, nx, ny) => anyCross(walls, x + .5, y + .5, nx + .5, ny + .5);
   const out = [[0, 0]], seen = new Set([ax + ',' + ay]), q = [[ax, ay, 0]];
   while (q.length && out.length < need) {
@@ -19491,7 +19497,8 @@ swarmFindPath = function (t, from, to, limit) { // the lead square moves like on
 };
 swarmDmg = (orig => function (t, a) { return orig(t && swarmOn(t) ? { ...t, size: swarmNatural(t) } : t, a); })(swarmDmg);
 // distance and sight: from whichever of its squares is best
-const cloudPts = o => cloudOn(o) ? o.cells.map(([dx, dy]) => ({ ...o, x: Math.round(o.x) + dx, y: Math.round(o.y) + dy, size: 1, cells: null })) : null;
+const cloudAtHome = o => { const r = o && tok(o.id); return !!r && Math.round(r.x) === Math.round(o.x) && Math.round(r.y) === Math.round(o.y); }; // a plan's spot uses the lead square only
+const cloudPts = o => cloudOn(o) && cloudAtHome(o) ? o.cells.map(([dx, dy]) => ({ ...o, x: Math.round(o.x) + dx, y: Math.round(o.y) + dy, size: 1, cells: null })) : null;
 distFt = (orig => function (a, b) {
   const A = cloudPts(a), B = cloudPts(b); if (!A && !B) return orig(a, b);
   let best = Infinity; for (const p of A || [a]) for (const q of B || [b]) { const d = orig(p, q); if (d < best) best = d; } return best;
@@ -19520,6 +19527,7 @@ swarmMoveCheck = function () {
     if (!swarmOn(t)) { if (t.cells) delete t.cells; continue; }
     swarmFitHere(t);
     const at = { x: Math.round(t.x), y: Math.round(t.y), sc: t.scene || '' }, was = t._flowAt; t._flowAt = at;
+    if (was && was.sc === at.sc && (was.x !== at.x || was.y !== at.y)) t._trailFrom = { x: was.x, y: was.y }; // the latest move's start
     const key = `${at.x},${at.y}|${swarmAlive(t)}|${wsig}`;
     if (t._cellKey !== key || !t.cells) { try { t.cells = swarmFormCells(t); } catch (e) { t.cells = [[0, 0, swarmAlive(t)]]; } t._cellKey = key; }
     if (!was || was.sc !== at.sc || Math.max(Math.abs(was.x - at.x), Math.abs(was.y - at.y)) < 2) continue;
@@ -19549,7 +19557,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .crowd.cloud .cloudCell { position: absolute; border-radius: 30%; background: color-mix(in srgb, var(--sc, #b3262c) 18%, transparent); box-shadow: inset 0 0 0 1px rgba(239,68,68,.25); pointer-events: auto }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0245';
+const APP_VERSION = 'v.0246';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
