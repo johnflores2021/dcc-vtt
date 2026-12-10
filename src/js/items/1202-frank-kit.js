@@ -24,12 +24,12 @@ crawlerAttacks = (orig => function (t, noSwap) {
 // ----- the pair bonus, and remembering the last shot -----
 startRoll = (orig => function (opts) {
   const k = opts && opts.kind === 'attack' && opts.ctx && opts.ctx.attack, c = k ? tok(opts.crawlerId) : null, w = c && k.itemId && itemOf(c, k.itemId), pb = w && w.pairBonus, r = state.combat.round;
-  if (pb && state.combat.active && c.lastShot && c.lastShot.round === r && c.lastShot.itemId !== w.id && low(c.lastShot.skill) === low(pb.skill)) {
+  if (pb && state.combat.active && low(baseSkillName(k.name)) === low(pb.skill) /* v.0287: shots only, not a Pistol Whip */ && c.lastShot && c.lastShot.round === r && c.lastShot.itemId !== w.id && low(c.lastShot.skill) === low(pb.skill)) {
     opts = { ...opts, mod: num(opts.mod) + num(pb.hit), modText: [opts.modText, `+${num(pb.hit)} hit / +${num(pb.dmg)} dmg (${w.name} after another ${pb.skill})`].filter(Boolean).join(' · '),
       ctx: { ...opts.ctx, attack: { ...k, dmg: `${k.dmg}+${num(pb.dmg)}` } } };
   }
   const err = orig(opts);
-  if (!err && c && state.combat.active) c.lastShot = { round: r, itemId: k.itemId || '', skill: baseSkillName(k.name) };
+  if (!err && c && state.combat.active && !/whip/i.test(k.name || '')) c.lastShot = { round: r, itemId: k.itemId || '', skill: baseSkillName(k.name) };
   return err;
 })(startRoll);
 // ----- coin-flip Debuffs on a good hit -----

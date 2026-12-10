@@ -2191,6 +2191,22 @@
    "fav": "",
    "src": "Homebrew",
    "passive": false
+  },
+  {
+   "n": "Pistol Whip",
+   "kind": "attack",
+   "eff": "Crack a foe with the butt of your pistol: a backup to saving bullets, and no Disadvantage up close.",
+   "mod": "Str",
+   "cd": "",
+   "rng": "5 Ft",
+   "lim": "Needs a Handgun-skill weapon in hand. Uses no ammunition and works with an empty gun.",
+   "r1": "1d6 + Str Bludgeoning",
+   "r5": "+1d6 base damage",
+   "r10": "+1d6 base damage, and the target gains the Woozy Debuff.",
+   "r15": "+1d6 base damage. On a hit, you may follow up with a free Handgun shot at the same target that ignores the ranged-in-melee Disadvantage.",
+   "fav": "",
+   "src": "Homebrew",
+   "passive": false
   }
  ],
  "spells": [

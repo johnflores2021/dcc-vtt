@@ -5,7 +5,7 @@
    The hit lands (damage, Health Bar, blood) the moment the bullet does. Same on the GM screen, the TV and the decks. */
 const GUN_MS = 950, GUN_FLASH = .16, GUN_HIT = .42; // the whole shot; the flash ends, the bullet arrives (fractions of GUN_MS)
 const GUN_RX = /\b(handgun|shotgun|gun|guns|pistol|pistols|flintlock|revolver|rifle|musket|blunderbuss|carbine|firearm)\b/i;
-const isGunName = n => GUN_RX.test(String(n || '')) && !/\bspell\b/i.test(String(n || ''));
+const isGunName = n => GUN_RX.test(String(n || '')) && !/\bspell\b|\bwhip\b/i.test(String(n || '')); // v.0287: a Pistol Whip is a swing, not a shot
 pushVfx = (orig => function (src, dst, opts = {}) {
   if (!isGunName(opts.name) || opts.type) return orig.apply(this, arguments);
   const r = orig(src, dst, { ...opts, type: 'gunshot', color: '#ffd166' });

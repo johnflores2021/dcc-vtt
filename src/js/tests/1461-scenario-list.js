@@ -619,3 +619,30 @@ scenario('Crawlers', 'Range ring and clear vitals', 'Pointing at Testy’s punch
   T.check('Health shows 3/10, low', /<b>3<\/b>\/10/.test(v) && /vBar hp low/.test(v));
   T.check('Mana and Actions are there', /🔷 Mana/.test(v) && /⚡ Actions/.test(v));
 });
+
+// v.0287: 🔫 Pistol Whip
+scenario('Spells & Skills', 'Pistol Whip', 'Frank cracks a Goblin with his pistol: it needs a gun in hand, works with an empty gun, uses no bullets and has no Disadvantage up close. At Rank 15 a hit sets up a free follow-up shot.', async T => {
+  T.board({ cols: 14, rows: 8 });
+  const c = T.crawler({ name: 'Frank', x: 3, y: 3, str: 12, dex: 10, skills: [{ name: 'Handgun', rank: 5 }, { name: 'Pistol Whip', rank: 15 }] }), g = T.mob({ name: 'Goblin', x: 4, y: 3, hbSlots: 60, hb: 60, dex: 1 });
+  T.check('no gun in hand: no Pistol Whip', !crawlerAttacks(c).some(k => k.name === 'Pistol Whip'));
+  mutate(() => { c.inventory.push({ id: 'pw', name: 'Bronze Gen Pistol', slot: 'hand', skill: 'Handgun', hands: 1, mods: {}, empty: true }, { id: 'bu', name: 'Bullets', slot: 'none', qty: 9, consumable: true, mods: {} }); equipItem(c, 'pw');
+    startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 3; c.actions = 2; delete g.unaware; });
+  const atks = crawlerAttacks(c), iw = atks.findIndex(k => k.name === 'Pistol Whip'), ig = atks.findIndex(k => /^Handgun/.test(k.name));
+  T.check('gun in hand: Pistol Whip is there, 5 ft, Bludgeoning', iw >= 0 && atks[iw].range === 5 && atks[iw].type === 'Bludgeoning', iw >= 0 && JSON.stringify([atks[iw].range, atks[iw].type, atks[iw].dmg]));
+  T.check('Rank 15: 4d6 + Str', iw >= 0 && /^4d6/.test(atks[iw].dmg) && atks[iw].onHit.includes('Woozy'), iw >= 0 && atks[iw].dmg);
+  T.check('the empty gun can’t shoot', /empty/.test(attackBlocked(c, atks[ig]) || ''));
+  T.check('…but can still whip', !attackBlocked(c, atks[iw]), attackBlocked(c, atks[iw]));
+  T.check('no ranged-in-melee Disadvantage for the whip', !rangedInMeleeNote(c, atks[iw]));
+  T.roll(18); act('inspAttack', c.id, { dataset: { k: String(iw), tgt: g.id } }); await T.wait(200);
+  const r = state.roll; T.check('the whip hits', r && SUCCESS_TIERS.includes(r.tier || tierOf(r.nat, r.total, r.dc)), r && r.label);
+  mutate(() => { if (!r.revealed) revealRoll(); if (!r.damageDone) rollCrawlerDamage(); }); await T.wait(200);
+  T.check('no bullet used', itemOf(c, 'bu').qty === 9);
+  T.check('the gun didn’t jam or reload: still just empty', itemOf(c, 'pw').empty === true);
+  T.check('Rank 15: a free follow-up shot is ready', c.whipFollow && c.whipFollow.target === g.id);
+  mutate(() => closeRoll()); mutate(() => { delete itemOf(c, 'pw').empty; });
+  const ap = c.actions; T.roll(15); act('inspAttack', c.id, { dataset: { k: String(ig), tgt: g.id } }); await T.wait(200);
+  T.check('the follow-up shot costs no Action', state.roll && state.roll.kind === 'attack' && /Handgun/.test(state.roll.label) && c.actions === ap, `${ap}→${c.actions}`);
+  T.check('…and has no ranged-in-melee Disadvantage', state.roll && state.roll.mode !== 'dis', state.roll && state.roll.mode);
+  T.check('it’s used up', !c.whipFollow);
+  if (state.roll) mutate(() => closeRoll());
+});

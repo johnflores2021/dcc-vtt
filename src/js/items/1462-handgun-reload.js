@@ -8,22 +8,23 @@
    • When a fight ends, every gun is loaded again (there's time between fights). */
 const isGun = w => !!w && low(w.skill) === 'handgun' && w.slot === 'hand' && !w.noReload;
 const gunEmpty = w => isGun(w) && !!w.empty;
+const isGunAttack = k => !!k && low(baseSkillName(String(k.name || '').replace(/\s*\((swap to [^)]*|untrained)\)\s*$/i, ''))) === 'handgun'; // v.0287: a shot (not a Pistol Whip)
 const atkWeapon = (c, k) => c && k && (itemOf(c, k.itemId || '') || itemOf(c, k.swapId || '')) || null;
 attackBlocked = (orig => function (c, k) {
-  const w = atkWeapon(c, k); if (gunEmpty(w)) return `${w.name} is empty: reload it first (🔄 Reload${state.combat.active ? ', 1 Action' : ''}).`;
+  const w = atkWeapon(c, k); if (gunEmpty(w) && isGunAttack(k)) return `${w.name} is empty: reload it first (🔄 Reload${state.combat.active ? ', 1 Action' : ''}).`;
   return orig.apply(this, arguments);
 })(attackBlocked);
 startRoll = (orig => function (opts) {
   const k = opts && opts.kind === 'attack' && opts.ctx && opts.ctx.attack, c = k && tok(opts.crawlerId), w = atkWeapon(c, k);
-  if (gunEmpty(w)) return `${w.name} is empty: reload it first.`;
+  if (gunEmpty(w) && isGunAttack(k)) return `${w.name} is empty: reload it first.`;
   const err = orig.apply(this, arguments);
-  if (!err && isGun(w)) w.firedRound = state.combat.active ? state.combat.round : null;
+  if (!err && isGun(w) && isGunAttack(k)) w.firedRound = state.combat.active ? state.combat.round : null;
   return err;
 })(startRoll);
 const RELOAD_TIERS = ['Major Fail', 'Critical Fail']; // "after a Major Fail or worse"
 revealRoll = (orig => function () {
   const r = state.roll, res = orig.apply(this, arguments);
-  if (r && r.revealed && r.kind === 'attack' && RELOAD_TIERS.includes(r.tier)) {
+  if (r && r.revealed && r.kind === 'attack' && RELOAD_TIERS.includes(r.tier) && isGunAttack(r.ctx && r.ctx.attack)) {
     const c = tok(r.crawlerId), w = atkWeapon(c, r.ctx && r.ctx.attack);
     if (isGun(w) && !w.empty) { w.empty = true; log(`🔫 ${w.name} needs reloading (${r.tier}): 1 Action.`); if (c) deckNote(c, `🔫 ${w.name} jams on the ${r.tier}. Reload it before it fires again (1 Action).`); }
   }
