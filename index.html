@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0265</title>
+<title>DCC VTT — Combat Core v.0266</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -20613,10 +20613,10 @@ const ONE_DOOR = (x = 8, y = 4) => [[x, 0, x, y, 'wall'], [x, y, x, y + 1, 'door
 const doorW = () => state.walls.find(w => w[5] === 'dA');
 
 // ===== Swarms =====
-scenario('Swarms', 'A swarm pours down a 1-wide hallway', 'A ×20 Pack Rat Swarm chases Cody through a long hallway: it goes in, strings out behind its lead, and fans out in the next room.', async T => {
+scenario('Swarms', 'A swarm pours down a 1-wide hallway', 'A ×20 Pack Rat Swarm chases Testy through a long hallway: it goes in, strings out behind its lead, and fans out in the next room.', async T => {
   T.board({ cols: 26, rows: 12, walls: HALL });
-  const sw = T.swarm({ name: 'Pack Rat', x: 5, y: 4, move: 60, moveText: '60' }, 20), cody = T.crawler({ name: 'Cody', x: 24, y: 5 });
-  T.show(); await T.say('20 Pack Rats on the left, Cody past the hallway on the right.');
+  const sw = T.swarm({ name: 'Pack Rat', x: 5, y: 4, move: 60, moveText: '60' }, 20), cody = T.crawler({ name: 'Testy', x: 24, y: 5 });
+  T.show(); await T.say('20 Pack Rats on the left, Testy past the hallway on the right.');
   T.check('the swarm takes up several squares', (sw.cells || []).length >= 3, (sw.cells || []).length);
   await T.fight(sw); const d = T.mine(sw)[0];
   T.check('the Mob AI plans a move into the hallway', d && d.moveTo && d.moveTo.x > 10, d && JSON.stringify(d.moveTo));
@@ -20624,10 +20624,10 @@ scenario('Swarms', 'A swarm pours down a 1-wide hallway', 'A ×20 Pack Rat Swarm
   T.check('it ends up past the hallway entrance', Math.round(sw.x) > 10, sw.x);
   T.check('no creature is ahead of its lead square', (sw.cells || []).every(([dx]) => dx <= 0), JSON.stringify(sw.cells));
 });
-scenario('Swarms', 'A swarm moves through a crawler but not onto one', 'Alyssa stands in a doorway; the swarm can flow past her, but can never stop on her square.', async T => {
+scenario('Swarms', 'A swarm moves through a crawler but not onto one', 'Proxy stands in a doorway; the swarm can flow past her, but can never stop on her square.', async T => {
   T.board({ walls: [[10, 0, 10, 5, 'wall'], [10, 6, 10, 12, 'wall']] });
-  const sw = T.swarm({ name: 'Pack Rat', x: 6, y: 5 }, 12), al = T.crawler({ name: 'Alyssa', x: 10, y: 5 });
-  T.show(); await T.say('Alyssa blocks the gap.');
+  const sw = T.swarm({ name: 'Pack Rat', x: 6, y: 5 }, 12), al = T.crawler({ name: 'Proxy', x: 10, y: 5 });
+  T.show(); await T.say('Proxy blocks the gap.');
   T.check('a path through her square exists', !!findPath(sw, { x: 6, y: 5 }, { x: 13, y: 5 }));
   T.check('it can’t stop on her', !findPath(sw, { x: 6, y: 5 }, { x: 10, y: 5 }));
   mutate(() => { sw.x = 13; sw.y = 5; }); await T.say('It streams past her.', 2600);
@@ -20653,17 +20653,17 @@ scenario('Swarms', 'Swarm names and Mob numbers', 'Copies of a Mob get random nu
 });
 
 // ===== Doors =====
-scenario('Doors', 'A basher goes for the crawler, not the side doors', 'Cody is out in the open: a door-basher heads straight for him and leaves the closets alone.', async T => {
+scenario('Doors', 'A basher goes for the crawler, not the side doors', 'Testy is out in the open: a door-basher heads straight for him and leaves the closets alone.', async T => {
   T.board({ cols: 40, rows: 20, walls: [[0, 3, 8, 3, 'wall'], [8, 3, 9, 3, 'door', 'dA'], [9, 3, 40, 3, 'wall']] });
-  const sw = T.swarm({ name: 'Pack Rat', x: 4, y: 8, move: 30 }, 12), cody = T.crawler({ name: 'Cody', x: 24, y: 8 }); T.show();
-  await T.say('Cody is too far to reach this turn.'); await T.fight(sw); const d = T.mine(sw)[0];
+  const sw = T.swarm({ name: 'Pack Rat', x: 4, y: 8, move: 30 }, 12), cody = T.crawler({ name: 'Testy', x: 24, y: 8 }); T.show();
+  await T.say('Testy is too far to reach this turn.'); await T.fight(sw); const d = T.mine(sw)[0];
   T.check('it doesn’t plan to bash a door', d && !d.bashDoor, d && d.bashDoor);
-  T.check('it closes in on Cody', d && d.moveTo && d.moveTo.x > 4, d && JSON.stringify(d.moveTo));
+  T.check('it closes in on Testy', d && d.moveTo && d.moveTo.x > 4, d && JSON.stringify(d.moveTo));
 });
-scenario('Doors', 'An Ogre smashes the only door in', 'Cody hides behind a closed door; the Ogre bashes it, the door bursts into pieces and stays an open doorway.', async T => {
+scenario('Doors', 'An Ogre smashes the only door in', 'Testy hides behind a closed door; the Ogre bashes it, the door bursts into pieces and stays an open doorway.', async T => {
   T.board({ walls: ONE_DOOR(10, 5) });
-  const og = T.mob({ name: 'Ogre', x: 13, y: 5, str: 40, doorMode: 'bash' }), cody = T.crawler({ name: 'Cody', x: 6, y: 5 }); T.show();
-  await T.say('Cody is behind the door. The Ogre knows he’s there.'); await T.fight(og);
+  const og = T.mob({ name: 'Ogre', x: 13, y: 5, str: 40, doorMode: 'bash' }), cody = T.crawler({ name: 'Testy', x: 6, y: 5 }); T.show();
+  await T.say('Testy is behind the door. The Ogre knows he’s there.'); await T.fight(og);
   const d = T.mine(og)[0]; T.check('the Ogre plans to bash the door', d && d.bashDoor, d && JSON.stringify(d));
   T.roll(18); await T.say('Step 3: the bash.'); await T.next(2); await T.wait(1500);
   const w = doorW(); T.check('the door is open', w && w[4] === 'open');
@@ -20672,9 +20672,9 @@ scenario('Doors', 'An Ogre smashes the only door in', 'Cody hides behind a close
 });
 scenario('Doors', 'Barricades: a chair, then a Door Brace', 'A chair makes the Ogre need 13; a Sturdy Door Brace makes it 20, and snaps when it’s bashed open.', async T => {
   T.board({ walls: ONE_DOOR(8, 4) });
-  const cody = T.crawler({ name: 'Cody', x: 7, y: 4 }), og = T.mob({ name: 'Ogre', x: 9, y: 4, str: 1 });
+  const cody = T.crawler({ name: 'Testy', x: 7, y: 4 }), og = T.mob({ name: 'Ogre', x: 9, y: 4, str: 1 });
   const chair = placeObject(OBJECT_TEMPLATES.find(t => t.name === 'Chair'), 5, 4); cody.inventory.push(normItem({ id: 'brace', name: 'Door Brace (Sturdy)', brace: 2, size: 1 })); T.show();
-  await T.say('A chair nearby, and a Door Brace in Cody’s pack.');
+  await T.say('A chair nearby, and a Door Brace in Testy’s pack.');
   T.check('the chair and the brace are both on offer', barSources(cody, doorW()).length === 2, barSources(cody, doorW()).map(s => s.label).join(', '));
   mutate(() => doorAct(cody, doorW(), 'barricade|obj:' + chair.id)); await T.wait(2400);
   T.roll(10); let r; mutate(() => { r = doorBash(og, doorW()); });
@@ -20685,43 +20685,43 @@ scenario('Doors', 'Barricades: a chair, then a Door Brace', 'A chair makes the O
   T.check('with the brace it needs 20', r.dc === 20, r.dc); T.check('a natural 20 still bursts it', r.ok);
   T.check('the brace snapped (gone from the pack)', !cody.inventory.some(i => /Door Brace/.test(i.name)));
 });
-scenario('Doors', 'Peeking in the dark', 'Cody peeks through a door in a dark dungeon: only the Mob with Darkvision can notice him; the far one is out of range.', async T => {
+scenario('Doors', 'Peeking in the dark', 'Testy peeks through a door in a dark dungeon: only the Mob with Darkvision can notice him; the far one is out of range.', async T => {
   T.board({ cols: 60, rows: 10, walls: ONE_DOOR(5, 2), ambient: 'dark' });
-  const cody = T.crawler({ name: 'Cody', x: 4, y: 2 }); T.mob({ name: 'Near', x: 9, y: 2 }); T.mob({ name: 'Far', x: 40, y: 2 }); const dv = T.mob({ name: 'Darkvision guy', x: 10, y: 3, notes: 'Darkvision' }); T.show();
-  await T.say('Lights out. Cody peeks.'); T.roll(5);
+  const cody = T.crawler({ name: 'Testy', x: 4, y: 2 }); T.mob({ name: 'Near', x: 9, y: 2 }); T.mob({ name: 'Far', x: 40, y: 2 }); const dv = T.mob({ name: 'Darkvision guy', x: 10, y: 3, notes: 'Darkvision' }); T.show();
+  await T.say('Lights out. Testy peeks.'); T.roll(5);
   mutate(() => doorAct(cody, doorW(), 'peek')); await T.wait(2400);
   const h = (state.gmHidden || []).slice(-1)[0] || {};
   T.check('only the Darkvision Mob noticed', /noticed by Darkvision guy$/.test(h.detail || ''), h.detail);
 });
-scenario('Doors', 'A failed peek starts the fight', 'Cody fumbles a peek: combat starts straight at Declare, and the Mobs who saw him have their turns planned.', async T => {
+scenario('Doors', 'A failed peek starts the fight', 'Testy fumbles a peek: combat starts straight at Declare, and the Mobs who saw him have their turns planned.', async T => {
   T.board({ cols: 30, walls: ONE_DOOR(5, 2) });
-  const cody = T.crawler({ name: 'Cody', x: 4, y: 2 }), m = T.mob({ name: 'Barflie', x: 9, y: 2 }); T.show();
-  await T.say('No fight yet. Cody peeks, untrained.'); T.roll(4);
+  const cody = T.crawler({ name: 'Testy', x: 4, y: 2 }), m = T.mob({ name: 'Barflie', x: 9, y: 2 }); T.show();
+  await T.say('No fight yet. Testy peeks, untrained.'); T.roll(4);
   mutate(() => doorAct(cody, doorW(), 'peek')); await T.wait(2000);
   const c = state.combat;
   T.check('combat started', c.active); T.check('it skipped Setup', !c.setup); T.check('it’s Round 1, Step 1: Declare', c.round === 1 && c.step === 0, `${c.round}/${c.step}`);
   T.check('the Mob is in the fight with a plan', !m.unaware && T.mine(m).length > 0);
 });
-scenario('Doors', 'A knocked-down crawler lets go of the door', 'Cody holds the door shut, gets knocked down, and the hold is gone for good.', async T => {
+scenario('Doors', 'A knocked-down crawler lets go of the door', 'Testy holds the door shut, gets knocked down, and the hold is gone for good.', async T => {
   T.board({ walls: ONE_DOOR(5, 2) });
-  const cody = T.crawler({ name: 'Cody', x: 4, y: 2 }); T.show();
+  const cody = T.crawler({ name: 'Testy', x: 4, y: 2 }); T.show();
   mutate(() => doorAct(cody, doorW(), 'hold')); await T.wait(1800); T.check('he’s holding it', !!doorHold(doorW()));
   mutate(() => { cody.debuffs.push({ name: 'Take Down' }); }); T.check('knocked down, he lets go', !doorHold(doorW()));
   mutate(() => { cody.debuffs = []; }); T.check('standing up doesn’t bring the hold back', !doorHold(doorW()));
 });
 
 // ===== Seeing & knowing =====
-scenario('Seeing', 'Hidden Mob: two spot rolls, then that’s it', 'Cody walks toward a hidden Lurker: one Perception roll when he first could see it, one more within 10 ft, none after.', async T => {
+scenario('Seeing', 'Hidden Mob: two spot rolls, then that’s it', 'Testy walks toward a hidden Lurker: one Perception roll when he first could see it, one more within 10 ft, none after.', async T => {
   T.board({ cols: 40 });
-  state.gmHidden = []; const cody = T.crawler({ name: 'Cody', x: 0, y: 2 }), m = T.mob({ name: 'Lurker', x: 20, y: 2, hidden: true, int: 30, surpriseAdj: 40 }); T.show();
+  state.gmHidden = []; const cody = T.crawler({ name: 'Testy', x: 0, y: 2 }), m = T.mob({ name: 'Lurker', x: 20, y: 2, hidden: true, int: 30, surpriseAdj: 40 }); T.show();
   for (let x = 0; x <= 18; x++) { cody.x = x; detectSweep(); if (T.watch) { commit(); await T.wait(120); } }
   cody.x = 5; detectSweep(); cody.x = 18; detectSweep();
   const rolls = (state.gmHidden || []).filter(h => h.cat === 'spot').length;
   T.check('exactly two spot rolls', rolls === 2, rolls); T.check('still hidden (it’s very sneaky)', m.hidden);
 });
-scenario('Seeing', 'A peeked Mob stays a red ping', 'Cody peeks at an Ogre behind a door; once the door shuts, players still see a red ping there.', async T => {
+scenario('Seeing', 'A peeked Mob stays a red ping', 'Testy peeks at an Ogre behind a door; once the door shuts, players still see a red ping there.', async T => {
   T.board({ walls: ONE_DOOR(8, 4), fog: true });
-  const cody = T.crawler({ name: 'Cody', x: 7, y: 4 }), og = T.mob({ name: 'Ogre', x: 12, y: 4 }); T.show();
+  const cody = T.crawler({ name: 'Testy', x: 7, y: 4 }), og = T.mob({ name: 'Ogre', x: 12, y: 4 }); T.show();
   T.check('before: no ping', playerState().ghosts.length === 0); T.roll(20);
   mutate(() => doorAct(cody, doorW(), 'peek')); await T.wait(2400);
   T.check('the crawlers know about it', !!og.crewKnows); T.check('players see a ping', playerState().ghosts.length === 1);
@@ -20730,45 +20730,45 @@ scenario('Seeing', 'A peeked Mob stays a red ping', 'Cody peeks at an Ogre behin
 // ===== Rounds & board =====
 scenario('Rounds & board', 'Round 0 until Mobs engage', 'A fight with nobody engaged stays at Round 0; the round a Mob joins is Round 1.', async T => {
   T.board({ walls: [[10, 0, 10, 12, 'wall']] });
-  T.crawler({ name: 'Cody', x: 2, y: 5 }); const m = T.mob({ name: 'Barflie', x: 20, y: 5 }); T.show();
+  T.crawler({ name: 'Testy', x: 2, y: 5 }); const m = T.mob({ name: 'Barflie', x: 20, y: 5 }); T.show();
   mutate(() => startCombat(false)); mutate(() => nextStep());
   T.check('nobody engaged: Round 0', rShow() === 0, rShow()); await T.next(2); T.check('still Round 0 a round later', rShow() === 0, rShow());
   mutate(() => { state.walls = []; delete m.unaware; }); await T.next(1); await T.next(2);
   T.check('the Mob joins: Round 1', rShow() === 1 && !state.combat.quiet, `${rShow()} ${state.combat.quiet ? 'quiet' : ''}`);
 });
-scenario('Rounds & board', 'Reset to start puts everything back', 'Mid-fight: Cody moved, the Ogre smashed the door and died. Reset brings back the start.', async T => {
+scenario('Rounds & board', 'Reset to start puts everything back', 'Mid-fight: Testy moved, the Ogre smashed the door and died. Reset brings back the start.', async T => {
   T.board({ walls: ONE_DOOR(8, 4), fog: true });
-  const cody = T.crawler({ name: 'Cody', x: 2, y: 4 }), og = T.mob({ name: 'Ogre', x: 12, y: 4, str: 40 }); commit();
+  const cody = T.crawler({ name: 'Testy', x: 2, y: 4 }), og = T.mob({ name: 'Ogre', x: 12, y: 4, str: 40 }); commit();
   await startSave(); await T.say('Start state saved. Now things happen…');
   mutate(() => { startCombat(false); cody.x = 7; og.x = 9; doorSmash(doorW(), og); og.hb = 0; og.dead = true; state.fog.explored.push(...Array.from({ length: 30 }, (_, i) => CK(10 + (i % 10), Math.floor(i / 10)))); });
   await T.wait(1500); await startReset(); await T.wait(1200);
   const og2 = state.tokens.find(t => t.kind === 'mob'), w = doorW();
-  T.check('the fight is over', !state.combat.active); T.check('Cody is back on his square', cody.x === 2 && cody.y === 4, `${cody.x},${cody.y}`);
+  T.check('the fight is over', !state.combat.active); T.check('Testy is back on his square', cody.x === 2 && cody.y === 4, `${cody.x},${cody.y}`);
   T.check('the Ogre is back, alive', og2 && og2.x === 12 && !og2.dead); T.check('the door is whole and shut', w && w[4] === 'door' && !doorBroken(w));
   T.check('the extra explored squares are fogged again', !state.fog.explored.includes(CK(19, 2)));
 });
-scenario('Rounds & board', 'Loading a saved board positions the crawlers', 'Cody goes back to his saved square; Alyssa’s saved spot is on the Ogre, so she’s nudged beside it.', async T => {
+scenario('Rounds & board', 'Loading a saved board positions the crawlers', 'Testy goes back to his saved square; Proxy’s saved spot is on the Ogre, so she’s nudged beside it.', async T => {
   T.board({ walls: ONE_DOOR(8, 4) }); dInfo(doorW()).locked = true;
-  const cody = T.crawler({ name: 'Cody', x: 2, y: 4 }), al = T.crawler({ name: 'Alyssa', x: 3, y: 4 }); T.mob({ name: 'Ogre', x: 12, y: 4 }); commit();
-  const saved = sbCapture('Test'); saved.crawlers = [{ id: cody.id, name: 'Cody', x: 2, y: 4 }, { id: 'old', name: 'Alyssa', x: 12, y: 4 }];
+  const cody = T.crawler({ name: 'Testy', x: 2, y: 4 }), al = T.crawler({ name: 'Proxy', x: 3, y: 4 }); T.mob({ name: 'Ogre', x: 12, y: 4 }); commit();
+  const saved = sbCapture('Test'); saved.crawlers = [{ id: cody.id, name: 'Testy', x: 2, y: 4 }, { id: 'old', name: 'Proxy', x: 12, y: 4 }];
   savedBoards.list = [{ hood: 'Scenario', file: 'Test', path: 'boards/Scenario/Test.json', sha: 'x' }]; sbFiles.set('boards/Scenario/Test.json@x', saved);
   mutate(() => { cody.x = 6; cody.y = 8; al.x = 1; al.y = 1; state.doorInfo = {}; });
   await sbLoad(0); await T.wait(1200);
-  T.check('Cody is back on his square', cody.x === 2 && cody.y === 4); T.check('Alyssa isn’t on the Ogre', !(al.x === 12 && al.y === 4), `${al.x},${al.y}`);
-  T.check('Alyssa is right next to it', Math.max(Math.abs(al.x - 12), Math.abs(al.y - 4)) === 1, `${al.x},${al.y}`); T.check('the door came back locked', !!dInfoPeek(doorW()).locked);
+  T.check('Testy is back on his square', cody.x === 2 && cody.y === 4); T.check('Proxy isn’t on the Ogre', !(al.x === 12 && al.y === 4), `${al.x},${al.y}`);
+  T.check('Proxy is right next to it', Math.max(Math.abs(al.x - 12), Math.abs(al.y - 4)) === 1, `${al.x},${al.y}`); T.check('the door came back locked', !!dInfoPeek(doorW()).locked);
 });
 
 // ===== Crawlers =====
-scenario('Crawlers', 'Two crawlers trade', 'Cody offers 2 Health Potions and 5 gold for Alyssa’s Club; she accepts on her deck.', async T => {
+scenario('Crawlers', 'Two crawlers trade', 'Testy offers 2 Health Potions and 5 gold for Proxy’s Club; she accepts on her deck.', async T => {
   T.board();
-  const cody = T.crawler({ name: 'Cody', x: 2, y: 2, gold: 50 }), al = T.crawler({ name: 'Alyssa', x: 3, y: 2, gold: 10 });
+  const cody = T.crawler({ name: 'Testy', x: 2, y: 2, gold: 50 }), al = T.crawler({ name: 'Proxy', x: 3, y: 2, gold: 10 });
   cody.inventory.push(normItem({ id: 'hp', name: 'Health Potion', consumable: true, qty: 3, slot: 'none' })); al.inventory.push(normItem({ id: 'club', name: 'Club', slot: 'hand' }));
   state.claims = { [cody.id]: { dev: 'D1' }, [al.id]: { dev: 'D2' } }; T.show();
   handleRequest({ kind: 'tradeOffer', crawlerId: cody.id, dev: 'D1', to: al.id, give: [{ itemId: 'hp', qty: 2 }], want: [{ itemId: 'club', qty: 1 }], giveGold: 5, wantGold: 0 });
-  const o = (state.trades || [])[0]; T.check('the offer is waiting for Alyssa', !!o);
-  handleRequest({ kind: 'tradeAnswer', crawlerId: cody.id, dev: 'D1', id: o && o.id, yes: true }); T.check('Cody can’t accept his own offer', (state.trades || []).length === 1);
+  const o = (state.trades || [])[0]; T.check('the offer is waiting for Proxy', !!o);
+  handleRequest({ kind: 'tradeAnswer', crawlerId: cody.id, dev: 'D1', id: o && o.id, yes: true }); T.check('Testy can’t accept his own offer', (state.trades || []).length === 1);
   handleRequest({ kind: 'tradeAnswer', crawlerId: al.id, dev: 'D2', id: o && o.id, yes: true });
-  T.check('Cody has the Club', cody.inventory.some(i => i.name === 'Club')); T.check('Alyssa has 2 potions', al.inventory.some(i => i.name === 'Health Potion' && i.qty === 2));
+  T.check('Testy has the Club', cody.inventory.some(i => i.name === 'Club')); T.check('Proxy has 2 potions', al.inventory.some(i => i.name === 'Health Potion' && i.qty === 2));
   T.check('5 gold changed hands', cody.gold === 45 && al.gold === 15, `${cody.gold}/${al.gold}`);
   state.claims = {};
 });
@@ -20837,7 +20837,7 @@ scenario('Spells & Skills', 'Shock Treatment’s end-of-round jolt', 'At Rank 10
 // ===== Light =====
 scenario('Light', 'Light stops at walls', 'A torch next to a wall: its glow and its light stay on its side; through an open door the light gets out, a closed door stops it.', async T => {
   T.board({ cols: 20, rows: 12, walls: [[8, 0, 8, 5, 'wall'], [8, 5, 8, 6, 'door', 'dA'], [8, 6, 8, 12, 'wall']], ambient: 'dark' });
-  state.lights = [{ id: 'L1', x: 7.5, y: 5.5, r: 5, color: '#ffb057', name: 'Torch' }]; T.crawler({ name: 'Cody', x: 5, y: 5 }); T.show();
+  state.lights = [{ id: 'L1', x: 7.5, y: 5.5, r: 5, color: '#ffb057', name: 'Torch' }]; T.crawler({ name: 'Testy', x: 5, y: 5 }); T.show();
   await T.say('A torch in the left room; the door is shut.', 1800);
   const poly = lightReach(state.lights[0], 5);
   T.check('the glow doesn’t cross the wall', poly.every(([x]) => x <= 8.001), Math.max(...poly.map(p => p[0])).toFixed(2));
@@ -20849,25 +20849,25 @@ scenario('Light', 'Light stops at walls', 'A torch next to a wall: its glow and 
 });
 
 // ===== Blood =====
-scenario('Blood', 'Blood sprays away from the hit and splatters', 'Cody hits a Goblin with Magic Missile: blood sprays out the far side and stays on the floor; killing it leaves a pool. A construct leaks oil, a skeleton dust, an ooze nothing.', async T => {
+scenario('Blood', 'Blood sprays away from the hit and splatters', 'Testy hits a Goblin with Magic Missile: blood sprays out the far side and stays on the floor; killing it leaves a pool. A construct leaks oil, a skeleton dust, an ooze nothing.', async T => {
   T.board({ cols: 20, rows: 10 }); state.fxOff = false;
-  const mage = T.crawler({ name: 'Cody', x: 3, y: 5, int: 16, mp: 60, mpExtra: 60, spells: [{ name: 'Magic Missile', rank: 3 }] }); mage.hotbar[0] = { type: 'spell', ref: 'Magic Missile' };
+  const mage = T.crawler({ name: 'Testy', x: 3, y: 5, int: 16, mp: 60, mpExtra: 60, spells: [{ name: 'Magic Missile', rank: 3 }] }); mage.hotbar[0] = { type: 'spell', ref: 'Magic Missile' };
   const gob = T.mob({ name: 'Goblin', x: 10, y: 5, hbSlots: 6, hb: 6, dex: 1 }); T.show();
   T.check('a Goblin bleeds red', bloodOf(gob) === 'red'); T.check('a construct leaks oil', bloodOf({ type: 'Construct' }) === 'oil');
   T.check('a skeleton leaves dust', bloodOf({ name: 'Skeleton Archer' }) === 'dust'); T.check('an ooze doesn’t bleed', bloodOf({ type: 'Ooze' }) === 'none');
   await scnCast(T, mage, gob, 'Magic Missile');
   const sp = (state.blood || []).filter(s => s.kind !== 'pool');
   T.check('the hit left splatter', sp.length >= 3, sp.length);
-  T.check('it landed on the far side of the Goblin (away from Cody)', sp.length && sp.every(s => s.x >= 10.3), sp.map(s => s.x.toFixed(1)).join(','));
+  T.check('it landed on the far side of the Goblin (away from Testy)', sp.length && sp.every(s => s.x >= 10.3), sp.map(s => s.x.toFixed(1)).join(','));
   mutate(() => applyDamage(gob, 99, { type: 'Force' })); await T.wait(1500);
   T.check('killing it left a pool', (state.blood || []).some(s => s.kind === 'pool'));
   mutate(() => { state.bloodOff = true; }); T.check('🩸 Blood off: nothing is drawn', true); mutate(() => { state.bloodOff = false; });
 });
 
 // v.0262: the floating "−N" waits for the hit
-scenario('Spells & Skills', 'The damage number floats up when the hit lands', 'Cody fires Magic Missile at a Dummy. The red −N doesn’t float up while the damage dice are rolling — it comes with the hit, when the beams reach the target.', async T => {
+scenario('Spells & Skills', 'The damage number floats up when the hit lands', 'Testy fires Magic Missile at a Dummy. The red −N doesn’t float up while the damage dice are rolling — it comes with the hit, when the beams reach the target.', async T => {
   T.board({ cols: 20, rows: 10 }); state.fxOff = false;
-  const mage = T.crawler({ name: 'Cody', x: 3, y: 5, int: 16, mp: 40, mpExtra: 40, spells: [{ name: 'Magic Missile', rank: 3 }] }); mage.hotbar[0] = { type: 'spell', ref: 'Magic Missile' };
+  const mage = T.crawler({ name: 'Testy', x: 3, y: 5, int: 16, mp: 40, mpExtra: 40, spells: [{ name: 'Magic Missile', rank: 3 }] }); mage.hotbar[0] = { type: 'spell', ref: 'Magic Missile' };
   const dummy = T.mob({ name: 'Training Dummy', x: 12, y: 5, hbSlots: 40, hb: 40, dex: 1 }); T.show();
   const i = crawlerAttacks(mage).findIndex(a => a.name.startsWith('Magic Missile'));
   T.roll(19); act('inspAttack', mage.id, { dataset: { k: String(i), tgt: dummy.id } }); const r = state.roll; await T.wait(2600);
@@ -20884,7 +20884,7 @@ scenario('Spells & Skills', 'The damage number floats up when the hit lands', 'C
 // v.0263: saved boards bring their start spots, and crawlers don't carry over from the last board
 scenario('Rounds & board', 'Saved boards keep start spots and crawler places', 'Two saved boards: one with 🚩 start spots, one without. Loading each (even with a full log) puts the crawlers on that board’s spots, or where they stood when it was saved — never where they were on the last board.', async T => {
   T.board({ cols: 20, rows: 12 });
-  const cody = T.crawler({ name: 'Cody', x: 2, y: 2 }), al = T.crawler({ name: 'Al', x: 3, y: 2 }); T.show();
+  const cody = T.crawler({ name: 'Testy', x: 2, y: 2 }), al = T.crawler({ name: 'Al', x: 3, y: 2 }); T.show();
   const fake = (file, d) => { const e = { hood: 'Test Hood', file, path: `boards/Test Hood/${file}.json`, sha: 'scn-' + file }; sbFiles.set(e.path + '@' + e.sha, d); return e; };
   const was = savedBoards.list; let A, B;
   try {
@@ -20907,9 +20907,9 @@ scenario('Rounds & board', 'Saved boards keep start spots and crawler places', '
 });
 
 // v.0264: 🤖 Auto
-scenario('Rounds & board', '🤖 Auto moves the steps on by itself', 'With Auto on, Declare moves on by itself, React waits for Cody to lock in, Resolve waits for the Goblin, Act waits for Cody to end his turn, then Clean Up rolls into the next round.', async T => {
+scenario('Rounds & board', '🤖 Auto moves the steps on by itself', 'With Auto on, Declare moves on by itself, React waits for Testy to lock in, Resolve waits for the Goblin, Act waits for Testy to end his turn, then Clean Up rolls into the next round.', async T => {
   T.board({ cols: 20, rows: 10 });
-  const cody = T.crawler({ name: 'Cody', x: 4, y: 5, hbSlots: 20, hb: 20 }), gob = T.mob({ name: 'Goblin', x: 7, y: 5, hbSlots: 30, hb: 30 }); T.show();
+  const cody = T.crawler({ name: 'Testy', x: 4, y: 5, hbSlots: 20, hb: 20 }), gob = T.mob({ name: 'Goblin', x: 7, y: 5, hbSlots: 30, hb: 30 }); T.show();
   await T.fight(gob);
   const c = state.combat, at = () => `R${c.round} S${c.step}`, waitFor = async (ok, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (ok()) return true; await scnSleep(100); } return ok(); };
   SCN.autoOK = true; mutate(() => { state.autoPhases = true; });
@@ -20917,11 +20917,11 @@ scenario('Rounds & board', '🤖 Auto moves the steps on by itself', 'With Auto 
   try {
     T.check('the fight is on Declare', c.step === 0 && !c.setup, at());
     T.check('Declare moves on to React by itself', await waitFor(() => c.step === 1, 6000), at());
-    await scnSleep(2500); T.check('React waits for Cody to lock in', c.step === 1 && /Cody/.test(AUTO.why), `${at()} · ${AUTO.why}`);
+    await scnSleep(2500); T.check('React waits for Testy to lock in', c.step === 1 && /Testy/.test(AUTO.why), `${at()} · ${AUTO.why}`);
     mutate(() => { state.locked[cody.id] = true; });
     T.check('…then Resolve runs', await waitFor(() => c.step >= 2, 5000), at());
     T.check('Resolve finishes and Act begins', await waitFor(() => c.step === 3, 20000), at());
-    await scnSleep(2500); T.check('Act waits for Cody', c.step === 3 && /Cody/.test(AUTO.why), `${at()} · ${AUTO.why}`);
+    await scnSleep(2500); T.check('Act waits for Testy', c.step === 3 && /Testy/.test(AUTO.why), `${at()} · ${AUTO.why}`);
     const r0 = c.round; mutate(() => { endTurn(cody); });
     T.check('Clean Up, then the next round', await waitFor(() => c.round === r0 + 1 && c.step >= 0, 9000), at());
     mutate(() => { state.autoPhases = false; }); const k = at(); await scnSleep(4000);
@@ -20929,7 +20929,7 @@ scenario('Rounds & board', '🤖 Auto moves the steps on by itself', 'With Auto 
   } finally { SCN.autoOK = false; state.autoPhases = false; if (state.roll) mutate(() => closeRoll()); }
 });
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0265';
+const APP_VERSION = 'v.0266';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
