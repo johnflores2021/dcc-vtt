@@ -537,3 +537,18 @@ scenario('Crawlers', 'Ammo: refills, loot, gathering arrows', 'The GM gives Test
   act('endCombat'); await T.wait(100);
   T.check('she gathers back three after the fight', itemOf(a, 'ar').qty === 7, itemOf(a, 'ar').qty);
 });
+
+// v.0280: player bug reports wait for the GM
+scenario('Crawlers', 'A player reports a bug', 'Testy’s player sends a bug report from their deck. It waits for the GM (not on the TV or decks) until the GM accepts or rejects it.', async T => {
+  T.board({ cols: 12, rows: 8 }); const c = T.crawler({ name: 'Testy', x: 3, y: 3 }); T.show();
+  const was = state.claims; mutate(() => { state.claims = { ...(state.claims || {}), [c.id]: { dev: 'scn-dev' } }; });
+  try {
+    handleRequest({ kind: 'deckBug', crawlerId: c.id, dev: 'scn-dev', text: 'the map is purple' }); await T.wait(100);
+    const b = (state.bugInbox || []).slice(-1)[0];
+    T.check('it waits in the GM’s list', b && b.who === 'Testy' && b.text === 'the map is purple');
+    T.check('the TV and decks don’t get the list', !('bugInbox' in playerState()));
+    T.check('someone else’s deck can’t send one for Testy', (handleRequest({ kind: 'deckBug', crawlerId: c.id, dev: 'other', text: 'x' }), !(state.bugInbox || []).some(x => x.text === 'x')));
+    act('bugReject', b.id); await T.wait(100);
+    T.check('rejected: it’s gone', !(state.bugInbox || []).some(x => x.id === b.id));
+  } finally { state.claims = was; closeModal(); }
+});
