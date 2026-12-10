@@ -684,3 +684,75 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R0 👁 Frank peeks through the door (1 Action): sees Homogenous Humors 4 · Stealth 25: unnoticed.
   - R0 All visible Mobs are down. Combat can end.
   - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+
+## 12/10/2026, 1:59:53 PM (5 notes)
+
+### 1. when i hit reveal on the hit dice im still seeing the animation of the shot hitting but not the shot itself and the dmg is no longer calculating but im still seeing the hit animation play on the mob. it does also play the hit animation at the correct time after the bullet hits it that plays after the dmg goes off.
+- **When:** 12/10/2026, 1:55:23 PM · v.0272 · johnflores2021.github.io
+- **Situation:** battle map · combat round 4, Step 4: Act · Floor 1 · GM tab: inspect · decks: 7 · online: on
+- **Selected:** Frank (crawler L5, HB 8/10, MP 4, Actions 1)
+- **Last log lines:**
+  - R3 Homogenous Humors 2 moves and uses Evil Eye: 1d6+3 = 4 → Frank
+  - R3 Frank takes 4 Necrotic → 2 slots (slot = 2). HB 8/10.
+  - R3 Crawler Action Phase.
+  - R3 Frank rolls Handgun (Flintlock of the Gator) vs Homogenous Humors 2: d20 6 → 6 +13 = 19 vs DC 13
+  - R3 🏹 Frank uses 1 handgun round (20 handgun rounds left).
+  - R3 Frank — Handgun (Flintlock of the Gator) vs Homogenous Humors 2: Standard Success
+  - R3 Frank Handgun damage = 11 (2d8: 2d8[3,8])
+  - R3 Homogenous Humors 2 takes 11 → −2 DR = 9 Piercing → 1 slot (slot = 2). HB 0/3. Homogenous Humors 2 is defeated.
+
+### 2. when a living crawler or mob stands on top of a dead tokens space there token should appear on top of the other token right now the dead token image is covering there token
+- **When:** 12/10/2026, 1:56:19 PM · v.0272 · johnflores2021.github.io
+- **Situation:** battle map · combat round 5, Step 4: Act · Floor 1 · GM tab: inspect · decks: 7 · online: on
+- **Selected:** Frank (crawler L5, HB 8/10, MP 4, Actions 2)
+- **Last log lines:**
+  - R3 Frank rolls Handgun (Flintlock of the Gator) vs Homogenous Humors 2: d20 6 → 6 +13 = 19 vs DC 13
+  - R3 🏹 Frank uses 1 handgun round (20 handgun rounds left).
+  - R3 Frank — Handgun (Flintlock of the Gator) vs Homogenous Humors 2: Standard Success
+  - R3 Frank Handgun damage = 11 (2d8: 2d8[3,8])
+  - R3 Homogenous Humors 2 takes 11 → −2 DR = 9 Piercing → 1 slot (slot = 2). HB 0/3. Homogenous Humors 2 is defeated.
+  - R3 Frank moves 40 ft (1 Move Action, −1 AP). 0 ft left before their next Action.
+  - R3 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+
+### 3. additionally when a living crawler lands on a mob token they can no longer select there own token to move it.
+- **When:** 12/10/2026, 1:57:15 PM · v.0273 · johnflores2021.github.io
+- **Situation:** battle map · combat round 5, Step 4: Act · Floor 1 · GM tab: inspect · decks: 7 · online: on
+- **Selected:** Frank (crawler L5, HB 8/10, MP 4, Actions 2)
+- **Last log lines:**
+  - R3 Frank rolls Handgun (Flintlock of the Gator) vs Homogenous Humors 2: d20 6 → 6 +13 = 19 vs DC 13
+  - R3 🏹 Frank uses 1 handgun round (20 handgun rounds left).
+  - R3 Frank — Handgun (Flintlock of the Gator) vs Homogenous Humors 2: Standard Success
+  - R3 Frank Handgun damage = 11 (2d8: 2d8[3,8])
+  - R3 Homogenous Humors 2 takes 11 → −2 DR = 9 Piercing → 1 slot (slot = 2). HB 0/3. Homogenous Humors 2 is defeated.
+  - R3 Frank moves 40 ft (1 Move Action, −1 AP). 0 ft left before their next Action.
+  - R3 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+
+### 4. crawlers should have an end turn button in there combat section if they want to end turn without consuming all ap
+- **When:** 12/10/2026, 1:58:05 PM · v.0273 · johnflores2021.github.io
+- **Situation:** battle map · combat round 5, Step 4: Act · Floor 1 · GM tab: inspect · decks: 7 · online: on
+- **Selected:** Frank (crawler L5, HB 8/10, MP 4, Actions 2)
+- **Last log lines:**
+  - R3 Frank rolls Handgun (Flintlock of the Gator) vs Homogenous Humors 2: d20 6 → 6 +13 = 19 vs DC 13
+  - R3 🏹 Frank uses 1 handgun round (20 handgun rounds left).
+  - R3 Frank — Handgun (Flintlock of the Gator) vs Homogenous Humors 2: Standard Success
+  - R3 Frank Handgun damage = 11 (2d8: 2d8[3,8])
+  - R3 Homogenous Humors 2 takes 11 → −2 DR = 9 Piercing → 1 slot (slot = 2). HB 0/3. Homogenous Humors 2 is defeated.
+  - R3 Frank moves 40 ft (1 Move Action, −1 AP). 0 ft left before their next Action.
+  - R3 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+
+### 5. can we add a buff debuff section for crawlers under the evade dr etc windows that is just small icons to represent each time of buff or debuff
+- **When:** 12/10/2026, 1:59:49 PM · v.0273 · johnflores2021.github.io
+- **Situation:** battle map · combat round 2, Step 4: Act · Floor 1 · GM tab: inspect · decks: 7 · online: on
+- **Selected:** Frank (crawler L5, HB 8/10, MP 4, Actions 1)
+- **Last log lines:**
+  - R0 🌙 No Mobs are in the fight yet: Round 0, straight to Step 4 (Act). Round 1 starts when a Mob joins.
+  - R0 ✅ Edit mode off: everything is live.
+  - R0 Frank moves 40 ft (1 Move Action, −1 AP + the Step of their next Action, which then brings no second Step). 0 ft left before their next Action.
+  - R0 👁 Frank peeks through the door (1 Action): sees Canidna 11, Homogenous Humors 2 · Stealth 20: unnoticed.
+  - R0 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+  - R0 💥 Frank tries to break through the door (1 Action): d20 15 + 1 Str = 16 vs 11 → it bursts open!
+  - R0 👂 The crash brings Canidna 11, Homogenous Humors 2 into the fight.
