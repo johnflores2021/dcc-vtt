@@ -590,3 +590,97 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R1 📣 David Rang: Hello?
 
 > **Handled in v.0234 (8:04 AM batch):** 1 an Evade row's Total now counts up chip by chip, so a minus (Injuries, Debuffs) lands when its chip pulses instead of right away; a leftover minus is labelled Debuffs/Penalty, not Bonus · 2 answered in chat: only Magic Missile (Rank 5 upgrade) lets you cast at a higher or lower Mana cost (3 Mana −4 dmg, 4 Mana −2, 6 Mana +1 Rank die); the Core Rulebook has no general down-ranking rule · 3 🤝 Trade on the deck's Inventory tab: items and gold both ways, the other crawler accepts on their deck (or the GM in the 📣 inbox for a crawler with no deck); out of combat only · 4 already fixed in v.0213 (a Spell attack's bolt plays once, when the hit or miss lands); checked again in v.0234 · 5 ✉ Message a crawler in the 📣 inbox, plus ↩ Reply on player messages; it pops up on that crawler's deck only
+
+## 12/10/2026, 1:25:02 PM (7 notes)
+
+### 1. when evading during automation its not giving the crawler a chance to see there dice rolls before moving to the next step can we put a let say 3-4 second delay on this even if no one can do anything
+- **When:** 12/10/2026, 1:16:35 PM · v.0266 · johnflores2021.github.io
+- **Situation:** battle map · combat round 3, Step 3: Resolve · Floor 1 · GM tab: crawlers · decks: 7 · online: on
+- **Selected:** Canidna 11 (mob, HB 1/3)
+- **Last log lines:**
+  - R1 Declarations revealed: 2. Crawlers may react.
+  - R1 Frank Evades (1 Action): Canidna 11: Spike Ball d20 13 → 17 vs 13 = Standard Success · Homogenous Humors 2: Evil Eye d20 10 → 14 vs 14 = Standard Success — locked in
+  - R1 Canidna 11 moves and uses Spike Ball: 1d8+2 = 6 → Frank
+  - R1 Homogenous Humors 2 moves and uses Evil Eye: 1d6+3 = 5 → Frank
+  - R1 Frank's Evade vs Canidna 11: Spike Ball: Standard Success
+  - R1 Frank's Evade vs Homogenous Humors 2: Evil Eye: Standard Success
+  - R1 Frank evades Canidna 11: Spike Ball.
+  - R1 Frank evades Homogenous Humors 2: Evil Eye.
+
+### 2. when doing any attack a crawler sees the dmg text the mob die and the blood animation as soon as they hit reveal on the hit dice then the dmg dice stuff plays on screen then the actual weapon animation goes off this is all out of order
+- **When:** 12/10/2026, 1:17:39 PM · v.0266 · johnflores2021.github.io
+- **Situation:** battle map · combat round 3, Step 5: Clean Up · Floor 1 · GM tab: crawlers · decks: 7 · online: on
+- **Last log lines:**
+  - R1 Frank evades Homogenous Humors 2: Evil Eye.
+  - R1 Crawler Action Phase.
+  - R1 Frank moves 10 ft (free Step). 0 ft left before their next Action.
+  - R1 Frank rolls Handgun vs Canidna 11: d20 20 → 20 +11 = 31 vs DC 14
+  - R1 🏹 Frank uses 1 handgun round (25 handgun rounds left).
+  - R1 Frank — Handgun vs Canidna 11: Critical Hit
+  - R1 Frank Handgun damage = 19 (4d8: 4d8[1,3,8,7])
+  - R1 Canidna 11 takes 19 → −1 DR = 18 Piercing → 1 slot (slot = 2). HB 0/3. Canidna 11 is defeated.
+
+### 3. attacks made with weapons despite using a skill should present the weapon info for the attack as well. some weapons do have special abilities so the crawler should know which one the are using like frank using 2 hand guns also reloading a hand gun is an action that they have to perform after shooting so you may want to include a button to reload each gun
+- **When:** 12/10/2026, 1:20:36 PM · v.0269 · johnflores2021.github.io
+- **Situation:** battle map · combat round 5, Step 4: Act · Floor 1 · GM tab: inspect · decks: 7 · online: on
+- **Last log lines:**
+  - R2 Homogenous Humors 2 takes 2 → −2 DR = 0 Piercing → 0 slots (slot = 2). HB 3/3.
+  - R2 Frank rolls Handgun vs Homogenous Humors 2: d20 9 → 9 +11 = 20 vs DC 13
+  - R2 🏹 Frank uses 1 handgun round (23 handgun rounds left).
+  - R2 Frank — Handgun vs Homogenous Humors 2: Standard Success
+  - R2 Frank Handgun damage = 11 (2d8: 2d8[3,8])
+  - R2 Homogenous Humors 2 takes 11 → −2 DR = 9 Piercing → 3 slots (slot = 2). HB 0/3. Homogenous Humors 2 is defeated.
+  - R2 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+
+### 4. crawler windows seem to be resetting there view distance at the beginning of each round and shouldnt do that
+- **When:** 12/10/2026, 1:21:34 PM · v.0269 · johnflores2021.github.io
+- **Situation:** battle map · combat round 6, Step 4: Act · Floor 1 · GM tab: inspect · decks: 7 · online: on
+- **Last log lines:**
+  - R2 Frank Handgun damage = 11 (2d8: 2d8[3,8])
+  - R2 Homogenous Humors 2 takes 11 → −2 DR = 9 Piercing → 3 slots (slot = 2). HB 0/3. Homogenous Humors 2 is defeated.
+  - R2 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+  - R0 Frank moves 40 ft (1 Move Action, −1 AP + the Step of their next Action, which then brings no second Step). 0 ft left before their next Action.
+  - R0 Frank moves 10 ft (1 Move Action, −1 AP). 10 ft left before their next Action.
+  - R0 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+
+### 5. if its to dark for a mob to see the crawlers peeking its to dark for the crawlers to see the mobs unless they have dark vision etc.
+- **When:** 12/10/2026, 1:22:28 PM · v.0269 · johnflores2021.github.io
+- **Situation:** battle map · combat round 6, Step 4: Act · Floor 1 · GM tab: inspect · decks: 7 · online: on
+- **Last log lines:**
+  - R2 Homogenous Humors 2 takes 11 → −2 DR = 9 Piercing → 3 slots (slot = 2). HB 0/3. Homogenous Humors 2 is defeated.
+  - R2 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+  - R0 Frank moves 40 ft (1 Move Action, −1 AP + the Step of their next Action, which then brings no second Step). 0 ft left before their next Action.
+  - R0 Frank moves 10 ft (1 Move Action, −1 AP). 10 ft left before their next Action.
+  - R0 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+  - R0 👁 Frank peeks through the door (1 Action): sees Homogenous Humors 4 · Stealth 20: unnoticed.
+
+### 6. Frank Peek (Stealth) 25 vs 19 ✅ unnoticed by Homogenous Humors 4 1:24 PM Frank Peek (Stealth) 22 vs 19 ✅ unnoticed by Homogenous Humors 4 1:23 PM Frank Peek (Stealth) 24 vs 19 ✅ unnoticed by Homogenous Humors 4 1:23 PM Frank Peek (Stealth) 20 vs 19 ✅ unnoticed by Homogenous Humors 4 1:21 PM Frank Peek (Stealth) 20 vs 19 ✅ unnoticed by Canidna 11, Homogenous Humors 2 1:14 PM
+- **When:** 12/10/2026, 1:24:30 PM · v.0269 · johnflores2021.github.io
+- **Situation:** battle map · combat round 8, Step 4: Act · Floor 1 · GM tab: inspect · decks: 7 · online: on
+- **Last log lines:**
+  - R0 👁 Frank peeks through the door (1 Action): sees Homogenous Humors 4 · Stealth 20: unnoticed.
+  - R0 👁 Frank peeks through the door (1 Action): sees Homogenous Humors 4 · Stealth 24: unnoticed.
+  - R0 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+  - R0 👁 Frank peeks through the door (1 Action): sees Homogenous Humors 4 · Stealth 22: unnoticed.
+  - R0 👁 Frank peeks through the door (1 Action): sees Homogenous Humors 4 · Stealth 25: unnoticed.
+  - R0 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+
+### 7. unless hes the luckist man in the world i feel like something in wrong with these peak checks cause he got over 20 every single time
+- **When:** 12/10/2026, 1:24:56 PM · v.0269 · johnflores2021.github.io
+- **Situation:** battle map · combat round 8, Step 4: Act · Floor 1 · GM tab: inspect · decks: 7 · online: on
+- **Last log lines:**
+  - R0 👁 Frank peeks through the door (1 Action): sees Homogenous Humors 4 · Stealth 20: unnoticed.
+  - R0 👁 Frank peeks through the door (1 Action): sees Homogenous Humors 4 · Stealth 24: unnoticed.
+  - R0 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+  - R0 👁 Frank peeks through the door (1 Action): sees Homogenous Humors 4 · Stealth 22: unnoticed.
+  - R0 👁 Frank peeks through the door (1 Action): sees Homogenous Humors 4 · Stealth 25: unnoticed.
+  - R0 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
