@@ -10,7 +10,7 @@ spellAttackOf = function (t, name, rank) {
     if (add) extra.push(`${add[1]}d${add[2]}`);
     const to = /damage increases to (\d+\s*d\s*\d+)\s*\+\s*(?:Int|Cha|Con|Str|Dex)/i.exec(txt); // "damage increases to 2d8 + Cha"
     if (to) base = to[1].replace(/\s+/g, '');
-    if (/(?:1|one) rank damage die/i.test(txt) && !/\bif\b/i.test(txt)) rankN++;
+    if (/(?:1|one) rank damage die/i.test(txt) && !/\bif\b/i.test(txt) && !/\d+\s*Mana:\s*Add (?:1|one) Rank damage die/i.test(txt)) rankN++; // v.0257: not an option you pick (Magic Missile's "6 Mana: Add 1 Rank damage die")
     if (!/\bif\b|or better|\bon an? /i.test(txt)) for (const x of txt.matchAll(/the target gains the ([A-Z][\w’' -]+?) Debuff/g)) onHit.push(x[1].trim());
   }
   return { name: name + ' (Spell)', hit: rank + sm, dmg: compactDice([base, ...extra].join('+') + `+${sm}`), rankDie: rankDie(rank), rankDice: rankN, onHit,

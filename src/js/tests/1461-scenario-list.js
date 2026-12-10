@@ -165,3 +165,42 @@ scenario('Crawlers', 'Two crawlers trade', 'Cody offers 2 Health Potions and 5 g
   T.check('5 gold changed hands', cody.gold === 45 && al.gold === 15, `${cody.gold}/${al.gold}`);
   state.claims = {};
 });
+
+// ===== Spells & Skills =====
+async function scnCast(T, c, tgt, name, choice) { // cast an attack Spell/Skill at tgt with a fixed hit, through to damage
+  const i = crawlerAttacks(c).findIndex(a => a.name.startsWith(name)); if (i < 0) return null;
+  T.roll(19); act('inspAttack', c.id, { dataset: { k: String(i), tgt: tgt.id, ...(choice ? { choice } : {}) } });
+  const r = state.roll; await T.wait(2600);
+  if (r && !r.revealed) mutate(() => revealRoll()); await T.wait(900);
+  if (r && !r.damageDone) mutate(() => rollCrawlerDamage()); await T.wait(3600);
+  if (state.roll === r) mutate(() => closeRoll()); await T.wait(400);
+  return r;
+}
+scenario('Spells & Skills', 'Magic Missile: eye lasers and the Mana choice', 'Two red beams from the eyes. At Rank 5 the caster picks 3 Mana (−4 damage, thinner), 5 (normal) or 6 (+1 Rank die, thicker).', async T => {
+  T.board({ cols: 20, rows: 10 }); state.fxOff = false; // this one checks the animation itself
+  const mage = T.crawler({ name: 'Mage', x: 3, y: 5, int: 16, mp: 40, mpExtra: 40, spells: [{ name: 'Magic Missile', rank: 5 }] });
+  mage.hotbar[0] = { type: 'spell', ref: 'Magic Missile' };
+  const dummy = T.mob({ name: 'Training Dummy', x: 12, y: 5, hbSlots: 40, hb: 40, dex: 1 }); T.show();
+  const k = crawlerAttacks(mage).find(a => a.name.startsWith('Magic Missile'));
+  T.check('at Rank 5 it asks for the Mana', !!choiceFor(mage, k));
+  T.check('below Rank 5 it just fires', !choiceFor(mage, { ...k, rank: 4 }));
+  await T.say('3 Mana: −4 damage, thinner beams.');
+  let mp = mage.mp, r = await scnCast(T, mage, dummy, 'Magic Missile', '3');
+  T.check('3 Mana spent', mp - mage.mp === 3, mp - mage.mp);
+  T.check('the damage card shows −4 for it', r && r.dmg && r.dmg.chips.some(x => x.label === '3 Mana' && x.v === -4), r && r.dmg && JSON.stringify(r.dmg.chips));
+  T.check('thin beams (smaller animation)', (state.vfxq || []).some(e => e.type === 'eyebeams' && Math.abs(num(e.scale) - .72) < .01));
+  await T.say('6 Mana: +1 Rank damage die, thicker beams.');
+  mp = mage.mp; r = await scnCast(T, mage, dummy, 'Magic Missile', '6');
+  T.check('6 Mana spent', mp - mage.mp === 6, mp - mage.mp);
+  T.check('a Rank die is rolled', r && r.dmg && r.dmg.dice.some(d => d.l === 'rank'));
+  T.check('thick beams (bigger animation)', (state.vfxq || []).some(e => e.type === 'eyebeams' && num(e.scale) > 1.2));
+});
+scenario('Spells & Skills', 'Magic Missile’s Rank dice', 'At Rank 5 it rolls 2d4 + Int with no Rank die; the 6 Mana option adds exactly one.', async T => {
+  T.board({ cols: 20, rows: 10 });
+  const mage = T.crawler({ name: 'Mage', x: 3, y: 5, int: 16, mp: 40, mpExtra: 40, spells: [{ name: 'Magic Missile', rank: 5 }] }); mage.hotbar[0] = { type: 'spell', ref: 'Magic Missile' };
+  const dummy = T.mob({ name: 'Training Dummy', x: 12, y: 5, hbSlots: 40, hb: 40, dex: 1 }); T.show();
+  const k = crawlerAttacks(mage).find(a => a.name.startsWith('Magic Missile'));
+  T.check('base damage is 2d4 + Int', /^2d4\+\d+$/.test(k.dmg), k.dmg); T.check('no Rank die by itself', rankDiceOf(k) === 0, rankDiceOf(k));
+  let r = await scnCast(T, mage, dummy, 'Magic Missile', '5'); T.check('5 Mana: no Rank die rolled', r && r.dmg && !r.dmg.dice.some(d => d.l === 'rank'));
+  r = await scnCast(T, mage, dummy, 'Magic Missile', '6'); T.check('6 Mana: exactly one Rank die', r && r.dmg && r.dmg.dice.filter(d => d.l === 'rank').length === 1, r && r.dmg && r.dmg.dice.filter(d => d.l === 'rank').length);
+});
