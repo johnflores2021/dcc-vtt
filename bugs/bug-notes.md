@@ -588,3 +588,5 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R1 🎭 A player deck claimed David Rang.
   - R1 TV covered: "The GM is setting up the board".
   - R1 📣 David Rang: Hello?
+
+> **Handled in v.0234 (8:04 AM batch):** 1 an Evade row's Total now counts up chip by chip, so a minus (Injuries, Debuffs) lands when its chip pulses instead of right away; a leftover minus is labelled Debuffs/Penalty, not Bonus · 2 answered in chat: only Magic Missile (Rank 5 upgrade) lets you cast at a higher or lower Mana cost (3 Mana −4 dmg, 4 Mana −2, 6 Mana +1 Rank die); the Core Rulebook has no general down-ranking rule · 3 🤝 Trade on the deck's Inventory tab: items and gold both ways, the other crawler accepts on their deck (or the GM in the 📣 inbox for a crawler with no deck); out of combat only · 4 already fixed in v.0213 (a Spell attack's bolt plays once, when the hit or miss lands); checked again in v.0234 · 5 ✉ Message a crawler in the 📣 inbox, plus ↩ Reply on player messages; it pops up on that crawler's deck only

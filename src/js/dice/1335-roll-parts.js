@@ -53,7 +53,8 @@ function rollPartsHTML(r, pulse = -1, delay = 0, tally = false) { return chipsHT
 function evadeRowChips(c, e) { // an Evade row's d20 + Dex + gear (+ anything else, e.g. an Intervene)
   const out = [], add = (label, v) => { v = num(v); if (v) out.push({ label, v, cls: '' }); };
   if (c) { const woozy = (c.debuffs || []).some(d => d.name === 'Woozy'); add('Dex', woozy ? 0 : statMod(st(c, 'dex'))); add('Gear', gearMod(c, 'evade')); }
-  add('Bonus', num(e.total) - num(e.nat) - out.reduce((x, p) => x + p.v, 0));
+  const left = num(e.total) - num(e.nat) - out.reduce((x, p) => x + p.v, 0), pen = (() => { try { return c ? num(debuffEffects(c).pen) : 0; } catch (x) { return 0; } })();
+  add(pen && left === pen ? 'Debuffs' : left < 0 ? 'Penalty' : 'Bonus', left); // v.0234: a minus is labelled as one
   return out;
 }
 applyHelp = (orig => function () { // Help (p. 64) lands after the roll starts: its own chip

@@ -17,7 +17,7 @@ function rollCardHTML(r, gm) {
         } else if (tn) {
           const shown = num(e.nat) + chips.slice(0, Math.max(0, tn.step)).reduce((x, p) => x + p.v, 0), pulsing = tn.step >= 0 && tn.step <= chips.length;
           parts = chipsHTML(chips, tn.step - 1, tn.into, true) + '<span class="rc-eq">=</span>';
-          plate = tn.step < 0 ? `<span class="rc-total sm wait"><i>Total</i><b>–</b></span>` : `<span class="rc-total sm${pulsing ? ' tPulse' : ''}"${pulsing ? ` style="animation-delay:-${tn.into}ms"` : ''}><i>Total</i><b>${Math.min(shown, num(e.total))}</b></span>`;
+          plate = tn.step < 0 ? `<span class="rc-total sm wait"><i>Total</i><b>–</b></span>` : `<span class="rc-total sm${pulsing ? ' tPulse' : ''}"${pulsing ? ` style="animation-delay:-${tn.into}ms"` : ''}><i>Total</i><b>${shown}</b></span>`;
           cls = ' counting';
         } else { parts = chipsHTML(chips) + '<span class="rc-eq">=</span>'; plate = `<span class="rc-total sm ${rowTone(e)}"><i>Total</i><b>${e.total}</b></span>`; }
         return `<div class="rc-row${cls}" style="--nd:-${since}ms"><span class="rc-rl small">${esc(e.label)}${e.rerolled ? ' ★' : ''}</span><span class="rc-dice">${dice}${parts}${plate}</span>
