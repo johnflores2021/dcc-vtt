@@ -95,7 +95,11 @@ function movePlan2(t, cost) { // { k: Move Actions to spend, borrow: Steps borro
   const b = moveBudget(t), A = num(t.actions);
   if (cost <= b.free) return { k: 0, borrow: 0 };
   if (b.canBorrow && cost <= b.free + 10) return { k: 0, borrow: 1 };
-  for (let k = 1; k <= A; k++) if (b.step + k * movePer(t) - moveOwnStepUsed(t) >= cost) return { k, borrow: 0 }; // the old Move leftover doesn't carry into a new Action
+  for (let k = 1; k <= A; k++) { // the old Move leftover doesn't carry into a new Action
+    const tot = b.step + k * movePer(t) - moveOwnStepUsed(t);
+    if (tot >= cost) return { k, borrow: 0 };
+    if (A > k && tot + 10 >= cost) return { k, borrow: 1 }; // v.0229: Move, then the next Action's Step (e.g. before attacking)
+  }
   return { k: A + 1, borrow: 0 }; // too far
 }
 function moveSpend(t, cost, plan) { // apply a move of `cost` ft with plan { k, borrow }
@@ -105,7 +109,9 @@ function moveSpend(t, cost, plan) { // apply a move of `cost` ft with plan { k, 
     if (plan.borrow) { mv.early = spent + 1; mv.step = Math.max(0, 10 - c); }
   } else {
     const total = num(mv.step) + plan.k * movePer(t) - moveOwnStepUsed(t);
-    t.actions -= plan.k; mv.moves += plan.k; mv.step = 0; mv.left = Math.max(0, total - cost); mv.seen = Math.max(0, actionsMax(t) - num(t.actions));
+    t.actions -= plan.k; mv.moves += plan.k; mv.seen = Math.max(0, actionsMax(t) - num(t.actions));
+    if (plan.borrow) { mv.early = mv.seen + 1; mv.left = 0; mv.step = Math.max(0, total + 10 - cost); } // borrowed the next Action's Step
+    else { mv.step = 0; mv.left = Math.max(0, total - cost); }
   }
   mv.used += cost;
 }

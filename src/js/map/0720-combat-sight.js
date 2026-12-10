@@ -94,23 +94,28 @@ let fieldMemo = { key: '', val: null }, fieldAnim = { key: '', t0: 0 };
 function moveBands(t) { // [ft, label, colour]: a 10 ft Step, Move + Step, then a second Move + Step (crawlers and mobs alike)
   const c0 = state.combat, fat = t.debuffs.some(d => d.name === 'Fatigued'), noStep = t.debuffs.some(d => d.name === 'Stiff Legs' || d.name === 'Held' || d.name === 'Terrified');
   if (c0.step === 3 && t.kind === 'crawler' && moveActCounts(t)) { // Act: what this crawler's remaining AP still buys
-    const b = moveBudget(t), free = Math.max(0, b.free), acts = Math.max(0, num(t.actions)), out = [];
-    // v.0172: the same sums the move check uses (movePlan2), so each band is exactly what's still allowed:
-    // k Move Actions now, plus borrowing the Step of a later Action (taken before that Action, e.g. before the attack).
-    // v.0213: same sums as movePlan2: the Step first; an old Move leftover doesn't carry into a new Action
-    const own = moveOwnStepUsed(t), stepIn = noStep ? 0 : b.step, per = movePer(t) - (noStep ? 10 : 0);
-    if (free > 0) out.push([free, b.left > 0 && !b.step ? 'Rest of this Move' : 'Free Step', '#4ade80']);
-    if (!noStep && b.canBorrow && free < 10) out.push([free + 10, free > 0 ? 'Step + next Action\'s Step' : 'Step (with your next Action)', free > 0 ? '#86efac' : '#4ade80']);
-    if (acts >= 1) { const f1 = stepIn + per - own; out.push([f1, own ? 'Move (its Step already taken)' : 'Move + Step', '#f5b833']); }
-    if (acts >= 2) out.push([stepIn + 2 * per - own, '2 Moves (no Actions left)', '#ff7a45']);
+    // v.0229 (GM request): rings in the order movement is spent — each Action's 10 ft Step (blue) first, then its Move:
+    // green for the first Action's Move, yellow for the second's. Same sums as movePlan2.
+    const b = moveBudget(t), acts = Math.max(0, num(t.actions)), out = [], spent = Math.max(0, actionsMax(t) - acts);
+    const mv = noStep ? movePer(t) : num(t.move, 20), own = moveOwnStepUsed(t);
+    const BLUE = '#38bdf8', moveCol = n => n <= 1 ? '#4ade80' : '#facc15', ord = n => n <= 1 ? '1st' : n === 2 ? '2nd' : n + 'th';
+    let at = 0;
+    if (b.step > 0) { at += b.step; out.push([at, 'Step', BLUE]); }
+    if (b.left > 0) { at += b.left; out.push([at, `Rest of the ${ord(spent)} Action's Move`, moveCol(spent)]); }
+    for (let k = 1; k <= acts; k++) {
+      const n = spent + k, stepHere = !noStep && !(k === 1 && own);
+      if (stepHere) { at += 10; out.push([at, `Step (${ord(n)} Action)`, BLUE]); }
+      at += mv; out.push([at, `Move (${ord(n)} Action)`, moveCol(n)]);
+    }
     out.sort((x, y) => x[0] - y[0]);
     for (let i = out.length - 1; i > 0; i--) if (out[i][0] <= out[i - 1][0]) out.splice(i, 1); // no empty bands
     return out;
   }
-  if (c0.step === 1 && t.kind === 'crawler') return noStep || t.planStep ? [] : [[10, '10 ft Step', '#4ade80']]; // v.0078: Step 2 (React) plans one Step
+  if (c0.step === 1 && t.kind === 'crawler') return noStep || t.planStep ? [] : [[10, '10 ft Step', '#38bdf8']]; // v.0078: Step 2 (React) plans one Step
   if (t.kind === 'mob' && t.tier === 'mob' && typeof mobLegs === 'function') { const L = mobLegs(t); // v.0164: ordinary Mobs: Move + Steps and attack, or 2 Moves
     return [[L.stp, 'Step', '#4ade80'], [L.atk, 'Move + attack', '#f5b833'], [L.run, '2 Moves, no attack', '#ff7a45']].filter(r => r[0] > 0); }
   const mv = fat ? Math.floor(num(t.move, 20) / 2) : num(t.move, 20), stp = noStep ? 0 : 10;
+  if (t.kind === 'crawler') return [[stp, 'Step (1st Action)', '#38bdf8'], [stp + mv, 'Move (1st Action)', '#4ade80'], [2 * stp + mv, 'Step (2nd Action)', '#38bdf8'], [2 * (stp + mv), 'Move (2nd Action)', '#facc15']].filter((r, i, A) => r[0] > 0 && (!i || r[0] > A[i - 1][0]));
   return [[stp, 'Step', '#4ade80'], [mv + stp, 'Move + Step', '#f5b833'], [2 * (mv + stp), '2 Moves', '#ff7a45']].filter(r => r[0] > 0);
 }
 // v.0166: movement areas only in steps where that token can actually move: Mobs in Step 1 (Declare, their planned moves);
