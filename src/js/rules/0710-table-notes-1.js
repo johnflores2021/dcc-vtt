@@ -175,13 +175,16 @@ function detectSweep() {
     m.detSeen = m.detSeen || [];
     for (const e of eyes) {
       const roller = e.best || e; if (!roller) continue;
-      const key = state.combat.active ? `${e.id}@R${state.combat.round}` : `${e.id}@${Math.round(e.x)},${Math.round(e.y)}>${Math.round(m.x)},${Math.round(m.y)}`;
-      if (m.detSeen.includes(key)) continue;
+      // v.0239 (GM request): out of combat each crawler (or the party) gets two spot rolls per hidden Mob, not one per square:
+      // the first time it could see the Mob, and once more when it comes within 10 ft. A first sighting within 10 ft uses both.
+      const close = !state.combat.active && distFt(e, m) <= 10;
+      const key = state.combat.active ? `${e.id}@R${state.combat.round}` : `${e.id}>${close ? 'near' : 'far'}`;
+      if (m.detSeen.includes(key) || (!state.combat.active && !close && m.detSeen.includes(`${e.id}>near`))) continue;
       if (!losOK(e, m)) continue;
       if (lit && !lit.has(CK(Math.round(m.x), Math.round(m.y)))) continue;
       if (!lit && (state.mode !== 'combat' ? distFt(e, m) > 120 : lightOf(m) === 'dark' && !seesInDark(roller) && distFt(e, m) > (num(state.fog && state.fog.radius, 4) + .5) * 5)) continue; // combat: no range cap, only darkness
       const lv = lightOf(m); if (lv === 'dark' && !seesInDark(roller)) continue;
-      m.detSeen.push(key); if (m.detSeen.length > 60) m.detSeen.splice(0, 20);
+      m.detSeen.push(key); if (close && !m.detSeen.includes(`${e.id}>far`)) m.detSeen.push(`${e.id}>far`); if (m.detSeen.length > 60) m.detSeen.splice(0, 20);
       const rk = rankOf(roller, 'Perception'), mod = rk + statMod(st(roller, 'int')), dis = !rk || (lv !== 'bright' && !seesInDark(roller));
       const r = throwD20(dis ? 'dis' : 'normal'), total = r.kept + mod, dc = surpriseOf(m), ok = r.kept !== 1 && (r.kept === 20 || total >= dc);
       m.detLast = `${roller.name}: ${total} vs ${dc}${dis ? ' (Disadvantage)' : ''} ${ok ? '— spotted' : '— missed'}`;
