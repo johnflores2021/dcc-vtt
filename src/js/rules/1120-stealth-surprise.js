@@ -34,7 +34,7 @@ revealRoll = (orig => function () {
   if (SUCCESS_TIERS.includes(r.tier)) { t.sneak = { rank: rankOf(t, 'Stealth') }; log(`🥷 ${t.name} is unnoticed. ${rankOf(t, 'Stealth') >= 5 ? 'Their surprise Action can be an Attack with Advantage.' : 'Their surprise Action can\'t be an Attack (Stealth Rank 5+).'}`);
     celebrate('🥷 UNNOTICED', [`${t.name} slips into position`, 'Attack or start combat for a surprise round'], '#a78bfa'); }
   else { log(`👀 ${t.name} is spotted!`);
-    if (state.mode === 'combat' && !state.combat.active) { sneakers().forEach(x => delete x.sneak); startCombat(false); log(`👀 ${t.name} was spotted sneaking up: the Mobs act first.`); celebrate('👀 SPOTTED!', [`The Mobs notice ${t.name}`, 'Combat starts · Mobs act first'], '#ef4444'); } }
+    if (state.mode === 'combat' && !state.combat.active) { sneakers().forEach(x => delete x.sneak); startCombat(false); if (state.combat.setup) nextStep(); /* v.0240: straight to Declare, Mob turns planned */ log(`👀 ${t.name} was spotted sneaking up: the Mobs act first.`); celebrate('👀 SPOTTED!', [`The Mobs notice ${t.name}`, 'Combat starts · Mobs act first'], '#ef4444'); } }
   return res;
 })(revealRoll);
 function sneakSurprise(why) { // the unnoticed crawlers get the surprise round

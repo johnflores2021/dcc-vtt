@@ -121,7 +121,7 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
       detail: st_.caught.length ? `noticed by ${st_.caught.map(m => m.name).join(', ')}` : `unnoticed by ${watchers.map(m => m.name).join(', ')}` });
     let tail = '';
     if (st_) {
-      if (st_.caught.length) { tail = ` · ${st_.txt}: noticed by ${st_.caught.map(m => m.name).join(', ')}`; if (state.combat.active) engageGroup(st_.caught).forEach(m => { delete m.engFresh; }); else if (!IS_PLAYER) toast(`👀 ${st_.caught[0].name}${st_.caught.length > 1 ? ' and others' : ''} may have noticed ${name}.`); }
+      if (st_.caught.length) { tail = ` · ${st_.txt}: noticed by ${st_.caught.map(m => m.name).join(', ')}`; if (state.combat.active) engageGroup(st_.caught).forEach(m => { delete m.engFresh; }); else if (!noticedFight(c, st_.caught, `${st_.caught[0].name}${st_.caught.length > 1 ? ' and others' : ''} notice${st_.caught.length > 1 ? '' : 's'} ${name} at the door`) && !IS_PLAYER) toast(`👀 ${st_.caught[0].name}${st_.caught.length > 1 ? ' and others' : ''} noticed ${name}. Start the fight when you're ready.`); }
       else { tail = ` · ${st_.txt}: unnoticed`; if (how === 'quiet' && state.combat.active) c.sneak = true; }
     }
     if (how === 'peek') log(`👁 ${name} peeks through the door${cost}: sees ${seen.length ? seen.map(m => m.name).join(', ') : 'nobody'}${tail}.`);

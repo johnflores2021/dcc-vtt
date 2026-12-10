@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0239</title>
+<title>DCC VTT — Combat Core v.0240</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -12902,7 +12902,7 @@ revealRoll = (orig => function () {
   if (SUCCESS_TIERS.includes(r.tier)) { t.sneak = { rank: rankOf(t, 'Stealth') }; log(`🥷 ${t.name} is unnoticed. ${rankOf(t, 'Stealth') >= 5 ? 'Their surprise Action can be an Attack with Advantage.' : 'Their surprise Action can\'t be an Attack (Stealth Rank 5+).'}`);
     celebrate('🥷 UNNOTICED', [`${t.name} slips into position`, 'Attack or start combat for a surprise round'], '#a78bfa'); }
   else { log(`👀 ${t.name} is spotted!`);
-    if (state.mode === 'combat' && !state.combat.active) { sneakers().forEach(x => delete x.sneak); startCombat(false); log(`👀 ${t.name} was spotted sneaking up: the Mobs act first.`); celebrate('👀 SPOTTED!', [`The Mobs notice ${t.name}`, 'Combat starts · Mobs act first'], '#ef4444'); } }
+    if (state.mode === 'combat' && !state.combat.active) { sneakers().forEach(x => delete x.sneak); startCombat(false); if (state.combat.setup) nextStep(); /* v.0240: straight to Declare, Mob turns planned */ log(`👀 ${t.name} was spotted sneaking up: the Mobs act first.`); celebrate('👀 SPOTTED!', [`The Mobs notice ${t.name}`, 'Combat starts · Mobs act first'], '#ef4444'); } }
   return res;
 })(revealRoll);
 function sneakSurprise(why) { // the unnoticed crawlers get the surprise round
@@ -18043,7 +18043,7 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
       detail: st_.caught.length ? `noticed by ${st_.caught.map(m => m.name).join(', ')}` : `unnoticed by ${watchers.map(m => m.name).join(', ')}` });
     let tail = '';
     if (st_) {
-      if (st_.caught.length) { tail = ` · ${st_.txt}: noticed by ${st_.caught.map(m => m.name).join(', ')}`; if (state.combat.active) engageGroup(st_.caught).forEach(m => { delete m.engFresh; }); else if (!IS_PLAYER) toast(`👀 ${st_.caught[0].name}${st_.caught.length > 1 ? ' and others' : ''} may have noticed ${name}.`); }
+      if (st_.caught.length) { tail = ` · ${st_.txt}: noticed by ${st_.caught.map(m => m.name).join(', ')}`; if (state.combat.active) engageGroup(st_.caught).forEach(m => { delete m.engFresh; }); else if (!noticedFight(c, st_.caught, `${st_.caught[0].name}${st_.caught.length > 1 ? ' and others' : ''} notice${st_.caught.length > 1 ? '' : 's'} ${name} at the door`) && !IS_PLAYER) toast(`👀 ${st_.caught[0].name}${st_.caught.length > 1 ? ' and others' : ''} noticed ${name}. Start the fight when you're ready.`); }
       else { tail = ` · ${st_.txt}: unnoticed`; if (how === 'quiet' && state.combat.active) c.sneak = true; }
     }
     if (how === 'peek') log(`👁 ${name} peeks through the door${cost}: sees ${seen.length ? seen.map(m => m.name).join(', ') : 'nobody'}${tail}.`);
@@ -19299,8 +19299,24 @@ hoodChip = (orig => function () { const h = orig.apply(this, arguments); return 
 hoodSection = (orig => function () { return orig.apply(this, arguments) + `<div class="sec"><h3>🏘 Saved boards</h3><div class="muted small">Boards you've set up (map, walls, traps, Mobs…), saved by neighborhood. Keep as many versions of a map as you like; the Map library isn't touched.</div>
   <div class="row" style="margin-top:6px"><button class="sm pri" data-act="sbOpen">🏘 Open saved boards</button></div></div>`; })(hoodSection);
 document.head.insertAdjacentHTML('beforeend', `<style>.sbSave { border: 1px solid #27334d; border-radius: 12px; padding: 10px; background: #0f172a }</style>`);
+/* ---------- v.0240 (GM request): when Mobs notice the crawlers outside a fight, the fight starts ----------
+   A failed 👁 Peek or 🤫 Open quietly, or a crawler spotted while 🥷 sneaking up, on the battle board: combat starts at once
+   (no Setup step, no Surprise round: getting noticed loses you the jump). The Mobs that noticed are in the fight, along with
+   every Mob that can see them, and they go after the crawler they noticed. It goes straight to Round 1, Step 1: Declare with
+   the Mob AI's turns already planned; adjust anything, then move on as usual.
+   On the Explore board nothing starts by itself (you get a heads-up toast): move to the battle map when you're ready. */
+function noticedFight(c, noticers, why) {
+  if (IS_PLAYER || state.combat.active || state.mode !== 'combat') return false;
+  startCombat(false);
+  const live = (noticers || []).map(m => tok(m.id)).filter(m => m && !m.dead);
+  engageGroup(live, true); live.forEach(m => { delete m.unaware; delete m.engFresh; if (c) m.aiGrudge = c.id; });
+  if (state.combat.setup) nextStep(); // skip Setup: straight to Declare, and the Mob AI plans
+  log(`👀 ${why || `${c ? c.name : 'The crawlers'} ${c ? 'is' : 'are'} noticed`}: the fight starts and the Mobs act first.`);
+  celebrate('👀 NOTICED!', [`${live.length ? live[0].name + (live.length > 1 ? ` and ${live.length - 1} more` : '') : 'The Mobs'} spotted ${c ? c.name : 'you'}`, 'Round 1 · Mobs act first'], '#ef4444');
+  return true;
+}
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0239';
+const APP_VERSION = 'v.0240';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
