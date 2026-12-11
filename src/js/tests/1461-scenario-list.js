@@ -667,3 +667,15 @@ scenario('Crawlers', 'Why won’t it work?', 'Each reason an ability can’t be 
   mutate(() => { delete itemOf(c, 'pz').empty; });
   T.check('a wall in the way', abilityWhyNot(c, crawlerAttacks(c).find(k => /^Handgun/.test(k.name))) === 'No line of sight', abilityWhyNot(c, crawlerAttacks(c).find(k => /^Handgun/.test(k.name))));
 });
+
+// v.0289: ⇄ form swap on the Combat tab
+scenario('Crawlers', 'Swap a weapon’s form from the Combat tab', 'Testy holds a Sword Cane. The Combat tab shows it with a ⇄ button: staff → sword and back, free.', async T => {
+  T.board({ cols: 12, rows: 8 }); const c = T.crawler({ name: 'Testy', x: 3, y: 3, skills: [{ name: 'Quarterstaff', rank: 3 }, { name: 'Longsword', rank: 3 }] });
+  mutate(() => { c.inventory.push({ id: 'sc', slot: 'hand', hands: 1, name: 'Sword Cane (staff form)', baseName: 'Sword Cane', skill: 'Quarterstaff', mods: {}, notes: '', form: 0,
+    forms: [{ label: 'Staff', skill: 'Quarterstaff', mods: {}, rollMods: { Quarterstaff: 1 }, notes: '+1 to attack rolls with the staff.' }, { label: 'Sword', skill: 'Longsword', mods: {}, rollMods: { Longsword: 1 }, notes: '+1 damage.' }] }); equipItem(c, 'sc'); });
+  T.check('the row shows the Sword Cane with “⇄ Sword”', /Sword Cane/.test(formRowHTML(c, true)) && /⇄ Sword</.test(formRowHTML(c, true)));
+  act('itemForm', `${c.id}|sc`); await T.wait(100);
+  T.check('one tap: it’s a sword (Longsword)', itemOf(c, 'sc').skill === 'Longsword' && /sword form/.test(itemOf(c, 'sc').name));
+  T.check('…and the button now says “⇄ Staff”', /⇄ Staff</.test(formRowHTML(c, true)));
+  T.check('nothing without a multi-form weapon', formRowHTML(T.crawler({ name: 'Proxy', x: 5, y: 5 }), true) === '');
+});
