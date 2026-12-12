@@ -77,3 +77,16 @@ scenario('Rounds & board', 'Hits stay hidden until the animation lands', 'A Gobl
   T.check('after the Goblin’s turn it shows', withHolds(() => c.hb) === c.hb && withHolds(() => state.log.includes(line)));
   state.fxOff = true;
 });
+scenario('Traps', 'A trap opens a roll card with its damage dice', 'Testy steps on a Cinder Rune: a roll card shows his Evade d20 and then the trap’s damage dice; his Health Bar waits for the count.', async T => {
+  T.board({ cols: 16, rows: 8 });
+  const tpl = OBJECT_TEMPLATES.find(o => o.name === 'Cinder Rune Trap');
+  const c = T.crawler({ name: 'Testy', x: 1, y: 3, dex: 1, hbSlots: 30, hb: 30 }); let o; mutate(() => { o = placeObject(tpl, 7, 3); });
+  T.roll(1, 1, 6, 6, 6, 6); scnDrag(c, 7, 3); await T.wait(300);
+  const r = state.roll;
+  T.check('a roll card for the trap', r && r.ctx && r.ctx.trap === o.id && r.revealed, r && r.label);
+  T.check('with the Evade d20 and the damage dice', r && r.dice.length >= 1 && r.dmg && r.dmg.dice.length >= 1 && r.dmg.total > 0, r && JSON.stringify(r.dmg && { t: r.dmg.total, d: r.dmg.dice }));
+  T.check('the hit is real', c.hb < 30, c.hb);
+  T.check('but the screens still show the old Health Bar', withHolds(() => c.hb) === 30, withHolds(() => c.hb));
+  T.check('the banner says it’s a trap, not how it went', /TRAP/.test(state.celebrate.title) && !state.celebrate.lines.some(l => /Critical|Fail|Success/.test(l)), state.celebrate.lines.join(' | '));
+  closeRoll();
+});

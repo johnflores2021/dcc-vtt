@@ -29,7 +29,7 @@ function holdCapture(fn, ends) { // ends(changedIds) → { all: ms (GM clock), p
     const e = ends(changed) || {}, now = Date.now(), all = Math.min(now + HOLD_SAFETY_MS, e.all || now);
     if (!e.dmg && all <= now + 50) return res;
     const snaps = {}; for (const id of changed) snaps[id] = { s: before[id], end: Math.min(all, (e.per || {})[id] || all) };
-    state.holds = (state.holds || []).filter(h => h.end > now).concat([{ id: uid(), kind: e.kind || '', dmg: e.dmg || null, end: e.dmg ? now + HOLD_SAFETY_MS : all, snaps, lines, floats, notes, cel }]);
+    state.holds = (state.holds || []).filter(h => h.end > now).concat([{ id: uid(), kind: e.kind || '', dmg: e.dmg || null, end: e.dmg ? now + HOLD_SAFETY_MS : all, snaps, lines, floats, notes, cel: e.showCel ? null : cel }]);
   } catch (x) { console.warn('hold', x); }
   return res;
 }
@@ -136,3 +136,8 @@ expBoom = (orig => function () {
 // auto-advance waits for a hold too
 if (typeof autoRollDone === 'function') autoRollDone = (orig => function (r) { return orig.apply(this, arguments) && !(state.holds || []).some(h => holdOn(h, Date.now())); })(autoRollDone);
 skipAnims = (orig => function () { if (!IS_PLAYER) holdsDrop(); return orig.apply(this, arguments); })(skipAnims);
+// 4. v.0301: a trap that opens a roll card: everyone it hit waits for the card's damage count (the "IT'S A TRAP!" banner doesn't)
+trapSpring = (orig => function () {
+  const self = this, args = arguments, r0 = state.roll;
+  return holdCapture(() => orig.apply(self, args), () => { const r = state.roll; return r && r !== r0 && r.ctx && r.ctx.trap ? { kind: 'dmg', dmg: r.dmg ? r.dmg.id : r.id, showCel: true, all: Date.now() + HOLD_SAFETY_MS } : { all: Date.now() }; });
+})(trapSpring);

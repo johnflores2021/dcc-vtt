@@ -181,10 +181,14 @@ function rollSection() {
     }
     if (r.kind === 'attack' && SUCCESS_TIERS.includes(r.tier) && !r.damageDone)
       h += `<div class="row"><button class="pri" data-act="rollDamage">Roll damage${r.tier === 'Critical Hit' ? ' (base dice ×2)' : r.tier === 'Amazing Success' ? ` (+${F()})` : ''}</button></div>`;
-    if (r.kind === 'evade' && !r.sealed) h += `<div class="small" style="margin:6px 0">${evadeAdvice(r.tier)}</div>`;
+    if (r.kind === 'evade' && !r.sealed) h += `<div class="small" style="margin:6px 0">${r.ctx && r.ctx.trap ? trapAdvice(r) : evadeAdvice(r.tier)}</div>`;
     h += `<div class="row"><span class="grow"></span><button data-act="closeRoll">Done</button></div>`;
   }
   return h + '</div>';
+}
+function trapAdvice(r) { // v.0301: the trap's roll card (damage is already worked out and shown in the Damage section)
+  const t = r.tier, ok = SUCCESS_TIERS.includes(t);
+  return ok ? (r.dmg ? 'Evaded: half damage (the trap covers an area).' : 'Evaded: no damage.') : t === 'Major Fail' ? 'Hit hard: +F damage, and a Minor Injury after combat.' : t === 'Critical Fail' ? 'Critical Fail: double damage, and a Major Injury after combat.' : 'Hit: the trap\'s damage lands.';
 }
 function evadeAdvice(tier) {
   return ({ 'Critical Hit': 'Evaded! Natural 20: Advantage on the next Attack against this Mob.', 'Amazing Success': 'Evaded! Advantage on the next Attack against this Mob.',

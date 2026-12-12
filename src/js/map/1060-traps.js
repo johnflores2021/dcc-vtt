@@ -91,7 +91,8 @@ function trapSpring(o, who) {
   const victims = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && (party || inScene(t)) && (t === who || Math.max(Math.abs(ctr(t).x - (o.x + .5)), Math.abs(ctr(t).y - (o.y + .5))) * 5 <= area + 2.5));
   lastTrap = { obj: o.id, total: r.total, detail: r.detail };
   log(`⚠️ ${who.name} sets off ${o.name}! ${tr.dmg} = ${r.total} ${tr.type} (${r.detail}). Evade DC ${dc}.`);
-  const lines = [];
+  const lines = [], cardFor = !(state.roll && !state.roll.revealed) && victims.includes(who) ? who : null; // v.0301: the one who sprang it gets a roll card
+  let card = null;
   for (const t of victims) {
     const woozy = (t.debuffs || []).some(x => x.name === 'Woozy'), fx = debuffEffects(t);
     const mod = (woozy ? 0 : statMod(st(t, 'dex'))) + gearMod(t, 'evade') + num(fx.pen), roll = throwD20(fx.dis ? 'dis' : 'normal');
@@ -101,12 +102,25 @@ function trapSpring(o, who) {
     if (tier === 'Critical Fail') { mult *= 2; injury = 'Major Injury'; }
     const amount = mult ? Math.floor(r.total * mult) + add : 0;
     log(`${t.name} Evades ${o.name}: d20 ${roll.dice.join('/')} ${mod >= 0 ? '+' : '−'}${Math.abs(mod)} = ${total} vs ${dc} → ${tier}${amount ? `, ${amount} damage` : ', no damage'}.`);
-    if (amount) log(applyDamage(t, amount, { type: tr.type, aoe: zone === 'full' }));
+    const before = { id: t.id, hb: t.hb, dead: !!t.dead, dying: t.dying, debuffs: JSON.parse(JSON.stringify(t.debuffs || [])) };
+    const dealt = amount ? applyDamage(t, amount, { type: tr.type, aoe: zone === 'full' }) : ''; if (dealt) log(dealt);
+    if (t === cardFor) { // v.0301 (GM request): the trap's roll card: the Evade d20, then the damage dice, same show as any hit
+      const chips = [], flat = r.total - (r.dice || []).reduce((x, k) => x + (k.neg ? -k.v : k.v), 0); if (amount && flat) chips.push({ label: 'Trap', v: flat });
+      if (amount && mult === .5) chips.push({ label: 'Evaded: half', v: Math.floor(r.total * .5) - r.total });
+      if (amount && tier === 'Critical Fail') chips.push({ label: 'Critical Fail ×2', v: Math.floor(r.total * mult) - r.total });
+      if (add) chips.push({ label: 'Major Fail +F', v: add });
+      const tid = k => `trap${k}${Date.now().toString(36)}${(trapSpring.n = (trapSpring.n || 0) + 1)}`; // no Math.random: keeps scripted dice in order
+      card = { id: tid('r'), crawlerId: t.id, label: `⚠️ ${o.name}: Evade`, kind: 'evade', dc, mod, mode: fx.dis ? 'dis' : 'normal', modText: `${woozy ? 'Woozy: no Dex' : 'Dex'} + gear · Evade the trap`,
+        dice: roll.dice, kept: roll.kept, nat: roll.kept, total, rerolled: false, revealed: true, tier, intervene: [], hints: [], ctx: { trap: o.id },
+        dmg: amount ? { id: tid('d'), name: o.name, type: tr.type || '', target: t.name, total: amount, dice: r.dice || [], chips, notes: [ok ? (zone === 'single' ? '' : 'Evaded: half damage') : '', injury].filter(Boolean), dealt: String(dealt || ''), before, from: null } : null };
+      if (!amount) card.note = ok ? 'Evaded: no damage' : '';
+    }
     if (!ok && tr.debuff && DEBUFFS[tr.debuff]) log(addDebuff(t, tr.debuff));
     if (injury && DEBUFFS[injury]) log(injuryLater(t, injury));
     lines.push(`${t.name}: ${tier}${amount ? ` · ${amount} ${tr.type}` : ''}`);
   }
-  celebrate("⚠️ IT'S A TRAP!", [`${who.name} sets off ${o.name}`, ...lines.slice(0, 4)], '#ef4444');
+  if (card) { state.roll = card; celebrate("⚠️ IT'S A TRAP!", [`${who.name} sets off ${o.name}`, `Evade DC ${dc} · ${tr.dmg} ${tr.type || ''}`.trim()], '#ef4444'); } // the outcome is on the card
+  else celebrate("⚠️ IT'S A TRAP!", [`${who.name} sets off ${o.name}`, ...lines.slice(0, 4)], '#ef4444');
   setTimeout(() => toast(`⚠️ ${who.name} set off ${o.name}. Undo (Ctrl+Z) takes it back.`), 0);
 }
 tidy = (orig => function () { orig(); try { trapsCheck(); } catch (e) { console.warn('traps', e); } })(tidy);

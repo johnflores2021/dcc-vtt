@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0300</title>
+<title>DCC VTT — Combat Core v.0301</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -3260,10 +3260,14 @@ function rollSection() {
     }
     if (r.kind === 'attack' && SUCCESS_TIERS.includes(r.tier) && !r.damageDone)
       h += `<div class="row"><button class="pri" data-act="rollDamage">Roll damage${r.tier === 'Critical Hit' ? ' (base dice ×2)' : r.tier === 'Amazing Success' ? ` (+${F()})` : ''}</button></div>`;
-    if (r.kind === 'evade' && !r.sealed) h += `<div class="small" style="margin:6px 0">${evadeAdvice(r.tier)}</div>`;
+    if (r.kind === 'evade' && !r.sealed) h += `<div class="small" style="margin:6px 0">${r.ctx && r.ctx.trap ? trapAdvice(r) : evadeAdvice(r.tier)}</div>`;
     h += `<div class="row"><span class="grow"></span><button data-act="closeRoll">Done</button></div>`;
   }
   return h + '</div>';
+}
+function trapAdvice(r) { // v.0301: the trap's roll card (damage is already worked out and shown in the Damage section)
+  const t = r.tier, ok = SUCCESS_TIERS.includes(t);
+  return ok ? (r.dmg ? 'Evaded: half damage (the trap covers an area).' : 'Evaded: no damage.') : t === 'Major Fail' ? 'Hit hard: +F damage, and a Minor Injury after combat.' : t === 'Critical Fail' ? 'Critical Fail: double damage, and a Major Injury after combat.' : 'Hit: the trap\'s damage lands.';
 }
 function evadeAdvice(tier) {
   return ({ 'Critical Hit': 'Evaded! Natural 20: Advantage on the next Attack against this Mob.', 'Amazing Success': 'Evaded! Advantage on the next Attack against this Mob.',
@@ -12793,7 +12797,8 @@ function trapSpring(o, who) {
   const victims = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && (party || inScene(t)) && (t === who || Math.max(Math.abs(ctr(t).x - (o.x + .5)), Math.abs(ctr(t).y - (o.y + .5))) * 5 <= area + 2.5));
   lastTrap = { obj: o.id, total: r.total, detail: r.detail };
   log(`⚠️ ${who.name} sets off ${o.name}! ${tr.dmg} = ${r.total} ${tr.type} (${r.detail}). Evade DC ${dc}.`);
-  const lines = [];
+  const lines = [], cardFor = !(state.roll && !state.roll.revealed) && victims.includes(who) ? who : null; // v.0301: the one who sprang it gets a roll card
+  let card = null;
   for (const t of victims) {
     const woozy = (t.debuffs || []).some(x => x.name === 'Woozy'), fx = debuffEffects(t);
     const mod = (woozy ? 0 : statMod(st(t, 'dex'))) + gearMod(t, 'evade') + num(fx.pen), roll = throwD20(fx.dis ? 'dis' : 'normal');
@@ -12803,12 +12808,25 @@ function trapSpring(o, who) {
     if (tier === 'Critical Fail') { mult *= 2; injury = 'Major Injury'; }
     const amount = mult ? Math.floor(r.total * mult) + add : 0;
     log(`${t.name} Evades ${o.name}: d20 ${roll.dice.join('/')} ${mod >= 0 ? '+' : '−'}${Math.abs(mod)} = ${total} vs ${dc} → ${tier}${amount ? `, ${amount} damage` : ', no damage'}.`);
-    if (amount) log(applyDamage(t, amount, { type: tr.type, aoe: zone === 'full' }));
+    const before = { id: t.id, hb: t.hb, dead: !!t.dead, dying: t.dying, debuffs: JSON.parse(JSON.stringify(t.debuffs || [])) };
+    const dealt = amount ? applyDamage(t, amount, { type: tr.type, aoe: zone === 'full' }) : ''; if (dealt) log(dealt);
+    if (t === cardFor) { // v.0301 (GM request): the trap's roll card: the Evade d20, then the damage dice, same show as any hit
+      const chips = [], flat = r.total - (r.dice || []).reduce((x, k) => x + (k.neg ? -k.v : k.v), 0); if (amount && flat) chips.push({ label: 'Trap', v: flat });
+      if (amount && mult === .5) chips.push({ label: 'Evaded: half', v: Math.floor(r.total * .5) - r.total });
+      if (amount && tier === 'Critical Fail') chips.push({ label: 'Critical Fail ×2', v: Math.floor(r.total * mult) - r.total });
+      if (add) chips.push({ label: 'Major Fail +F', v: add });
+      const tid = k => `trap${k}${Date.now().toString(36)}${(trapSpring.n = (trapSpring.n || 0) + 1)}`; // no Math.random: keeps scripted dice in order
+      card = { id: tid('r'), crawlerId: t.id, label: `⚠️ ${o.name}: Evade`, kind: 'evade', dc, mod, mode: fx.dis ? 'dis' : 'normal', modText: `${woozy ? 'Woozy: no Dex' : 'Dex'} + gear · Evade the trap`,
+        dice: roll.dice, kept: roll.kept, nat: roll.kept, total, rerolled: false, revealed: true, tier, intervene: [], hints: [], ctx: { trap: o.id },
+        dmg: amount ? { id: tid('d'), name: o.name, type: tr.type || '', target: t.name, total: amount, dice: r.dice || [], chips, notes: [ok ? (zone === 'single' ? '' : 'Evaded: half damage') : '', injury].filter(Boolean), dealt: String(dealt || ''), before, from: null } : null };
+      if (!amount) card.note = ok ? 'Evaded: no damage' : '';
+    }
     if (!ok && tr.debuff && DEBUFFS[tr.debuff]) log(addDebuff(t, tr.debuff));
     if (injury && DEBUFFS[injury]) log(injuryLater(t, injury));
     lines.push(`${t.name}: ${tier}${amount ? ` · ${amount} ${tr.type}` : ''}`);
   }
-  celebrate("⚠️ IT'S A TRAP!", [`${who.name} sets off ${o.name}`, ...lines.slice(0, 4)], '#ef4444');
+  if (card) { state.roll = card; celebrate("⚠️ IT'S A TRAP!", [`${who.name} sets off ${o.name}`, `Evade DC ${dc} · ${tr.dmg} ${tr.type || ''}`.trim()], '#ef4444'); } // the outcome is on the card
+  else celebrate("⚠️ IT'S A TRAP!", [`${who.name} sets off ${o.name}`, ...lines.slice(0, 4)], '#ef4444');
   setTimeout(() => toast(`⚠️ ${who.name} set off ${o.name}. Undo (Ctrl+Z) takes it back.`), 0);
 }
 tidy = (orig => function () { orig(); try { trapsCheck(); } catch (e) { console.warn('traps', e); } })(tidy);
@@ -22967,6 +22985,19 @@ scenario('Rounds & board', 'Hits stay hidden until the animation lands', 'A Gobl
   T.check('after the Goblin’s turn it shows', withHolds(() => c.hb) === c.hb && withHolds(() => state.log.includes(line)));
   state.fxOff = true;
 });
+scenario('Traps', 'A trap opens a roll card with its damage dice', 'Testy steps on a Cinder Rune: a roll card shows his Evade d20 and then the trap’s damage dice; his Health Bar waits for the count.', async T => {
+  T.board({ cols: 16, rows: 8 });
+  const tpl = OBJECT_TEMPLATES.find(o => o.name === 'Cinder Rune Trap');
+  const c = T.crawler({ name: 'Testy', x: 1, y: 3, dex: 1, hbSlots: 30, hb: 30 }); let o; mutate(() => { o = placeObject(tpl, 7, 3); });
+  T.roll(1, 1, 6, 6, 6, 6); scnDrag(c, 7, 3); await T.wait(300);
+  const r = state.roll;
+  T.check('a roll card for the trap', r && r.ctx && r.ctx.trap === o.id && r.revealed, r && r.label);
+  T.check('with the Evade d20 and the damage dice', r && r.dice.length >= 1 && r.dmg && r.dmg.dice.length >= 1 && r.dmg.total > 0, r && JSON.stringify(r.dmg && { t: r.dmg.total, d: r.dmg.dice }));
+  T.check('the hit is real', c.hb < 30, c.hb);
+  T.check('but the screens still show the old Health Bar', withHolds(() => c.hb) === 30, withHolds(() => c.hb));
+  T.check('the banner says it’s a trap, not how it went', /TRAP/.test(state.celebrate.title) && !state.celebrate.lines.some(l => /Critical|Fail|Success/.test(l)), state.celebrate.lines.join(' | '));
+  closeRoll();
+});
 /* ---------- v.0298 (GM rulings): caught in a crawler's blast, and picking the bounce ----------
    1. Evade outside the Evade window. Crawlers only roll Evade on their own in Step 2 (React). When a crawler's own blast
       (thrown explosive or area Spell, in Step 4 or out of a fight) catches another crawler, or the thrower, the damage
@@ -23298,7 +23329,7 @@ function holdCapture(fn, ends) { // ends(changedIds) → { all: ms (GM clock), p
     const e = ends(changed) || {}, now = Date.now(), all = Math.min(now + HOLD_SAFETY_MS, e.all || now);
     if (!e.dmg && all <= now + 50) return res;
     const snaps = {}; for (const id of changed) snaps[id] = { s: before[id], end: Math.min(all, (e.per || {})[id] || all) };
-    state.holds = (state.holds || []).filter(h => h.end > now).concat([{ id: uid(), kind: e.kind || '', dmg: e.dmg || null, end: e.dmg ? now + HOLD_SAFETY_MS : all, snaps, lines, floats, notes, cel }]);
+    state.holds = (state.holds || []).filter(h => h.end > now).concat([{ id: uid(), kind: e.kind || '', dmg: e.dmg || null, end: e.dmg ? now + HOLD_SAFETY_MS : all, snaps, lines, floats, notes, cel: e.showCel ? null : cel }]);
   } catch (x) { console.warn('hold', x); }
   return res;
 }
@@ -23405,8 +23436,13 @@ expBoom = (orig => function () {
 // auto-advance waits for a hold too
 if (typeof autoRollDone === 'function') autoRollDone = (orig => function (r) { return orig.apply(this, arguments) && !(state.holds || []).some(h => holdOn(h, Date.now())); })(autoRollDone);
 skipAnims = (orig => function () { if (!IS_PLAYER) holdsDrop(); return orig.apply(this, arguments); })(skipAnims);
+// 4. v.0301: a trap that opens a roll card: everyone it hit waits for the card's damage count (the "IT'S A TRAP!" banner doesn't)
+trapSpring = (orig => function () {
+  const self = this, args = arguments, r0 = state.roll;
+  return holdCapture(() => orig.apply(self, args), () => { const r = state.roll; return r && r !== r0 && r.ctx && r.ctx.trap ? { kind: 'dmg', dmg: r.dmg ? r.dmg.id : r.id, showCel: true, all: Date.now() + HOLD_SAFETY_MS } : { all: Date.now() }; });
+})(trapSpring);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0300';
+const APP_VERSION = 'v.0301';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
