@@ -800,3 +800,103 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R1 Frank's Evade vs Barflie 12: Club: Standard Fail
   - R1 Frank takes 4 Bludgeoning → 2 slots (slot = 2). HB 7/10.
   - R1 Frank takes 8 Bludgeoning → 4 slots (slot = 2). HB 3/10.
+
+## 12/12/2026, 11:51:51 AM (7 notes)
+
+### 1. when a crawler does a listen check and successfully hears mobs those mobs should remain active on the battle map as red icons.
+- **When:** 12/12/2026, 11:41:59 AM · v.0301 · johnflores2021.github.io
+- **Situation:** battle map · combat round 2, Step 4: Act · Floor 1 · GM tab: inspect · decks: 10 · online: on
+- **Selected:** Donny (crawler L6, HB 10/10, MP 3, Actions 2)
+- **Last log lines:**
+  - R1 ✏️ Setup: Edit mode is on. Place and move anything; players see it when you move on to Declare.
+  - R1 ✅ Edit mode off: everything is live.
+  - R1 Setup done. Round 1, Step 1: Declare.
+  - R0 🌙 No Mobs are in the fight yet: Round 0, straight to Step 4 (Act). Round 1 starts when a Mob joins.
+  - R0 Donny moves 35 ft (1 Move Action, −1 AP + the Step of their next Action, which then brings no second Step). 5 ft left before their next Action.
+  - R0 👂 Donny listens at the door (1 Action): Perception 22 (untrained) → hears Canidna 11, Homogenous Humors 2.
+  - R0 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+
+### 2. can we just make the sneak button a single button instead of a box. and going forward on crawler screen lets make sure most new additions are just a hot key instead of a full box.
+- **When:** 12/12/2026, 11:43:04 AM · v.0301 · johnflores2021.github.io
+- **Situation:** battle map · combat round 2, Step 4: Act · Floor 1 · GM tab: inspect · decks: 10 · online: on
+- **Selected:** Donny (crawler L6, HB 10/10, MP 3, Actions 1)
+- **Last log lines:**
+  - R1 ✅ Edit mode off: everything is live.
+  - R1 Setup done. Round 1, Step 1: Declare.
+  - R0 🌙 No Mobs are in the fight yet: Round 0, straight to Step 4 (Act). Round 1 starts when a Mob joins.
+  - R0 Donny moves 35 ft (1 Move Action, −1 AP + the Step of their next Action, which then brings no second Step). 5 ft left before their next Action.
+  - R0 👂 Donny listens at the door (1 Action): Perception 22 (untrained) → hears Canidna 11, Homogenous Humors 2.
+  - R0 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+  - R0 🤫 Donny opens the door quietly (1 Action) · Stealth 14 vs Canidna 11 ✗, 18 vs Homogenous Humors 2 ✗: noticed by Canidna 11, Homogenous Humors 2.
+
+### 3. lets discuss this more but i think id like a bomb belt a quiver etc for special usable items
+- **When:** 12/12/2026, 11:43:57 AM · v.0301 · johnflores2021.github.io
+- **Situation:** battle map · combat round 2, Step 4: Act · Floor 1 · GM tab: inspect · decks: 10 · online: on
+- **Selected:** Donny (crawler L6, HB 10/10, MP 3, Actions 1)
+- **Last log lines:**
+  - R1 ✅ Edit mode off: everything is live.
+  - R1 Setup done. Round 1, Step 1: Declare.
+  - R0 🌙 No Mobs are in the fight yet: Round 0, straight to Step 4 (Act). Round 1 starts when a Mob joins.
+  - R0 Donny moves 35 ft (1 Move Action, −1 AP + the Step of their next Action, which then brings no second Step). 5 ft left before their next Action.
+  - R0 👂 Donny listens at the door (1 Action): Perception 22 (untrained) → hears Canidna 11, Homogenous Humors 2.
+  - R0 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+  - R0 🤫 Donny opens the door quietly (1 Action) · Stealth 14 vs Canidna 11 ✗, 18 vs Homogenous Humors 2 ✗: noticed by Canidna 11, Homogenous Humors 2.
+
+### 4. im noticing odd move line indicators when mobs move diaganolly
+- **When:** 12/12/2026, 11:45:05 AM · v.0301 · johnflores2021.github.io
+- **Situation:** battle map · combat round 3, Step 4: Act · Floor 1 · GM tab: inspect · decks: 10 · online: on
+- **Selected:** Donny (crawler L6, HB 5/10, MP 3, Actions 2)
+- **Last log lines:**
+  - R1 ⚔️ Mobs are in the fight: Round 1 starts at Step 1.
+  - R1 🤖 2 Mobs planned their turns. Adjust anything, then move on.
+  - R1 Declarations revealed: 2. Crawlers may react.
+  - R1 Canidna 11 moves and uses Spike Ball: 1d8+2 = 7 → Donny
+  - R1 Homogenous Humors 2 moves and uses Evil Eye: 1d6+3 = 5 → Donny
+  - R1 Donny takes 7 → −1 DR = 6 Piercing → 3 slots (slot = 2). HB 7/10.
+  - R1 Donny takes 5 → −1 DR = 4 Necrotic → 2 slots (slot = 2). HB 5/10.
+  - R1 Crawler Action Phase.
+
+### 5. so new change to the dice animations. i like how they look but lets tweak the so that when a natural 1 is rolled everything falls away even the other dice and the natural 1 box slides to the middle of the banner.
+- **When:** 12/12/2026, 11:46:59 AM · v.0301 · johnflores2021.github.io
+- **Situation:** battle map · combat round 3, Step 4: Act · Floor 1 · GM tab: inspect · decks: 10 · online: on
+- **Selected:** Donny (crawler L6, HB 5/10, MP 3, Actions 0) → Canidna 11 (mob, HB 3/3)
+- **Last log lines:**
+  - R1 💥 Goblin Dynamite explodes: 2d6 = 11 Bludgeoning (2d6[6,5]) · 2d6 Bludgeoning · full within 5 ft · half 5 ft further.
+  - R1 Homogenous Humors 2 takes 11 → −2 DR = 9 Bludgeoning → 3 slots (slot = 2). HB 0/3. Homogenous Humors 2 is defeated.
+  - R1 🔊 Canidna 15, Barflie 20, Barflie 12, Barflie 18, Pack Rat 1, Homogenous Humors 4, Canidna 3 hear Donny's Goblin Dynamite going off and come running.
+  - R1 Donny rolls Bow (Plain Ole Bow of Dex and Casual Arson) vs Canidna 11: d20 19/1 (dis) → 1 +4 = 5 vs DC 14
+  - R1 🏹 Donny uses 1 arrow (18 arrows left).
+  - R1 Donny — Bow (Plain Ole Bow of Dex and Casual Arson) vs Canidna 11: Critical Fail
+  - R1 Mishap (Critical Fail) — Donny: Wrenched. Takes 1d4 damage, ignoring DR.
+  - R1 Donny takes 1 → 0 slots (slot = 2). HB 5/10. (Wrenched, no DR)
+
+### 6. is it possible we can even out the box with rolls when doing multiple rolls so that the box that has the final numbers are all lined up.
+- **When:** 12/12/2026, 11:50:45 AM · v.0301 · johnflores2021.github.io
+- **Situation:** battle map · combat round 6, Step 3: Resolve · Floor 1 · GM tab: inspect · decks: 10 · online: on
+- **Selected:** Donny (crawler L6, HB 0/10, MP 3, Actions 1) → Canidna 15 (mob, HB 3/3)
+- **Last log lines:**
+  - R4 Donny is Dying: countdown drops to 1.
+  - R4 Donny evades Pack Rat 1: Bite.
+  - R4 Donny evades Barflie 20: Backwash.
+  - R4 Donny evades Barflie 18: Club.
+  - R4 Donny was Dying and took damage — Donny has died.
+  - R4 Donny will take a Major Injury after combat (when the adrenaline wears off).
+  - R4 Donny is already dead.
+  - R4 Donny will take a Major Injury after combat (when the adrenaline wears off).
+
+### 7. when all crawlers are dead lets disable the auto turns automatically so its not just cycling forever
+- **When:** 12/12/2026, 11:51:20 AM · v.0301 · johnflores2021.github.io
+- **Situation:** battle map · combat round 6, Step 5: Clean Up · Floor 1 · GM tab: inspect · decks: 10 · online: on
+- **Selected:** Donny (crawler L6, HB 0/10, MP 3, Actions 1) → Canidna 15 (mob, HB 3/3)
+- **Last log lines:**
+  - R4 Donny evades Barflie 20: Backwash.
+  - R4 Donny evades Barflie 18: Club.
+  - R4 Donny was Dying and took damage — Donny has died.
+  - R4 Donny will take a Major Injury after combat (when the adrenaline wears off).
+  - R4 Donny is already dead.
+  - R4 Donny will take a Major Injury after combat (when the adrenaline wears off).
+  - R4 Crawler Action Phase.
+  - R4 No crawler is standing.
