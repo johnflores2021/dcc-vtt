@@ -2,7 +2,10 @@
    Art lives in assets/icons/<slug>.png (transparent, 160 px). A name with art shows the picture in place of the emoji;
    everything else keeps its emoji. Add new slugs to ICON_ART as each batch of art lands. */
 const ICON_ART = new Set(['bite', 'back-claw', 'slice', 'club', 'improvised-weapons', 'warhammer', 'axe', 'dagger', 'longsword', 'rapier',
-  'quarterstaff', 'polearm', 'lance', 'herding-weapons', 'skewer', 'thrash', 'dual-blade', 'titan-grip', 'duelest', 'spell-strike']);
+  'quarterstaff', 'polearm', 'lance', 'herding-weapons', 'skewer', 'thrash', 'dual-blade', 'titan-grip', 'duelest', 'spell-strike',
+  // batch 2: unarmed and combat moves
+  'unarmed-combat', 'pugilism', 'foot-soldier', 'noggin-nocker', 'wrasslin', 'choke-out', 'dirty-fighting', 'iron-punch', 'powerful-strike', 'skullcracker',
+  'smush', 'toss', 'charge', 'hammer-smush', 'shield-bash', 'shield-throw', 'shield-riposte', 'valkyrie-charge', 'aegis-intercept', 'bulwark-stance']);
 const ICON_ART_ALIAS = { duelist: 'duelest' };
 function iconArtSlug(name) {
   const bare = String(name || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').replace(/^\p{Extended_Pictographic}️?\s*/u, '').trim();

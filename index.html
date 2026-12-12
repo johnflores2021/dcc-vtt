@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0316</title>
+<title>DCC VTT — Combat Core v.0317</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -24699,7 +24699,10 @@ renderDeck = (orig => function () { const r = orig.apply(this, arguments); try {
    Art lives in assets/icons/<slug>.png (transparent, 160 px). A name with art shows the picture in place of the emoji;
    everything else keeps its emoji. Add new slugs to ICON_ART as each batch of art lands. */
 const ICON_ART = new Set(['bite', 'back-claw', 'slice', 'club', 'improvised-weapons', 'warhammer', 'axe', 'dagger', 'longsword', 'rapier',
-  'quarterstaff', 'polearm', 'lance', 'herding-weapons', 'skewer', 'thrash', 'dual-blade', 'titan-grip', 'duelest', 'spell-strike']);
+  'quarterstaff', 'polearm', 'lance', 'herding-weapons', 'skewer', 'thrash', 'dual-blade', 'titan-grip', 'duelest', 'spell-strike',
+  // batch 2: unarmed and combat moves
+  'unarmed-combat', 'pugilism', 'foot-soldier', 'noggin-nocker', 'wrasslin', 'choke-out', 'dirty-fighting', 'iron-punch', 'powerful-strike', 'skullcracker',
+  'smush', 'toss', 'charge', 'hammer-smush', 'shield-bash', 'shield-throw', 'shield-riposte', 'valkyrie-charge', 'aegis-intercept', 'bulwark-stance']);
 const ICON_ART_ALIAS = { duelist: 'duelest' };
 function iconArtSlug(name) {
   const bare = String(name || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').replace(/^\p{Extended_Pictographic}️?\s*/u, '').trim();
@@ -24734,7 +24737,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .abBtn.hasArt .abAmmo { z-index: 2 }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0316';
+const APP_VERSION = 'v.0317';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
