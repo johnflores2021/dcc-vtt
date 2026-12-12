@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0291</title>
+<title>DCC VTT — Combat Core v.0292</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -8135,7 +8135,8 @@ moveRules = (orig => function (t, d, alt) {
      Out of a fight, the fight starts straight at Declare with the Mob AI's turns planned (no Surprise round), like a
      spotted peek. In a fight, 💤 unaware Mobs that see them join the fight on the spot instead of at the next round, and
      the crawler only pays for the squares they actually walked. Mobs the GM has hidden are lying in wait: they don't
-     give themselves away by "spotting" anyone (the crawlers' Perception rolls handle those).
+     give themselves away by "spotting" anyone (the crawlers' Perception rolls handle those). A 🥷 sneaking crawler gets a
+     Stealth roll instead (v.0292, below).
    • 👁 Hidden Mobs: the crawler gets their spot rolls (the usual two per hidden Mob, logged in 🙈 Hidden rolls) from the
      squares they pass, not only where they stop, and right away instead of on your next click.
    • A Mob the crawler saw on the way stays known (its red ping shows once it's out of sight).
@@ -8149,6 +8150,28 @@ function walkSeers(t, pos) { // the Mobs that can see a crawler standing at pos
   if (t.sneak) return [];
   return state.tokens.filter(m => m.kind === 'mob' && !m.dead && !m.hidden && !m.mindControl && inScene(m) && m.x != null
     && (!state.combat.active || m.unaware) && mobSeesCrawler(m, pos));
+}
+// v.0292 (GM ruling): sneaking isn't invisibility. A 🥷 unnoticed crawler who comes into a Mob's sight makes a Stealth Check
+// (d20 + Dex Mod + Rank; untrained = Disadvantage unless a party member has Stealth Rank 10+) against that Mob's Surprise:
+// once when it first could see them, and once more when they come within 10 ft (the same two chances crawlers get to spot
+// a hidden Mob). Every roll goes to 🙈 Hidden rolls (Stealth). A failure: spotted, exactly like walking into view.
+function walkSneakCheck(t, pos) {
+  if (t.sneak === true) t.sneak = {};
+  const vs = t.sneak.vs = t.sneak.vs || {}, caught = [];
+  const look = { ...pos, sneak: false };
+  const watchers = state.tokens.filter(m => m.kind === 'mob' && !m.dead && !m.hidden && !m.mindControl && inScene(m) && m.x != null
+    && (!state.combat.active || m.unaware) && mobSeesCrawler(m, look));
+  const rk = rankOf(t, 'Stealth'), mod = rk + statMod(st(t, 'dex'));
+  const helped = !rk && state.tokens.some(o => o.kind === 'crawler' && o !== t && !o.dead && rankOf(o, 'Stealth') >= 10);
+  for (const m of watchers) {
+    const close = distFt(pos, m) <= 10, had = vs[m.id];
+    if (had === 'near' || (had === 'far' && !close)) continue;
+    vs[m.id] = close ? 'near' : 'far';
+    const dis = !rk && !helped, r = throwD20(dis ? 'dis' : 'normal'), total = r.kept + mod, dc = surpriseOf(m), ok = r.kept !== 1 && (r.kept === 20 || total >= dc);
+    if (typeof hiddenLog === 'function') hiddenLog('stealth', { who: t, label: `Sneaking past ${m.name} (Stealth vs Surprise${close ? ', within 10 ft' : ''})`, total, nat: r.kept, ok, dc, dis, detail: ok ? `unnoticed by ${m.name}` : `noticed by ${m.name}` });
+    if (!ok) caught.push(m);
+  }
+  return caught;
 }
 function walkInteract(t, d) { // returns true if the crawler was stopped early
   const from = { x: Math.round(d.start.x), y: Math.round(d.start.y) }, to = { x: Math.round(t.x), y: Math.round(t.y) };
@@ -8165,6 +8188,7 @@ function walkInteract(t, d) { // returns true if the crawler was stopped early
       }
       for (const m of state.tokens) if (m.kind === 'mob' && !m.dead && !m.hidden && inScene(m) && losOK(pos, m)) m.crewKnows = 1;
       if (!last) { const k = tokenCells(pos).map(c => waterMap()[c]).find(w => w === 'lava' || w === 'acid'); if (k) hot.add(k); }
+      if (t.sneak) { const caught = walkSneakCheck(t, pos); if (caught.length) { delete t.sneak; seers = [...new Set([...caught, ...walkSeers(t, pos)])]; stopAt = q; break; } }
       seers = walkSeers(t, pos);
       if (seers.length) { stopAt = q; break; }
     }
@@ -22239,15 +22263,11 @@ scenario('Seeing', 'Walking into a Mob’s view: spotted', 'Testy walks through 
   T.check('the Goblin has its turn planned', T.mine(m).length > 0);
   T.check('“SPOTTED!” went up', /SPOTTED/.test((state.celebrate || {}).title || ''));
 });
-scenario('Seeing', 'Darkness and sneaking keep you unseen', 'In the dark without a light, and then sneaking in the light, Testy walks past the Goblin’s doorway without being spotted.', async T => {
+scenario('Seeing', 'Darkness keeps you unseen', 'In the dark without a light, Testy walks past the Goblin’s doorway without being spotted.', async T => {
   T.board({ cols: 40, walls: SCN_GAP, ambient: 'dark' });
   const cody = T.crawler({ name: 'Testy', x: 2, y: 8 }); T.mob({ name: 'Goblin', x: 25, y: 2 }); T.show();
   scnDrag(cody, 20, 2); await T.wait(600);
   T.check('in the dark, no fight', !state.combat.active); T.check('and he got all the way there', cody.x === 20);
-  T.board({ cols: 40, walls: SCN_GAP });
-  const c2 = T.crawler({ name: 'Testy', x: 2, y: 8 }); T.mob({ name: 'Goblin', x: 25, y: 2 }); T.show(); c2.sneak = { rank: 3 };
-  scnDrag(c2, 20, 2); await T.wait(600);
-  T.check('sneaking, no fight', !state.combat.active);
 });
 scenario('Seeing', 'Spot rolls on the way past', 'Testy walks past a hidden Lurker’s alcove and ends out of its sight: he still gets his two Perception rolls, right away.', async T => {
   T.board({ cols: 40, walls: [...SCN_GAP, [25, 0, 25, 2, 'wall'], [25, 3, 25, 12, 'wall']] }); state.gmHidden = [];
@@ -22278,8 +22298,54 @@ scenario('Traps', 'Traps follow the path you walked', 'A pit around a corner goe
   scnDrag(c2, 1, 7); await T.wait(800);
   T.check('the pit in the next room didn’t', !!o2.trap.armed);
 });
+scenario('Seeing', 'Sneaking isn’t invisible', 'Sneaking Testy walks into a Goblin’s sight: he rolls Stealth vs its Surprise. A good roll slips by; a bad one gets him spotted on the spot.', async T => {
+  T.board({ cols: 40, walls: SCN_GAP }); state.gmHidden = [];
+  const cody = T.crawler({ name: 'Testy', x: 2, y: 8, dex: 14, skills: [{ name: 'Stealth', rank: 5 }] }); T.mob({ name: 'Goblin', x: 30, y: 2 }); T.show(); cody.sneak = { rank: 5 };
+  T.roll(20); scnDrag(cody, 20, 2); await T.wait(800);
+  const h = (state.gmHidden || []).filter(x => x.cat === 'stealth');
+  T.check('one Stealth roll when it first could see him', h.length === 1, h.length); T.check('a natural 20: still unnoticed, no fight', !!cody.sneak && !state.combat.active);
+  T.roll(1); scnDrag(cody, 29, 2); await T.wait(1200);
+  T.check('within 10 ft he rolls again, a 1: spotted', !cody.sneak && state.combat.active);
+  T.check('he stopped where it noticed him, 10 ft away', cody.x === 28, cody.x);
+});
+scenario('Traps', 'Mobs get caught, but never set traps off', 'A Goblin walks over a fire rune and nothing happens. Then Testy steps on it, and the Goblin standing in the blast takes it too.', async T => {
+  T.board({ cols: 16, rows: 8 });
+  const tpl = OBJECT_TEMPLATES.find(o => o.name === 'Cinder Rune Trap');
+  const cody = T.crawler({ name: 'Testy', x: 1, y: 3 }), g = T.mob({ name: 'Goblin', x: 9, y: 3, hbSlots: 30, hb: 30, hidden: true, surpriseAdj: 40 }); let o; mutate(() => { o = placeObject(tpl, 7, 3); });
+  mutate(() => { g.x = 7; }); mutate(() => { g.x = 8; });
+  T.check('the Goblin walked over it: nothing', !!o.trap.armed);
+  const hb0 = g.hb; T.roll(10, 15); scnDrag(cody, 7, 3); await T.wait(1200);
+  T.check('Testy set it off', !o.trap.armed); T.check('the Goblin next to it took damage', g.hb < hb0, `${hb0} → ${g.hb}`);
+});
+/* ---------- v.0292 (GM ruling): Mobs don't set off traps, but they get caught in them ----------
+   A Mob walking over a trap never triggers it. When a crawler sets one off, every Mob inside its area takes the hit too
+   (a single-square trap only catches whoever stepped on it, so Mobs only get caught by traps with an area). Mobs don't
+   roll Evade in this system, so the trap rolls against them instead: d20 + (the trap's hit DC − 10) vs the Mob's Evade.
+   A hit: full damage and the trap's Debuff. A miss: half damage (it's an area). Shown in the log with the rolls. */
+trapSpring = (orig => function (o, who) {
+  const r = orig.apply(this, arguments);
+  try {
+    const tr = o.trap, area = num(tr.aoe, 5); if (area <= 5) return r;
+    const lt = (typeof lastTrap !== 'undefined' && lastTrap && lastTrap.obj === o.id) ? lastTrap : null; if (!lt) return r;
+    const ctr = t => ({ x: t.x + (t.size || 1) / 2, y: t.y + (t.size || 1) / 2 });
+    const mobs = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && m.x != null
+      && Math.max(Math.abs(ctr(m).x - (o.x + .5)), Math.abs(ctr(m).y - (o.y + .5))) * 5 <= area + 2.5);
+    if (!mobs.length) return r;
+    const bonus = trapDC(o, 'hit') - 10, lines = [];
+    for (const m of mobs) {
+      const d = throwD20('normal'), total = d.kept + bonus, ev = evadeOf(m), hit = d.kept !== 1 && (d.kept === 20 || total >= ev);
+      const amount = hit ? lt.total : Math.floor(lt.total / 2);
+      log(`⚠️ ${o.name} catches ${m.name}: d20 ${d.kept} ${bonus >= 0 ? '+' : '−'}${Math.abs(bonus)} = ${total} vs Evade ${ev} → ${hit ? 'hit' : 'miss (half)'}${amount ? `, ${amount} ${tr.type}` : ''}.`);
+      if (amount) log(applyDamage(m, amount, { type: tr.type, aoe: true }));
+      if (hit && tr.debuff && DEBUFFS[tr.debuff]) log(addDebuff(m, tr.debuff));
+      lines.push(`${m.name}: ${hit ? 'hit' : 'half'}${amount ? ` · ${amount}` : ''}`);
+    }
+    if (state.celebrate && Array.isArray(state.celebrate.lines)) state.celebrate.lines = [...state.celebrate.lines, ...lines].slice(0, 6);
+  } catch (e) { console.warn('trap hits mobs', e); }
+  return r;
+})(trapSpring);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0291';
+const APP_VERSION = 'v.0292';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

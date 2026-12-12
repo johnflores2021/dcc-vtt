@@ -11,15 +11,11 @@ scenario('Seeing', 'Walking into a Mob’s view: spotted', 'Testy walks through 
   T.check('the Goblin has its turn planned', T.mine(m).length > 0);
   T.check('“SPOTTED!” went up', /SPOTTED/.test((state.celebrate || {}).title || ''));
 });
-scenario('Seeing', 'Darkness and sneaking keep you unseen', 'In the dark without a light, and then sneaking in the light, Testy walks past the Goblin’s doorway without being spotted.', async T => {
+scenario('Seeing', 'Darkness keeps you unseen', 'In the dark without a light, Testy walks past the Goblin’s doorway without being spotted.', async T => {
   T.board({ cols: 40, walls: SCN_GAP, ambient: 'dark' });
   const cody = T.crawler({ name: 'Testy', x: 2, y: 8 }); T.mob({ name: 'Goblin', x: 25, y: 2 }); T.show();
   scnDrag(cody, 20, 2); await T.wait(600);
   T.check('in the dark, no fight', !state.combat.active); T.check('and he got all the way there', cody.x === 20);
-  T.board({ cols: 40, walls: SCN_GAP });
-  const c2 = T.crawler({ name: 'Testy', x: 2, y: 8 }); T.mob({ name: 'Goblin', x: 25, y: 2 }); T.show(); c2.sneak = { rank: 3 };
-  scnDrag(c2, 20, 2); await T.wait(600);
-  T.check('sneaking, no fight', !state.combat.active);
 });
 scenario('Seeing', 'Spot rolls on the way past', 'Testy walks past a hidden Lurker’s alcove and ends out of its sight: he still gets his two Perception rolls, right away.', async T => {
   T.board({ cols: 40, walls: [...SCN_GAP, [25, 0, 25, 2, 'wall'], [25, 3, 25, 12, 'wall']] }); state.gmHidden = [];
@@ -49,4 +45,23 @@ scenario('Traps', 'Traps follow the path you walked', 'A pit around a corner goe
   const c2 = T.crawler({ name: 'Testy', x: 5, y: 3 }); let o2; mutate(() => { o2 = placeObject(tpl, 3, 5); });
   scnDrag(c2, 1, 7); await T.wait(800);
   T.check('the pit in the next room didn’t', !!o2.trap.armed);
+});
+scenario('Seeing', 'Sneaking isn’t invisible', 'Sneaking Testy walks into a Goblin’s sight: he rolls Stealth vs its Surprise. A good roll slips by; a bad one gets him spotted on the spot.', async T => {
+  T.board({ cols: 40, walls: SCN_GAP }); state.gmHidden = [];
+  const cody = T.crawler({ name: 'Testy', x: 2, y: 8, dex: 14, skills: [{ name: 'Stealth', rank: 5 }] }); T.mob({ name: 'Goblin', x: 30, y: 2 }); T.show(); cody.sneak = { rank: 5 };
+  T.roll(20); scnDrag(cody, 20, 2); await T.wait(800);
+  const h = (state.gmHidden || []).filter(x => x.cat === 'stealth');
+  T.check('one Stealth roll when it first could see him', h.length === 1, h.length); T.check('a natural 20: still unnoticed, no fight', !!cody.sneak && !state.combat.active);
+  T.roll(1); scnDrag(cody, 29, 2); await T.wait(1200);
+  T.check('within 10 ft he rolls again, a 1: spotted', !cody.sneak && state.combat.active);
+  T.check('he stopped where it noticed him, 10 ft away', cody.x === 28, cody.x);
+});
+scenario('Traps', 'Mobs get caught, but never set traps off', 'A Goblin walks over a fire rune and nothing happens. Then Testy steps on it, and the Goblin standing in the blast takes it too.', async T => {
+  T.board({ cols: 16, rows: 8 });
+  const tpl = OBJECT_TEMPLATES.find(o => o.name === 'Cinder Rune Trap');
+  const cody = T.crawler({ name: 'Testy', x: 1, y: 3 }), g = T.mob({ name: 'Goblin', x: 9, y: 3, hbSlots: 30, hb: 30, hidden: true, surpriseAdj: 40 }); let o; mutate(() => { o = placeObject(tpl, 7, 3); });
+  mutate(() => { g.x = 7; }); mutate(() => { g.x = 8; });
+  T.check('the Goblin walked over it: nothing', !!o.trap.armed);
+  const hb0 = g.hb; T.roll(10, 15); scnDrag(cody, 7, 3); await T.wait(1200);
+  T.check('Testy set it off', !o.trap.armed); T.check('the Goblin next to it took damage', g.hb < hb0, `${hb0} → ${g.hb}`);
 });

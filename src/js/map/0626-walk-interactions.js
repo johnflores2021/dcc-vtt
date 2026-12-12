@@ -6,7 +6,8 @@
      Out of a fight, the fight starts straight at Declare with the Mob AI's turns planned (no Surprise round), like a
      spotted peek. In a fight, 💤 unaware Mobs that see them join the fight on the spot instead of at the next round, and
      the crawler only pays for the squares they actually walked. Mobs the GM has hidden are lying in wait: they don't
-     give themselves away by "spotting" anyone (the crawlers' Perception rolls handle those).
+     give themselves away by "spotting" anyone (the crawlers' Perception rolls handle those). A 🥷 sneaking crawler gets a
+     Stealth roll instead (v.0292, below).
    • 👁 Hidden Mobs: the crawler gets their spot rolls (the usual two per hidden Mob, logged in 🙈 Hidden rolls) from the
      squares they pass, not only where they stop, and right away instead of on your next click.
    • A Mob the crawler saw on the way stays known (its red ping shows once it's out of sight).
@@ -20,6 +21,28 @@ function walkSeers(t, pos) { // the Mobs that can see a crawler standing at pos
   if (t.sneak) return [];
   return state.tokens.filter(m => m.kind === 'mob' && !m.dead && !m.hidden && !m.mindControl && inScene(m) && m.x != null
     && (!state.combat.active || m.unaware) && mobSeesCrawler(m, pos));
+}
+// v.0292 (GM ruling): sneaking isn't invisibility. A 🥷 unnoticed crawler who comes into a Mob's sight makes a Stealth Check
+// (d20 + Dex Mod + Rank; untrained = Disadvantage unless a party member has Stealth Rank 10+) against that Mob's Surprise:
+// once when it first could see them, and once more when they come within 10 ft (the same two chances crawlers get to spot
+// a hidden Mob). Every roll goes to 🙈 Hidden rolls (Stealth). A failure: spotted, exactly like walking into view.
+function walkSneakCheck(t, pos) {
+  if (t.sneak === true) t.sneak = {};
+  const vs = t.sneak.vs = t.sneak.vs || {}, caught = [];
+  const look = { ...pos, sneak: false };
+  const watchers = state.tokens.filter(m => m.kind === 'mob' && !m.dead && !m.hidden && !m.mindControl && inScene(m) && m.x != null
+    && (!state.combat.active || m.unaware) && mobSeesCrawler(m, look));
+  const rk = rankOf(t, 'Stealth'), mod = rk + statMod(st(t, 'dex'));
+  const helped = !rk && state.tokens.some(o => o.kind === 'crawler' && o !== t && !o.dead && rankOf(o, 'Stealth') >= 10);
+  for (const m of watchers) {
+    const close = distFt(pos, m) <= 10, had = vs[m.id];
+    if (had === 'near' || (had === 'far' && !close)) continue;
+    vs[m.id] = close ? 'near' : 'far';
+    const dis = !rk && !helped, r = throwD20(dis ? 'dis' : 'normal'), total = r.kept + mod, dc = surpriseOf(m), ok = r.kept !== 1 && (r.kept === 20 || total >= dc);
+    if (typeof hiddenLog === 'function') hiddenLog('stealth', { who: t, label: `Sneaking past ${m.name} (Stealth vs Surprise${close ? ', within 10 ft' : ''})`, total, nat: r.kept, ok, dc, dis, detail: ok ? `unnoticed by ${m.name}` : `noticed by ${m.name}` });
+    if (!ok) caught.push(m);
+  }
+  return caught;
 }
 function walkInteract(t, d) { // returns true if the crawler was stopped early
   const from = { x: Math.round(d.start.x), y: Math.round(d.start.y) }, to = { x: Math.round(t.x), y: Math.round(t.y) };
@@ -36,6 +59,7 @@ function walkInteract(t, d) { // returns true if the crawler was stopped early
       }
       for (const m of state.tokens) if (m.kind === 'mob' && !m.dead && !m.hidden && inScene(m) && losOK(pos, m)) m.crewKnows = 1;
       if (!last) { const k = tokenCells(pos).map(c => waterMap()[c]).find(w => w === 'lava' || w === 'acid'); if (k) hot.add(k); }
+      if (t.sneak) { const caught = walkSneakCheck(t, pos); if (caught.length) { delete t.sneak; seers = [...new Set([...caught, ...walkSeers(t, pos)])]; stopAt = q; break; } }
       seers = walkSeers(t, pos);
       if (seers.length) { stopAt = q; break; }
     }
