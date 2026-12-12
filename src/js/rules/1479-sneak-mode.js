@@ -78,11 +78,40 @@ function sneakCaught(t, caught) {
   if (!caught.length) return false;
   const names = `${caught[0].name}${caught.length > 1 ? ` and ${caught.length - 1} more` : ''}`;
   if (!state.combat.active) noticedFight(t, caught, `${names} notice${caught.length > 1 ? '' : 's'} ${t.name} sneaking`);
-  else { const joined = [...new Set([...caught, ...engageGroup(caught, true)])]; joined.forEach(m => { delete m.engFresh; m.aiGrudge = m.aiGrudge || t.id; });
+  else { // v.0295 (GM ruling): stealth is broken, so every Mob that can see them now sees them (no chain through the Mobs' own sight)
+    const joined = [...new Set([...caught, ...sightOf(t)])]; joined.forEach(m => { delete m.unaware; delete m.engFresh; m.aiGrudge = m.aiGrudge || t.id; });
     log(`👀 ${names} notice${caught.length > 1 ? '' : 's'} ${t.name} sneaking and join${caught.length > 1 ? '' : 's'} the fight.`); walkScramble(joined); }
   celebrate('👀 SPOTTED!', [`${names} spotted ${t.name}`, state.combat.round === 1 && state.combat.step === 0 ? 'Round 1 · Mobs act first' : 'They join the fight'], '#ef4444');
   deckNote(t, `👀 Spotted! ${caught[0].name} saw through your sneaking.`);
 }
+// v.0295 (GM ruling): once a crawler isn't sneaking, any unaware Mob that can see them sees them, the moment it can
+// (a Mob walking into view, a door opening, a light coming on), not just at the next round. In a fight that Mob joins.
+// Out of a fight, a door opening onto a Mob that can see a crawler starts the fight (crawler moves are handled by the walk).
+const sightOf = c => state.tokens.filter(m => m.kind === 'mob' && !m.dead && !m.hidden && !m.mindControl && inScene(m) && m.x != null && (!state.combat.active || m.unaware) && mobSeesCrawler(m, { ...c, sneak: false }));
+function openSightSweep() {
+  if (IS_PLAYER || !state.combat.active || state.mode !== 'combat') return;
+  if (typeof checksPaused === 'function' && checksPaused()) return;
+  const crew = state.tokens.filter(c => c.kind === 'crawler' && !c.sneak && !c.dead && inScene(c) && c.x != null);
+  const joined = new Set();
+  for (const c of crew) for (const m of sightOf(c)) { if (!joined.has(m)) { joined.add(m); delete m.unaware; delete m.engFresh; m.aiGrudge = m.aiGrudge || c.id; } }
+  if (joined.size) { const j = [...joined]; log(`👀 ${j.map(m => m.name).join(', ')} ${j.length === 1 ? 'sees' : 'see'} the crawlers and ${j.length === 1 ? 'joins' : 'join'} the fight.`); toast(`💢 ${j[0].name}${j.length > 1 ? ` and ${j.length - 1} more` : ''} join${j.length === 1 ? 's' : ''} the fight.`); }
+}
+doorFlip = (orig => function (w) {
+  const r = orig.apply(this, arguments);
+  try {
+    if (!IS_PLAYER && !state.combat.active && state.mode === 'combat' && !(typeof checksPaused === 'function' && checksPaused())) setTimeout(() => {
+      if (state.combat.active) return;
+      for (const c of state.tokens.filter(c => c.kind === 'crawler' && !c.sneak && !c.dead && inScene(c) && c.x != null)) {
+        const seers = sightOf(c); if (!seers.length) continue;
+        mutate(() => { noticedFight(c, seers, `${seers[0].name}${seers.length > 1 ? ' and others' : ''} see${seers.length > 1 ? '' : 's'} ${c.name} through the doorway`);
+          celebrate('👀 SPOTTED!', [`${seers[0].name} spotted ${c.name}`, 'Round 1 · Mobs act first'], '#ef4444'); });
+        break;
+      }
+    }, 0);
+  } catch (e) {}
+  return r;
+})(doorFlip);
+tidy = (orig => function () { const r = orig.apply(this, arguments); try { openSightSweep(); } catch (e) { console.warn('open sight', e); } return r; })(tidy);
 tidy = (orig => function () { const r = orig.apply(this, arguments); try { sneakSweep(); } catch (e) { console.warn('sneak sweep', e); } return r; })(tidy);
 // the walk already handles a moving crawler's checks (and stops them); keep its rolls and these in one place
 // players: start or stop sneaking from the deck

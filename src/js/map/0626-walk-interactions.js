@@ -75,8 +75,8 @@ function walkInteract(t, d) { // returns true if the crawler was stopped early
   if (!state.combat.active) {
     noticedFight(t, seers, `${names} spot${seers.length > 1 ? '' : 's'} ${t.name}`);
   } else {
-    const joined = [...new Set([...seers, ...engageGroup(seers, true)])];
-    joined.forEach(m => { delete m.engFresh; m.aiGrudge = m.aiGrudge || t.id; });
+    const joined = seers; // v.0295 (GM ruling): the Mobs that can see them join; no chain through the other Mobs' sight
+    joined.forEach(m => { delete m.unaware; delete m.engFresh; m.aiGrudge = m.aiGrudge || t.id; });
     log(`👀 ${names} spot${seers.length > 1 ? '' : 's'} ${t.name} and join${seers.length > 1 ? '' : 's'} the fight.`);
     walkScramble(joined);
   }

@@ -92,3 +92,17 @@ scenario('Seeing', 'Sneaking in front of a Mob mid-fight', 'In Step 4, Testy tri
   T.check('out of Actions now', cody.actions === ap - 2, cody.actions);
   T.check('both tries rolled at Disadvantage (the Brute is fighting him)', (state.gmHidden || []).filter(x => x.cat === 'stealth').slice(-2).every(x => x.dis), (state.gmHidden || []).slice(-2).map(x => x.label).join(' | '));
 });
+scenario('Doors', 'Opening a door onto a Mob', 'Testy just opens the door (no peeking) and the Ogre right behind it sees him: the fight starts, Mobs first.', async T => {
+  T.board({ walls: ONE_DOOR(8, 4) });
+  const cody = T.crawler({ name: 'Testy', x: 7, y: 4 }); T.mob({ name: 'Ogre', x: 11, y: 4 }); T.show();
+  mutate(() => doorAct(cody, doorW(), 'open')); await T.wait(300);
+  T.check('the door is open', (doorW() || [])[4] === 'open'); T.check('the fight started', state.combat.active && state.combat.round === 1);
+});
+scenario('Seeing', 'Spotted: only Mobs that see you join', 'A Goblin spots Testy. A Rat around the corner can see the Goblin but not Testy: it stays unaware.', async T => {
+  T.board({ cols: 40, walls: [[10, 0, 10, 2, 'wall'], [10, 3, 10, 12, 'wall'], [14, 3, 14, 8, 'wall']] });
+  const cody = T.crawler({ name: 'Testy', x: 2, y: 8 }), g = T.mob({ name: 'Goblin', x: 22, y: 2 }), rat = T.mob({ name: 'Rat', x: 22, y: 6 }); T.show();
+  T.check('the Rat can see the Goblin', losOK(rat, g));
+  scnDrag(cody, 20, 2); await T.wait(600);
+  T.check('the fight started', state.combat.active); T.check('the Goblin is in it', !g.unaware);
+  T.check('the Rat, who can’t see Testy, isn’t', !!rat.unaware && !losOK(rat, cody), `${rat.unaware} ${losOK(rat, cody)}`);
+});
