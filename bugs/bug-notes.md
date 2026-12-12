@@ -930,3 +930,33 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R3 Canidna 15: Debris Cloud ends.
   - R3 Homogenous Humors 4: Debris Cloud ends.
   - R1 ⟲ Combat track restarted: Round 1, Step 0: Setup.
+
+## 12/12/2026, 12:57:09 PM (2 notes)
+
+### 1. failure animation for shooting a bow should be an arrow missing the target not a beam, in general the failure animation should be the same object from the standard animation just missing or whatever it does to fail.
+- **When:** 12/12/2026, 12:52:56 PM · v.0307 · johnflores2021.github.io
+- **Situation:** battle map · combat round 3, Step 5: Clean Up · Floor 1 · GM tab: inspect · decks: 10 · online: on
+- **Selected:** Donny (crawler L6, HB 7/10, MP 3, Actions 0) → Homogenous Humors 2 (mob, HB 3/3)
+- **Last log lines:**
+  - R2 Donny Evades (1 Action): Homogenous Humors 2: Evil Eye d20 14 → 17 vs 14 = Standard Success — locked in
+  - R2 Homogenous Humors 2 moves and uses Evil Eye: 1d6+3 = 5 → Donny
+  - R2 Donny's Evade vs Homogenous Humors 2: Evil Eye: Standard Success
+  - R2 Donny evades Homogenous Humors 2: Evil Eye.
+  - R2 Crawler Action Phase.
+  - R2 Donny rolls Bow (Plain Ole Bow of Dex and Casual Arson) vs Homogenous Humors 2: d20 2 → 2 +8 = 10 vs DC 13
+  - R2 🏹 Donny uses 1 arrow (15 arrows left).
+  - R2 Donny — Bow (Plain Ole Bow of Dex and Casual Arson) vs Homogenous Humors 2: Standard Fail
+
+### 2. attacked a mob that was in los of 2 other mobs and they did not react or join the fight when that mob was killed in 1 turn
+- **When:** 12/12/2026, 12:56:00 PM · v.0307 · johnflores2021.github.io
+- **Situation:** battle map · combat round 7, Step 4: Act · Floor 1 · GM tab: inspect · decks: 10 · online: on
+- **Selected:** Barflie 20 (mob, HB 4/4)
+- **Last log lines:**
+  - R0 Donny rolls Bow (Plain Ole Bow of Dex and Casual Arson) vs Barflie 12: d20 5 → 5 +8 = 13 vs DC 13
+  - R0 🏹 Donny uses 1 arrow (12 arrows left).
+  - R0 Donny — Bow (Plain Ole Bow of Dex and Casual Arson) vs Barflie 12: Standard Success
+  - R0 Donny Bow damage = 13 (2d6: 2d6[6,5] +2)
+  - R0 Barflie 12 takes 13 → −1 DR = 12 Piercing → 4 slots (slot = 2). HB 0/4. Barflie 12 is defeated.
+  - R0 🔉 Barflie 20, Barflie 18 hear fighting and go to look.
+  - R0 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
