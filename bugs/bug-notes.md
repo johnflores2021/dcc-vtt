@@ -900,3 +900,33 @@ Added from the GM app (🐞). Newest batch at the bottom.
   - R4 Donny will take a Major Injury after combat (when the adrenaline wears off).
   - R4 Crawler Action Phase.
   - R4 No crawler is standing.
+
+## 12/12/2026, 12:35:03 PM (2 notes)
+
+### 1. the stealth skill fell into the skills section which is ok but instead of working it just says sent to the gm
+- **When:** 12/12/2026, 12:30:37 PM · v.0305 · johnflores2021.github.io
+- **Situation:** battle map · combat round 2, Step 4: Act · Floor 1 · GM tab: combat · decks: 10 · online: on
+- **Selected:** Donny (crawler L6, HB 10/10, MP 2, Actions 1)
+- **Last log lines:**
+  - R0 🌙 No Mobs are in the fight yet: Round 0, straight to Step 4 (Act). Round 1 starts when a Mob joins.
+  - R0 Donny moves 40 ft (1 Move Action, −1 AP + the Step of their next Action, which then brings no second Step). 0 ft left before their next Action.
+  - R0 👂 Donny listens at the door (1 Action): Perception 7 (untrained) → hears nothing (2 unheard).
+  - R0 All visible Mobs are down. Combat can end.
+  - R0 🌙 Round 0: no Mobs are in the fight, so the crawlers act (Steps 1–3 skipped). Round 1 starts when a Mob joins.
+  - R0 👂 Donny listens at the door (1 Action): Perception 5 (untrained) → hears nothing (2 unheard).
+  - R0 📣 Donny uses Stealth.
+  - R0 📣 Donny uses Stealth.
+
+### 2. can we make the reset to 0 track button on the gm bar actually do the full map state reset instead of just resetting the combat rounds
+- **When:** 12/12/2026, 12:35:00 PM · v.0305 · johnflores2021.github.io
+- **Situation:** battle map · combat round 1, Step 1: Declare · ✏️ Edit mode · Floor 1 · GM tab: combat · decks: 10 · online: on
+- **Selected:** Donny (crawler L6, HB 6/10, MP 2, Actions 2) → Canidna 11 (mob, HB 2/3)
+- **Last log lines:**
+  - R3 🚪 Homogenous Humors 4 bursts through into the doorway.
+  - R3 Crawler Action Phase.
+  - R3 Donny rolls Unarmed Combat vs Canidna 11: d20 2 → 2 +5 = 7 vs DC 14
+  - R3 Donny spends AI Favor to reroll one die: 2 → 5 = 10
+  - R3 Donny — Unarmed Combat vs Canidna 11: Standard Fail
+  - R3 Canidna 15: Debris Cloud ends.
+  - R3 Homogenous Humors 4: Debris Cloud ends.
+  - R1 ⟲ Combat track restarted: Round 1, Step 0: Setup.
