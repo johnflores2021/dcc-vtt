@@ -115,3 +115,22 @@ scenario('Crawlers', 'Rigging can fail: the arrow snaps', 'Donny tries to strap 
   T.check('arrow snapped, mace kept, Junk spent', c.inventory.find(i => i.id === 'ar').qty === 2 && c.inventory.some(i => i.id === 'mc') && c.junk === 0, `${c.inventory.find(i => i.id === 'ar').qty} / ${c.junk}`);
   T.check('no Junk: no attempt', /needs 1 Misc. Junk/.test(rigArrow(c, 'mc')));
 });
+scenario('Crawlers', 'Bomb Belt and Quiver', 'Donny puts Dynamite on his belt (its throw costs 1 Action, not 2) and a special arrow in his quiver (nocking it is free; from the bag it costs 1 Action). Plain arrows never fit the quiver; 3 slots max.', async T => {
+  T.board({ cols: 20 }); const c = T.crawler({ name: 'Donny', x: 2, y: 5, str: 10 }), g = T.mob({ name: 'Goblin', x: 9, y: 5 });
+  const nk = () => ({ fx: [{ k: 'nock' }], max: 0, per: 'unlimited', left: 0 });
+  mutate(() => { c.inventory.push(normItem({ id: 'dy', name: 'Stick of Good Goblin Dynamite', slot: 'none', consumable: true, qty: 2, notes: '2d6 Bludgeoning, 5ft Blast radius +5ft Splash.' }),
+    { id: 'ar', name: 'Arrows', slot: 'none', qty: 10, mods: {} }, { id: 'wz', name: 'Arrow of Woozy', slot: 'none', qty: 1, mods: {}, ammo: { kind: 'Bow', debuffs: ['Queasy'] }, power: nk() },
+    { id: 'w2', name: 'Arrow of Thing', slot: 'none', qty: 1, mods: {}, ammo: { kind: 'Bow' }, power: nk() }, { id: 'w3', name: 'Arrow of Other', slot: 'none', qty: 1, mods: {}, ammo: { kind: 'Bow' }, power: nk() },
+    { id: 'w4', name: 'Arrow of Extra', slot: 'none', qty: 1, mods: {}, ammo: { kind: 'Bow' }, power: nk() }); });
+  T.check('plain arrows don’t fit the quiver', !packFits('quiver', itemOf(c, 'ar')) && packFits('quiver', itemOf(c, 'wz')) && packFits('belt', itemOf(c, 'dy')));
+  mutate(() => { startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 3; c.actions = 2; delete g.unaware; });
+  T.check('dynamite from the bag: 2 Actions', /2 Actions/.test(expThrowWhy({ ...c, actions: 1 }, itemOf(c, 'dy'))) || !expOnHot(c, itemOf(c, 'dy')));
+  let why; mutate(() => { why = packPut(c, 'belt', 0, 'dy'); });
+  T.check('putting it on the belt costs 1 Action in a fight', why === '' && c.actions === 1, `${why} ${c.actions}`);
+  T.check('from the belt the throw is 1 Action', expOnHot(c, itemOf(c, 'dy')));
+  mutate(() => { c.actions = 9; packPut(c, 'quiver', null, 'wz'); packPut(c, 'quiver', null, 'w2'); packPut(c, 'quiver', null, 'w3'); });
+  T.check('quiver holds 3', /full/.test(packPut(c, 'quiver', null, 'w4')));
+  mutate(() => { c.actions = 2; packAct(c, 'use', 'quiver', 0); }); T.check('nocking from the quiver is free', c.nocked === 'wz' && c.actions === 2, `${c.nocked} ${c.actions}`);
+  mutate(() => { c.nocked = null; usePower(c, itemOf(c, 'w4')); }); T.check('nocking from the bag is 1 Action', c.nocked === 'w4' && c.actions === 1, `${c.nocked} ${c.actions}`);
+  T.check('the strips show on the deck', /data-pack="quiver"/.test(packsHTML(c, false)) && /data-pack="belt"/.test(packsHTML(c, false)));
+});

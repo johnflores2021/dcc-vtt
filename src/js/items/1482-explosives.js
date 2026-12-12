@@ -36,7 +36,7 @@ const expSkill = e => e && e.goblin ? 'Goblin Explosives' : 'Explosives Handling
 const expRange = t => num(st(t, 'str'), 1) * 10 * (rankOf(t, 'Throwing') >= 15 ? 2 : 1);
 const expItems = t => (t && t.inventory || []).filter(i => explosiveOf(i) && num(i.qty, 1) > 0);
 const expDC = () => 10 + 2 * F();
-const expOnHot = (t, it) => (t.hotbar || []).some(h => h && h.type === 'item' && h.ref === it.id);
+const expOnHot = (t, it) => (t.hotbar || []).some(h => h && h.type === 'item' && h.ref === it.id) || (typeof packHas === 'function' && packHas(t, it.id, 'belt')); // v.0314: the Bomb Belt counts like the Hotlist
 function expCells(at, e) { // { 'x,y': 'full'|'half' } for the area around the landing square
   const { cols, rows } = gridDims(), rb = Math.floor(num(e.blast) / 5), rs = rb + Math.floor(num(e.splash) / 5), out = {};
   for (let dy = -rs; dy <= rs; dy++) for (let dx = -rs; dx <= rs; dx++) {
@@ -201,7 +201,7 @@ invOp = (orig => function (t, op, a = {}) {
 function expButtonsHTML(t, gm) {
   const list = expItems(t); if (!list.length || t.dead) return '';
   const tr = rankOf(t, 'Throwing'), why = expThrowWhy(t, list[0]);
-  return `<div class="rxBox expBox"><div class="rxH"><b>💣 Explosives</b><span class="muted small">Throw at a spot · Throwing ${tr ? 'R' + tr : '(untrained)'} · ${expRange(t)} ft${state.combat.active && !state.combat.quiet ? ' · 1 Action (2 if not on the Hotlist)' : ''}</span></div>
+  return `<div class="rxBox expBox"><div class="rxH"><b>💣 Explosives</b><span class="muted small">Throw at a spot · Throwing ${tr ? 'R' + tr : '(untrained)'} · ${expRange(t)} ft${state.combat.active && !state.combat.quiet ? ' · 1 Action (2 if not on the Hotlist or Bomb Belt)' : ''}</span></div>
     <div class="row">${list.map(i => { const e = explosiveOf(i), sk = expSkill(e), r = rankOf(t, sk);
       return `<button class="sm" data-exthrow="${i.id}" ${gm ? `data-cid="${t.id}"` : ''} ${why && !/^Too far|see that spot/.test(why) ? 'disabled' : ''} title="${esc(`${expDesc(e)}. Handling: ${sk}${r ? ' R' + r : ' (untrained: Disadvantage)'}`)}">💣 ${esc(i.name)}${num(i.qty, 1) > 1 ? ` ×${num(i.qty, 1)}` : ''}</button>`; }).join('')}</div>
     ${why && !/^Too far|see that spot/.test(why) ? `<div class="muted small">${esc(why)}</div>` : ''}</div>`;

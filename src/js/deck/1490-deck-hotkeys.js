@@ -47,7 +47,7 @@ function hotkeysHTML(t) {
   if (t.dying == null) for (const i of expItems(t)) {
     const e = explosiveOf(i), sk = expSkill(e), r = rankOf(t, sk), why = expThrowWhy(t, i), blocked = why && !/^Too far|see that spot/.test(why);
     btn(`${t.id}:exp:${i.id}`, '💣', (String(i.name).match(/(dynamite|grenade|bomb|molotov|tnt|explosive)/i) || [String(i.name).split(' ').pop()])[0].replace(/^./, x => x.toUpperCase()), `<div class="tp-h"><b>${esc(i.name)}</b>${tag('Throw', 'item')}</div>${tline('Damage', expDesc(e))}${tline('Range', `${expRange(t)} ft (Str × 10)`)}
-      ${tline('Throwing', rankOf(t, 'Throwing') ? 'Rank ' + rankOf(t, 'Throwing') : 'untrained (Disadvantage)')}${tline('Handling', `${sk}${r ? ' R' + r : ' (untrained)'}`)}${c.active && !c.quiet ? tline('Cost', expOnHot(t, i) ? '1 Action' : '2 Actions (not on the Hotlist)') : ''}
+      ${tline('Throwing', rankOf(t, 'Throwing') ? 'Rank ' + rankOf(t, 'Throwing') : 'untrained (Disadvantage)')}${tline('Handling', `${sk}${r ? ' R' + r : ' (untrained)'}`)}${c.active && !c.quiet ? tline('Cost', expOnHot(t, i) ? '1 Action' : '2 Actions (not on the Hotlist or Bomb Belt)') : ''}
       <div class="tp-s">${blocked ? esc(why) : 'Click, then tap where to throw it.'}</div>`, `data-exthrow="${i.id}"`, !!blocked, false, 'item', num(i.qty, 1));
   }
   return btns.length ? `<div class="abWrap hkWrap"><div class="abBar">${btns.join('')}</div></div>` : '';
