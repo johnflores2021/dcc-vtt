@@ -65,3 +65,18 @@ scenario('Traps', 'Mobs get caught, but never set traps off', 'A Goblin walks ov
   const hb0 = g.hb; T.roll(10, 15); scnDrag(cody, 7, 3); await T.wait(1200);
   T.check('Testy set it off', !o.trap.armed); T.check('the Goblin next to it took damage', g.hb < hb0, `${hb0} → ${g.hb}`);
 });
+scenario('Seeing', 'Sneaking is a mode: no roll to start, every Mob that sees you checks', 'Testy starts sneaking in plain view of a Goblin (no roll for him to start). The Goblin rolls right away; then the Goblin walks around a corner and a second one gets its look.', async T => {
+  T.board({ cols: 40, walls: SCN_GAP }); state.gmHidden = [];
+  const cody = T.crawler({ name: 'Testy', x: 12, y: 2, dex: 14, skills: [{ name: 'Stealth', rank: 5 }] }), g = T.mob({ name: 'Goblin', x: 30, y: 2 }), h = T.mob({ name: 'Hobgoblin', x: 30, y: 9 }); T.show();
+  // walls keep the Hobgoblin out of sight for now
+  mutate(() => { state.walls.push([20, 4, 20, 12, 'wall']); });
+  T.roll(20); let why = ''; mutate(() => { why = sneakStart(cody); });
+  T.check('starting to sneak works in plain view', why === '' && !!cody.sneak, why);
+  let s = (state.gmHidden || []).filter(x => x.cat === 'stealth');
+  T.check('the Goblin that can see him rolled at once', s.length === 1 && /Goblin/.test(s[0].label), s.map(x => x.label).join(' | '));
+  T.check('a natural 20: still sneaking, no fight', !!cody.sneak && !state.combat.active);
+  T.roll(1); mutate(() => { state.walls = state.walls.filter(w => !(w[0] === 20 && w[2] === 20)); }); await T.wait(200);
+  s = (state.gmHidden || []).filter(x => x.cat === 'stealth');
+  T.check('the wall’s gone: the Hobgoblin gets its look', s.some(x => /Hobgoblin/.test(x.label)), s.map(x => x.label).join(' | '));
+  T.check('a 1: spotted, the fight starts', !cody.sneak && state.combat.active);
+});

@@ -8,7 +8,7 @@ tidy = (orig => function () {
   const r = orig.apply(this, arguments); if (IS_PLAYER) return r;
   const now = new Set(state.tokens.filter(t => t.kind === 'crawler' && t.sneak && !t.dead).map(t => t.id));
   if (sneakPrev) {
-    for (const id of now) if (!sneakPrev.has(id)) { const t = tok(id); floatText(t, '🥷 Unnoticed', '#c4b5fd'); deckNote(t, "🥷 You're unnoticed. Mobs that haven't seen you won't spot you, and your first Attack on an unaware Mob has Advantage."); }
+    for (const id of now) if (!sneakPrev.has(id)) { const t = tok(id); floatText(t, '🥷 Sneaking', '#c4b5fd'); deckNote(t, "🥷 You're sneaking. Any Mob that gets a look at you rolls to notice you. Your first Attack on an unaware Mob has Advantage."); }
     for (const id of sneakPrev) if (!now.has(id)) { const t = tok(id); if (t && !t.dead && state.combat.active) { floatText(t, '👀 Spotted!', '#f87171'); deckNote(t, "👀 You've been noticed."); } }
   }
   sneakPrev = now; return r;
@@ -17,7 +17,7 @@ if (IS_DECK) renderDeck = (orig => function () {
   const r = orig.apply(this, arguments);
   try { const t = tok(deckClaim()); let el = document.getElementById('sneakPill');
     if (t && t.sneak && !t.dead) { if (!el) { el = document.createElement('div'); el.id = 'sneakPill'; document.body.appendChild(el); }
-      el.innerHTML = `<b>🥷 Unnoticed</b><span>Unaware Mobs can't spot you · your first Attack on one has Advantage</span>`; }
+      el.innerHTML = `<b>🥷 Sneaking</b><span>Mobs that see you roll to notice you · your first Attack on an unaware Mob has Advantage</span>`; }
     else if (el) el.remove(); } catch (e) {}
   return r;
 })(renderDeck);

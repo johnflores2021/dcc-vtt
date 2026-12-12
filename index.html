@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0292</title>
+<title>DCC VTT — Combat Core v.0293</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -18577,7 +18577,7 @@ tidy = (orig => function () {
   const r = orig.apply(this, arguments); if (IS_PLAYER) return r;
   const now = new Set(state.tokens.filter(t => t.kind === 'crawler' && t.sneak && !t.dead).map(t => t.id));
   if (sneakPrev) {
-    for (const id of now) if (!sneakPrev.has(id)) { const t = tok(id); floatText(t, '🥷 Unnoticed', '#c4b5fd'); deckNote(t, "🥷 You're unnoticed. Mobs that haven't seen you won't spot you, and your first Attack on an unaware Mob has Advantage."); }
+    for (const id of now) if (!sneakPrev.has(id)) { const t = tok(id); floatText(t, '🥷 Sneaking', '#c4b5fd'); deckNote(t, "🥷 You're sneaking. Any Mob that gets a look at you rolls to notice you. Your first Attack on an unaware Mob has Advantage."); }
     for (const id of sneakPrev) if (!now.has(id)) { const t = tok(id); if (t && !t.dead && state.combat.active) { floatText(t, '👀 Spotted!', '#f87171'); deckNote(t, "👀 You've been noticed."); } }
   }
   sneakPrev = now; return r;
@@ -18586,7 +18586,7 @@ if (IS_DECK) renderDeck = (orig => function () {
   const r = orig.apply(this, arguments);
   try { const t = tok(deckClaim()); let el = document.getElementById('sneakPill');
     if (t && t.sneak && !t.dead) { if (!el) { el = document.createElement('div'); el.id = 'sneakPill'; document.body.appendChild(el); }
-      el.innerHTML = `<b>🥷 Unnoticed</b><span>Unaware Mobs can't spot you · your first Attack on one has Advantage</span>`; }
+      el.innerHTML = `<b>🥷 Sneaking</b><span>Mobs that see you roll to notice you · your first Attack on an unaware Mob has Advantage</span>`; }
     else if (el) el.remove(); } catch (e) {}
   return r;
 })(renderDeck);
@@ -22317,6 +22317,21 @@ scenario('Traps', 'Mobs get caught, but never set traps off', 'A Goblin walks ov
   const hb0 = g.hb; T.roll(10, 15); scnDrag(cody, 7, 3); await T.wait(1200);
   T.check('Testy set it off', !o.trap.armed); T.check('the Goblin next to it took damage', g.hb < hb0, `${hb0} → ${g.hb}`);
 });
+scenario('Seeing', 'Sneaking is a mode: no roll to start, every Mob that sees you checks', 'Testy starts sneaking in plain view of a Goblin (no roll for him to start). The Goblin rolls right away; then the Goblin walks around a corner and a second one gets its look.', async T => {
+  T.board({ cols: 40, walls: SCN_GAP }); state.gmHidden = [];
+  const cody = T.crawler({ name: 'Testy', x: 12, y: 2, dex: 14, skills: [{ name: 'Stealth', rank: 5 }] }), g = T.mob({ name: 'Goblin', x: 30, y: 2 }), h = T.mob({ name: 'Hobgoblin', x: 30, y: 9 }); T.show();
+  // walls keep the Hobgoblin out of sight for now
+  mutate(() => { state.walls.push([20, 4, 20, 12, 'wall']); });
+  T.roll(20); let why = ''; mutate(() => { why = sneakStart(cody); });
+  T.check('starting to sneak works in plain view', why === '' && !!cody.sneak, why);
+  let s = (state.gmHidden || []).filter(x => x.cat === 'stealth');
+  T.check('the Goblin that can see him rolled at once', s.length === 1 && /Goblin/.test(s[0].label), s.map(x => x.label).join(' | '));
+  T.check('a natural 20: still sneaking, no fight', !!cody.sneak && !state.combat.active);
+  T.roll(1); mutate(() => { state.walls = state.walls.filter(w => !(w[0] === 20 && w[2] === 20)); }); await T.wait(200);
+  s = (state.gmHidden || []).filter(x => x.cat === 'stealth');
+  T.check('the wall’s gone: the Hobgoblin gets its look', s.some(x => /Hobgoblin/.test(x.label)), s.map(x => x.label).join(' | '));
+  T.check('a 1: spotted, the fight starts', !cody.sneak && state.combat.active);
+});
 /* ---------- v.0292 (GM ruling): Mobs don't set off traps, but they get caught in them ----------
    A Mob walking over a trap never triggers it. When a crawler sets one off, every Mob inside its area takes the hit too
    (a single-square trap only catches whoever stepped on it, so Mobs only get caught by traps with an area). Mobs don't
@@ -22344,8 +22359,82 @@ trapSpring = (orig => function (o, who) {
   } catch (e) { console.warn('trap hits mobs', e); }
   return r;
 })(trapSpring);
+/* ---------- v.0293 (GM ruling): sneaking is a mode, like in a video game ----------
+   Starting to sneak has no roll and no "out of sight of every Mob" requirement: the crawler just is 🥷 sneaking (free, in or
+   out of a fight). The check happens when a Mob gets a look at them: every Mob that gets line of sight on a sneaking crawler
+   (and could see them: within 120 ft, not in darkness unless it sees in the dark) rolls against their Stealth — the crawler's
+   Stealth Check (d20 + Dex Mod + Rank; untrained = Disadvantage unless a party member has Stealth Rank 10+) against that
+   Mob's Surprise. Two chances per Mob, the same as crawlers spotting a hidden Mob: when it first sees them, and once more
+   within 10 ft. That holds whether the crawler walks into view, starts sneaking in plain sight, or the Mob (or a door, or a
+   light) is what moved. Every roll goes to 🙈 Hidden rolls (Stealth).
+   A failure: spotted. Out of a fight the fight starts, Mobs first; in a fight that Mob joins and scrambles. A crawler who was
+   walking stops where they were noticed. In a fight, a Mob that's already fighting the party sees right through it (no roll).
+   Still the same: a sneaking crawler's first Attack on an unaware Mob is a surprise (Advantage), and starting combat while
+   anyone is sneaking gives them the surprise round (Stealth Rank 5+ for that Action to be an Attack). */
+sneakWhy = function (t) {
+  if (!t || t.kind !== 'crawler' || t.dead || t.dying != null) return 'They can\'t sneak right now.';
+  if (t.sneak) return `${t.name} is already sneaking.`;
+  if (!state.tokens.some(m => m.kind === 'mob' && !m.dead && inScene(m))) return 'There are no Mobs here to sneak past.';
+  return '';
+};
+sneakStart = function (t) {
+  const why = sneakWhy(t); if (why) return why;
+  t.sneak = { rank: rankOf(t, 'Stealth'), vs: {} };
+  log(`🥷 ${t.name} starts sneaking (Stealth${rankOf(t, 'Stealth') ? ` R${rankOf(t, 'Stealth')}` : ', untrained'}). Any Mob that gets a look at them rolls against it.`);
+  return '';
+};
+let sneakSweepBusy = false;
+function sneakSweep() { // every sneaking crawler vs every Mob that can see them right now
+  if (IS_PLAYER || sneakSweepBusy || state.mode !== 'combat') return;
+  if (typeof checksPaused === 'function' && checksPaused()) return;
+  for (const c of state.tokens) {
+    if (c.kind !== 'crawler' || !c.sneak || c.dead || !inScene(c) || c.x == null) continue;
+    const look = { ...c, sneak: false };
+    if (state.combat.active) { // Mobs already fighting the party see through it
+      const eng = state.tokens.find(m => m.kind === 'mob' && !m.dead && !m.unaware && !m.hidden && inScene(m) && mobSeesCrawler(m, look));
+      if (eng) { delete c.sneak; log(`👀 ${eng.name} sees ${c.name} sneaking.`); continue; }
+    }
+    const caught = walkSneakCheck(c, c); if (!caught.length) continue;
+    delete c.sneak;
+    const id = c.id;
+    setTimeout(() => { const t = tok(id); if (!t) return; sneakSweepBusy = true; try { mutate(() => sneakCaught(t, caught.map(m => tok(m.id)).filter(Boolean))); } finally { sneakSweepBusy = false; } }, 0);
+  }
+}
+function sneakCaught(t, caught) {
+  if (!caught.length) return false;
+  const names = `${caught[0].name}${caught.length > 1 ? ` and ${caught.length - 1} more` : ''}`;
+  if (!state.combat.active) noticedFight(t, caught, `${names} notice${caught.length > 1 ? '' : 's'} ${t.name} sneaking`);
+  else { const joined = [...new Set([...caught, ...engageGroup(caught, true)])]; joined.forEach(m => { delete m.engFresh; m.aiGrudge = m.aiGrudge || t.id; });
+    log(`👀 ${names} notice${caught.length > 1 ? '' : 's'} ${t.name} sneaking and join${caught.length > 1 ? '' : 's'} the fight.`); walkScramble(joined); }
+  celebrate('👀 SPOTTED!', [`${names} spotted ${t.name}`, state.combat.round === 1 && state.combat.step === 0 ? 'Round 1 · Mobs act first' : 'They join the fight'], '#ef4444');
+  deckNote(t, `👀 Spotted! ${caught[0].name} saw through your sneaking.`);
+}
+tidy = (orig => function () { const r = orig.apply(this, arguments); try { sneakSweep(); } catch (e) { console.warn('sneak sweep', e); } return r; })(tidy);
+// the walk already handles a moving crawler's checks (and stops them); keep its rolls and these in one place
+// players: start or stop sneaking from the deck
+handleRequest = (orig => function (m) {
+  if (m && m.kind === 'deckUnsneak') { const t = deckClaimOK(m); if (t && t.sneak) mutate(() => { delete t.sneak; log(`${t.name} stops sneaking.`); }); return; }
+  return orig(m);
+})(handleRequest);
+if (IS_DECK) document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-dkunsneak]'); if (b) dkSend('deckUnsneak', {}); });
+sneakDeckHTML = function (t) {
+  if (!t || t.kind !== 'crawler' || t.dead) return '';
+  const mobs = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m));
+  if (!mobs.length || (state.combat.active && !mobs.some(m => m.unaware) && !t.sneak)) return '';
+  const r = rankOf(t, 'Stealth');
+  return t.sneak
+    ? `<div class="rxBox"><div class="rxH"><b>🥷 Sneaking</b><span class="muted small">Every Mob that gets a look at you checks your Stealth${r ? ` (R${r})` : ' (untrained)'} against its Surprise. Stay out of sight and out of the light.</span></div><div class="row"><span class="grow"></span><button class="sm" data-dkunsneak="1">Stop sneaking</button></div></div>`
+    : `<div class="rxBox"><div class="rxH"><b>🥷 Sneak</b><span class="muted small">Free · Stealth${r ? ` R${r}` : ' (untrained)'} · Mobs that see you get a chance to notice you.</span></div><div class="row"><span class="grow"></span><button class="sm pri" data-dksneak="1">Sneak</button></div></div>`;
+};
+sneakGMHTML = function () {
+  const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && t.dying == null && inScene(t));
+  if (!crew.length || !state.tokens.some(m => m.kind === 'mob' && !m.dead && inScene(m))) return '';
+  return `<div class="sec"><h3>🥷 Sneaking</h3><div class="muted small" style="margin-bottom:6px">Free to start. Every Mob that gets a look at a sneaking crawler rolls: their Stealth vs its Surprise (logged in 🙈 Hidden rolls). Sneaking crawlers get the surprise when they attack first or you start combat.</div>
+    ${crew.map(t => `<div class="row small"><span class="grow"><b>${esc(t.name)}</b> <span class="muted">Stealth ${rankOf(t, 'Stealth') ? 'R' + rankOf(t, 'Stealth') : 'untrained'}</span>${t.sneak ? ' <span class="ok">🥷 sneaking</span>' : ''}</span>
+      ${t.sneak ? `<button class="sm" data-act="sneakEnd" data-id="${t.id}">Stop</button>` : `<button class="sm pri" data-act="sneak" data-id="${t.id}">Sneak</button>`}</div>`).join('')}</div>`;
+};
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0292';
+const APP_VERSION = 'v.0293';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
