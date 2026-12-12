@@ -45,3 +45,11 @@ renderDeck = (orig => function () { // sit on the same row as the other action i
   if (hk && bar) { [...hk.querySelectorAll('.abBtn')].forEach(b => bar.appendChild(b)); hk.remove(); }
   return r;
 })(renderDeck);
+// v.0306 (GM note): Skills with their own mechanic do it from the Skills tab too, instead of just "sent to the GM":
+// Stealth starts (or stops) sneaking, Double Tap declares (or calls off) the Double Tap
+handleRequest = (orig => function (m) {
+  if (m && m.kind === 'deckSkill') { const t = deckClaimOK(m), ref = low(m.ref || '');
+    if (t && ref === 'stealth') return orig.call(this, { ...m, kind: t.sneak ? 'deckUnsneak' : 'deckSneak' });
+    if (t && ref === low(DT)) return orig.call(this, { ...m, kind: 'deckDoubleTap', on: !dtOn(t) }); }
+  return orig.apply(this, arguments);
+})(handleRequest);

@@ -49,7 +49,7 @@ function renderPhaseBar() {
   bar.querySelector('.pb-btns').innerHTML = IS_PLAYER ? '' : !c.active
     ? `<button class="pri" data-act="startCombat">Start combat</button><button data-act="startSurprise">Surprise round</button>${coverBtn()}<button class="sm" data-act="openPlayer" title="Open the Player window (TV view)">📺</button>`
     : `<button class="pri" data-act="nextStep" title="Advance and run the next phase" ${c.step === 1 && allLocked ? 'style="background:#16a34a;border-color:#22c55e;color:#fff"' : ''}>${nextLabel}${c.step === 1 && allLocked ? ' ✓' : ''}</button>
-       <button class="sm" data-act="undo" title="Undo">↶</button><button class="sm" data-act="resetRound" title="Reset this round to Phase 1">⟲</button><button class="sm" data-act="endCombat">End</button>${coverBtn()}<button class="sm" data-act="openPlayer" title="Open the Player window (TV view)">📺</button>`;
+       <button class="sm" data-act="undo" title="Undo">↶</button><button class="sm" data-act="resetRound" title="Reset the board to its start state">⟲</button><button class="sm" data-act="endCombat">End</button>${coverBtn()}<button class="sm" data-act="openPlayer" title="Open the Player window (TV view)">📺</button>`;
   if (!c.active) { chips.innerHTML = IS_PLAYER ? '' : hoodChip() + buildChip(); return; }
   chips.innerHTML = hoodChip() + state.tokens.filter(t => t.kind === 'crawler').map(t => {
     const lk = c.step === 1 && !t.dead && t.dying == null && isLocked(t);

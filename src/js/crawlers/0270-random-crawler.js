@@ -101,8 +101,12 @@ function act(name, id, el) {
     }
     case 'declAdd': return mutate(() => newDecl(id));
     case 'resetRound': // v.0162 (GM request): restarts the whole combat track — Round 1, Step 0: Setup
+      // v.0306 (GM note): the ⟲ button now does the full board reset (Reset to start: Mobs, doors, traps, fog, crawler places,
+      // combat off) when this board has a saved start state; only without one does it fall back to restarting the track
+      return (async () => { let snap = null; try { snap = typeof startKey === 'function' ? await idbGet(startKey(state.mode)) : null; } catch (e) {}
+        if (snap && typeof startReset === 'function') return startReset();
       if (!confirm('Restart the combat track: back to Round 1, Step 0: Setup, with this round\'s declarations cleared and everyone\'s Actions given back? HP, Debuffs and positions stay as they are. Undo can bring it back.')) return;
-      return mutate(() => { const keep = state.log.slice(); startCombat(false); state.log = keep; log('⟲ Combat track restarted: Round 1, Step 0: Setup.'); });
+      mutate(() => { const keep = state.log.slice(); startCombat(false); state.log = keep; log('⟲ Combat track restarted: Round 1, Step 0: Setup (no start state saved for this board, so only the track was reset).'); }); })();
     case 'endCombat': return mutate(() => { state.combat.active = false; swapScene('explore'); state.tokens.forEach(t => { t.advVs = []; }); reviveDowned(); log('Combat ended.'); });
     case 'actAdj': return mutate(() => { const t = tok(id); if (!t) return false; t.actions = Math.max(0, t.actions + num(el.dataset.d)); });
     case 'favorAction': return mutate(() => { const t = tok(id); if (!t || t.favor < 1 || t.favorUsed) return false; t.favor--; t.favorUsed = true; t.actions++; log(`${t.name} spends AI Favor for an extra non-Attack Action.`); });

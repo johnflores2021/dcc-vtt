@@ -57,3 +57,11 @@ scenario('Rounds & board', '🤖 Auto turns itself off when every crawler is dea
   try { autoTick(); } finally { SCN.autoOK = false; }
   T.check('Auto is off', !state.autoPhases); T.check('and the log says why', state.log.some(l => /Auto is off/.test(l)));
 });
+scenario('Seeing', 'Stealth from the deck’s Skills tab starts sneaking', 'Testy taps Stealth on his Skills tab: he starts sneaking (not just a note to the GM); tapping it again stops.', async T => {
+  T.board(); const c = T.crawler({ name: 'Testy', x: 1, y: 1, skills: [{ name: 'Stealth', rank: 3 }] }), g = T.mob({ name: 'Goblin', x: 15, y: 8 }); mutate(() => { state.walls = [[8, 0, 8, 12, 'wall']]; }); // the Goblin is behind a wall
+  mutate(() => { state.claims = state.claims || {}; state.claims[c.id] = { dev: 'scn' }; });
+  handleRequest({ kind: 'deckSkill', ref: 'Stealth', crawlerId: c.id, dev: 'scn' }); await T.wait(30);
+  T.check('sneaking', !!c.sneak, JSON.stringify({ok: !!deckClaimOK({crawlerId: c.id, dev: 'scn'}), note: (state.deckNotes||{})[c.id], log: state.log.slice(-2)}));
+  handleRequest({ kind: 'deckSkill', ref: 'Stealth', crawlerId: c.id, dev: 'scn' }); await T.wait(30);
+  T.check('stopped', !c.sneak);
+});

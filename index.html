@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0305</title>
+<title>DCC VTT — Combat Core v.0306</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -3001,7 +3001,7 @@ function renderPhaseBar() {
   bar.querySelector('.pb-btns').innerHTML = IS_PLAYER ? '' : !c.active
     ? `<button class="pri" data-act="startCombat">Start combat</button><button data-act="startSurprise">Surprise round</button>${coverBtn()}<button class="sm" data-act="openPlayer" title="Open the Player window (TV view)">📺</button>`
     : `<button class="pri" data-act="nextStep" title="Advance and run the next phase" ${c.step === 1 && allLocked ? 'style="background:#16a34a;border-color:#22c55e;color:#fff"' : ''}>${nextLabel}${c.step === 1 && allLocked ? ' ✓' : ''}</button>
-       <button class="sm" data-act="undo" title="Undo">↶</button><button class="sm" data-act="resetRound" title="Reset this round to Phase 1">⟲</button><button class="sm" data-act="endCombat">End</button>${coverBtn()}<button class="sm" data-act="openPlayer" title="Open the Player window (TV view)">📺</button>`;
+       <button class="sm" data-act="undo" title="Undo">↶</button><button class="sm" data-act="resetRound" title="Reset the board to its start state">⟲</button><button class="sm" data-act="endCombat">End</button>${coverBtn()}<button class="sm" data-act="openPlayer" title="Open the Player window (TV view)">📺</button>`;
   if (!c.active) { chips.innerHTML = IS_PLAYER ? '' : hoodChip() + buildChip(); return; }
   chips.innerHTML = hoodChip() + state.tokens.filter(t => t.kind === 'crawler').map(t => {
     const lk = c.step === 1 && !t.dead && t.dying == null && isLocked(t);
@@ -3899,8 +3899,12 @@ function act(name, id, el) {
     }
     case 'declAdd': return mutate(() => newDecl(id));
     case 'resetRound': // v.0162 (GM request): restarts the whole combat track — Round 1, Step 0: Setup
+      // v.0306 (GM note): the ⟲ button now does the full board reset (Reset to start: Mobs, doors, traps, fog, crawler places,
+      // combat off) when this board has a saved start state; only without one does it fall back to restarting the track
+      return (async () => { let snap = null; try { snap = typeof startKey === 'function' ? await idbGet(startKey(state.mode)) : null; } catch (e) {}
+        if (snap && typeof startReset === 'function') return startReset();
       if (!confirm('Restart the combat track: back to Round 1, Step 0: Setup, with this round\'s declarations cleared and everyone\'s Actions given back? HP, Debuffs and positions stay as they are. Undo can bring it back.')) return;
-      return mutate(() => { const keep = state.log.slice(); startCombat(false); state.log = keep; log('⟲ Combat track restarted: Round 1, Step 0: Setup.'); });
+      mutate(() => { const keep = state.log.slice(); startCombat(false); state.log = keep; log('⟲ Combat track restarted: Round 1, Step 0: Setup (no start state saved for this board, so only the track was reset).'); }); })();
     case 'endCombat': return mutate(() => { state.combat.active = false; swapScene('explore'); state.tokens.forEach(t => { t.advVs = []; }); reviveDowned(); log('Combat ended.'); });
     case 'actAdj': return mutate(() => { const t = tok(id); if (!t) return false; t.actions = Math.max(0, t.actions + num(el.dataset.d)); });
     case 'favorAction': return mutate(() => { const t = tok(id); if (!t || t.favor < 1 || t.favorUsed) return false; t.favor--; t.favorUsed = true; t.actions++; log(`${t.name} spends AI Favor for an extra non-Attack Action.`); });
@@ -4783,7 +4787,7 @@ function renderTopbar() {
     ? `<button class="tb-btn amber" data-act="combatResume" title="Back to Round ${c.paused.round}, ${esc(STEP_SHORT[c.paused.step] || '')}">▶ Resume combat</button><span class="tb-btn" style="pointer-events:none;opacity:.85">⏸ Paused: free movement</span><button class="tb-btn rose" data-act="endCombat">End</button>`
     : !c.active
     ? `<button class="tb-btn" data-act="startSurprise">Surprise round</button>`
-    : `<button class="tb-btn" data-act="undo" title="Undo (Ctrl+Z)">↶</button>${c.setup ? '' : `<button class="tb-btn" data-act="combatSetup" title="Back to Step 0: Setup. This round's declarations are cleared and Actions given back; the Mobs plan again when you move on to Declare.">⏮ Setup</button>`}<button class="tb-btn" data-act="resetRound" title="Restart the combat track: Round 1, Step 0: Setup">⟲</button><button class="tb-btn" data-act="combatPause" title="Pause: crawlers move freely (no Steps, no Actions) until you resume or someone attacks">⏸ Pause</button><button class="tb-btn rose" data-act="endCombat">End</button>`;
+    : `<button class="tb-btn" data-act="undo" title="Undo (Ctrl+Z)">↶</button>${c.setup ? '' : `<button class="tb-btn" data-act="combatSetup" title="Back to Step 0: Setup. This round's declarations are cleared and Actions given back; the Mobs plan again when you move on to Declare.">⏮ Setup</button>`}<button class="tb-btn" data-act="resetRound" title="Reset the board to its start state: Mobs, doors, traps, fog and crawler places go back to how they were saved, and combat ends (only the combat track restarts if no start state is saved)">⟲</button><button class="tb-btn" data-act="combatPause" title="Pause: crawlers move freely (no Steps, no Actions) until you resume or someone attacks">⏸ Pause</button><button class="tb-btn rose" data-act="endCombat">End</button>`;
   // v.0125 (bug note): the main phase button sits right next to the phase pills
   const phaseBtn = ex || (c.paused && !c.active) ? '' : !c.active ? `<button class="tb-btn amber tb-next" data-act="startCombat">⚔️ Start combat</button>`
     : `<button class="tb-btn amber tb-next ${c.step === 1 && allLocked ? 'allSet' : ''}" data-act="nextStep" title="Advance and run the next step">${nextLabel}${c.step === 1 && allLocked ? ' ✓' : ''}</button>`;
@@ -23668,6 +23672,14 @@ scenario('Rounds & board', '🤖 Auto turns itself off when every crawler is dea
   try { autoTick(); } finally { SCN.autoOK = false; }
   T.check('Auto is off', !state.autoPhases); T.check('and the log says why', state.log.some(l => /Auto is off/.test(l)));
 });
+scenario('Seeing', 'Stealth from the deck’s Skills tab starts sneaking', 'Testy taps Stealth on his Skills tab: he starts sneaking (not just a note to the GM); tapping it again stops.', async T => {
+  T.board(); const c = T.crawler({ name: 'Testy', x: 1, y: 1, skills: [{ name: 'Stealth', rank: 3 }] }), g = T.mob({ name: 'Goblin', x: 15, y: 8 }); mutate(() => { state.walls = [[8, 0, 8, 12, 'wall']]; }); // the Goblin is behind a wall
+  mutate(() => { state.claims = state.claims || {}; state.claims[c.id] = { dev: 'scn' }; });
+  handleRequest({ kind: 'deckSkill', ref: 'Stealth', crawlerId: c.id, dev: 'scn' }); await T.wait(30);
+  T.check('sneaking', !!c.sneak, JSON.stringify({ok: !!deckClaimOK({crawlerId: c.id, dev: 'scn'}), note: (state.deckNotes||{})[c.id], log: state.log.slice(-2)}));
+  handleRequest({ kind: 'deckSkill', ref: 'Stealth', crawlerId: c.id, dev: 'scn' }); await T.wait(30);
+  T.check('stopped', !c.sneak);
+});
 /* ---------- v.0302 (GM note): crawler-screen additions are hotkeys, not boxes ----------
    Sneak, Double Tap and each explosive (Search for traps was removed in v.0303: detection is automatic only) are single icons in the deck's action bar (with First Aid,
    Call a Play…). Hover for the details; one click does it. Greyed out when it can't be used right now.
@@ -23715,6 +23727,14 @@ renderDeck = (orig => function () { // sit on the same row as the other action i
   if (hk && bar) { [...hk.querySelectorAll('.abBtn')].forEach(b => bar.appendChild(b)); hk.remove(); }
   return r;
 })(renderDeck);
+// v.0306 (GM note): Skills with their own mechanic do it from the Skills tab too, instead of just "sent to the GM":
+// Stealth starts (or stops) sneaking, Double Tap declares (or calls off) the Double Tap
+handleRequest = (orig => function (m) {
+  if (m && m.kind === 'deckSkill') { const t = deckClaimOK(m), ref = low(m.ref || '');
+    if (t && ref === 'stealth') return orig.call(this, { ...m, kind: t.sneak ? 'deckUnsneak' : 'deckSneak' });
+    if (t && ref === low(DT)) return orig.call(this, { ...m, kind: 'deckDoubleTap', on: !dtOn(t) }); }
+  return orig.apply(this, arguments);
+})(handleRequest);
 /* ---------- v.0305 (GM note): a Natural 1 clears the card ----------
    On a single roll that lands a Natural 1, everything else falls away (the other die from Advantage/Disadvantage too, and the
    kept die itself), and the red Natural 1 box slides into the middle of the card and stays there. A Natural 20 keeps its
@@ -23726,7 +23746,7 @@ rollCardHTML = (orig => function (r, gm) {
     (m, open, k, dice) => `${open.replace(k, k + (k === 'nat20Fin' ? ' nat1Fin' : ' nat1Done'))}<span class="n1dice">${dice}</span>`);
 })(rollCardHTML);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0305';
+const APP_VERSION = 'v.0306';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
