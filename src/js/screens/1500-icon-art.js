@@ -1,0 +1,38 @@
+/* v.0316: painted DCC-style icon art for Skill / Spell / attack buttons.
+   Art lives in assets/icons/<slug>.png (transparent, 160 px). A name with art shows the picture in place of the emoji;
+   everything else keeps its emoji. Add new slugs to ICON_ART as each batch of art lands. */
+const ICON_ART = new Set(['bite', 'back-claw', 'slice', 'club', 'improvised-weapons', 'warhammer', 'axe', 'dagger', 'longsword', 'rapier',
+  'quarterstaff', 'polearm', 'lance', 'herding-weapons', 'skewer', 'thrash', 'dual-blade', 'titan-grip', 'duelest', 'spell-strike']);
+const ICON_ART_ALIAS = { duelist: 'duelest' };
+function iconArtSlug(name) {
+  const bare = String(name || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').replace(/^\p{Extended_Pictographic}️?\s*/u, '').trim();
+  let s = bare.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  s = ICON_ART_ALIAS[s] || s;
+  return ICON_ART.has(s) ? s : null;
+}
+const iconArtImg = slug => `<span class="abI art"><img src="assets/icons/${slug}.png" alt="" draggable="false" onerror="this.parentNode.classList.add('miss')"></span>`;
+iconBtnHTML = (orig => function (key, name) {
+  const html = orig.apply(this, arguments), slug = iconArtSlug(name);
+  if (!slug) return html;
+  return html.replace(/<span class="abI[^"]*">[\s\S]*?<\/span>/, iconArtImg(slug)).replace('class="abBtn ic', 'class="abBtn hasArt ic');
+})(iconBtnHTML);
+// Hotlist chips are built straight from iconFor in the deck, so give them the art after the deck draws
+renderDeck = (orig => function () {
+  const r = orig.apply(this, arguments);
+  try {
+    document.querySelectorAll('#deckApp .deckHot .abBtn').forEach(b => {
+      if (b.classList.contains('hasArt')) return;
+      const slug = iconArtSlug(b.querySelector('.abL')?.textContent), ic = b.querySelector('.abI');
+      if (slug && ic) { ic.outerHTML = iconArtImg(slug); b.classList.add('hasArt'); }
+    });
+  } catch (e) { console.warn('icon art', e); }
+  return r;
+})(renderDeck);
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .abBtn.hasArt { justify-content: flex-end; padding-bottom: 2px }
+  .abBtn.hasArt .abI.art { position: absolute; left: 3px; right: 3px; top: 2px; bottom: 12px; display: flex; align-items: center; justify-content: center; pointer-events: none }
+  .abBtn.hasArt .abI.art img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.85)) drop-shadow(0 0 3px rgba(0,0,0,.5)) }
+  .abBtn.hasArt .abI.art.miss img { display: none }
+  .abBtn.hasArt .abL { position: relative; z-index: 1; text-shadow: 0 1px 2px #000, 0 0 3px #000 }
+  .abBtn.hasArt .abAmmo { z-index: 2 }
+</style>`);
