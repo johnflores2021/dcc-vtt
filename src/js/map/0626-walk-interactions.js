@@ -32,17 +32,20 @@ function walkSneakCheck(t, pos) {
   const look = { ...pos, sneak: false };
   const watchers = state.tokens.filter(m => m.kind === 'mob' && !m.dead && !m.hidden && !m.mindControl && inScene(m) && m.x != null
     && (!state.combat.active || m.unaware) && mobSeesCrawler(m, look));
-  const rk = rankOf(t, 'Stealth'), mod = rk + statMod(st(t, 'dex'));
-  const helped = !rk && state.tokens.some(o => o.kind === 'crawler' && o !== t && !o.dead && rankOf(o, 'Stealth') >= 10);
   for (const m of watchers) {
     const close = distFt(pos, m) <= 10, had = vs[m.id];
     if (had === 'near' || (had === 'far' && !close)) continue;
     vs[m.id] = close ? 'near' : 'far';
-    const dis = !rk && !helped, r = throwD20(dis ? 'dis' : 'normal'), total = r.kept + mod, dc = surpriseOf(m), ok = r.kept !== 1 && (r.kept === 20 || total >= dc);
-    if (typeof hiddenLog === 'function') hiddenLog('stealth', { who: t, label: `Sneaking past ${m.name} (Stealth vs Surprise${close ? ', within 10 ft' : ''})`, total, nat: r.kept, ok, dc, dis, detail: ok ? `unnoticed by ${m.name}` : `noticed by ${m.name}` });
-    if (!ok) caught.push(m);
+    if (!stealthVs(t, m, `Sneaking past ${m.name}`, close)) caught.push(m);
   }
   return caught;
+}
+function stealthVs(t, m, label, close, forceDis) { // one Stealth Check against one Mob's Surprise, logged in 🙈 Hidden rolls; true = unnoticed
+  const rk = rankOf(t, 'Stealth'), mod = rk + statMod(st(t, 'dex'));
+  const helped = !rk && state.tokens.some(o => o.kind === 'crawler' && o !== t && !o.dead && rankOf(o, 'Stealth') >= 10);
+  const dis = (!rk && !helped) || !!forceDis, r = throwD20(dis ? 'dis' : 'normal'), total = r.kept + mod, dc = surpriseOf(m), ok = r.kept !== 1 && (r.kept === 20 || total >= dc);
+  if (typeof hiddenLog === 'function') hiddenLog('stealth', { who: t, label: `${label} (Stealth vs Surprise${close ? ', within 10 ft' : ''}${forceDis ? ', Disadvantage: in the thick of a fight' : ''})`, total, nat: r.kept, ok, dc, dis, detail: ok ? `unnoticed by ${m.name}` : `noticed by ${m.name}` });
+  return ok;
 }
 function walkInteract(t, d) { // returns true if the crawler was stopped early
   const from = { x: Math.round(d.start.x), y: Math.round(d.start.y) }, to = { x: Math.round(t.x), y: Math.round(t.y) };

@@ -80,3 +80,15 @@ scenario('Seeing', 'Sneaking is a mode: no roll to start, every Mob that sees yo
   T.check('the wall’s gone: the Hobgoblin gets its look', s.some(x => /Hobgoblin/.test(x.label)), s.map(x => x.label).join(' | '));
   T.check('a 1: spotted, the fight starts', !cody.sneak && state.combat.active);
 });
+scenario('Seeing', 'Sneaking in front of a Mob mid-fight', 'In Step 4, Testy tries to sneak while the Brute fighting him watches: it costs an Action and he rolls. A 1: “SNEAK FAILED”. A 20 on the next try: the Brute loses track of him.', async T => {
+  T.board({ cols: 30 }); state.gmHidden = [];
+  const cody = T.crawler({ name: 'Testy', x: 4, y: 5, dex: 14, skills: [{ name: 'Stealth', rank: 5 }] }), br = T.mob({ name: 'Brute', x: 9, y: 5 }); T.show();
+  await T.fight(br); while (state.combat.step !== 3) await T.next(1);
+  const ap = cody.actions; T.roll(1, 1); let why = ''; mutate(() => { why = sneakStart(cody); });
+  T.check('the attempt went through', why === '', why); T.check('it cost 1 Action', cody.actions === ap - 1, `${ap} → ${cody.actions}`);
+  T.check('a 1: not sneaking', !cody.sneak); T.check('“SNEAK FAILED” banner', /SNEAK FAILED/.test((state.celebrate || {}).title || ''), (state.celebrate || {}).title);
+  T.roll(20, 20); mutate(() => { why = sneakStart(cody); });
+  T.check('a 20: sneaking, and the Brute lost track of him', !!cody.sneak && (cody.sneak.lost || []).includes(br.id));
+  T.check('out of Actions now', cody.actions === ap - 2, cody.actions);
+  T.check('both tries rolled at Disadvantage (the Brute is fighting him)', (state.gmHidden || []).filter(x => x.cat === 'stealth').slice(-2).every(x => x.dis), (state.gmHidden || []).slice(-2).map(x => x.label).join(' | '));
+});

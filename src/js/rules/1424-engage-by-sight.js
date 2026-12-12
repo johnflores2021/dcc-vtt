@@ -16,5 +16,5 @@ engageScan = function (fresh) {
   if (joined.length && !fresh && !IS_PLAYER) toast(`💢 ${joined[0].name}${joined.length > 1 ? ` and ${joined.length - 1} more` : ''} join${joined.length === 1 ? 's' : ''} the fight.`);
   if (joined.length) log(`💢 ${joined.map(m => m.name).join(', ')} ${joined.length === 1 ? 'sees' : 'see'} the crawlers and ${joined.length === 1 ? 'joins' : 'join'} the fight.`);
   // a sneaking crawler an engaged Mob can see is found out
-  for (const c of state.tokens) if (c.kind === 'crawler' && c.sneak && mobs.some(m => !m.unaware && losOK(m, c))) { delete c.sneak; log(`👀 ${c.name} is spotted.`); }
+  for (const c of state.tokens) if (c.kind === 'crawler' && c.sneak && mobs.some(m => !m.unaware && !((c.sneak && c.sneak.lost) || []).includes(m.id) && losOK(m, c))) { delete c.sneak; log(`👀 ${c.name} is spotted.`); }
 };
