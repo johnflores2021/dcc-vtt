@@ -17,7 +17,6 @@ function areaCanDodge(o) {
 const areaInFight = () => { const c = state.combat; return !!(c.active && !c.quiet && c.round > 0); };
 function areaHoldStart(h) {
   state.areaHolds = (state.areaHolds || []).concat([{ id: uid(), free: !areaInFight(), round: state.combat.round, ...h, hits: h.hits.map(x => ({ ...x, done: null })) }]);
-  for (const x of h.hits) { const o = tok(x.id); if (o) deckNote(o, `💥 You're caught in ${h.label}: ${x.amt} ${h.type} coming. Evade (${areaInFight() ? '1 Action' : 'free'}) or take it?`); }
   log(`⏳ ${h.hits.map(x => (tok(x.id) || {}).name).join(', ')} can Evade ${h.label} (${areaInFight() ? '1 Action' : 'free out of a fight'}) or take it.`);
 }
 function areaChoose(holdId, cid, choice) {
@@ -37,7 +36,7 @@ function areaChoose(holdId, cid, choice) {
 }
 function areaSettleAll() { for (const h of (state.areaHolds || []).slice()) for (const x of h.hits) if (!x.done) areaChoose(h.id, x.id, 'take'); }
 newRoundState = (orig => function () { try { areaSettleAll(); } catch (e) {} return orig.apply(this, arguments); })(newRoundState);
-const areaMine = cid => (state.areaHolds || []).flatMap(h => h.hits.filter(x => !x.done && (!cid || x.id === cid)).map(x => ({ h, x })));
+const areaMine = cid => (state.areaHolds || []).filter(h => !(h.at > Date.now())).flatMap(h => h.hits.filter(x => !x.done && (!cid || x.id === cid)).map(x => ({ h, x })));
 const areaEvBonus = o => { const w = (o.debuffs || []).some(d => d.name === 'Woozy'); const n = (w ? 0 : statMod(st(o, 'dex'))) + gearMod(o, 'evade'); return (n >= 0 ? '+' : '') + n; };
 function areaRowHTML({ h, x }, o, gm) {
   const can = h.free || areaCanDodge(o);
@@ -58,7 +57,7 @@ function bouncePick(id, di) {
   const t = tok(sc.cid); delete state.expScatter; if (!t) return '';
   const at = bounceLand(sc, di), ft = Math.max(Math.abs(at.x - sc.x), Math.abs(at.y - sc.y)) * 5;
   log(`🧨 ${t.name} steers the bounce ${EXP_DIR_NAMES[di]} (Throwing R10): ${t.name}'s ${sc.name} lands ${ft} ft off.`);
-  expBoom(t, at, sc.e, sc.dc, sc.name); return '';
+  expBoom(t, at, sc.e, sc.dc, sc.name, { x: sc.x, y: sc.y }); return '';
 }
 function bounceHTML(sc, gm) {
   const t = tok(sc.cid), sel = bounceSel && bounceSel.id === sc.id ? bounceSel.di : null;
@@ -80,6 +79,7 @@ function adSync(el, id, h) {
   if (el.__h !== h) { el.innerHTML = h; el.__h = h; } return el;
 }
 function renderAreaCards() {
+  const wait = (state.areaHolds || []).map(h => num(h.at) - Date.now()).filter(n => n > 0); if (wait.length) { clearTimeout(renderAreaCards._w); renderAreaCards._w = setTimeout(() => renderAreaCards(), Math.min(...wait) + 20); }
   if (IS_DECK) {
     const t = tok(deckClaim()), sc = state.expScatter, mine = t ? areaMine(t.id) : [];
     const h = (sc && t && sc.cid === t.id ? `<div class="adCard bounce">${bounceHTML(sc, false)}</div>` : '') + (mine.length ? `<div class="adCard"><div class="bcH"><b>💥 You're caught in the blast</b><span class="muted small">${mine[0].h.free ? 'Evading is free out of a fight' : 'Spend an Action to Evade: a success halves it'}</span></div>${mine.map(z => areaRowHTML(z, t, false)).join('')}<div class="muted small">Actions left: ${t.actions}</div></div>` : '');

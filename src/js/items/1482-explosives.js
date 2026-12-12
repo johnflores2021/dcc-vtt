@@ -110,7 +110,7 @@ revealRoll = (orig => function () {
       note = n ? `missed by ${miss}: it bounces ${EXP_DIR_NAMES[di]} (d8: ${di + 1}) and lands ${Math.max(Math.abs(at.x - x.x), Math.abs(at.y - x.y)) * 5} ft off` : 'a near miss, but it lands on the spot';
     }
     log(`🧨 ${t.name}'s ${x.name}: ${note}.`);
-    expBoom(t, at, x.e, Math.max(10, num(r.total)), x.name);
+    expBoom(t, at, x.e, Math.max(10, num(r.total)), x.name, { x: x.x, y: x.y });
   } catch (e) { console.warn('explosive', e); }
   return res;
 })(revealRoll);
@@ -119,7 +119,7 @@ function crawlerEvadeVs(t, dc) {
   const mod = (woozy ? 0 : statMod(st(t, 'dex'))) + gearMod(t, 'evade') + num(fx.pen), roll = throwD20(fx.dis ? 'dis' : 'normal');
   const total = roll.kept + mod, tier = tierOf(roll.kept, total, dc); return { ok: SUCCESS_TIERS.includes(tier), total, tier, nat: roll.kept };
 }
-function expBoom(src, at, e, dc, name) {
+function expBoom(src, at, e, dc, name, aim) { // aim: where it was thrown (it bounced to `at`); used by the animation (1485)
   const r = rollExpr(`${num(e.dice, 1)}d${num(e.die, 6)}`); if (!r) return;
   const caught = expCaught(at, e), lines = [];
   log(`💥 ${name} explodes: ${e.dice}d${e.die} = ${r.total} ${e.type} (${r.detail}) · ${expDesc(e)}.`);

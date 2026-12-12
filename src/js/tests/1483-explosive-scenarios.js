@@ -18,7 +18,7 @@ scenario('Explosives', 'Throwing Dynamite at a spot', 'Frank lobs Good Goblin Dy
   const a = T.mob({ name: 'Goblin A', x: 12, y: 5, hbSlots: 40, hb: 40, dr: 0 }), b = T.mob({ name: 'Goblin B', x: 14, y: 5, hbSlots: 40, hb: 40, dr: 0 }); T.show();
   T.roll(20, 20, 20, 20, 6, 6); let why = ''; mutate(() => { why = expThrow(fr, it.id, 12, 5); });
   T.check('the throw roll is open', why === '' && state.roll && /Throwing/.test(state.roll.label), why);
-  mutate(() => revealRoll()); await T.wait(600);
+  mutate(() => revealRoll()); await scnSleep(2600); // the bang is heard when the animation gets there
   T.check('one stick used', num(it.qty) === 1, it.qty);
   T.check('Goblin A on the spot took full damage', a.hb < 40, a.hb);
   T.check('Goblin B in the splash took less', b.hb < 40 && (40 - b.hb) <= (40 - a.hb), `${a.hb} / ${b.hb}`);
@@ -46,7 +46,7 @@ scenario('Explosives', 'Caught in a friend’s blast: Evade costs an Action', 'F
   const mk = id => { const i = normItem({ id, name: 'Stick of Good Goblin Dynamite', slot: 'none', consumable: true, qty: 1, notes: '2d6 Bludgeoning, 5ft Blast radius +5ft Splash.' }); fr.inventory.push(i); fr.hotbar[0] = { type: 'item', ref: id }; return i; };
   const g = T.mob({ name: 'Goblin', x: 20, y: 9 }); await T.fight(); state.combat.step = 3; fr.actions = 2; al.actions = 1; bo.actions = 0; T.show();
   const it = mk('dyn4'); T.roll(20, 20, 20, 20, 6, 6); mutate(() => expThrow(fr, it.id, 12, 5)); mutate(() => revealRoll()); await T.wait(200);
-  const held = areaMine();
+  (state.areaHolds || []).forEach(h => { h.at = 0; }); const held = areaMine(); // skip the wait for the animation
   T.check('Alyssa is asked (has an Action)', held.some(z => z.x.id === al.id) && al.hb === 40, held.map(z => tok(z.x.id).name).join(','));
   T.check('Bob, out of Actions, took it straight away', !held.some(z => z.x.id === bo.id) && bo.hb < 40, bo.hb);
   T.roll(20); mutate(() => areaChoose(held[0].h.id, al.id, 'evade'));
