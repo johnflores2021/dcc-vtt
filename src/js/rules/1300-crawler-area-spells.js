@@ -3,7 +3,7 @@
    one Attack roll against the target you pick; on a hit the damage is rolled once and lands in full on everyone in the area
    (friends too), half in the Splash. Blast: centred on the target. Cone / Line: aimed at the target. Burst: centred on the caster.
    Spells whose text says the attack "is made with Disadvantage" (Fireball) roll that way.
-   v.0297: crawlers caught in it roll Evade against the attack's total (a success halves it). Not yet: a miss doesn't scatter (Figure 3). */
+   v.0298: crawlers caught in it may spend an Action to Evade against the attack's total (a success halves it; 1484). Not yet: a miss doesn't scatter (Figure 3). */
 function spellAreaOf(name, rank) {
   const sd = spellDef(name); if (!sd) return null;
   const ar = parseArea([sd.rng, sd.r1, sd.eff].filter(Boolean).join(' ').replace(/\s+/g, ' ')); if (!ar) return null;
@@ -34,15 +34,16 @@ rollCrawlerDamage = (orig => function () {
   const hits = area ? crawlerAreaHits(c, a, tg).filter(x => x.id !== tg.id) : [];
   const res = orig.apply(this, arguments);
   if (area && r.damageDone && hits.length) {
-    log(`💥 ${a.name} (${a.area}) catches ${hits.length} more:`);
+    log(`💥 ${a.name} (${a.area}) catches ${hits.length} more:`); const held = [];
     for (const x of hits) {
       const o = tok(x.id); if (!o || o.dead) continue;
-      let amt = x.zone === 'splash' ? Math.floor(r.damageTotal / 2) : r.damageTotal, ev = '';
-      // v.0297 (GM ruling): a crawler caught in it rolls Evade against the attack's total; a success halves it
-      if (o.kind === 'crawler') { const v = crawlerEvadeVs(o, num(r.total)); ev = ` · ${o.name} Evades ${v.total} vs ${r.total}: ${v.ok ? 'half' : 'no luck'}`; if (v.ok) amt = Math.floor(amt / 2); }
-      log(applyDamage(o, amt, { type: a.type, aoe: true }) + (x.zone === 'splash' ? ' (Splash: half)' : '') + ev);
+      const amt = x.zone === 'splash' ? Math.floor(r.damageTotal / 2) : r.damageTotal;
+      // v.0298 (GM ruling): a crawler caught in it may spend an Action to Evade (1484); otherwise it lands
+      if (areaCanDodge(o)) { held.push({ id: o.id, amt, zone: x.zone === 'splash' ? 'half' : 'full' }); continue; }
+      log(applyDamage(o, amt, { type: a.type, aoe: true }) + (x.zone === 'splash' ? ' (Splash: half)' : ''));
       try { pushVfx(tg, o, { name: a.name, dmgType: a.type, aoe: true }); } catch (e) {}
     }
+    if (held.length) areaHoldStart({ label: `${c.name}'s ${a.name}`, srcId: c.id, dc: num(r.total), type: a.type, hits: held });
     state.fx = { ids: [tg.id, ...hits.map(x => x.id)], color: theme(a.type).c, t: Date.now() };
   }
   return res;

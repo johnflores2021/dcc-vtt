@@ -13,9 +13,11 @@
         Success: it lands where you aimed. Fail: it scatters 1d8 directions (1 = north, then clockwise) by as many feet as
         the check missed, stopping at walls.
      4. Boom: the dice are rolled once. Everyone in the area who isn't behind a wall from the blast takes it: full on the spot
-        and in the blast, half in the splash. Crawlers roll Evade (d20 + Dex Mod) against the throw's total: a success halves
-        what they take. Mobs take it as they take area Spells. It's 🔊 loud (house rule: noise).
+        and in the blast, half in the splash. Crawlers caught in it may spend an Action to Evade against the
+        throw's total (v.0298, 1484): a success halves what they take. Mobs take it as they take area Spells. It's 🔊 loud (house rule: noise).
    In a fight it's an Attack Action in Step 4: 1 Action from the Hotlist, 2 if it has to be Retrieved first.
+   v.0298: Throwing R10 picks the bounce direction from a compass instead of the d8. Crawlers caught in the blast don't
+   roll Evade on their own any more: they choose to spend an Action on it (see 1484).
    Using an explosive from the Hotlist or the bag no longer uses it up for nothing: it starts the throw instead.
    Looting or trading explosives never rolls anything. */
 const EXP_NAME_RX = /dynamite|grenade|\bbomb\b|explosive(?! material)|\btnt\b|molotov/i;
@@ -96,6 +98,12 @@ revealRoll = (orig => function () {
     const x = r && r.ctx && r.ctx.explosive; if (res === false || !x || !r.revealed || x.done) return res; x.done = 1;
     const t = tok(r.crawlerId); if (!t) return res;
     let at = { x: x.x, y: x.y }, note = 'right on target';
+    if (!SUCCESS_TIERS.includes(r.tier) && rankOf(t, 'Throwing') >= 10 && Math.round(Math.max(0, num(r.dc) - num(r.total)) / 5) > 0) { // v.0298: Throwing R10 picks the bounce
+      const miss = Math.max(0, num(r.dc) - num(r.total));
+      state.expScatter = { id: uid(), cid: t.id, x: x.x, y: x.y, n: Math.round(miss / 5), miss, e: x.e, dc: Math.max(10, num(r.total)), name: x.name };
+      log(`🎯 ${t.name}'s ${x.name} misses by ${miss} ft: Throwing R${rankOf(t, 'Throwing')} lets ${t.name} pick which way it bounces.`);
+      deckNote(t, `🎯 Missed by ${miss} ft: pick which way your ${x.name} bounces.`); return res;
+    }
     if (!SUCCESS_TIERS.includes(r.tier)) {
       const miss = Math.max(0, num(r.dc) - num(r.total)), n = Math.round(miss / 5), di = Math.floor(Math.random() * 8), [dx, dy] = EXP_DIRS[di], { cols, rows } = gridDims();
       for (let i = 0; i < n; i++) { const nx = at.x + dx, ny = at.y + dy; if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || anyCross(moveWalls(), at.x + .5, at.y + .5, nx + .5, ny + .5)) break; at = { x: nx, y: ny }; }
@@ -115,13 +123,15 @@ function expBoom(src, at, e, dc, name) {
   const r = rollExpr(`${num(e.dice, 1)}d${num(e.die, 6)}`); if (!r) return;
   const caught = expCaught(at, e), lines = [];
   log(`💥 ${name} explodes: ${e.dice}d${e.die} = ${r.total} ${e.type} (${r.detail}) · ${expDesc(e)}.`);
+  const held = [];
   for (const { o, zone } of caught) {
-    let amt = zone === 'full' ? r.total : Math.floor(r.total / 2), ev = '';
-    if (o.kind === 'crawler') { const v = crawlerEvadeVs(o, dc); ev = ` · Evade ${v.total} vs ${dc} ${v.ok ? '✓ half' : '✗'}`; if (v.ok) amt = Math.floor(amt / 2); }
-    if (amt) log(applyDamage(o, amt, { type: e.type, aoe: true }) + (zone === 'half' ? ' (Splash: half)' : '') + ev);
-    else log(`${o.name} takes no damage${ev}.`);
-    lines.push(`${o.name}: ${amt}${zone === 'half' ? ' (splash)' : ''}${ev ? (ev.includes('✓') ? ' · evaded half' : '') : ''}`);
+    const amt = zone === 'full' ? r.total : Math.floor(r.total / 2);
+    if (areaCanDodge(o)) { held.push({ id: o.id, amt, zone: zone === 'half' ? 'half' : 'full' }); lines.push(`${o.name}: ${amt} coming · Evade?`); continue; } // v.0298: they choose
+    if (amt) log(applyDamage(o, amt, { type: e.type, aoe: true }) + (zone === 'half' ? ' (Splash: half)' : ''));
+    else log(`${o.name} takes no damage.`);
+    lines.push(`${o.name}: ${amt}${zone === 'half' ? ' (splash)' : ''}`);
   }
+  if (held.length) areaHoldStart({ label: `${src.name}'s ${name}`, srcId: src.id, dc, type: e.type, hits: held });
   try { pushVfx(src, { x: at.x, y: at.y, size: 1 }, { type: 'burst', color: '#f97316' }); } catch (x) {}
   state.boom = { id: uid(), t: Date.now(), x: at.x, y: at.y, e: { blast: e.blast, splash: e.splash } };
   state.fx = { ids: caught.map(c => c.o.id), color: '#f97316', t: Date.now() };

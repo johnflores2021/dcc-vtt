@@ -40,10 +40,27 @@ scenario('Explosives', 'From the Hotlist it isn’t wasted', 'Using Dynamite fro
   let r; mutate(() => { r = useHotbar(fr, 0); }); await T.wait(50);
   T.check('still have it', num(it.qty) === 1 && fr.inventory.includes(it)); T.check('aiming started', !!expAim); expAimStop();
 });
-scenario('Explosives', 'Allies caught in the blast Evade', 'Frank’s throw catches Alyssa: she rolls Evade against the throw and a success halves it.', async T => {
+scenario('Explosives', 'Caught in a friend’s blast: Evade costs an Action', 'Frank’s Dynamite catches Alyssa in a fight’s Step 4. Nothing lands until she picks: Evade (1 Action, halves on a success) or take it. With no Action left she just takes it.', async T => {
   T.board({ cols: 30 });
-  const fr = T.crawler({ name: 'Frank', x: 2, y: 5, str: 10, int: 8 }), al = T.crawler({ name: 'Alyssa', x: 12, y: 5, dex: 14, hbSlots: 40, hb: 40 }), it = normItem({ id: 'dyn4', name: 'Stick of Good Goblin Dynamite', slot: 'none', consumable: true, qty: 1, notes: '2d6 Bludgeoning, 5ft Blast radius +5ft Splash.' }); fr.inventory.push(it); T.show();
-  T.roll(20, 20, 20, 20); mutate(() => expThrow(fr, it.id, 12, 5)); T.roll(); mutate(() => revealRoll()); await T.wait(300);
-  const L = state.log.filter(l => /Alyssa takes|Alyssa takes no/.test(l)).slice(-1)[0] || '';
-  T.check('Alyssa rolled Evade', /Evade \d+ vs \d+/.test(L), L);
+  const fr = T.crawler({ name: 'Frank', x: 2, y: 5, str: 10, int: 8 }), al = T.crawler({ name: 'Alyssa', x: 12, y: 5, dex: 14, hbSlots: 40, hb: 40 }), bo = T.crawler({ name: 'Bob', x: 13, y: 5, hbSlots: 40, hb: 40 });
+  const mk = id => { const i = normItem({ id, name: 'Stick of Good Goblin Dynamite', slot: 'none', consumable: true, qty: 1, notes: '2d6 Bludgeoning, 5ft Blast radius +5ft Splash.' }); fr.inventory.push(i); fr.hotbar[0] = { type: 'item', ref: id }; return i; };
+  const g = T.mob({ name: 'Goblin', x: 20, y: 9 }); await T.fight(); state.combat.step = 3; fr.actions = 2; al.actions = 1; bo.actions = 0; T.show();
+  const it = mk('dyn4'); T.roll(20, 20, 20, 20, 6, 6); mutate(() => expThrow(fr, it.id, 12, 5)); mutate(() => revealRoll()); await T.wait(200);
+  const held = areaMine();
+  T.check('Alyssa is asked (has an Action)', held.some(z => z.x.id === al.id) && al.hb === 40, held.map(z => tok(z.x.id).name).join(','));
+  T.check('Bob, out of Actions, took it straight away', !held.some(z => z.x.id === bo.id) && bo.hb < 40, bo.hb);
+  T.roll(20); mutate(() => areaChoose(held[0].h.id, al.id, 'evade'));
+  T.check('her Evade spent the Action', al.actions === 0, al.actions);
+  T.check('and halved it', 40 - al.hb <= 6 && al.hb < 40, al.hb);
+  T.check('nothing left waiting', !areaMine().length);
+});
+scenario('Explosives', 'Throwing R10 picks the bounce', 'A miss at Throwing Rank 10 shows a compass instead of rolling the d8; picking east lands it east.', async T => {
+  T.board({ cols: 30 });
+  const fr = T.crawler({ name: 'Frank', x: 2, y: 5, str: 10, int: 8, skills: [{ name: 'Throwing', rank: 10 }, { name: 'Goblin Explosives', rank: 15 }] }), it = normItem({ id: 'dyn5', name: 'Stick of Good Goblin Dynamite', slot: 'none', consumable: true, qty: 1, notes: '2d6 Bludgeoning, 5ft Blast radius +5ft Splash.' }); fr.inventory.push(it); T.show();
+  state.boom = null; T.roll(20, 5); mutate(() => expThrow(fr, it.id, 12, 5)); state.roll.total = 0; mutate(() => revealRoll()); await T.wait(150);
+  const sc = state.expScatter;
+  T.check('no blast yet: the compass is up', sc && !state.boom, JSON.stringify(sc));
+  T.check('GM sees the compass card', !!document.querySelector('#gmAreaPop .bcGrid'));
+  mutate(() => bouncePick(sc.id, 2)); await T.wait(100);
+  T.check('it landed east of the spot', state.boom && state.boom.x > 12 && state.boom.y === 5, state.boom && `${state.boom.x},${state.boom.y}`);
 });
