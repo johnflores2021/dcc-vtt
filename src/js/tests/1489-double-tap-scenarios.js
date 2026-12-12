@@ -1,0 +1,44 @@
+/* ---------- v.0302: Double Tap ---------- */
+async function scnDtSetup(T, rank) {
+  T.board({ cols: 20, rows: 10 });
+  const c = T.crawler({ name: 'Testy', x: 3, y: 5, dex: 10, str: 10, skills: [{ name: 'Double Tap', rank }, { name: 'Unarmed Combat', rank: 5 }] });
+  const g = T.mob({ name: 'Goblin', x: 4, y: 5, hbSlots: 60, hb: 60, dex: 1, dr: 0 }), g2 = T.mob({ name: 'Goblin 2', x: 4, y: 6, hbSlots: 60, hb: 60, dex: 1 });
+  mutate(() => { startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 0; c.actions = 2; delete g.unaware; delete g2.unaware; });
+  return { c, g, g2, k: String(crawlerAttacks(c).findIndex(a => /unarmed/i.test(a.name))) };
+}
+async function scnDtSwing(T, c, tgt, k, ...dice) {
+  T.roll(...dice); act('inspAttack', c.id, { dataset: { k, tgt: tgt.id } }); const r = state.roll;
+  if (r && !r.revealed) mutate(() => revealRoll()); await T.wait(50);
+  if (r && SUCCESS_TIERS.includes(r.tier) && !r.damageDone) mutate(() => rollCrawlerDamage());
+  if (state.roll === r) mutate(() => closeRoll()); return r;
+}
+scenario('Spells & Skills', 'Double Tap: declare it, then the 2nd shot becomes a Critical', 'Testy (Double Tap R10) declares in Step 1. 1st Attack has Advantage and hits, so the 2nd hit is upgraded to a Critical Hit. He can’t switch targets or Evade that round; it can’t be declared in Act.', async T => {
+  const { c, g, g2, k } = await scnDtSetup(T, 10); T.show();
+  let why = ''; mutate(() => { why = dtSet(c, true, false); });
+  T.check('declared in Declare', why === '' && dtOn(c), why);
+  T.check('the box shows on his deck’s Combat tab', /Double Tap · ON/.test(dtBoxHTML(c, false)));
+  T.check('no Evading this round', /Double Tap/.test(debuffBlock(c, 'evade')));
+  mutate(() => { state.combat.step = 3; });
+  T.check('too late to call it off', /Too late/.test(dtSet(c, false, false)));
+  const r1 = await scnDtSwing(T, c, g, k, 14, 14);
+  T.check('1st Attack rolled with Advantage', r1 && r1.dice.length === 2 && /Advantage/.test(r1.modText), r1 && r1.modText);
+  T.check('it hit', r1 && SUCCESS_TIERS.includes(r1.tier), r1 && r1.tier);
+  const before = state.roll; T.roll(15); act('inspAttack', c.id, { dataset: { k, tgt: g2.id } });
+  T.check('can’t switch to another target', state.roll === before || !state.roll || state.roll.ctx.targetId !== g2.id);
+  if (state.roll && state.roll !== before) mutate(() => closeRoll());
+  const r2 = await scnDtSwing(T, c, g, k, 12);
+  T.check('2nd hit upgraded to a Critical Hit', r2 && r2.tier === 'Critical Hit' && r2.dtUpgraded, r2 && r2.tier);
+  T.check('damage notes say so', r2 && r2.dmg && r2.dmg.notes.some(n => /Double Tap/.test(n)), r2 && r2.dmg && r2.dmg.notes.join(' | '));
+  mutate(() => { state.combat.step = 0; state.combat.round = 2; newRoundState(); });
+  T.check('wears off when the round ends', !dtOn(c));
+  mutate(() => { state.combat.step = 3; }); T.check('can’t declare in Act', /start of the round/.test(dtSet(c, true, false)));
+});
+scenario('Spells & Skills', 'Double Tap R15: Critical 2nd shot deals ×3 dice', 'At Rank 15 the 2nd Attack has Advantage and a Critical 2nd shot rolls its base dice ×3.', async T => {
+  const { c, g, k } = await scnDtSetup(T, 15);
+  mutate(() => dtSet(c, true, false)); mutate(() => { state.combat.step = 3; });
+  await scnDtSwing(T, c, g, k, 18, 18);
+  const base = splitDmg(crawlerAttacks(c)[+k].dmg).dice, n = (String(base).match(/(\d*)d\d+/g) || []).reduce((x, m) => x + (parseInt(m) || 1), 0);
+  const r2 = await scnDtSwing(T, c, g, k, 20, 20, 1, 1, 1, 1, 1, 1, 1, 1, 1);
+  T.check('2nd Attack had Advantage', r2 && r2.dice.length === 2, r2 && r2.dice);
+  T.check('base dice ×3', r2 && r2.dmg && r2.dmg.dice.filter(d => d.l === 'base').length === n * 3, r2 && r2.dmg && `${r2.dmg.dice.length} dice, base ${base}`);
+});
