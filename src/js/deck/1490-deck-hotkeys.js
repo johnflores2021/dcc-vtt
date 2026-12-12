@@ -1,5 +1,5 @@
 /* ---------- v.0302 (GM note): crawler-screen additions are hotkeys, not boxes ----------
-   Sneak, Search for traps, Double Tap and each explosive are single icons in the deck's action bar (with First Aid,
+   Sneak, Double Tap and each explosive (Search for traps was removed in v.0303: detection is automatic only) are single icons in the deck's action bar (with First Aid,
    Call a Play…). Hover for the details; one click does it. Greyed out when it can't be used right now.
      🥷 Sneak / Sneaking (click again to stop) · 🔍 Search · 🔫 Double Tap (lit while it's on) · 💣 one per explosive (×qty).
    Also fixes v.0293, where the new Sneak section replaced the deck's whole sneak/search area and the Search icon vanished. */
@@ -18,12 +18,7 @@ function hotkeysHTML(t) {
        <div class="tp-r1">${t.sneak ? 'Every Mob that gets a look at you checks your Stealth against its Surprise. Stay out of sight and out of the light.' : 'Free out of sight. In sight of a Mob it\'s a roll' + (c.active ? ' (1 Action, Disadvantage if Mobs in the fight are watching)' : '') + '. Mobs that see you later get a chance to notice you.'}</div>
        <div class="tp-s">${t.sneak ? 'Click to stop sneaking.' : 'Click to start sneaking.'}</div>`, t.sneak ? 'data-dkunsneak="1"' : 'data-dksneak="1"', false, !!t.sneak);
   }
-  // 🔍 Search for traps
-  if (!(c.active && c.step !== 3) && t.dying == null) {
-    const rk = rankOf(t, 'Detect Trap'), can = !c.active || num(t.actions) > 0;
-    btn(`${t.id}:search`, '🔍', 'Search', `<div class="tp-h"><b>Search for traps</b>${tag('Skill')}</div><div class="tp-r1">Look for hidden traps: everything within ${TRAP_SEARCH_FT} ft you can see.</div>${tline('Detect Trap', rk ? `Rank ${rk}` : 'untrained (Disadvantage)')}
-      ${tline('Cost', c.active ? '1 Action (Step 4)' : 'Free outside a fight')}<div class="tp-n">Each crawler gets one roll per trap (passive or search).</div><div class="tp-s">Click to search.</div>`, 'data-dksearch="1"', !can);
-  }
+  // 🔍 Search for traps: removed in v.0303 (GM ruling): trap detection is automatic only, no move-search-move
   // 🔫 Double Tap
   if (dtRank(t) && c.active && !c.quiet && t.dying == null) {
     const rk = dtRank(t), on = dtOn(t), why = dtWindowWhy(t), d = t.dtap || {}, canOff = on && d.n === 0 && c.step === 0;

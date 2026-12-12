@@ -145,6 +145,6 @@ if (IS_DECK) document.addEventListener('click', e => { const b = e.target.closes
 sneakGMHTML = (orig => function () {
   const h = orig(), crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && t.dying == null && inScene(t)), n = hiddenTraps().length;
   if (!crew.length || !n) return h;
-  return h + `<div class="sec"><h3>🔍 Traps</h3><div class="muted small" style="margin-bottom:6px">${n} hidden trap${n === 1 ? '' : 's'} on this map. Crawlers with Detect Trap get a check on their own within ${TRAP_PASSIVE_FT} ft. A search checks everything within ${TRAP_SEARCH_FT} ft${state.combat.active ? ' (1 Action, Step 4)' : ''}.</div>
-    ${crew.map(t => `<div class="row small"><span class="grow"><b>${esc(t.name)}</b> <span class="muted">Detect Trap ${rankOf(t, 'Detect Trap') ? 'R' + rankOf(t, 'Detect Trap') : 'untrained'}${rankOf(t, 'Acute Ears') ? ` · 👂 Acute Ears R${rankOf(t, 'Acute Ears')}` : ''}</span></span><button class="sm" data-act="trapSearch" data-id="${t.id}">Search</button></div>`).join('')}</div>`;
+  return h + `<div class="sec"><h3>🔍 Traps</h3><div class="muted small" style="margin-bottom:6px">${n} hidden trap${n === 1 ? '' : 's'} on this map. Crawlers with Detect Trap get a check on their own within ${TRAP_PASSIVE_FT} ft. (v.0303: no manual search; detection is automatic only.)</div>
+    ${crew.map(t => `<div class="row small"><span class="grow"><b>${esc(t.name)}</b> <span class="muted">Detect Trap ${rankOf(t, 'Detect Trap') ? 'R' + rankOf(t, 'Detect Trap') : 'untrained'}${rankOf(t, 'Acute Ears') ? ` · 👂 Acute Ears R${rankOf(t, 'Acute Ears')}` : ''}</span></span></div>`).join('')}</div>`;
 })(sneakGMHTML);
