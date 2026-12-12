@@ -65,3 +65,7 @@ scenario('Seeing', 'Stealth from the deck’s Skills tab starts sneaking', 'Test
   handleRequest({ kind: 'deckSkill', ref: 'Stealth', crawlerId: c.id, dev: 'scn' }); await T.wait(30);
   T.check('stopped', !c.sneak);
 });
+scenario('Seeing', 'The 🥷 Sneak hotkey shows even when no Mob is in sight', 'Testy’s deck gets no Mob tokens (the only Goblin is out of sight), but the Sneak icon is still on his Combat tab.', async T => {
+  T.board(); const c = T.crawler({ name: 'Testy', x: 1, y: 1, skills: [{ name: 'Stealth', rank: 3 }] });
+  T.check('the Sneak icon is there', /data-dksneak="1"/.test(hotkeysHTML(c)));
+});

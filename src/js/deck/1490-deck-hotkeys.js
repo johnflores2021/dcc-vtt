@@ -11,7 +11,8 @@ function hotkeysHTML(t) {
   };
   const tag = (txt, cat = 'skill') => `<span class="tp-tag icCat" style="${iconCatStyle(cat)}">${esc(txt)}</span>`;
   // 🥷 Sneak
-  if (state.tokens.some(m => m.kind === 'mob' && !m.dead && inScene(m)) && t.dying == null) {
+  // v.0307: always there (the deck only knows the Mobs the crawlers can see, so "any Mob on the map?" hid it wrongly)
+  if (t.dying == null) {
     const r = rankOf(t, 'Stealth');
     btn(`${t.id}:sneak`, '🥷', t.sneak ? 'Sneaking' : 'Sneak',
       `<div class="tp-h"><b>${t.sneak ? 'Sneaking' : 'Sneak'}</b>${tag('Skill')}</div>${tline('Stealth', r ? `Rank ${r}` : 'untrained (Disadvantage)')}
