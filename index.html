@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0310</title>
+<title>DCC VTT — Combat Core v.0311</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -10769,7 +10769,8 @@ function applyItemUse(t, i, u, a = {}) {
     case 'learnSpell': { const sp = findSpell(u.spell) || findSpell(ch), r = Math.max(1, dN(1, 6) - 1); (t.spells = t.spells || []).push({ name: sp, rank: r }); log(`📖 ${t.name} reads ${i.name} and learns ${sp} at Rank ${r} (1d6−1, minimum 1).`); celebrate('NEW SPELL', [`${t.name} learns ${sp}`, `Rank ${r}`], '#a78bfa'); return; }
     case 'scroll': { const sp = findSpell(u.spell) || findSpell(ch), r = num(u.rank, 1), d = spellDef(sp);
       log(`📜 ${t.name} reads a scroll of ${sp} (Rank ${r}, no Mana). It crumbles to dust.`);
-      if (isHealSpell(sp) && d) { const amt = healAmount(t, target, d.r1, r); if (amt) log(heal(target, amt.n)); } else if (!IS_PLAYER) toast(`${t.name} casts ${sp} (Rank ${r}) from a scroll: resolve its effect.`); return; }
+      if (typeof castFree === 'function') castFree(t, sp, r, target, 'a scroll'); // v.0311: Shield, healing, Torch, Puddle Jumper… work from a scroll too
+      else if (isHealSpell(sp) && d) { const amt = healAmount(t, target, d.r1, r); if (amt) log(heal(target, amt.n)); } else if (!IS_PLAYER) toast(`${t.name} casts ${sp} (Rank ${r}) from a scroll: resolve its effect.`); return; }
   }
 }
 useHotbar = (orig => function (t, i) {
@@ -24326,8 +24327,47 @@ scenario('Crawlers', 'The Torch orb unlocks, moves and docks again', 'Cody (Torc
   T.check('too far is refused', /only goes 20 ft/.test(orbSet(c, 9, 5)));
   mutate(() => orbSet(c, null)); T.check('docked again', !torchBuff(c).orb);
 });
+scenario('Crawlers', 'Loot box scrolls carry a random Spell and Rank', 'Spell Scrolls from boxes become "Scroll of <Spell> (Rank N)": better boxes and deeper Floors give higher Ranks and bigger Spells.', async T => {
+  T.board(); const lows = [], highs = [];
+  for (let i = 0; i < 40; i++) { lows.push(randomScroll('bronze', 1)); highs.push(randomScroll('legendary', 9)); }
+  const rk = s => s.use.rank, mana = s => scrollMana(spellDef(s.use.spell));
+  T.check('named for the Spell and Rank', lows.every(s => /^Scroll of .+ \(Rank \d+\)$/.test(s.name) && spellDef(s.use.spell)), lows[0].name);
+  T.check('Bronze on Floor 1: Rank 1–3, Mana ≤ 4', lows.every(s => rk(s) >= 1 && rk(s) <= 3 && mana(s) <= 4), lows.map(s => `${s.use.spell} R${rk(s)}`).slice(0, 5).join(', '));
+  T.check('Legendary on Floor 9: Rank 12–14', highs.every(s => rk(s) >= 12 && rk(s) <= 14), highs.map(rk).slice(0, 8).join(','));
+  let box; for (let i = 0; i < 60 && !(box && box.items.some(x => /^Scroll of/.test(x.name))); i++) box = rollLootBox('silver', null);
+  T.check('a box roll gives a named scroll, never a plain "Spell Scroll"', box.items.some(x => /^Scroll of/.test(x.name)) && !box.items.some(x => /^Spell Scroll/i.test(x.name)), box.items.map(x => x.name).join(', '));
+});
+/* ---------- v.0311 (GM request): every generated scroll carries a real Spell ----------
+   A "Spell Scroll" that comes out of a loot box (or any generic "Spell Scroll" in a bag) gets a random Spell and Rank,
+   and becomes "Scroll of <Spell> (Rank N)": one use, no Mana. Quality and the dungeon Floor both push it up:
+     Rank  = box base (Bronze 1 · Silver 2 · Gold 4 · Platinum 6 · Legendary 9 · Celestial 12) + Floor ÷ 3 + 0–2, max 15
+     Spell = any book Spell whose Mana cost fits the box: Bronze ≤ 3 · Silver ≤ 6 · Gold ≤ 10 · Platinum ≤ 15 ·
+             Legendary / Celestial anything, plus the Floor number on top of that cap.
+   "weak" scrolls count as Bronze, "Rare" ones as Legendary. Using one: attack Spells show up on the crawler's attacks
+   (pick a target), healing, Shield, Torch and Puddle Jumper work on their own; anything else tells the GM what was cast. */
+const SCROLL_TIER = { bronze: { base: 1, cap: 3 }, silver: { base: 2, cap: 6 }, gold: { base: 4, cap: 10 }, platinum: { base: 6, cap: 15 }, legendary: { base: 9, cap: 999 }, celestial: { base: 12, cap: 999 } };
+const scrollMana = d => { const m = parseInt(String((d && d.mana) || ''), 10); return isNaN(m) ? 999 : m; };
+function randomScroll(tier, floor) {
+  const T = SCROLL_TIER[tier] || SCROLL_TIER.silver, f = Math.max(1, num(floor, F()));
+  const cap = T.cap + f, pool = (CATALOG.spells || []).filter(d => scrollMana(d) <= cap);
+  const d = pick(pool.length ? pool : CATALOG.spells), rank = Math.max(1, Math.min(15, T.base + Math.floor(f / 3) + Math.floor(Math.random() * 3)));
+  return { name: `Scroll of ${d.n} (Rank ${rank})`, slot: 'none', qty: 1, consumable: true, notes: `One use, no Mana: casts ${d.n} at Rank ${rank}.${d.type ? ' ' + d.type + ' Spell.' : ''}`, use: { kind: 'scroll', spell: d.n, rank }, scrollTier: tier };
+}
+const GENERIC_SCROLL = /^(rare\s+)?spell scroll\b/i;
+const scrollTierOf = (name, tier) => /weak/i.test(name) ? 'bronze' : /^rare/i.test(name) ? 'legendary' : tier || 'silver';
+rollLootBox = (orig => function (tierKey) {
+  const box = orig.apply(this, arguments);
+  try { box.items = box.items.map(i => i && GENERIC_SCROLL.test(i.name || '') ? { ...randomScroll(scrollTierOf(i.name, tierKey), F()), qty: num(i.qty, 1), themed: i.themed } : i); } catch (e) { console.warn('scroll', e); }
+  return box;
+})(rollLootBox);
+// (kept on the item itself too, so it doesn't re-roll) a generic Spell Scroll already in a bag (from before v.0311, or added by hand) gets its Spell the first time it's seen
+normItem = (orig => function (i) {
+  const o = orig.apply(this, arguments);
+  try { if (o && GENERIC_SCROLL.test(o.name || '') && !(o.use && o.use.spell)) { const s = randomScroll(scrollTierOf(o.name, o.scrollTier), F()); const set = { name: s.name, notes: s.notes, use: s.use, consumable: true }; Object.assign(o, set); if (i && typeof i === 'object') Object.assign(i, set); } } catch (e) {}
+  return o;
+})(normItem);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0310';
+const APP_VERSION = 'v.0311';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

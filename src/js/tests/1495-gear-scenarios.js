@@ -76,3 +76,13 @@ scenario('Crawlers', 'The Torch orb unlocks, moves and docks again', 'Cody (Torc
   T.check('too far is refused', /only goes 20 ft/.test(orbSet(c, 9, 5)));
   mutate(() => orbSet(c, null)); T.check('docked again', !torchBuff(c).orb);
 });
+scenario('Crawlers', 'Loot box scrolls carry a random Spell and Rank', 'Spell Scrolls from boxes become "Scroll of <Spell> (Rank N)": better boxes and deeper Floors give higher Ranks and bigger Spells.', async T => {
+  T.board(); const lows = [], highs = [];
+  for (let i = 0; i < 40; i++) { lows.push(randomScroll('bronze', 1)); highs.push(randomScroll('legendary', 9)); }
+  const rk = s => s.use.rank, mana = s => scrollMana(spellDef(s.use.spell));
+  T.check('named for the Spell and Rank', lows.every(s => /^Scroll of .+ \(Rank \d+\)$/.test(s.name) && spellDef(s.use.spell)), lows[0].name);
+  T.check('Bronze on Floor 1: Rank 1–3, Mana ≤ 4', lows.every(s => rk(s) >= 1 && rk(s) <= 3 && mana(s) <= 4), lows.map(s => `${s.use.spell} R${rk(s)}`).slice(0, 5).join(', '));
+  T.check('Legendary on Floor 9: Rank 12–14', highs.every(s => rk(s) >= 12 && rk(s) <= 14), highs.map(rk).slice(0, 8).join(','));
+  let box; for (let i = 0; i < 60 && !(box && box.items.some(x => /^Scroll of/.test(x.name))); i++) box = rollLootBox('silver', null);
+  T.check('a box roll gives a named scroll, never a plain "Spell Scroll"', box.items.some(x => /^Scroll of/.test(x.name)) && !box.items.some(x => /^Spell Scroll/i.test(x.name)), box.items.map(x => x.name).join(', '));
+});

@@ -63,7 +63,8 @@ function applyItemUse(t, i, u, a = {}) {
     case 'learnSpell': { const sp = findSpell(u.spell) || findSpell(ch), r = Math.max(1, dN(1, 6) - 1); (t.spells = t.spells || []).push({ name: sp, rank: r }); log(`📖 ${t.name} reads ${i.name} and learns ${sp} at Rank ${r} (1d6−1, minimum 1).`); celebrate('NEW SPELL', [`${t.name} learns ${sp}`, `Rank ${r}`], '#a78bfa'); return; }
     case 'scroll': { const sp = findSpell(u.spell) || findSpell(ch), r = num(u.rank, 1), d = spellDef(sp);
       log(`📜 ${t.name} reads a scroll of ${sp} (Rank ${r}, no Mana). It crumbles to dust.`);
-      if (isHealSpell(sp) && d) { const amt = healAmount(t, target, d.r1, r); if (amt) log(heal(target, amt.n)); } else if (!IS_PLAYER) toast(`${t.name} casts ${sp} (Rank ${r}) from a scroll: resolve its effect.`); return; }
+      if (typeof castFree === 'function') castFree(t, sp, r, target, 'a scroll'); // v.0311: Shield, healing, Torch, Puddle Jumper… work from a scroll too
+      else if (isHealSpell(sp) && d) { const amt = healAmount(t, target, d.r1, r); if (amt) log(heal(target, amt.n)); } else if (!IS_PLAYER) toast(`${t.name} casts ${sp} (Rank ${r}) from a scroll: resolve its effect.`); return; }
   }
 }
 useHotbar = (orig => function (t, i) {
