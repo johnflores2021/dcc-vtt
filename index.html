@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0314</title>
+<title>DCC VTT — Combat Core v.0315</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -24678,8 +24678,25 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .packSlot.empty { display: flex; align-items: center; justify-content: center; border: 1px dashed rgba(148,163,184,.4); border-radius: 10px; color: #64748b; font-size: 22px; cursor: pointer }
   .packSlot.empty select { position: absolute; inset: 0; opacity: 0; cursor: pointer }
 </style>`);
+/* ---------- v.0315 (GM rule, standing): the deck's Combat tab keeps its order ----------
+   Whatever gets added later, the Combat tab is laid out in this order after every render:
+     hotkey icons (🥷 Sneak, 💣 Dynamite, 🔫 Double Tap…) → ⚡ Hotlist / 🛠 Skills tabs and their icon bars → potion belt
+     → 💣 Bomb Belt and 🏹 Quiver strips → everything else (🌍 Around you…).
+   So the Hotlist and Skills always sit right below the hotkeys, and the Bomb Belt / Quiver sit below the potion belt.
+   New Combat-tab additions should be hotkeys in the icon row, not boxes (GM note, v.0302). Keep this file last among the
+   deck add-ons (its number is the highest of them) so it runs after everything else has drawn. */
+function deckCombatOrder() {
+  if (!IS_DECK || deckTab !== 'combat') return;
+  const body = document.querySelector('#deckApp .deckBody') || document.querySelector('#deckApp'); if (!body) return;
+  const kids = [...body.children], hk = kids.find(e => e.matches('.rxWrap')); if (!hk) return;
+  const tabs = kids.find(e => e.matches('.atkTabs')), bars = kids.filter(e => e.matches('.abWrap.icWrap, .abWrap.healWrap'));
+  const belt = kids.find(e => e.matches('.potionBelt, .pBelt')), packs = kids.find(e => e.matches('.packsRow'));
+  let at = hk; const place = el => { if (!el) return; if (at.nextElementSibling !== el) at.after(el); at = el; };
+  place(tabs); bars.forEach(place); place(belt); place(packs);
+}
+renderDeck = (orig => function () { const r = orig.apply(this, arguments); try { deckCombatOrder(); } catch (e) { console.warn('deck order', e); } return r; })(renderDeck);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0314';
+const APP_VERSION = 'v.0315';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
