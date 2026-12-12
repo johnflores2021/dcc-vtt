@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0290</title>
+<title>DCC VTT — Combat Core v.0291</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -8125,6 +8125,98 @@ moveRules = (orig => function (t, d, alt) {
       }
     }
   } catch (e) { console.warn('trap walk check', e); }
+  return ok;
+})(moveRules);
+/* ---------- v.0291 (GM request): a move is walked square by square, so things along the way happen ----------
+   Before, a move only looked at the square it ended on, and a GM drag or a deck move skipped the hidden-Mob spot check
+   until the next click. Now every crawler move on the battle board (GM drag, deck, CPU crawler) is walked along its path:
+   • 👀 Spotted: the first square where a Mob can see the crawler (in line of sight, within 120 ft, the crawler not in
+     darkness unless the Mob sees in the dark, the crawler not 🥷 unnoticed), the crawler stops dead and "SPOTTED!" goes up.
+     Out of a fight, the fight starts straight at Declare with the Mob AI's turns planned (no Surprise round), like a
+     spotted peek. In a fight, 💤 unaware Mobs that see them join the fight on the spot instead of at the next round, and
+     the crawler only pays for the squares they actually walked. Mobs the GM has hidden are lying in wait: they don't
+     give themselves away by "spotting" anyone (the crawlers' Perception rolls handle those).
+   • 👁 Hidden Mobs: the crawler gets their spot rolls (the usual two per hidden Mob, logged in 🙈 Hidden rolls) from the
+     squares they pass, not only where they stop, and right away instead of on your next click.
+   • A Mob the crawler saw on the way stays known (its red ping shows once it's out of sight).
+   • 🌋 Lava and acid the crawler walks through get the same GM reminder as ending a move in them.
+   • ⚡ Scramble (XCOM style, in a fight only): the Mobs that just joined get one free move-only reposition right away (one
+     Move + its 10 ft Step, no attacks), toward where the Mob AI wants them. Then the crawler carries on with whatever
+     Actions they have left and the round goes on. With the Mob AI off they just join, and you move them.
+   Sits under the Action bookkeeping, so a crawler stopped early only pays for the squares they moved. Setup and Alt-drops skip it. */
+const walkProxy = (t, q) => ({ ...t, x: q.x, y: q.y });
+function walkSeers(t, pos) { // the Mobs that can see a crawler standing at pos
+  if (t.sneak) return [];
+  return state.tokens.filter(m => m.kind === 'mob' && !m.dead && !m.hidden && !m.mindControl && inScene(m) && m.x != null
+    && (!state.combat.active || m.unaware) && mobSeesCrawler(m, pos));
+}
+function walkInteract(t, d) { // returns true if the crawler was stopped early
+  const from = { x: Math.round(d.start.x), y: Math.round(d.start.y) }, to = { x: Math.round(t.x), y: Math.round(t.y) };
+  if (from.x === to.x && from.y === to.y) return false;
+  const p = findPath(t, from, to), path = (p && p.path) || [from, to];
+  let dg = null; try { dg = drag; drag = null; } catch (e) {} // the fog's "hold still while dragging" mustn't freeze the walk
+  const hot = new Set(); let stopAt = null, seers = [];
+  try {
+    for (let i = 1; i < path.length; i++) {
+      const q = path[i], pos = walkProxy(t, q), last = i === path.length - 1;
+      // hidden Mobs: spot rolls from this square (detectSweep reads the token's real position, so stand it here for a moment)
+      if (state.tokens.some(m => m.kind === 'mob' && m.hidden && !m.dead && inScene(m) && losOK(pos, m))) {
+        const hx = t.x, hy = t.y; t.x = q.x; t.y = q.y; try { detectSweep(); } finally { t.x = hx; t.y = hy; }
+      }
+      for (const m of state.tokens) if (m.kind === 'mob' && !m.dead && !m.hidden && inScene(m) && losOK(pos, m)) m.crewKnows = 1;
+      if (!last) { const k = tokenCells(pos).map(c => waterMap()[c]).find(w => w === 'lava' || w === 'acid'); if (k) hot.add(k); }
+      seers = walkSeers(t, pos);
+      if (seers.length) { stopAt = q; break; }
+    }
+  } finally { try { drag = dg; } catch (e) {} }
+  hot.forEach(k => { const msg = k === 'lava' ? `🌋 ${t.name} wades through lava. GM: apply Fire damage.` : `🧪 ${t.name} wades through acid. GM: apply Acid damage.`; log(msg); toast(msg); });
+  if (!stopAt) return false;
+  const early = stopAt.x !== to.x || stopAt.y !== to.y;
+  t.x = stopAt.x; t.y = stopAt.y;
+  const names = `${seers[0].name}${seers.length > 1 ? ` and ${seers.length - 1} more` : ''}`;
+  if (!state.combat.active) {
+    noticedFight(t, seers, `${names} spot${seers.length > 1 ? '' : 's'} ${t.name}`);
+  } else {
+    const joined = [...new Set([...seers, ...engageGroup(seers, true)])];
+    joined.forEach(m => { delete m.engFresh; m.aiGrudge = m.aiGrudge || t.id; });
+    log(`👀 ${names} spot${seers.length > 1 ? '' : 's'} ${t.name} and join${seers.length > 1 ? '' : 's'} the fight.`);
+    walkScramble(joined);
+  }
+  celebrate('👀 SPOTTED!', [`${names} spotted ${t.name}`, state.combat.round === 1 && state.combat.step === 0 ? 'Round 1 · Mobs act first' : 'They join the fight'], '#ef4444');
+  floatText(t, '👀 Spotted!', '#f87171');
+  deckNote(t, `👀 Spotted! ${seers[0].name} saw you${early ? ', and you stopped where you were' : ''}.`);
+  if (early) log(`🛑 ${t.name} stops in their tracks.`);
+  return early;
+}
+function walkScramble(mobs) { // one free Move (+ Step) for each newly alerted Mob, no attack
+  if (typeof aiOn === 'function' && !aiOn()) return;
+  const moved = [];
+  for (const m of mobs) {
+    if (!m || m.dead || m.aiOff || /NPC \(non-hostile/.test(m.notes || '')) continue;
+    const budget = aiMove(m) ? aiMove(m) + mobLegs(m).stp : 0; if (!budget) continue;
+    let plan = null; try { plan = aiPlanOne(m, []); } catch (e) {} if (!plan || !plan.moveTo) continue;
+    const p = findPath(m, { x: m.x, y: m.y }, plan.moveTo); if (!p) continue;
+    const traps = aiTrapCells(); let to = null;
+    for (const q of p.path.slice(1)) { // as far along its planned route as one Move takes it
+      const sub = findPath(m, { x: m.x, y: m.y }, q); if (!sub || sub.cost > budget) break;
+      if (!traps.has(CK(q.x, q.y)) && !aiTaken(m, q.x, q.y, [])) to = q;
+    }
+    if (!to) continue;
+    m.x = to.x; m.y = to.y; moved.push(m); floatText(m, '⚡ Scramble', '#fbbf24');
+  }
+  if (moved.length) log(`⚡ ${moved.map(m => m.name).join(', ')} scramble${moved.length === 1 ? 's' : ''} into position (a free Move, no attack).`);
+}
+moveRules = (orig => function (t, d, alt) {
+  const ok = orig.apply(this, arguments);
+  try {
+    if (!ok || alt || IS_PLAYER || !t || t.kind !== 'crawler' || t.dead || !inScene(t) || state.mode !== 'combat' || !d || !d.start) return ok;
+    if (typeof checksPaused === 'function' && checksPaused()) return ok;
+    if (moveActCounts(t)) { // in a fight: a move the crawler can't afford is refused next (by the Action bookkeeping), so nothing happens along it
+      const p = findPath(t, { x: Math.round(d.start.x), y: Math.round(d.start.y) }, { x: Math.round(t.x), y: Math.round(t.y) });
+      if (!p || movePlan2(t, p.cost).k > num(t.actions)) return ok;
+    }
+    walkInteract(t, d);
+  } catch (e) { console.warn('walk interactions', e); }
   return ok;
 })(moveRules);
 /* ---------- Look for Clues, Help, Skip animations, the Rule of Three, the minimap (Core Rulebook p. 17, 64, 85, 95) ---------- */
@@ -22119,8 +22211,75 @@ function healTabBuild() {
 }
 renderDeck = (orig => function () { const r = orig.apply(this, arguments); if (IS_DECK) try { healTabBuild(); } catch (e) { console.warn('healing tab', e); } return r; })(renderDeck);
 document.head.insertAdjacentHTML('beforeend', `<style>.atkTabs [data-dkatktab="heal"].pri { background: #166534; border-color: #22c55e; color: #dcfce7 }</style>`);
+/* ---------- v.0291 (GM request): traps go off along the path a crawler actually walked ----------
+   Before, a trap checked a straight line from where the crawler started to where they stopped: a crawler walking an
+   L-shaped corridor could step right over a pit around the corner without setting it off, and a trap in the next room
+   could go off because the straight line crossed it through the wall. Now it's the same path the move took (the one the
+   Detect Trap check uses). A token Alt-dropped somewhere it has no path to only counts the square it lands on. */
+trapPath = (orig => function (a, b) {
+  const t = b && b.t;
+  if (!t || t.kind !== 'crawler' || state.mode !== 'combat' || (exploringParty() && state.party && state.party.set)) return orig(a, b);
+  try {
+    const p = findPath({ ...t, x: a.x, y: a.y }, { x: a.x, y: a.y }, { x: b.x, y: b.y });
+    if (p && p.path && p.path.length > 1) return p.path.slice(1).map(q => ({ x: q.x, y: q.y }));
+    if (!p) return [{ x: b.x, y: b.y }];
+  } catch (e) {}
+  return orig(a, b);
+})(trapPath);
+/* ---------- v.0291: scenarios for moves walked square by square ---------- */
+// a GM drag, the way the board does it: drop, check the move, update the board
+const scnDrag = (t, x, y) => { const start = { x: t.x, y: t.y }; t.x = x; t.y = y; const ok = moveRules(t, { id: t.id, start, moved: true }, false); commit(); return ok; };
+const SCN_GAP = [[10, 0, 10, 2, 'wall'], [10, 3, 10, 12, 'wall']]; // a wall at x 10 with a gap in the top row
+scenario('Seeing', 'Walking into a Mob’s view: spotted', 'Testy walks through a gap into a Goblin’s sight: he stops on the first square it can see him, “SPOTTED!”, and the fight starts with the Mobs first.', async T => {
+  T.board({ cols: 40, walls: SCN_GAP });
+  const cody = T.crawler({ name: 'Testy', x: 2, y: 8 }), m = T.mob({ name: 'Goblin', x: 25, y: 2 }); T.show();
+  await T.say('Testy heads for the far end of the corridor…'); scnDrag(cody, 20, 2); await T.wait(1500);
+  T.check('he stopped where the Goblin first saw him', cody.x === 10 && cody.y === 2, `${cody.x},${cody.y}`);
+  T.check('the fight started at Round 1, Declare', state.combat.active && state.combat.round === 1 && state.combat.step === 0, `${state.combat.round}/${state.combat.step}`);
+  T.check('the Goblin has its turn planned', T.mine(m).length > 0);
+  T.check('“SPOTTED!” went up', /SPOTTED/.test((state.celebrate || {}).title || ''));
+});
+scenario('Seeing', 'Darkness and sneaking keep you unseen', 'In the dark without a light, and then sneaking in the light, Testy walks past the Goblin’s doorway without being spotted.', async T => {
+  T.board({ cols: 40, walls: SCN_GAP, ambient: 'dark' });
+  const cody = T.crawler({ name: 'Testy', x: 2, y: 8 }); T.mob({ name: 'Goblin', x: 25, y: 2 }); T.show();
+  scnDrag(cody, 20, 2); await T.wait(600);
+  T.check('in the dark, no fight', !state.combat.active); T.check('and he got all the way there', cody.x === 20);
+  T.board({ cols: 40, walls: SCN_GAP });
+  const c2 = T.crawler({ name: 'Testy', x: 2, y: 8 }); T.mob({ name: 'Goblin', x: 25, y: 2 }); T.show(); c2.sneak = { rank: 3 };
+  scnDrag(c2, 20, 2); await T.wait(600);
+  T.check('sneaking, no fight', !state.combat.active);
+});
+scenario('Seeing', 'Spot rolls on the way past', 'Testy walks past a hidden Lurker’s alcove and ends out of its sight: he still gets his two Perception rolls, right away.', async T => {
+  T.board({ cols: 40, walls: [...SCN_GAP, [25, 0, 25, 2, 'wall'], [25, 3, 25, 12, 'wall']] }); state.gmHidden = [];
+  const cody = T.crawler({ name: 'Testy', x: 2, y: 8 }); T.mob({ name: 'Lurker', x: 17, y: 4, hidden: true, surpriseAdj: 40 }); T.show();
+  scnDrag(cody, 30, 8); await T.wait(600);
+  const n = (state.gmHidden || []).filter(h => h.cat === 'spot').length;
+  T.check('two spot rolls, logged in 🙈 Hidden rolls', n === 2, n);
+});
+scenario('Rounds & board', 'Spotted mid-fight: the Mobs scramble', 'In his Act step Testy steps into an unaware Goblin’s view: it joins, gets a free Move toward him (no attack), and Testy only pays for what he walked.', async T => {
+  T.board({ cols: 40, walls: SCN_GAP });
+  const cody = T.crawler({ name: 'Testy', x: 8, y: 6 }), br = T.mob({ name: 'Brute', x: 4, y: 10 }), g = T.mob({ name: 'Goblin', x: 30, y: 2 }); T.show();
+  await T.fight(br); while (state.combat.step !== 3) await T.next(1);
+  T.check('the Goblin starts out unaware', !!g.unaware);
+  await T.say('Testy heads up through the gap…'); scnDrag(cody, 13, 2); await T.wait(1500);
+  T.check('he stopped in the gap', cody.x === 10 && cody.y === 2, `${cody.x},${cody.y}`);
+  T.check('the Goblin joined the fight', !g.unaware);
+  T.check('it scrambled closer', g.x < 30, g.x);
+  T.check('one Move Action spent, one left', cody.actions === 1, cody.actions);
+});
+scenario('Traps', 'Traps follow the path you walked', 'A pit around a corner goes off when Testy walks over it; a pit in the next room doesn’t, even though a straight line would cross it.', async T => {
+  const tpl = OBJECT_TEMPLATES.find(o => o.name === 'Spike Pit Trap');
+  T.board({ cols: 12, rows: 10, walls: [[0, 2, 7, 2, 'wall'], [0, 3, 6, 3, 'wall'], [7, 2, 7, 9, 'wall'], [6, 3, 6, 9, 'wall']] });
+  const cody = T.crawler({ name: 'Testy', x: 0, y: 2 }); let o; mutate(() => { o = placeObject(tpl, 6, 2); });
+  scnDrag(cody, 6, 7); await T.wait(800);
+  T.check('the pit around the corner went off', !o.trap.armed);
+  T.board({ cols: 12, rows: 10, walls: [[1, 5, 12, 5, 'wall']] });
+  const c2 = T.crawler({ name: 'Testy', x: 5, y: 3 }); let o2; mutate(() => { o2 = placeObject(tpl, 3, 5); });
+  scnDrag(c2, 1, 7); await T.wait(800);
+  T.check('the pit in the next room didn’t', !!o2.trap.armed);
+});
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0290';
+const APP_VERSION = 'v.0291';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

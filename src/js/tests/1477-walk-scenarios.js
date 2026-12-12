@@ -1,0 +1,52 @@
+/* ---------- v.0291: scenarios for moves walked square by square ---------- */
+// a GM drag, the way the board does it: drop, check the move, update the board
+const scnDrag = (t, x, y) => { const start = { x: t.x, y: t.y }; t.x = x; t.y = y; const ok = moveRules(t, { id: t.id, start, moved: true }, false); commit(); return ok; };
+const SCN_GAP = [[10, 0, 10, 2, 'wall'], [10, 3, 10, 12, 'wall']]; // a wall at x 10 with a gap in the top row
+scenario('Seeing', 'Walking into a Mob’s view: spotted', 'Testy walks through a gap into a Goblin’s sight: he stops on the first square it can see him, “SPOTTED!”, and the fight starts with the Mobs first.', async T => {
+  T.board({ cols: 40, walls: SCN_GAP });
+  const cody = T.crawler({ name: 'Testy', x: 2, y: 8 }), m = T.mob({ name: 'Goblin', x: 25, y: 2 }); T.show();
+  await T.say('Testy heads for the far end of the corridor…'); scnDrag(cody, 20, 2); await T.wait(1500);
+  T.check('he stopped where the Goblin first saw him', cody.x === 10 && cody.y === 2, `${cody.x},${cody.y}`);
+  T.check('the fight started at Round 1, Declare', state.combat.active && state.combat.round === 1 && state.combat.step === 0, `${state.combat.round}/${state.combat.step}`);
+  T.check('the Goblin has its turn planned', T.mine(m).length > 0);
+  T.check('“SPOTTED!” went up', /SPOTTED/.test((state.celebrate || {}).title || ''));
+});
+scenario('Seeing', 'Darkness and sneaking keep you unseen', 'In the dark without a light, and then sneaking in the light, Testy walks past the Goblin’s doorway without being spotted.', async T => {
+  T.board({ cols: 40, walls: SCN_GAP, ambient: 'dark' });
+  const cody = T.crawler({ name: 'Testy', x: 2, y: 8 }); T.mob({ name: 'Goblin', x: 25, y: 2 }); T.show();
+  scnDrag(cody, 20, 2); await T.wait(600);
+  T.check('in the dark, no fight', !state.combat.active); T.check('and he got all the way there', cody.x === 20);
+  T.board({ cols: 40, walls: SCN_GAP });
+  const c2 = T.crawler({ name: 'Testy', x: 2, y: 8 }); T.mob({ name: 'Goblin', x: 25, y: 2 }); T.show(); c2.sneak = { rank: 3 };
+  scnDrag(c2, 20, 2); await T.wait(600);
+  T.check('sneaking, no fight', !state.combat.active);
+});
+scenario('Seeing', 'Spot rolls on the way past', 'Testy walks past a hidden Lurker’s alcove and ends out of its sight: he still gets his two Perception rolls, right away.', async T => {
+  T.board({ cols: 40, walls: [...SCN_GAP, [25, 0, 25, 2, 'wall'], [25, 3, 25, 12, 'wall']] }); state.gmHidden = [];
+  const cody = T.crawler({ name: 'Testy', x: 2, y: 8 }); T.mob({ name: 'Lurker', x: 17, y: 4, hidden: true, surpriseAdj: 40 }); T.show();
+  scnDrag(cody, 30, 8); await T.wait(600);
+  const n = (state.gmHidden || []).filter(h => h.cat === 'spot').length;
+  T.check('two spot rolls, logged in 🙈 Hidden rolls', n === 2, n);
+});
+scenario('Rounds & board', 'Spotted mid-fight: the Mobs scramble', 'In his Act step Testy steps into an unaware Goblin’s view: it joins, gets a free Move toward him (no attack), and Testy only pays for what he walked.', async T => {
+  T.board({ cols: 40, walls: SCN_GAP });
+  const cody = T.crawler({ name: 'Testy', x: 8, y: 6 }), br = T.mob({ name: 'Brute', x: 4, y: 10 }), g = T.mob({ name: 'Goblin', x: 30, y: 2 }); T.show();
+  await T.fight(br); while (state.combat.step !== 3) await T.next(1);
+  T.check('the Goblin starts out unaware', !!g.unaware);
+  await T.say('Testy heads up through the gap…'); scnDrag(cody, 13, 2); await T.wait(1500);
+  T.check('he stopped in the gap', cody.x === 10 && cody.y === 2, `${cody.x},${cody.y}`);
+  T.check('the Goblin joined the fight', !g.unaware);
+  T.check('it scrambled closer', g.x < 30, g.x);
+  T.check('one Move Action spent, one left', cody.actions === 1, cody.actions);
+});
+scenario('Traps', 'Traps follow the path you walked', 'A pit around a corner goes off when Testy walks over it; a pit in the next room doesn’t, even though a straight line would cross it.', async T => {
+  const tpl = OBJECT_TEMPLATES.find(o => o.name === 'Spike Pit Trap');
+  T.board({ cols: 12, rows: 10, walls: [[0, 2, 7, 2, 'wall'], [0, 3, 6, 3, 'wall'], [7, 2, 7, 9, 'wall'], [6, 3, 6, 9, 'wall']] });
+  const cody = T.crawler({ name: 'Testy', x: 0, y: 2 }); let o; mutate(() => { o = placeObject(tpl, 6, 2); });
+  scnDrag(cody, 6, 7); await T.wait(800);
+  T.check('the pit around the corner went off', !o.trap.armed);
+  T.board({ cols: 12, rows: 10, walls: [[1, 5, 12, 5, 'wall']] });
+  const c2 = T.crawler({ name: 'Testy', x: 5, y: 3 }); let o2; mutate(() => { o2 = placeObject(tpl, 3, 5); });
+  scnDrag(c2, 1, 7); await T.wait(800);
+  T.check('the pit in the next room didn’t', !!o2.trap.armed);
+});
