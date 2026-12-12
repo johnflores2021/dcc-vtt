@@ -90,7 +90,8 @@ scenario('Crawlers', 'Heavy payload arrows and Payload Rigging', 'A rigged arrow
   T.board({ cols: 20 }); const c = T.crawler({ name: 'Donny', x: 2, y: 5, dex: 12, skills: [{ name: 'Bow', rank: 3 }] }), g = T.mob({ name: 'Goblin', x: 9, y: 5, hbSlots: 60, hb: 60, dex: 1, dr: 0 }), g2 = T.mob({ name: 'Goblin 2', x: 10, y: 5, hbSlots: 60, hb: 60, dex: 1, dr: 0 });
   mutate(() => { c.inventory.push({ id: 'pb', name: 'Plain Bow', slot: 'hand', skill: 'Bow', hands: 2, mods: {} }, { id: 'ar', name: 'Arrows', slot: 'none', qty: 5, mods: {} },
     normItem({ id: 'dy', name: 'Stick of Good Goblin Dynamite', slot: 'none', consumable: true, qty: 1, notes: '2d6 Bludgeoning, 5ft Blast radius +5ft Splash.' })); equipItem(c, 'pb'); });
-  let why; mutate(() => { why = rigArrow(c, 'dy'); });
+  mutate(() => { c.junk = 3; }); let why; T.roll(20); mutate(() => { why = rigArrow(c, 'dy'); }); if (state.roll && !state.roll.revealed) mutate(() => revealRoll()); mutate(() => closeRoll());
+  T.check('the rig used 2 Misc. Junk (explosive)', c.junk === 1, c.junk);
   const ra = c.inventory.find(i => /^Rigged Arrow/.test(i.name));
   T.check('rigged: 1 arrow and the dynamite used', why === '' && ra && c.inventory.find(i => i.id === 'ar').qty === 4 && !c.inventory.some(i => i.id === 'dy'), why);
   mutate(() => { startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 3; c.actions = 2; delete g.unaware; delete g2.unaware; c.nocked = ra.id; });
@@ -104,4 +105,13 @@ scenario('Crawlers', 'Heavy payload arrows and Payload Rigging', 'A rigged arrow
   T.roll(12); act('inspAttack', c.id, { dataset: { k, tgt: g.id, choice: 'std' } }); const r2 = state.roll;
   T.check('Payload Rigging: no Disadvantage', r2 && r2.dice.length === 1 && /Payload Rigging/.test(r2.modText), r2 && r2.modText);
   mutate(() => closeRoll());
+});
+scenario('Crawlers', 'Rigging can fail: the arrow snaps', 'Donny tries to strap a mace to an arrow and fails his Fabricate roll: the arrow breaks, the mace is kept, the Junk is spent. With no Junk he can’t try.', async T => {
+  T.board(); const c = T.crawler({ name: 'Donny', x: 2, y: 5, int: 10 });
+  mutate(() => { c.inventory.push({ id: 'pb', name: 'Plain Bow', slot: 'hand', skill: 'Bow', hands: 2, mods: {} }, { id: 'ar', name: 'Arrows', slot: 'none', qty: 3, mods: {} }, { id: 'mc', name: 'Mace', slot: 'none', qty: 1, mods: {} }); c.junk = 1; });
+  T.roll(2); let why; mutate(() => { why = rigArrow(c, 'mc'); });
+  T.check('a Fabricate roll opens', why === '' && state.roll && /Fabricate/.test(state.roll.label), why);
+  mutate(() => revealRoll()); mutate(() => closeRoll());
+  T.check('arrow snapped, mace kept, Junk spent', c.inventory.find(i => i.id === 'ar').qty === 2 && c.inventory.some(i => i.id === 'mc') && c.junk === 0, `${c.inventory.find(i => i.id === 'ar').qty} / ${c.junk}`);
+  T.check('no Junk: no attempt', /needs 1 Misc. Junk/.test(rigArrow(c, 'mc')));
 });
