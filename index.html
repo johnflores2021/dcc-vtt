@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0295</title>
+<title>DCC VTT — Combat Core v.0296</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -4792,7 +4792,7 @@ function renderTopbar() {
       ${tbMenu('toggles', '⚙️ Toggles', [
         tbItem('diceSize', `🎲 Dice size: ${Math.round(diceScaleOf() * 100)}%`), tbItem('geomShow', '🧱 Show walls & lights', '', showGeom), tbItem('gridToggle', '# Grid', '', !!state.map.showGrid),
         tbItem('snapToggle', '🧲 Snap tokens to grid', '', !!state.map.snap), tbItem('fogToggle', '🌫️ Fog of war', '', !!state.fog.on),
-        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('diceToggle', '🎲 Dice (TV and decks)', '', !state.diceOff), tbItem('diceGMToggle', '🎲 Dice on my GM screen', '', !state.gmDiceOff), tbItem('mobAiToggle', '🤖 Mob AI plans Mob turns', '', !state.mobAiOff), tbItem('mobAiChaos', '🎲 Mob AI: sometimes 2nd-best choice', '', !state.mobAiNoChaos), tbItem('suspenseToggle', '🎬 Dramatic dice (slow-motion finish)', '', !state.suspenseOff), tbItem('skinToggle', '◈ System AI skin', '', !state.skinOff), tbItem('tickToggle', '🔈 Button clicks', '', !state.tickOff), tbItem('bcastToggle', '📺 TV broadcast (LIVE, kill feed, Now acting)', '', !state.bcastOff), tbItem('camToggle', '🎥 TV camera follows the action', '', !state.camOff),tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
+        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('diceToggle', '🎲 Dice (TV and decks)', '', !state.diceOff), tbItem('diceGMToggle', '🎲 Dice on my GM screen', '', !state.gmDiceOff), tbItem('mobAiToggle', '🤖 Mob AI plans Mob turns', '', !state.mobAiOff), tbItem('mobAiChaos', '🎲 Mob AI: sometimes 2nd-best choice', '', !state.mobAiNoChaos), tbItem('noiseToggle', '🔊 Noise wakes Mobs (house rule)', '', !state.noiseOff), tbItem('suspenseToggle', '🎬 Dramatic dice (slow-motion finish)', '', !state.suspenseOff), tbItem('skinToggle', '◈ System AI skin', '', !state.skinOff), tbItem('tickToggle', '🔈 Button clicks', '', !state.tickOff), tbItem('bcastToggle', '📺 TV broadcast (LIVE, kill feed, Now acting)', '', !state.bcastOff), tbItem('camToggle', '🎥 TV camera follows the action', '', !state.camOff),tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
       <button class="tb-btn ${deckHidden ? '' : 'amber-o'}" data-act="toggleDeck" title="Show or hide the GM Deck">🛠️ GM Deck</button>
       <span class="grow"></span>${combatBtns}
       ${state.cover.on ? '<button class="tb-btn amber" data-act="coverReveal" title="Lift the cover on the TV">Reveal TV</button>' : '<button class="tb-btn" data-act="coverOn" title="Hide the board on the TV while you set up">Cover TV</button>'}
@@ -22361,6 +22361,25 @@ scenario('Seeing', 'Spotted: only Mobs that see you join', 'A Goblin spots Testy
   T.check('the fight started', state.combat.active); T.check('the Goblin is in it', !g.unaware);
   T.check('the Rat, who can’t see Testy, isn’t', !!rat.unaware && !losOK(rat, cody), `${rat.unaware} ${losOK(rat, cody)}`);
 });
+scenario('Rounds & board', 'Noise: a gunshot pulls in the next room', 'Mid-fight Testy fires his gun. A Goblin in the next room (no line of sight) hears it through the closed door and joins; a far one doesn’t.', async T => {
+  T.board({ cols: 60, walls: ONE_DOOR(10, 4) });
+  const cody = T.crawler({ name: 'Testy', x: 4, y: 4 }), br = T.mob({ name: 'Brute', x: 6, y: 4 }), g = T.mob({ name: 'Goblin', x: 16, y: 4 }), far = T.mob({ name: 'Far Goblin', x: 55, y: 4 }); T.show();
+  await T.fight(br); T.check('the next-room Goblin starts unaware', !!g.unaware);
+  mutate(() => makeNoise('loud', cody, cody, 'a gunshot'));
+  T.check('the Goblin heard it and joined', !g.unaware); T.check('the far one didn’t', !!far.unaware);
+});
+scenario('Rounds & board', 'Noise: ordinary fighting draws a look', 'Melee near a closed door: the Goblin beyond hears it and moves toward the sound in the next Declare, still unaware.', async T => {
+  T.board({ cols: 40, walls: ONE_DOOR(10, 4) });
+  const cody = T.crawler({ name: 'Testy', x: 6, y: 4 }), br = T.mob({ name: 'Brute', x: 7, y: 4 }), g = T.mob({ name: 'Goblin', x: 12, y: 3 }); T.show();
+  await T.fight(br);
+  mutate(() => makeNoise('noise', cody, cody, 'fighting'));
+  T.check('the Goblin is investigating', !!g.investigate && !!g.unaware);
+  while (!(state.combat.step === 0 && state.combat.round === 2)) await T.next(1);
+  const d = T.mine(g)[0];
+  T.check('it plans a move toward the noise', !!(d && d.moveTo && d.investigate), JSON.stringify(d && d.moveTo));
+  const gx = g.x, gy = g.y; await T.next(3);
+  T.check('it walked toward the sound', Math.hypot(g.x - 6, g.y - 4) < Math.hypot(gx - 6, gy - 4), `${gx},${gy} → ${g.x},${g.y}`);
+});
 /* ---------- v.0292 (GM ruling): Mobs don't set off traps, but they get caught in them ----------
    A Mob walking over a trap never triggers it. When a crawler sets one off, every Mob inside its area takes the hit too
    (a single-square trap only catches whoever stepped on it, so Mobs only get caught by traps with an area). Mobs don't
@@ -22526,8 +22545,108 @@ sneakGMHTML = function () {
     ${crew.map(t => `<div class="row small"><span class="grow"><b>${esc(t.name)}</b> <span class="muted">Stealth ${rankOf(t, 'Stealth') ? 'R' + rankOf(t, 'Stealth') : 'untrained'}</span>${t.sneak ? ' <span class="ok">🥷 sneaking</span>' : ''}</span>
       ${t.sneak ? `<button class="sm" data-act="sneakEnd" data-id="${t.id}">Stop</button>` : `<button class="sm pri" data-act="sneak" data-id="${t.id}">Sneak</button>`}</div>`).join('')}</div>`;
 };
+/* ---------- v.0296 (house rule, GM request): fights make noise ----------
+   Not in the book: a light rule so a loud fight can pull in the room next door. It uses the same sound spreading as ✊ Knock
+   (around walls, halved through closed doors and windows, stopped by 🧱 thick doors). Two levels:
+   • 🔊 Loud, 120 ft: gunshots, explosive/boom attacks and Spells, a door being bashed or broken through.
+     An unaware Mob that hears it joins the fight and goes after whoever made the noise (like being spotted).
+   • 🔉 Noise, 40 ft: ordinary fighting — any other attack (crawler or Mob), a trap going off.
+     An unaware Mob that hears it investigates: in the next Declare it moves (one Move + Step) toward where it thinks the
+     sound came from — exact if it could see the spot, otherwise off by a square or two — and stays unaware until it actually
+     sees someone. It gives up after 2 rounds or once it gets there.
+   Walking, talking and opening doors normally make no noise. Every Mob that hears something is noted in the log.
+   ⚙️ Toggles → 🔊 Noise wakes Mobs turns it off. You can still bring any Mob in (or leave it out) by hand. */
+const noiseOn = () => !state.noiseOff;
+const LOUD_RX = /gun|pistol|rifle|shotgun|flintlock|musket|revolver|firearm|blunderbuss|cannon|explo|boom|bomb|grenade|dynamite|thunder|fireball|blast/i;
+const NOISE_FT = { loud: 120, noise: 40 };
+function makeNoise(level, at, by, what) { // at: {x, y, size?}; by: the token that made it (or null)
+  if (IS_PLAYER || !noiseOn() || state.mode !== 'combat' || !at || at.x == null) return [];
+  if (typeof checksPaused === 'function' && checksPaused()) return [];
+  const s = Math.max(1, num(at.size, 1)), origins = [];
+  for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) origins.push({ x: Math.round(at.x) + i, y: Math.round(at.y) + j });
+  const field = soundField(origins, NOISE_FT[level] || 40);
+  const heard = state.tokens.filter(m => m.kind === 'mob' && !m.dead && !m.hidden && inScene(m) && m.x != null && m !== by
+    && (!state.combat.active || m.unaware) && soundHears(field, m));
+  if (!heard.length) return [];
+  const src = { x: Math.round(at.x), y: Math.round(at.y) }, label = what || (level === 'loud' ? 'a loud noise' : 'fighting');
+  if (level === 'loud') {
+    if (state.combat.active) {
+      heard.forEach(m => { delete m.unaware; delete m.engFresh; delete m.investigate; if (by && by.kind === 'crawler') m.aiGrudge = by.id; });
+      log(`🔊 ${heard.map(m => m.name).join(', ')} ${heard.length === 1 ? 'hears' : 'hear'} ${label} and ${heard.length === 1 ? 'comes' : 'come'} running.`);
+      toast(`🔊 ${heard[0].name}${heard.length > 1 ? ` and ${heard.length - 1} more` : ''} heard ${label}.`);
+    } else if (by && by.kind === 'crawler') {
+      const id = by.id; setTimeout(() => { if (state.combat.active) return; const c = tok(id); if (!c) return;
+        mutate(() => { noticedFight(c, heard.map(m => tok(m.id)).filter(Boolean), `${heard[0].name}${heard.length > 1 ? ' and others' : ''} heard ${label}`); celebrate('🔊 HEARD!', [`${heard[0].name} heard ${label}`, 'Round 1 · Mobs act first'], '#ef4444'); }); }, 0);
+    }
+    return heard;
+  }
+  if (!state.combat.active) return heard; // a fight needs to be on for Mobs to go looking
+  for (const m of heard) {
+    const sees = losOK(m, { x: src.x, y: src.y, size: 1 }), j = sees ? 0 : 2;
+    const { cols, rows } = gridDims(), r = () => Math.round((Math.random() * 2 - 1) * j);
+    m.investigate = { x: clamp(src.x + r(), 0, cols - 1), y: clamp(src.y + r(), 0, rows - 1), round: state.combat.round, why: label };
+  }
+  log(`🔉 ${heard.map(m => m.name).join(', ')} ${heard.length === 1 ? 'hears' : 'hear'} ${label} and ${heard.length === 1 ? 'goes' : 'go'} to look.`);
+  return heard;
+}
+const noiseLevelOf = a => LOUD_RX.test(`${(a && a.name) || ''} ${(a && a.skill) || ''} ${(a && a.type) || ''} ${(a && a.notes) || ''}`) ? 'loud' : 'noise';
+// crawler attacks: the noise goes off when the roll is revealed
+revealRoll = (orig => function () {
+  const r = state.roll, res = orig.apply(this, arguments);
+  try {
+    if (res !== false && r && r.revealed && r.kind === 'attack' && !r.noised) {
+      r.noised = 1; const c = tok(r.crawlerId), a = r.ctx && r.ctx.attack;
+      if (c) makeNoise(noiseLevelOf(a), c, c, noiseLevelOf(a) === 'loud' ? `${c.name}'s ${(a && a.name) || 'shot'}` : 'fighting');
+    }
+  } catch (e) { console.warn('noise', e); }
+  return res;
+})(revealRoll);
+// Mob attacks: when they resolve
+resolveDecl = (orig => function (d) {
+  const res = orig.apply(this, arguments);
+  try { const m = d && tok(d.mobId), a = m && (m.attacks || [])[d.atkIdx]; if (res !== false && m && a) makeNoise(noiseLevelOf(a), m, m, noiseLevelOf(a) === 'loud' ? `${m.name}'s ${a.name}` : 'fighting'); } catch (e) { console.warn('noise', e); }
+  return res;
+})(resolveDecl);
+// doors being bashed (Mobs) or broken through (crawlers): loud
+doorBash = (orig => function (m, w) {
+  const r = orig.apply(this, arguments);
+  try { const [x, y] = doorCells(w)[0].split(',').map(Number); makeNoise('loud', { x, y }, m, 'a door being bashed'); } catch (e) {}
+  return r;
+})(doorBash);
+doorAct = (orig => function (c, w, how) {
+  const r = orig.apply(this, arguments);
+  try { if (how === 'breach' && !r) { const [x, y] = doorCells(w)[0].split(',').map(Number); makeNoise('loud', { x, y }, c, `${c.name} breaking through a door`); } } catch (e) {}
+  return r;
+})(doorAct);
+trapSpring = (orig => function (o, who) { const r = orig.apply(this, arguments); try { makeNoise('noise', o, who, `${o.name} going off`); } catch (e) {} return r; })(trapSpring);
+
+// investigating Mobs: in Declare, a Move (+ Step) toward the spot; they stay unaware until they see someone
+function noiseInvestigatePlans() {
+  if (IS_PLAYER || !noiseOn() || !aiOn()) return;
+  const c = state.combat; if (!c.active || c.setup || c.round < 1 || c.step !== 0) return;
+  for (const m of state.tokens) {
+    const v = m.investigate; if (!v || m.kind !== 'mob' || m.dead || !inScene(m)) continue;
+    if (!m.unaware || c.round - v.round > 2 || (Math.abs(m.x - v.x) <= 1 && Math.abs(m.y - v.y) <= 1)) { delete m.investigate; continue; }
+    if (declsOf(m.id).some(d => !d.resolved)) continue;
+    const budget = aiMove(m) ? aiMove(m) + mobLegs(m).stp : 0; if (!budget) continue;
+    const spots = aiField(m, budget).filter(s => s.cost > 0 && !aiTaken(m, s.x, s.y, []));
+    const to = spots.sort((a, b) => (Math.hypot(a.x - v.x, a.y - v.y) - Math.hypot(b.x - v.x, b.y - v.y)) || a.cost - b.cost)[0];
+    if (!to) continue;
+    newDecl(m.id); const d = state.decls[state.decls.length - 1];
+    d.moveTo = { x: to.x, y: to.y }; d.moveFt = to.cost; d.ai = 1; d.aiWhy = `🔉 investigating ${v.why}`; d.investigate = 1;
+  }
+}
+mobAiPlanAll = (orig => function () { const r = orig.apply(this, arguments); try { noiseInvestigatePlans(); } catch (e) { console.warn('investigate', e); } return r; })(mobAiPlanAll);
+cleanUp = (orig => function () { const r = orig.apply(this, arguments); try { if (!state.combat.active) state.tokens.forEach(t => { delete t.investigate; }); } catch (e) {} return r; })(cleanUp);
+// the GM's toggle
+act = (orig => function (name, id, el) {
+  if (name === 'noiseToggle') { mutate(() => { state.noiseOff = !state.noiseOff; }); toast(noiseOn() ? '🔊 Noise on: loud fights pull in Mobs that hear them (house rule).' : '🔇 Noise off: Mobs only react to what they see.'); return; }
+  return orig.apply(this, arguments);
+})(act);
+// what the GM sees on an investigating Mob
+statusBadge = (orig => function (t) { const s = orig(t); return !IS_PLAYER && t && t.investigate && t.unaware ? s + '<span class="stBadge" title="Investigating a noise">🔉</span>' : s; })(statusBadge);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0295';
+const APP_VERSION = 'v.0296';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

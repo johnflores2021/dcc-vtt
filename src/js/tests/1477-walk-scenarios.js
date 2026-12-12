@@ -106,3 +106,22 @@ scenario('Seeing', 'Spotted: only Mobs that see you join', 'A Goblin spots Testy
   T.check('the fight started', state.combat.active); T.check('the Goblin is in it', !g.unaware);
   T.check('the Rat, who can’t see Testy, isn’t', !!rat.unaware && !losOK(rat, cody), `${rat.unaware} ${losOK(rat, cody)}`);
 });
+scenario('Rounds & board', 'Noise: a gunshot pulls in the next room', 'Mid-fight Testy fires his gun. A Goblin in the next room (no line of sight) hears it through the closed door and joins; a far one doesn’t.', async T => {
+  T.board({ cols: 60, walls: ONE_DOOR(10, 4) });
+  const cody = T.crawler({ name: 'Testy', x: 4, y: 4 }), br = T.mob({ name: 'Brute', x: 6, y: 4 }), g = T.mob({ name: 'Goblin', x: 16, y: 4 }), far = T.mob({ name: 'Far Goblin', x: 55, y: 4 }); T.show();
+  await T.fight(br); T.check('the next-room Goblin starts unaware', !!g.unaware);
+  mutate(() => makeNoise('loud', cody, cody, 'a gunshot'));
+  T.check('the Goblin heard it and joined', !g.unaware); T.check('the far one didn’t', !!far.unaware);
+});
+scenario('Rounds & board', 'Noise: ordinary fighting draws a look', 'Melee near a closed door: the Goblin beyond hears it and moves toward the sound in the next Declare, still unaware.', async T => {
+  T.board({ cols: 40, walls: ONE_DOOR(10, 4) });
+  const cody = T.crawler({ name: 'Testy', x: 6, y: 4 }), br = T.mob({ name: 'Brute', x: 7, y: 4 }), g = T.mob({ name: 'Goblin', x: 12, y: 3 }); T.show();
+  await T.fight(br);
+  mutate(() => makeNoise('noise', cody, cody, 'fighting'));
+  T.check('the Goblin is investigating', !!g.investigate && !!g.unaware);
+  while (!(state.combat.step === 0 && state.combat.round === 2)) await T.next(1);
+  const d = T.mine(g)[0];
+  T.check('it plans a move toward the noise', !!(d && d.moveTo && d.investigate), JSON.stringify(d && d.moveTo));
+  const gx = g.x, gy = g.y; await T.next(3);
+  T.check('it walked toward the sound', Math.hypot(g.x - 6, g.y - 4) < Math.hypot(gx - 6, gy - 4), `${gx},${gy} → ${g.x},${g.y}`);
+});
