@@ -86,3 +86,22 @@ scenario('Crawlers', 'Loot box scrolls carry a random Spell and Rank', 'Spell Sc
   let box; for (let i = 0; i < 60 && !(box && box.items.some(x => /^Scroll of/.test(x.name))); i++) box = rollLootBox('silver', null);
   T.check('a box roll gives a named scroll, never a plain "Spell Scroll"', box.items.some(x => /^Scroll of/.test(x.name)) && !box.items.some(x => /^Spell Scroll/i.test(x.name)), box.items.map(x => x.name).join(', '));
 });
+scenario('Crawlers', 'Heavy payload arrows and Payload Rigging', 'A rigged arrow is fired with Disadvantage, but not from a bow with Payload Rigging. Donny rigs a stick of dynamite to an arrow; it blows up around the Goblin it hits.', async T => {
+  T.board({ cols: 20 }); const c = T.crawler({ name: 'Donny', x: 2, y: 5, dex: 12, skills: [{ name: 'Bow', rank: 3 }] }), g = T.mob({ name: 'Goblin', x: 9, y: 5, hbSlots: 60, hb: 60, dex: 1, dr: 0 }), g2 = T.mob({ name: 'Goblin 2', x: 10, y: 5, hbSlots: 60, hb: 60, dex: 1, dr: 0 });
+  mutate(() => { c.inventory.push({ id: 'pb', name: 'Plain Bow', slot: 'hand', skill: 'Bow', hands: 2, mods: {} }, { id: 'ar', name: 'Arrows', slot: 'none', qty: 5, mods: {} },
+    normItem({ id: 'dy', name: 'Stick of Good Goblin Dynamite', slot: 'none', consumable: true, qty: 1, notes: '2d6 Bludgeoning, 5ft Blast radius +5ft Splash.' })); equipItem(c, 'pb'); });
+  let why; mutate(() => { why = rigArrow(c, 'dy'); });
+  const ra = c.inventory.find(i => /^Rigged Arrow/.test(i.name));
+  T.check('rigged: 1 arrow and the dynamite used', why === '' && ra && c.inventory.find(i => i.id === 'ar').qty === 4 && !c.inventory.some(i => i.id === 'dy'), why);
+  mutate(() => { startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 3; c.actions = 2; delete g.unaware; delete g2.unaware; c.nocked = ra.id; });
+  const k = String(crawlerAttacks(c).findIndex(a => /bow/i.test(a.name)));
+  T.roll(18, 18, 6, 6, 6, 6); act('inspAttack', c.id, { dataset: { k, tgt: g.id, choice: 'std' } }); const r = state.roll;
+  T.check('plain bow: Disadvantage', r && r.dice.length === 2 && /Heavy payload/.test(r.modText), r && r.modText);
+  if (r && !r.revealed) mutate(() => revealRoll()); if (r && !r.damageDone && SUCCESS_TIERS.includes(r.tier)) mutate(() => rollCrawlerDamage()); await T.wait(50);
+  T.check('it blew up: the Goblin next to it is hit too', g2.hb < 60, `${g.hb} / ${g2.hb}`);
+  mutate(() => closeRoll());
+  mutate(() => { const b = c.inventory.find(i => i.id === 'pb'); b.notes = 'Modifier — Payload Rigging: can fire modified arrows rigged with explosives, or any object, without taking any negative modifiers.'; c.inventory.push({ id: 'h2', name: 'Rigged Arrow: Mace', slot: 'none', qty: 1, mods: {}, ammo: { kind: 'Bow', heavy: true, payload: 'Mace' }, power: { fx: [{ k: 'nock' }], max: 0, per: 'unlimited', left: 0 } }); c.nocked = 'h2'; c.actions = 2; });
+  T.roll(12); act('inspAttack', c.id, { dataset: { k, tgt: g.id, choice: 'std' } }); const r2 = state.roll;
+  T.check('Payload Rigging: no Disadvantage', r2 && r2.dice.length === 1 && /Payload Rigging/.test(r2.modText), r2 && r2.modText);
+  mutate(() => closeRoll());
+});
