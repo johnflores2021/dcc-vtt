@@ -15,9 +15,15 @@ function patchTokens(box, html) {
       const t = tok(nu.dataset.id), cells = Math.max(Math.abs(nl - ol), Math.abs(nt - ot)) / c;
       if (state.fxOff || state.dragId === nu.dataset.id || ($('#wrap') || {}).classList?.contains('dragging')) ex.style.transition = 'left 80ms linear, top 80ms linear';
       else {
-        const dur = t && t.kind === 'crawler' ? Math.min(730, Math.max(290, cells * 92)) : Math.max(650, Math.min(1600, cells * 5 / 30 * 2000));
-        ex.style.transition = `left ${dur}ms cubic-bezier(.2,.7,.3,1), top ${dur}ms cubic-bezier(.2,.7,.3,1)`;
-        if (t && cells >= .9 && !state.fxOff) { const h = (t.size * c) / 2; FX_TRAILS.push({ a: { x: ol + h, y: ot + h }, b: { x: nl + h, y: nt + h }, t0: performance.now(), dur, color: t.color || '#38bdf8' }); }
+        // v.0305 (GM note): a square-by-square walk (Resolve) glides at the walk's own pace, linearly, as one smooth move
+        // with one continuous trail. It used to start a slow 650 ms eased glide on every square, so the token kept
+        // restarting from mid-way and each step drew its own trail from where the token wasn't.
+        const now = performance.now(), gap = now - (ex.__stepAt || 0), stepping = t && t.kind !== 'crawler' && cells <= 1.5 && (t.walking || gap < 450);
+        ex.__stepAt = now;
+        const dur = stepping ? Math.round(Math.max(110, Math.min(320, t.walking && gap >= 450 ? (typeof WALK_MS === 'number' ? WALK_MS : 190) : gap)))
+          : t && t.kind === 'crawler' ? Math.min(730, Math.max(290, cells * 92)) : Math.max(650, Math.min(1600, cells * 5 / 30 * 2000));
+        ex.style.transition = stepping ? `left ${dur}ms linear, top ${dur}ms linear` : `left ${dur}ms cubic-bezier(.2,.7,.3,1), top ${dur}ms cubic-bezier(.2,.7,.3,1)`;
+        if (t && cells >= .9 && !state.fxOff) { const h = (t.size * c) / 2; FX_TRAILS.push({ a: { x: ol + h, y: ot + h }, b: { x: nl + h, y: nt + h }, t0: now, dur, color: t.color || '#38bdf8', cont: stepping && gap < 450, step: stepping }); }
       }
     }
     if (ex.innerHTML !== nu.innerHTML) ex.innerHTML = nu.innerHTML;

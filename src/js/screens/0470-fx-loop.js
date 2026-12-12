@@ -40,8 +40,14 @@ function fxFrame(now) {
 }
 function drawTrails(ctx, gs, now) {
   for (let i = FX_TRAILS.length - 1; i >= 0; i--) {
-    const tr = FX_TRAILS[i], age = now - tr.t0, life = tr.dur + 550;
+    const tr = FX_TRAILS[i], age = now - tr.t0, life = tr.dur + (tr.step ? 1400 : 550);
     if (age > life) { FX_TRAILS.splice(i, 1); continue; }
+    if (tr.step) { // v.0305: a walk's steps join up into one even line (ring only where the walk began)
+      const p = Math.min(1, age / tr.dur), fade = Math.min(1, (life - age) / 900), ex = tr.a.x + (tr.b.x - tr.a.x) * p, ey = tr.a.y + (tr.b.y - tr.a.y) * p;
+      ctx.save(); if (!tr.cont) { ctx.strokeStyle = fxRgba(tr.color, .45 * fade); ctx.lineWidth = 2; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(tr.a.x, tr.a.y, gs * .24, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); }
+      ctx.strokeStyle = fxRgba(tr.color, .55 * fade); ctx.lineWidth = Math.max(3, gs * .12); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(tr.a.x, tr.a.y); ctx.lineTo(ex, ey); ctx.stroke(); ctx.restore(); continue;
+    }
     const p = Math.min(1, age / tr.dur), e = 1 - Math.pow(1 - p, 3), fade = Math.min(1, (life - age) / 550);
     const ex = tr.a.x + (tr.b.x - tr.a.x) * e, ey = tr.a.y + (tr.b.y - tr.a.y) * e;
     ctx.save(); ctx.strokeStyle = fxRgba(tr.color, .45 * fade); ctx.lineWidth = 2; ctx.setLineDash([4, 4]);

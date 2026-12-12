@@ -105,10 +105,11 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
     const r = throwD20(mode), tot = r.kept + rk + statMod(st(c, 'int')), near = doorBeyond(c, w, 40);
     const heard = near.filter(m => r.kept === 20 || (r.kept !== 1 && tot >= surpriseOf(m)));
     doorBlips(c, heard.map(m => blip(m, tot >= surpriseOf(m) + 5, '👂')));
+    heard.forEach(m => { m.crewKnows = 1; }); // v.0305 (GM note): Mobs you heard stay on the map as red pings, like ones you've seen
     if (typeof hiddenLog === 'function') hiddenLog('listen', { who: c, label: 'Listen at a door (Perception)', total: tot, nat: r.kept, ok: heard.length > 0, dis: mode === 'dis',
       detail: near.length ? near.map(m => `${m.name} ${heard.includes(m) ? 'heard' : 'not heard'} (vs ${surpriseOf(m)})`).join(', ') : 'nothing within earshot' });
     log(`👂 ${name} listens at the door${cost}: Perception ${tot}${!rk ? ' (untrained)' : ''} → hears ${heard.length ? heard.map(m => m.name).join(', ') : 'nothing'}${near.length > heard.length ? ` (${near.length - heard.length} unheard)` : ''}.`);
-    deckNote(c, heard.length ? `👂 You hear ${heard.length === 1 ? 'something' : heard.length + ' creatures'} beyond the door. Marked on your map this round.` : '👂 You listen… nothing you can make out.');
+    deckNote(c, heard.length ? `👂 You hear ${heard.length === 1 ? 'something' : heard.length + ' creatures'} beyond the door. Marked on your map.` : '👂 You listen… nothing you can make out.');
     return '';
   }
   if (how === 'peek' || how === 'quiet') {

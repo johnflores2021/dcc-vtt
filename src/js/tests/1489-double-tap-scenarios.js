@@ -51,3 +51,9 @@ scenario('Traps', 'Untrained crawlers still get the automatic trap check', 'Test
   T.check('and spotted it on a natural 20', !!o.trap.detected);
   T.check('no Skill marked', !(c.skills || []).some(s => s.mark));
 });
+scenario('Rounds & board', '🤖 Auto turns itself off when every crawler is dead', 'Testy is dead with Auto on: Auto switches off instead of cycling rounds.', async T => {
+  T.board(); const c = T.crawler({ name: 'Testy', x: 3, y: 5 }), g = T.mob({ name: 'Goblin', x: 6, y: 5 });
+  await T.fight(g); mutate(() => { c.dead = true; state.autoPhases = true; }); SCN.autoOK = true;
+  try { autoTick(); } finally { SCN.autoOK = false; }
+  T.check('Auto is off', !state.autoPhases); T.check('and the log says why', state.log.some(l => /Auto is off/.test(l)));
+});

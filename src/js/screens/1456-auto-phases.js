@@ -105,3 +105,12 @@ autoTick = (orig => function () {
   const k = `${c.round}|${c.step}`; if (AUTO.cpuKey !== k) { AUTO.cpuKey = k; AUTO.cpuAt = Date.now(); return; }
   if (Date.now() - AUTO.cpuAt > 1500) { AUTO.cpuAt = Infinity; act('cpuGo'); }
 })(autoTick);
+// v.0305 (GM note): when every crawler on the map is dead, Auto turns itself off instead of cycling rounds forever
+autoTick = (orig => function () {
+  const c = state.combat;
+  if (!IS_PLAYER && state.autoPhases && c.active && !(typeof SCN !== 'undefined' && SCN.running && !SCN.autoOK)) {
+    const crew = state.tokens.filter(t => t.kind === 'crawler' && inScene(t));
+    if (crew.length && crew.every(t => t.dead)) { mutate(() => { state.autoPhases = false; log('🤖 Every crawler is dead: Auto is off.'); }); AUTO.since = null; toast('🤖 Every crawler is dead: Auto is off.'); return; }
+  }
+  return orig.apply(this, arguments);
+})(autoTick);

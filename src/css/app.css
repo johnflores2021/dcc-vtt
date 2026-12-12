@@ -1153,3 +1153,19 @@ body.rollUp #announce,body.rollUp #celebBanner,body.rollUp #celebFlash{opacity:0
   .doorBadge{position:absolute;top:-8px;right:-10px;font-size:11px;line-height:1;filter:drop-shadow(0 1px 2px #000);pointer-events:none}
   .doorActs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}
   .doorActs button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:8px 10px;height:auto}
+/* v.0305 (GM note): a card with several rolls (Evade ×N) lines up: same column widths on every row, dice from the same
+   left edge, and every Total / Natural box in one column on the right */
+.rc-row{grid-template-columns:140px minmax(max-content,1fr) 122px;width:100%;box-sizing:border-box}
+.rc-row .rc-rl{overflow-wrap:anywhere}
+.rc-row .rc-dice{justify-content:flex-start}
+.rc-row .rc-total{margin-left:auto;min-width:74px}
+.rc-row .rc-eq{margin-left:auto}
+.rc-row .rc-eq + .rc-total{margin-left:0}
+.rc-row .rc-rt{min-width:0}
+/* v.0305 (GM note): a Natural 1 — every die and bonus falls away and the Natural 1 box slides to the middle */
+.rc-dice.nat1Fin > :not(.rc-total){animation:natChip .75s cubic-bezier(.5,0,.75,.3) both,natCollapse 1.5s cubic-bezier(.45,0,.3,1) both!important;animation-delay:calc(var(--nd,0ms) + var(--ci,0) * 140ms),var(--nd,0ms)!important;display:inline-flex;overflow:visible;max-width:400px}
+.rc-dice.nat1Fin > :nth-child(1){--ci:0;--rx:-24deg;--tx:-12px}.rc-dice.nat1Fin > :nth-child(2){--ci:1;--rx:20deg;--tx:8px}.rc-dice.nat1Fin > :nth-child(3){--ci:2;--rx:-16deg;--tx:-6px}.rc-dice.nat1Fin > :nth-child(n+4){--ci:3;--rx:28deg;--tx:10px}
+.rc-dice.nat1Fin .rc-parts .rcp{animation:none}
+.rc-dice.nat1Done > :not(.rc-total){display:none!important}
+.rc-dice .n1dice{display:inline-flex;gap:8px;align-items:center}
+@media (prefers-reduced-motion: reduce){.rc-dice.nat1Fin > :not(.rc-total){animation:none!important;display:none}}
