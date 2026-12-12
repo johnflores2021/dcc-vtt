@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0319</title>
+<title>DCC VTT — Combat Core v.0320</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -24705,7 +24705,10 @@ const ICON_ART = new Set(['bite', 'back-claw', 'slice', 'club', 'improvised-weap
   'smush', 'toss', 'charge', 'hammer-smush', 'shield-bash', 'shield-throw', 'shield-riposte', 'valkyrie-charge', 'aegis-intercept', 'bulwark-stance',
   // batch 3: ranged and combat utility
   'bow', 'crossbow', 'handgun', 'shotgun', 'javelin', 'shuriken', 'slingshot', 'big-boy-shot', 'arrow-to-the-knee', 'wyvern-shot',
-  'aiming', 'double-tap', 'throwing', 'dodge', 'shield-block', 'taunt', 'catcher', 'ambush', 'attack-of-opportunity', 'zone-of-control']);
+  'aiming', 'double-tap', 'throwing', 'dodge', 'shield-block', 'taunt', 'catcher', 'ambush', 'attack-of-opportunity', 'zone-of-control',
+  // batch 4: utility skills, part 1
+  'stealth', 'perception', 'first-aid', 'lockpicking', 'hide-in-shadows', 'acute-ears', 'detect-trap', 'find-trap', 'investigation', 'climbing',
+  'jumping', 'running', 'swimming', 'endurance', 'balance', 'escape-artist', 'sleight-of-hand', 'tracking', 'survival', 'pathfinder']);
 const ICON_ART_ALIAS = { duelist: 'duelest' };
 function iconArtSlug(name) {
   const bare = String(name || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').replace(/^\p{Extended_Pictographic}️?\s*/u, '').trim();
@@ -24740,7 +24743,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .abBtn.hasArt .abAmmo { z-index: 2 }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0319';
+const APP_VERSION = 'v.0320';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

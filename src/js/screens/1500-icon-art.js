@@ -8,7 +8,10 @@ const ICON_ART = new Set(['bite', 'back-claw', 'slice', 'club', 'improvised-weap
   'smush', 'toss', 'charge', 'hammer-smush', 'shield-bash', 'shield-throw', 'shield-riposte', 'valkyrie-charge', 'aegis-intercept', 'bulwark-stance',
   // batch 3: ranged and combat utility
   'bow', 'crossbow', 'handgun', 'shotgun', 'javelin', 'shuriken', 'slingshot', 'big-boy-shot', 'arrow-to-the-knee', 'wyvern-shot',
-  'aiming', 'double-tap', 'throwing', 'dodge', 'shield-block', 'taunt', 'catcher', 'ambush', 'attack-of-opportunity', 'zone-of-control']);
+  'aiming', 'double-tap', 'throwing', 'dodge', 'shield-block', 'taunt', 'catcher', 'ambush', 'attack-of-opportunity', 'zone-of-control',
+  // batch 4: utility skills, part 1
+  'stealth', 'perception', 'first-aid', 'lockpicking', 'hide-in-shadows', 'acute-ears', 'detect-trap', 'find-trap', 'investigation', 'climbing',
+  'jumping', 'running', 'swimming', 'endurance', 'balance', 'escape-artist', 'sleight-of-hand', 'tracking', 'survival', 'pathfinder']);
 const ICON_ART_ALIAS = { duelist: 'duelest' };
 function iconArtSlug(name) {
   const bare = String(name || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').replace(/^\p{Extended_Pictographic}️?\s*/u, '').trim();
