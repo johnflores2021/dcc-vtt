@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0303</title>
+<title>DCC VTT — Combat Core v.0304</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -14813,12 +14813,12 @@ function trapSweep() { // passive Detect Trap
   const traps = hiddenTraps(); if (!traps.length) return;
   const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.pet && !t.dead && t.dying == null);
   const folded = typeof exploringParty === 'function' && exploringParty() && state.party && state.party.set;
-  const best = crew.filter(t => rankOf(t, 'Detect Trap') > 0).sort((a, b) => rankOf(b, 'Detect Trap') - rankOf(a, 'Detect Trap'))[0];
-  const eyes = folded ? (best ? [{ ...best, x: state.party.x, y: state.party.y, size: 1, id: best.id }] : []) : crew.filter(t => inScene(t) && rankOf(t, 'Detect Trap') > 0);
+  // v.0304 (GM ruling): everyone gets the automatic check; untrained crawlers roll at Disadvantage (no skill marks: it's passive)
+  const eyes = folded ? crew.map(t => ({ ...t, x: state.party.x, y: state.party.y, size: 1, id: t.id })) : crew.filter(t => inScene(t));
   for (const o of traps) for (const c of eyes) {
     if (distFt(c, trapCell(o)) > TRAP_PASSIVE_FT || !canSeeSpot(c, o)) continue;
     if (!trapFirstRoll(o, c)) continue;
-    const r = trapRoll(c, o, false); o.trap.detLast = `${c.name}: ${r.total} vs ${r.dc} ${r.ok ? '— spotted' : '— missed'}`;
+    const r = trapRoll(c, o, !rankOf(c, 'Detect Trap')); o.trap.detLast = `${c.name}: ${r.total} vs ${r.dc} ${r.ok ? '— spotted' : '— missed'}`;
     if (r.ok) { trapSpotted(c, o, `Detect Trap ${r.total} vs ${r.dc}`); break; }
   }
 }
@@ -14929,7 +14929,7 @@ if (IS_DECK) document.addEventListener('click', e => { const b = e.target.closes
 sneakGMHTML = (orig => function () {
   const h = orig(), crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && t.dying == null && inScene(t)), n = hiddenTraps().length;
   if (!crew.length || !n) return h;
-  return h + `<div class="sec"><h3>🔍 Traps</h3><div class="muted small" style="margin-bottom:6px">${n} hidden trap${n === 1 ? '' : 's'} on this map. Crawlers with Detect Trap get a check on their own within ${TRAP_PASSIVE_FT} ft. (v.0303: no manual search; detection is automatic only.)</div>
+  return h + `<div class="sec"><h3>🔍 Traps</h3><div class="muted small" style="margin-bottom:6px">${n} hidden trap${n === 1 ? '' : 's'} on this map. Every crawler gets one automatic check per trap within ${TRAP_PASSIVE_FT} ft (untrained: Disadvantage). (v.0303: no manual search; detection is automatic only.)</div>
     ${crew.map(t => `<div class="row small"><span class="grow"><b>${esc(t.name)}</b> <span class="muted">Detect Trap ${rankOf(t, 'Detect Trap') ? 'R' + rankOf(t, 'Detect Trap') : 'untrained'}${rankOf(t, 'Acute Ears') ? ` · 👂 Acute Ears R${rankOf(t, 'Acute Ears')}` : ''}</span></span></div>`).join('')}</div>`;
 })(sneakGMHTML);
 /* ---------- v.0117: quiet rounds (table ruling) ----------
@@ -23615,6 +23615,15 @@ scenario('Spells & Skills', 'Double Tap R15: Critical 2nd shot deals ×3 dice', 
   T.check('2nd Attack had Advantage', r2 && r2.dice.length === 2, r2 && r2.dice);
   T.check('base dice ×3', r2 && r2.dmg && r2.dmg.dice.filter(d => d.l === 'base').length === n * 3, r2 && r2.dmg && `${r2.dmg.dice.length} dice, base ${base}`);
 });
+scenario('Traps', 'Untrained crawlers still get the automatic trap check', 'Testy has no Detect Trap. Walking near a hidden pit he still gets one automatic roll, at Disadvantage, and it doesn’t mark any Skill.', async T => {
+  T.board({ cols: 16, rows: 8 });
+  const tpl = OBJECT_TEMPLATES.find(o => o.name === 'Cinder Rune Trap');
+  const c = T.crawler({ name: 'Testy', x: 1, y: 3, int: 10 }); let o; mutate(() => { o = placeObject(tpl, 9, 3); o.trap.detected = false; o.hidden = true; });
+  T.roll(20, 20); mutate(() => { c.x = 4; }); await T.wait(50);
+  T.check('he rolled (one roll for this trap)', (o.trap.rolled || []).includes(c.id), JSON.stringify(o.trap.rolled));
+  T.check('and spotted it on a natural 20', !!o.trap.detected);
+  T.check('no Skill marked', !(c.skills || []).some(s => s.mark));
+});
 /* ---------- v.0302 (GM note): crawler-screen additions are hotkeys, not boxes ----------
    Sneak, Double Tap and each explosive (Search for traps was removed in v.0303: detection is automatic only) are single icons in the deck's action bar (with First Aid,
    Call a Play…). Hover for the details; one click does it. Greyed out when it can't be used right now.
@@ -23663,7 +23672,7 @@ renderDeck = (orig => function () { // sit on the same row as the other action i
   return r;
 })(renderDeck);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0303';
+const APP_VERSION = 'v.0304';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

@@ -42,3 +42,12 @@ scenario('Spells & Skills', 'Double Tap R15: Critical 2nd shot deals ×3 dice', 
   T.check('2nd Attack had Advantage', r2 && r2.dice.length === 2, r2 && r2.dice);
   T.check('base dice ×3', r2 && r2.dmg && r2.dmg.dice.filter(d => d.l === 'base').length === n * 3, r2 && r2.dmg && `${r2.dmg.dice.length} dice, base ${base}`);
 });
+scenario('Traps', 'Untrained crawlers still get the automatic trap check', 'Testy has no Detect Trap. Walking near a hidden pit he still gets one automatic roll, at Disadvantage, and it doesn’t mark any Skill.', async T => {
+  T.board({ cols: 16, rows: 8 });
+  const tpl = OBJECT_TEMPLATES.find(o => o.name === 'Cinder Rune Trap');
+  const c = T.crawler({ name: 'Testy', x: 1, y: 3, int: 10 }); let o; mutate(() => { o = placeObject(tpl, 9, 3); o.trap.detected = false; o.hidden = true; });
+  T.roll(20, 20); mutate(() => { c.x = 4; }); await T.wait(50);
+  T.check('he rolled (one roll for this trap)', (o.trap.rolled || []).includes(c.id), JSON.stringify(o.trap.rolled));
+  T.check('and spotted it on a natural 20', !!o.trap.detected);
+  T.check('no Skill marked', !(c.skills || []).some(s => s.mark));
+});

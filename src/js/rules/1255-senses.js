@@ -29,12 +29,12 @@ function trapSweep() { // passive Detect Trap
   const traps = hiddenTraps(); if (!traps.length) return;
   const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.pet && !t.dead && t.dying == null);
   const folded = typeof exploringParty === 'function' && exploringParty() && state.party && state.party.set;
-  const best = crew.filter(t => rankOf(t, 'Detect Trap') > 0).sort((a, b) => rankOf(b, 'Detect Trap') - rankOf(a, 'Detect Trap'))[0];
-  const eyes = folded ? (best ? [{ ...best, x: state.party.x, y: state.party.y, size: 1, id: best.id }] : []) : crew.filter(t => inScene(t) && rankOf(t, 'Detect Trap') > 0);
+  // v.0304 (GM ruling): everyone gets the automatic check; untrained crawlers roll at Disadvantage (no skill marks: it's passive)
+  const eyes = folded ? crew.map(t => ({ ...t, x: state.party.x, y: state.party.y, size: 1, id: t.id })) : crew.filter(t => inScene(t));
   for (const o of traps) for (const c of eyes) {
     if (distFt(c, trapCell(o)) > TRAP_PASSIVE_FT || !canSeeSpot(c, o)) continue;
     if (!trapFirstRoll(o, c)) continue;
-    const r = trapRoll(c, o, false); o.trap.detLast = `${c.name}: ${r.total} vs ${r.dc} ${r.ok ? '— spotted' : '— missed'}`;
+    const r = trapRoll(c, o, !rankOf(c, 'Detect Trap')); o.trap.detLast = `${c.name}: ${r.total} vs ${r.dc} ${r.ok ? '— spotted' : '— missed'}`;
     if (r.ok) { trapSpotted(c, o, `Detect Trap ${r.total} vs ${r.dc}`); break; }
   }
 }
@@ -145,6 +145,6 @@ if (IS_DECK) document.addEventListener('click', e => { const b = e.target.closes
 sneakGMHTML = (orig => function () {
   const h = orig(), crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead && t.dying == null && inScene(t)), n = hiddenTraps().length;
   if (!crew.length || !n) return h;
-  return h + `<div class="sec"><h3>🔍 Traps</h3><div class="muted small" style="margin-bottom:6px">${n} hidden trap${n === 1 ? '' : 's'} on this map. Crawlers with Detect Trap get a check on their own within ${TRAP_PASSIVE_FT} ft. (v.0303: no manual search; detection is automatic only.)</div>
+  return h + `<div class="sec"><h3>🔍 Traps</h3><div class="muted small" style="margin-bottom:6px">${n} hidden trap${n === 1 ? '' : 's'} on this map. Every crawler gets one automatic check per trap within ${TRAP_PASSIVE_FT} ft (untrained: Disadvantage). (v.0303: no manual search; detection is automatic only.)</div>
     ${crew.map(t => `<div class="row small"><span class="grow"><b>${esc(t.name)}</b> <span class="muted">Detect Trap ${rankOf(t, 'Detect Trap') ? 'R' + rankOf(t, 'Detect Trap') : 'untrained'}${rankOf(t, 'Acute Ears') ? ` · 👂 Acute Ears R${rankOf(t, 'Acute Ears')}` : ''}</span></span></div>`).join('')}</div>`;
 })(sneakGMHTML);
