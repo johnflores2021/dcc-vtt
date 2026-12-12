@@ -2,11 +2,12 @@
 // ===== Crafting tables: tier 1–10, +1 per new Floor, added to the check; the lowest tier counts (p. 223) =====
 const TABLE_TYPES = ['Alchemy', 'Arcanist', 'Armorer', 'Engineering', 'Metalworking', "Sapper's", 'Writing'];
 const MAGIC_KINDS = ['enchant', 'scroll', 'potion', 'concoct', 'explosive'];
+var iedDie = (t, p) => p && p.eskill === 'Improvised Explosive Device' && skillRank(t, 'Improvised Explosive Device') >= 10 ? 10 : 6; // v.0309: IED R10 devices deal d10s
 const tableTier = tb => Math.min(10, Math.max(1, num(tb.base, 1) + Math.max(0, F() - num(tb.floor, F())) + num(tb.coupons)));
 function tableType(t, p) {
   if (p.kind === 'scroll') return 'Writing';
   if (p.kind === 'potion' || p.kind === 'concoct') return 'Alchemy';
-  if (p.kind === 'explosive') return "Sapper's";
+  if (p.kind === 'explosive') return p.eskill === 'Improvised Explosive Device' ? null : "Sapper's"; // v.0309: IED works without (can't use) a Sapper's Table
   if (p.kind !== 'enchant') return null;
   const s = p.cskill || 'Smithing', it = p.itemId && itemOf(t, p.itemId);
   return s === 'Smithing' ? (it && it.slot === 'hand' ? 'Metalworking' : 'Armorer') : ({ Alchemy: 'Alchemy', Calligraphy: 'Writing', Arcane: 'Arcanist', Engineering: 'Engineering', 'Explosives Handling': "Sapper's", 'Goblin Explosives': "Sapper's" })[s] || null;
@@ -34,7 +35,7 @@ newCraft = (orig => function (t, src) {
   const p = orig(t, src);
   Object.assign(p, { spell: String(src.spell || ''), rank: Math.max(1, Math.min(15, num(src.rank, 1))), qty: Math.max(1, Math.min(10, num(src.qty, 1))), dice: Math.max(1, Math.min(10, num(src.dice, 1))),
     splash: Math.max(0, Math.min(4, num(src.splash))), blast: Math.max(0, Math.min(4, num(src.blast))), dmgType: String(src.dmgType || 'Bludgeoning').slice(0, 20), notes: String(src.notes || '').slice(0, 120),
-    recipeId: String(src.recipeId || ''), dcType: DC_MULT[src.dcType] ? src.dcType : 'other', eskill: src.eskill === 'Goblin Explosives' ? 'Goblin Explosives' : 'Explosives Handling' });
+    recipeId: String(src.recipeId || ''), dcType: DC_MULT[src.dcType] ? src.dcType : 'other', eskill: ['Goblin Explosives', 'Improvised Explosive Device'].includes(src.eskill) ? src.eskill : 'Explosives Handling' });
   const r = p.kind === 'potion' && recipeOf(p.recipeId); if (r) Object.assign(p, { name: r.name, notes: r.notes, bonus: num(r.bonus, 1), dcType: r.dcType || 'other' });
   if (p.kind === 'explosive') p.bonus = expBonus(p);
   p.dc = craftCalc(t, p).dc; return p;
@@ -44,7 +45,7 @@ craftCalc = (orig => function (t, p) {
   if (p.kind === 'scroll') return { skill: 'Calligraphy', dc: 10 + 4 * num(p.rank, 1), hours: num(p.rank, 1), junk: 0 };
   if (p.kind === 'potion') { const extra = p.recipeId ? Math.max(0, num(p.qty, 1) - 1) : 0; return { skill: 'Alchemy', dc: 10 + (DC_MULT[p.dcType] || 4) * b, hours: b + extra * b / 60, junk: 0 }; } // a known recipe: 1 minute per bonus level for each extra potion (p. 226)
   if (p.kind === 'concoct') return { skill: 'Alchemy', dc: 10 + 4 * b, hours: b / 60, junk: 0 }; // 1 minute per bonus level (p. 227)
-  if (p.kind === 'explosive') { const e = expBonus(p); return { skill: p.eskill || 'Explosives Handling', dc: 10 + 4 * e, hours: e, junk: 0 }; }
+  if (p.kind === 'explosive') { const e = expBonus(p), ied = p.eskill === 'Improvised Explosive Device' && skillRank(t, 'Improvised Explosive Device') >= 5; return { skill: p.eskill || 'Explosives Handling', dc: 10 + 4 * e, hours: ied ? e / 2 : e, junk: 0 }; } // v.0309: IED R5 = half the time
   if (p.kind === 'salvage') return { skill: 'Salvage', dc: 10 + 2 * F(), hours: skillRank(t, 'Salvage') >= 5 ? .5 : 1, junk: 0 };
   return orig(t, p);
 })(craftCalc);
@@ -53,7 +54,7 @@ craftLabel = (orig => function (t, p) {
   if (p.kind === 'scroll') return `Scroll of ${p.spell || '?'} (Rank ${num(p.rank, 1)})`;
   if (p.kind === 'potion') return `Brew ${p.name || 'a potion'} (+${num(p.bonus, 1)})${num(p.qty, 1) > 1 && p.recipeId ? ` ×${p.qty}` : ''}`;
   if (p.kind === 'concoct') return `Concoction: ${p.name || '?'} (+${num(p.bonus, 1)})`;
-  if (p.kind === 'explosive') return `${p.name || 'Explosive'}: ${num(p.dice, 1)}d6 ${p.dmgType}${num(p.splash) ? ` · ${5 * num(p.splash)}ft Splash` : ''}${num(p.blast) ? ` · ${5 * num(p.blast)}ft Blast` : ''}`;
+  if (p.kind === 'explosive') return `${p.name || 'Explosive'}: ${num(p.dice, 1)}d${iedDie(t, p)} ${p.dmgType}${num(p.splash) ? ` · ${5 * num(p.splash)}ft Splash` : ''}${num(p.blast) ? ` · ${5 * num(p.blast)}ft Blast` : ''}`;
   if (p.kind === 'salvage') return `Salvage ${i ? i.name : '(item)'}`;
   return orig(t, p);
 })(craftLabel);
@@ -99,7 +100,7 @@ craftResolve = (orig => function (p, ok, miss, tier) {
   } else if (ok) {
     if (p.kind === 'scroll') { const sp = findSpell(p.spell); addToBag(t, { name: `Scroll of ${sp} (Rank ${num(p.rank, 1)})`, notes: 'One use. Casts the Spell with no Mana, then crumbles.', consumable: true, use: { kind: 'scroll', spell: sp, rank: num(p.rank, 1) } }); res = `Scroll of ${sp} (Rank ${p.rank}) is ready.`; }
     if (p.kind === 'potion') { const n = p.recipeId ? num(p.qty, 1) : 1; addToBag(t, { name: p.name.trim(), notes: p.notes, consumable: true, qty: n, bonus: num(p.bonus, 1) }); if (!p.recipeId) addRecipe({ name: p.name.trim(), notes: p.notes, bonus: num(p.bonus, 1), dcType: p.dcType, by: t.name }); res = `${n > 1 ? n + '× ' : ''}${p.name.trim()} brewed.${p.recipeId ? '' : ' The recipe is saved.'}`; }
-    if (p.kind === 'explosive') { addToBag(t, { name: p.name || `${p.dice}d6 Explosive`, notes: `${p.dice}d6 ${p.dmgType} damage${num(p.splash) ? `, ${5 * p.splash}ft Splash` : ''}${num(p.blast) ? `, ${5 * p.blast}ft Blast radius` : ''}. Can't be upgraded; break it down with Bomb Surgeon.`, consumable: true, bonus: expBonus(p), craftCost: cost }); res = `${p.name || 'Explosive'} is ready.`; }
+    if (p.kind === 'explosive') { const dd = iedDie(t, p); addToBag(t, { name: p.name || `${p.dice}d${dd} Explosive`, notes: `${p.dice}d${dd} ${p.dmgType} damage${num(p.splash) ? `, ${5 * p.splash}ft Splash` : ''}${num(p.blast) ? `, ${5 * p.blast}ft Blast radius` : ''}. Can't be upgraded; break it down with Bomb Surgeon.`, consumable: true, bonus: expBonus(p), craftCost: cost }); res = `${p.name || 'Explosive'} is ready.`; }
     if (p.kind === 'salvage') { const i = itemOf(t, p.itemId); if (i) { const all = skillRank(t, 'Salvage') >= 10, c = i.craftCost || {};
       removeFromBag(t, i.id); const back = (c.mats || []).map(m => ({ ...m, qty: all ? num(m.qty, 1) : Math.floor(num(m.qty, 1) / 2) })).filter(m => m.qty > 0); back.forEach(m => addToBag(t, m));
       const j = all ? num(c.junk) : Math.floor(num(c.junk) / 2); t.junk = num(t.junk) + j;
@@ -131,7 +132,7 @@ function craftForm2(t, P, f) {
   if (P.kind === 'concoct') return `<div class="row"><input class="grow" ${f('name')} placeholder="What you're aiming for" value="${esc(P.name)}"><label class="small">Bonus</label><select ${f('bonus')}>${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option ${num(P.bonus, 1) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     <div class="row"><input class="grow" ${f('notes')} placeholder="The effect you want" value="${esc(P.notes)}"></div>
     <div class="muted small">Add two or more potions below; they're used up whatever happens. Aim no higher than their combined bonus. Results follow Table 48 (p. 227). ${tableNote(t, newCraft(t, P))}</div>`;
-  if (P.kind === 'explosive') return `<div class="row"><input class="grow" ${f('name')} placeholder="Name, e.g. Stick of Dynamite" value="${esc(P.name)}"><select ${f('eskill')}>${['Explosives Handling', 'Goblin Explosives'].map(s => `<option ${P.eskill === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+  if (P.kind === 'explosive') return `<div class="row"><input class="grow" ${f('name')} placeholder="Name, e.g. Stick of Dynamite" value="${esc(P.name)}"><select ${f('eskill')}>${['Explosives Handling', 'Goblin Explosives', 'Improvised Explosive Device'].map(s => `<option ${P.eskill === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
     <div class="row"><label class="small">Damage</label><select ${f('dice')}>${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option value="${n}" ${num(P.dice, 1) === n ? 'selected' : ''}>${n}d6</option>`).join('')}</select><input style="width:110px" ${f('dmgType')} value="${esc(P.dmgType)}">
       <label class="small">Splash</label><select ${f('splash')}>${[0, 1, 2, 3, 4].map(n => `<option value="${n}" ${num(P.splash) === n ? 'selected' : ''}>${n ? 5 * n + 'ft' : 'none'}</option>`).join('')}</select><label class="small">Blast</label><select ${f('blast')}>${[0, 1, 2, 3, 4].map(n => `<option value="${n}" ${num(P.blast) === n ? 'selected' : ''}>${n ? 5 * n + 'ft' : 'none'}</option>`).join('')}</select></div>
     <div class="muted small">Bonus = dice + 1 per 5ft Splash + 2 per 5ft Blast (now +${expBonus(P)}). Needs a volatile component (add it below). ${tableNote(t, newCraft(t, P))}</div>`;

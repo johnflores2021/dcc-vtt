@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0308</title>
+<title>DCC VTT — Combat Core v.0309</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -11184,11 +11184,12 @@ if (IS_DECK) {
 // ===== Crafting tables: tier 1–10, +1 per new Floor, added to the check; the lowest tier counts (p. 223) =====
 const TABLE_TYPES = ['Alchemy', 'Arcanist', 'Armorer', 'Engineering', 'Metalworking', "Sapper's", 'Writing'];
 const MAGIC_KINDS = ['enchant', 'scroll', 'potion', 'concoct', 'explosive'];
+var iedDie = (t, p) => p && p.eskill === 'Improvised Explosive Device' && skillRank(t, 'Improvised Explosive Device') >= 10 ? 10 : 6; // v.0309: IED R10 devices deal d10s
 const tableTier = tb => Math.min(10, Math.max(1, num(tb.base, 1) + Math.max(0, F() - num(tb.floor, F())) + num(tb.coupons)));
 function tableType(t, p) {
   if (p.kind === 'scroll') return 'Writing';
   if (p.kind === 'potion' || p.kind === 'concoct') return 'Alchemy';
-  if (p.kind === 'explosive') return "Sapper's";
+  if (p.kind === 'explosive') return p.eskill === 'Improvised Explosive Device' ? null : "Sapper's"; // v.0309: IED works without (can't use) a Sapper's Table
   if (p.kind !== 'enchant') return null;
   const s = p.cskill || 'Smithing', it = p.itemId && itemOf(t, p.itemId);
   return s === 'Smithing' ? (it && it.slot === 'hand' ? 'Metalworking' : 'Armorer') : ({ Alchemy: 'Alchemy', Calligraphy: 'Writing', Arcane: 'Arcanist', Engineering: 'Engineering', 'Explosives Handling': "Sapper's", 'Goblin Explosives': "Sapper's" })[s] || null;
@@ -11216,7 +11217,7 @@ newCraft = (orig => function (t, src) {
   const p = orig(t, src);
   Object.assign(p, { spell: String(src.spell || ''), rank: Math.max(1, Math.min(15, num(src.rank, 1))), qty: Math.max(1, Math.min(10, num(src.qty, 1))), dice: Math.max(1, Math.min(10, num(src.dice, 1))),
     splash: Math.max(0, Math.min(4, num(src.splash))), blast: Math.max(0, Math.min(4, num(src.blast))), dmgType: String(src.dmgType || 'Bludgeoning').slice(0, 20), notes: String(src.notes || '').slice(0, 120),
-    recipeId: String(src.recipeId || ''), dcType: DC_MULT[src.dcType] ? src.dcType : 'other', eskill: src.eskill === 'Goblin Explosives' ? 'Goblin Explosives' : 'Explosives Handling' });
+    recipeId: String(src.recipeId || ''), dcType: DC_MULT[src.dcType] ? src.dcType : 'other', eskill: ['Goblin Explosives', 'Improvised Explosive Device'].includes(src.eskill) ? src.eskill : 'Explosives Handling' });
   const r = p.kind === 'potion' && recipeOf(p.recipeId); if (r) Object.assign(p, { name: r.name, notes: r.notes, bonus: num(r.bonus, 1), dcType: r.dcType || 'other' });
   if (p.kind === 'explosive') p.bonus = expBonus(p);
   p.dc = craftCalc(t, p).dc; return p;
@@ -11226,7 +11227,7 @@ craftCalc = (orig => function (t, p) {
   if (p.kind === 'scroll') return { skill: 'Calligraphy', dc: 10 + 4 * num(p.rank, 1), hours: num(p.rank, 1), junk: 0 };
   if (p.kind === 'potion') { const extra = p.recipeId ? Math.max(0, num(p.qty, 1) - 1) : 0; return { skill: 'Alchemy', dc: 10 + (DC_MULT[p.dcType] || 4) * b, hours: b + extra * b / 60, junk: 0 }; } // a known recipe: 1 minute per bonus level for each extra potion (p. 226)
   if (p.kind === 'concoct') return { skill: 'Alchemy', dc: 10 + 4 * b, hours: b / 60, junk: 0 }; // 1 minute per bonus level (p. 227)
-  if (p.kind === 'explosive') { const e = expBonus(p); return { skill: p.eskill || 'Explosives Handling', dc: 10 + 4 * e, hours: e, junk: 0 }; }
+  if (p.kind === 'explosive') { const e = expBonus(p), ied = p.eskill === 'Improvised Explosive Device' && skillRank(t, 'Improvised Explosive Device') >= 5; return { skill: p.eskill || 'Explosives Handling', dc: 10 + 4 * e, hours: ied ? e / 2 : e, junk: 0 }; } // v.0309: IED R5 = half the time
   if (p.kind === 'salvage') return { skill: 'Salvage', dc: 10 + 2 * F(), hours: skillRank(t, 'Salvage') >= 5 ? .5 : 1, junk: 0 };
   return orig(t, p);
 })(craftCalc);
@@ -11235,7 +11236,7 @@ craftLabel = (orig => function (t, p) {
   if (p.kind === 'scroll') return `Scroll of ${p.spell || '?'} (Rank ${num(p.rank, 1)})`;
   if (p.kind === 'potion') return `Brew ${p.name || 'a potion'} (+${num(p.bonus, 1)})${num(p.qty, 1) > 1 && p.recipeId ? ` ×${p.qty}` : ''}`;
   if (p.kind === 'concoct') return `Concoction: ${p.name || '?'} (+${num(p.bonus, 1)})`;
-  if (p.kind === 'explosive') return `${p.name || 'Explosive'}: ${num(p.dice, 1)}d6 ${p.dmgType}${num(p.splash) ? ` · ${5 * num(p.splash)}ft Splash` : ''}${num(p.blast) ? ` · ${5 * num(p.blast)}ft Blast` : ''}`;
+  if (p.kind === 'explosive') return `${p.name || 'Explosive'}: ${num(p.dice, 1)}d${iedDie(t, p)} ${p.dmgType}${num(p.splash) ? ` · ${5 * num(p.splash)}ft Splash` : ''}${num(p.blast) ? ` · ${5 * num(p.blast)}ft Blast` : ''}`;
   if (p.kind === 'salvage') return `Salvage ${i ? i.name : '(item)'}`;
   return orig(t, p);
 })(craftLabel);
@@ -11281,7 +11282,7 @@ craftResolve = (orig => function (p, ok, miss, tier) {
   } else if (ok) {
     if (p.kind === 'scroll') { const sp = findSpell(p.spell); addToBag(t, { name: `Scroll of ${sp} (Rank ${num(p.rank, 1)})`, notes: 'One use. Casts the Spell with no Mana, then crumbles.', consumable: true, use: { kind: 'scroll', spell: sp, rank: num(p.rank, 1) } }); res = `Scroll of ${sp} (Rank ${p.rank}) is ready.`; }
     if (p.kind === 'potion') { const n = p.recipeId ? num(p.qty, 1) : 1; addToBag(t, { name: p.name.trim(), notes: p.notes, consumable: true, qty: n, bonus: num(p.bonus, 1) }); if (!p.recipeId) addRecipe({ name: p.name.trim(), notes: p.notes, bonus: num(p.bonus, 1), dcType: p.dcType, by: t.name }); res = `${n > 1 ? n + '× ' : ''}${p.name.trim()} brewed.${p.recipeId ? '' : ' The recipe is saved.'}`; }
-    if (p.kind === 'explosive') { addToBag(t, { name: p.name || `${p.dice}d6 Explosive`, notes: `${p.dice}d6 ${p.dmgType} damage${num(p.splash) ? `, ${5 * p.splash}ft Splash` : ''}${num(p.blast) ? `, ${5 * p.blast}ft Blast radius` : ''}. Can't be upgraded; break it down with Bomb Surgeon.`, consumable: true, bonus: expBonus(p), craftCost: cost }); res = `${p.name || 'Explosive'} is ready.`; }
+    if (p.kind === 'explosive') { const dd = iedDie(t, p); addToBag(t, { name: p.name || `${p.dice}d${dd} Explosive`, notes: `${p.dice}d${dd} ${p.dmgType} damage${num(p.splash) ? `, ${5 * p.splash}ft Splash` : ''}${num(p.blast) ? `, ${5 * p.blast}ft Blast radius` : ''}. Can't be upgraded; break it down with Bomb Surgeon.`, consumable: true, bonus: expBonus(p), craftCost: cost }); res = `${p.name || 'Explosive'} is ready.`; }
     if (p.kind === 'salvage') { const i = itemOf(t, p.itemId); if (i) { const all = skillRank(t, 'Salvage') >= 10, c = i.craftCost || {};
       removeFromBag(t, i.id); const back = (c.mats || []).map(m => ({ ...m, qty: all ? num(m.qty, 1) : Math.floor(num(m.qty, 1) / 2) })).filter(m => m.qty > 0); back.forEach(m => addToBag(t, m));
       const j = all ? num(c.junk) : Math.floor(num(c.junk) / 2); t.junk = num(t.junk) + j;
@@ -11313,7 +11314,7 @@ function craftForm2(t, P, f) {
   if (P.kind === 'concoct') return `<div class="row"><input class="grow" ${f('name')} placeholder="What you're aiming for" value="${esc(P.name)}"><label class="small">Bonus</label><select ${f('bonus')}>${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option ${num(P.bonus, 1) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
     <div class="row"><input class="grow" ${f('notes')} placeholder="The effect you want" value="${esc(P.notes)}"></div>
     <div class="muted small">Add two or more potions below; they're used up whatever happens. Aim no higher than their combined bonus. Results follow Table 48 (p. 227). ${tableNote(t, newCraft(t, P))}</div>`;
-  if (P.kind === 'explosive') return `<div class="row"><input class="grow" ${f('name')} placeholder="Name, e.g. Stick of Dynamite" value="${esc(P.name)}"><select ${f('eskill')}>${['Explosives Handling', 'Goblin Explosives'].map(s => `<option ${P.eskill === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+  if (P.kind === 'explosive') return `<div class="row"><input class="grow" ${f('name')} placeholder="Name, e.g. Stick of Dynamite" value="${esc(P.name)}"><select ${f('eskill')}>${['Explosives Handling', 'Goblin Explosives', 'Improvised Explosive Device'].map(s => `<option ${P.eskill === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
     <div class="row"><label class="small">Damage</label><select ${f('dice')}>${Array.from({ length: 10 }, (_, i) => i + 1).map(n => `<option value="${n}" ${num(P.dice, 1) === n ? 'selected' : ''}>${n}d6</option>`).join('')}</select><input style="width:110px" ${f('dmgType')} value="${esc(P.dmgType)}">
       <label class="small">Splash</label><select ${f('splash')}>${[0, 1, 2, 3, 4].map(n => `<option value="${n}" ${num(P.splash) === n ? 'selected' : ''}>${n ? 5 * n + 'ft' : 'none'}</option>`).join('')}</select><label class="small">Blast</label><select ${f('blast')}>${[0, 1, 2, 3, 4].map(n => `<option value="${n}" ${num(P.blast) === n ? 'selected' : ''}>${n ? 5 * n + 'ft' : 'none'}</option>`).join('')}</select></div>
     <div class="muted small">Bonus = dice + 1 per 5ft Splash + 2 per 5ft Blast (now +${expBonus(P)}). Needs a volatile component (add it below). ${tableNote(t, newCraft(t, P))}</div>`;
@@ -23714,10 +23715,17 @@ function hotkeysHTML(t) {
   // v.0307: always there (the deck only knows the Mobs the crawlers can see, so "any Mob on the map?" hid it wrongly)
   if (t.dying == null) {
     const r = rankOf(t, 'Stealth');
-    btn(`${t.id}:sneak`, '🥷', t.sneak ? 'Sneaking' : 'Sneak',
-      `<div class="tp-h"><b>${t.sneak ? 'Sneaking' : 'Sneak'}</b>${tag('Skill')}</div>${tline('Stealth', r ? `Rank ${r}` : 'untrained (Disadvantage)')}
+    btn(`${t.id}:sneak`, '🥷', t.sneak && !t.sneak.hide ? 'Sneaking' : 'Sneak',
+      `<div class="tp-h"><b>${t.sneak && !t.sneak.hide ? 'Sneaking' : 'Sneak'}</b>${tag('Skill')}</div>${tline('Stealth', r ? `Rank ${r}` : 'untrained (Disadvantage)')}
        <div class="tp-r1">${t.sneak ? 'Every Mob that gets a look at you checks your Stealth against its Surprise. Stay out of sight and out of the light.' : 'Free out of sight. In sight of a Mob it\'s a roll' + (c.active ? ' (1 Action, Disadvantage if Mobs in the fight are watching)' : '') + '. Mobs that see you later get a chance to notice you.'}</div>
-       <div class="tp-s">${t.sneak ? 'Click to stop sneaking.' : 'Click to start sneaking.'}</div>`, t.sneak ? 'data-dkunsneak="1"' : 'data-dksneak="1"', false, !!t.sneak);
+       <div class="tp-s">${t.sneak ? 'Click to stop sneaking.' : 'Click to start sneaking.'}</div>`, t.sneak && !t.sneak.hide ? 'data-dkunsneak="1"' : 'data-dksneak="1"', false, !!(t.sneak && !t.sneak.hide));
+  }
+  // 🌑 Hide In Shadows (v.0309)
+  if (rankOf(t, 'Hide In Shadows') > 0 && t.dying == null) {
+    const on = !!(t.sneak && t.sneak.hide), why = on ? '' : hideWhy(t), rk = rankOf(t, 'Hide In Shadows');
+    btn(`${t.id}:hide`, '🌑', on ? 'Hidden' : 'Hide', `<div class="tp-h"><b>Hide In Shadows</b>${tag(on ? 'HIDDEN' : 'Skill')}</div>${tline('Rank', rk)}${tline('Roll', 'Dex + Rank vs every Mob\'s Surprise')}
+      <div class="tp-r1">${on ? 'The Mobs can\'t see you while you stay put. Moving, attacking, casting or throwing gives you away.' : `Stay still in heavy shadow or out of sight${rk >= 5 ? ' (dim light works for you)' : ''}.${c.active ? ' 1 Action (Step 4).' : ''}`}</div>
+      <div class="tp-s">${on ? 'Click to come out of hiding.' : why || 'Click to hide.'}</div>`, `data-hide="${on ? 'off' : 'on'}"`, !!why, on);
   }
   // 🔍 Search for traps: removed in v.0303 (GM ruling): trap detection is automatic only, no move-search-move
   // 🔫 Double Tap
@@ -23817,8 +23825,424 @@ revealRoll = (orig => function () {
   try { if (res !== false && r && r.revealed && r.kind === 'attack' && !r.witnessed && r.ctx) { r.witnessed = 1; witnessAttack(tok(r.crawlerId), tok(r.ctx.targetId)); } } catch (e) { console.warn('witness', e); }
   return res;
 })(revealRoll);
+/* ---------- v.0309 (GM request): the crawler gear that used to hand its effect to the GM ----------
+   • 💡 Torch (Spell): a glowing orb follows the caster: bright light 20 ft, dim light 20 ft past that (R10: the bright radius
+     doubles). It lasts until the GM puts it out (Buffs list) or the crawler enters a saferoom / a new floor. Mobs can see a
+     crawler carrying it in the dark, and the crawlers can see by it. Cast from the Hotlist, the deck's Spells tab, an item
+     or a scroll.
+   • 🌀 Puddle Jumper (Spell, e.g. the Tactical Eye Patch): the caster picks a spot they can see (R10+: anywhere on the map)
+     and up to 3 other crawlers to bring; everyone blinks there. Shown on the caster's deck and the GM screen as a pick-a-spot
+     bar like the explosives; Cancel gives the item's charge back.
+   • 📜 Attack Spell scrolls (e.g. Scroll of Rootfoot): the scroll shows up as an attack on the crawler (Spell, no Mana, at the
+     scroll's Rank) and is used up when it's cast. Rootfoot: an Int Spell attack; on a hit the target is Held (2 rounds; R5: 3,
+     R10: 4; R15 also Poisoned), if it's no bigger than Medium (R5: Large, R10: Huge, R15: Colossal).
+   • 🧥 Enchanted Cloak of the Freeman: Misty Step: pick a party member and appear next to them; the 2d6 it rolls is added to
+     the crawler's next roll (shown on that roll card as "Freeman +N").
+   • 🧤 Gloves of the Bomb Tech: the wearer takes half damage from their own explosives. */
+const SPELL_FX = {};
+function spellFxRun(t, name, rank, src, extra = {}) { const f = SPELL_FX[low(String(name || '').replace(/\s*\(spell\)\s*$/i, ''))]; if (!f || !t) return false; f(t, num(rank, 1), src || 'a Spell', extra); return true; }
+
+// ---- 💡 Torch ----
+SPELL_FX['torch'] = (t, rank) => {
+  t.buffs = (t.buffs || []).filter(b => !b.torch);
+  const ft = rank >= 10 ? 40 : 20;
+  t.buffs.push({ name: '💡 Torch', mods: {}, rounds: null, untilSec: null, light: ft, torch: true, note: `Orb of light: bright ${ft} ft, dim ${ft} ft past that. Lasts until a saferoom or a new floor.` });
+  log(`💡 ${t.name}'s Torch: an orb of light floats above and behind them (bright ${ft} ft, dim ${ft} ft more).`);
+  try { floatText(t, '💡 TORCH', '#fde68a'); } catch (e) {}
+};
+// a carried light also counts when the app asks "how lit is this square?" (spotting, sneaking, darkness rules)
+lightLevelAt = withCarried(lightLevelAt);
+// R10 bright 40 ft: dim reaches twice the bright radius already (2r); no change needed
+// put it out on a new floor
+tidy = (orig => function () { const r = orig.apply(this, arguments); if (!IS_PLAYER) { if (state.torchFloor != null && state.torchFloor !== F()) state.tokens.forEach(t => { if (t.buffs && t.buffs.some(b => b.torch)) { t.buffs = t.buffs.filter(b => !b.torch); log(`💡 ${t.name}'s Torch goes out (new floor).`); } }); state.torchFloor = F(); } return r; })(tidy);
+
+// ---- hooks: Hotlist, deck Spells tab, items, scrolls ----
+useHotbar = (orig => function (t, i) {
+  const h = t && t.hotbar && t.hotbar[i], sp = h && h.type === 'spell' ? effectiveSpells(t).find(x => x.name === h.ref) : null;
+  const r = orig.apply(this, arguments);
+  if (r !== false && sp && SPELL_FX[low(h.ref)]) spellFxRun(t, h.ref, sp.rank, sp.viaItem ? sp.from : 'their Hotlist');
+  return r;
+})(useHotbar);
+function castLearned(t, name) { // a learned Spell cast from the deck's Spells tab: Mana and (in a fight) an Action
+  const sp = effectiveSpells(t).find(x => low(x.name) === low(name)), d = spellDef(name); if (!sp || !d) return `${t.name} doesn't know ${name}.`;
+  const c = state.combat, fight = c.active && !c.quiet && c.round > 0;
+  if (fight && num(t.actions) < 1) return `${t.name} has no Actions left.`;
+  const cost = sp.viaItem ? 0 : parseInt(d.mana, 10) || 0; if (cost > num(t.mp)) return `${t.name} needs ${cost} Mana (has ${num(t.mp)}).`;
+  t.mp = num(t.mp) - cost; if (fight) t.actions = num(t.actions) - 1;
+  log(`${t.name} casts ${d.n} (Rank ${sp.rank})${sp.viaItem ? ` from ${sp.from} (no Mana)` : cost ? ` −${cost} Mana` : ''}.`);
+  try { markSkill(t, d.n + ' (Spell)'); } catch (e) {}
+  spellFxRun(t, d.n, sp.rank, sp.viaItem ? sp.from : 'their Spells'); return '';
+}
+handleRequest = (orig => function (m) {
+  const mm = m && m.kind === 'ping' && /^I cast (.+)$/.exec(String(m.text || ''));
+  if (mm && SPELL_FX[low(mm[1])]) { const t = deckClaimOK(m); if (!t) return; let why = ''; mutate(() => { why = castLearned(t, mm[1]); if (why) return false; }); if (why) { deckNote(t, why); commit(); } return; }
+  return orig.apply(this, arguments);
+})(handleRequest);
+castFree = (orig => function (t, spell, rank, target, src) {
+  const d = spellDef(spell); if (d && SPELL_FX[low(d.n)]) { log(`🔮 ${t.name} casts ${d.n} at Rank ${rank} from ${src} (no Mana).`); spellFxRun(t, d.n, rank, src, { target }); return; }
+  return orig.apply(this, arguments);
+})(castFree);
+
+// ---- 🌀 Puddle Jumper ----
+SPELL_FX['puddle jumper'] = (t, rank, src) => {
+  const it = (t.inventory || []).find(i => i.name === src && i.power);
+  state.pjump = { id: uid(), cid: t.id, rank, src, itemId: it ? it.id : null };
+  log(`🌀 ${t.name} readies Puddle Jumper (Rank ${rank}): picking where to jump.`);
+  deckNote(t, '🌀 Puddle Jumper: tap where to jump, pick up to 3 crawlers to bring, then Jump.');
+};
+let pjSel = null; // this screen's picks: { id, x, y, ids: [] }
+const pjMine = () => { const p = state.pjump; return p && (!IS_PLAYER || (IS_DECK && p.cid === deckClaim())) ? p : null; };
+function pjWhy(p, x, y) {
+  const t = tok(p.cid); if (!t) return 'The caster is gone.';
+  if (x == null) return 'Tap where to jump.';
+  const { cols, rows } = gridDims(); if (x < 0 || y < 0 || x >= cols || y >= rows) return 'That\'s off the map.';
+  if (p.rank < 10 && !losOK(t, { x, y, size: 1 })) return `${t.name} can't see that spot (Rank 10 lets you jump anywhere).`;
+  return '';
+}
+function pjResolve(id, x, y, ids) {
+  const p = state.pjump; if (!p || p.id !== id) return 'That jump is done.';
+  const why = pjWhy(p, x, y); if (why) return why;
+  const t = tok(p.cid), crew = (ids || []).map(tok).filter(o => o && o.kind === 'crawler' && o !== t && !o.dead && inScene(o)).slice(0, 3);
+  delete state.pjump;
+  const movers = [t, ...crew];
+  for (const o of movers) { const from = { x: o.x, y: o.y, size: o.size || 1 }; o.x = x; o.y = y; try { nudgeFree(o); } catch (e) {} try { pushVfx(from, o, { type: 'teleport', color: '#818cf8' }); } catch (e) {} }
+  log(`🌀 Puddle Jumper: ${movers.map(o => o.name).join(', ')} ${movers.length > 1 ? 'blink' : 'blinks'} away (a tingle, then a ${p.rank >= 15 ? 'snap' : p.rank >= 10 ? '1-second' : p.rank >= 5 ? '2-second' : '10-second'} wait).`);
+  celebrate('🌀 PUDDLE JUMPER', [movers.map(o => o.name).join(', ')], '#818cf8');
+  return '';
+}
+function pjCancel(id) {
+  const p = state.pjump; if (!p || p.id !== id) return;
+  const t = tok(p.cid), it = t && p.itemId && itemOf(t, p.itemId); if (it && it.power) it.power.left = Math.min(num(it.power.max, 1), num(it.power.left) + 1);
+  delete state.pjump; log(`🌀 ${t ? t.name : 'The caster'} lets the Puddle Jumper go${it ? ` (${it.name}'s charge comes back)` : ''}.`);
+}
+function pjBarDraw() {
+  const p = pjMine(); let el = document.getElementById('pjBar');
+  if (!p) { if (el) el.remove(); pjSel = null; return; }
+  if (!pjSel || pjSel.id !== p.id) pjSel = { id: p.id, x: null, y: null, ids: [] };
+  if (!el) { el = document.createElement('div'); el.id = 'pjBar'; el.className = 'expBarLike'; document.body.appendChild(el); }
+  const t = tok(p.cid), why = pjWhy(p, pjSel.x, pjSel.y), crew = state.tokens.filter(o => o.kind === 'crawler' && o !== t && !o.dead && inScene(o));
+  const h = `<b>🌀 Puddle Jumper${IS_PLAYER ? '' : ' · ' + esc(t ? t.name : '')}</b><span>${p.rank >= 10 ? 'anywhere on the map' : 'a spot you can see'} · bring up to 3</span>
+    ${crew.map(o => `<button class="sm ${pjSel.ids.includes(o.id) ? 'pri' : ''}" data-pjwho="${o.id}">${esc(o.name)}</button>`).join('')}
+    <span class="${why && pjSel.x != null ? 'bad' : ''}">${esc(why || 'Ready')}</span><button class="sm pri" data-pjgo="1" ${why ? 'disabled' : ''}>🌀 Jump</button><button class="sm" data-pjx="1">Cancel</button>`;
+  if (el.__h !== h) { el.innerHTML = h; el.__h = h; }
+}
+document.addEventListener('pointerdown', ev => {
+  const p = pjMine(); if (!p || ev.target.closest('#pjBar') || ev.button === 2) return;
+  const cell = typeof expBoardCell === 'function' ? expBoardCell(ev) : null; if (!cell) return;
+  ev.stopImmediatePropagation(); ev.preventDefault(); pjSel.x = cell.x; pjSel.y = cell.y; pjBarDraw(); try { renderBoard(); } catch (e) {}
+}, true);
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('[data-pjwho], [data-pjgo], [data-pjx]'); if (!b || b.disabled) return;
+  ev.stopImmediatePropagation(); ev.preventDefault(); const p = state.pjump; if (!p || !pjSel) return;
+  if (b.dataset.pjwho) { const id = b.dataset.pjwho; pjSel.ids = pjSel.ids.includes(id) ? pjSel.ids.filter(x => x !== id) : pjSel.ids.length < 3 ? [...pjSel.ids, id] : pjSel.ids; return pjBarDraw(); }
+  if (IS_DECK) return dkSend('deckJump', b.dataset.pjx ? { id: p.id, cancel: 1 } : { id: p.id, x: pjSel.x, y: pjSel.y, ids: pjSel.ids });
+  let why = ''; mutate(() => { if (b.dataset.pjx) pjCancel(p.id); else { why = pjResolve(p.id, pjSel.x, pjSel.y, pjSel.ids); if (why) return false; } }); if (why) toast(why);
+}, true);
+handleRequest = (orig => function (m) {
+  if (m && m.kind === 'deckJump') { const t = deckClaimOK(m), p = state.pjump; if (!t || !p || p.cid !== t.id) return; let why = '';
+    mutate(() => { if (m.cancel) pjCancel(m.id); else { why = pjResolve(m.id, Math.round(num(m.x)), Math.round(num(m.y)), (m.ids || []).slice(0, 3)); if (why) return false; } });
+    if (why) { deckNote(t, why); commit(); } return; }
+  return orig.apply(this, arguments);
+})(handleRequest);
+renderBoard = (orig => function () {
+  const r = orig.apply(this, arguments);
+  try { pjBarDraw(); const p = pjMine(), svg = document.getElementById('overlay');
+    if (p && pjSel && pjSel.x != null && svg) { const m = state.map, c = m.cell;
+      svg.insertAdjacentHTML('beforeend', `<rect x="${m.offX + pjSel.x * c}" y="${m.offY + pjSel.y * c}" width="${c}" height="${c}" rx="${c * .3}" fill="#818cf8" fill-opacity=".3" stroke="#a5b4fc" stroke-width="2.5" stroke-dasharray="5 4"/>`); } } catch (e) {}
+  return r;
+})(renderBoard);
+if (IS_DECK) renderDeck = (orig => function () { const r = orig.apply(this, arguments); try { pjBarDraw(); } catch (e) {} return r; })(renderDeck);
+
+// ---- 📜 attack Spell scrolls (and debuff-only attack Spells like Rootfoot) ----
+const ROOTFOOT_SIZE = r => r >= 15 ? 7 : r >= 10 ? 6 : r >= 5 ? 5 : 4;
+function debuffSpellAttack(t, name, rank) {
+  if (low(name) !== 'rootfoot') return null;
+  return { name: 'Rootfoot (Spell)', hit: num(rank) + statMod(st(t, 'int')), dmg: '0', type: '', range: 30, onHit: [], autoSpell: true, rank, hitStat: 'int', debuffOnly: ['Held', ...(rank >= 15 ? ['Poisoned'] : [])], debuffRounds: rank >= 10 ? 4 : rank >= 5 ? 3 : 2, maxSize: ROOTFOOT_SIZE(rank), notes: 'Roots grab the target: Held' };
+}
+const scrollSpellOf = i => { if (!i || !i.consumable) return null; const u = typeof itemUse === 'function' ? itemUse(i) : null;
+  const m = /scroll of (.+?)(?:\s*\(rank (\d+)\))?$/i.exec(i.name || ''); const sp = (u && u.kind === 'scroll' && u.spell) || (m && m[1]); if (!sp || !spellDef(sp)) return null;
+  return { spell: spellDef(sp).n, rank: num((u && u.rank) || (m && m[2]) || (/rank (\d+)/i.exec(i.notes || '') || [])[1], 1) }; };
+syncSpellAttacks = (orig => function (t) {
+  orig.apply(this, arguments); if (!t || t.kind !== 'crawler') return;
+  t.attacks = (t.attacks || []).filter(a => !a.scrollId && !(a.autoSpell && a.debuffOnly));
+  for (const s of effectiveSpells(t)) { const a = debuffSpellAttack(t, s.name, s.rank); if (a) { if (s.viaItem) Object.assign(a, { viaItem: true, itemId: s.itemId, from: s.from }); t.attacks.push(a); } }
+  for (const i of t.inventory || []) { const sc = scrollSpellOf(i); if (!sc) continue;
+    const a = spellAttackOf(t, sc.spell, sc.rank) || debuffSpellAttack(t, sc.spell, sc.rank); if (!a) continue;
+    t.attacks.push({ ...a, name: `${a.name.replace(/ \(Spell\)$/, '')} (Scroll)`, viaItem: true, scrollId: i.id, from: i.name, notes: `${i.name}: used up when cast · no Mana` }); }
+})(syncSpellAttacks);
+startRoll = (orig => function (opts) {
+  const a = opts && opts.ctx && opts.ctx.attack, t = opts && tok(opts.crawlerId), tg = opts && opts.ctx && tok(opts.ctx.targetId);
+  if (opts && opts.kind === 'attack' && a && a.maxSize && tg && num(tg.sizeClass, 4) > a.maxSize) return `${tg.name} is too big for ${a.name.replace(/ \((Spell|Scroll)\)$/, '')} at this Rank.`;
+  const why = orig.apply(this, arguments);
+  if (!why && a && a.scrollId && t) { const it = itemOf(t, a.scrollId); if (it) { it.qty = num(it.qty, 1) - 1; log(`📜 ${t.name} reads ${it.name}: it crumbles to dust.`); if (it.qty <= 0) removeFromBag(t, it.id); } }
+  return why;
+})(startRoll);
+rollCrawlerDamage = (orig => function () {
+  const r = state.roll, a = r && r.ctx && r.ctx.attack;
+  if (!(r && r.kind === 'attack' && a && a.debuffOnly && SUCCESS_TIERS.includes(r.tier) && !r.damageDone)) return orig.apply(this, arguments);
+  const c = tok(r.crawlerId), t = tok(r.ctx.targetId); if (!t) return false;
+  for (const n of a.debuffOnly) { log(addDebuff(t, n)); const d = (t.debuffs || []).find(x => x.name === n); if (d && n === 'Held') { d.rounds = a.debuffRounds; d.escapeDC = 10 + num(a.rank); } }
+  log(`🌱 ${c ? c.name + "'s " : ''}${a.name.replace(/ \((Spell|Scroll)\)$/, '')}: roots grab ${t.name}: Held for ${a.debuffRounds} rounds (escape uses the Spell's Rank ${a.rank}).`);
+  state.fx = { ids: [t.id], color: '#22c55e', t: Date.now() }; try { pushVfx(c, t, { type: 'summon', color: '#22c55e' }); } catch (e) {}
+  r.damageDone = true; r.damageTotal = 0; return true;
+})(rollCrawlerDamage);
+
+// ---- 🧥 Cloak of the Freeman ----
+applyFx = (orig => function (t, list, src, who) {
+  const rest = [];
+  for (const f of list || []) {
+    if (f && f.k === 'note' && /misty step/i.test(f.text || '') && t && t.kind === 'crawler') {
+      const r = rollExpr(f.dice || '2d6'), v = r ? r.total : 0;
+      t.freeman = { v, src, detail: r ? r.detail : '' };
+      state.mstep = { id: uid(), cid: t.id, src };
+      log(`🧥 ${t.name} uses ${src}: Misty Step, and ${f.dice || '2d6'} = ${v} (${r ? r.detail : ''}) is added to their next roll.`);
+      deckNote(t, `🧥 Misty Step: pick a party member to appear next to. +${v} goes on your next roll.`);
+    } else rest.push(f);
+  }
+  return rest.length ? orig.call(this, t, rest, src, who) : undefined;
+})(applyFx);
+function msResolve(id, whoId) {
+  const p = state.mstep; if (!p || p.id !== id) return 'Already done.';
+  const t = tok(p.cid), w = tok(whoId); delete state.mstep; if (!t) return '';
+  if (!w || w.kind !== 'crawler' || w === t) { log(`🧥 ${t.name} stays put.`); return ''; }
+  const from = { x: t.x, y: t.y, size: t.size || 1 }; t.x = w.x; t.y = w.y; try { nudgeFree(t); } catch (e) {}
+  try { pushVfx(from, t, { type: 'teleport', color: '#c4b5fd' }); } catch (e) {}
+  log(`🧥 ${t.name} Misty Steps to ${w.name}.`); return '';
+}
+function msBarDraw() {
+  const p = state.mstep, mine = p && (!IS_PLAYER || (IS_DECK && p.cid === deckClaim())); let el = document.getElementById('msBar');
+  if (!mine) { if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'msBar'; el.className = 'expBarLike'; document.body.appendChild(el); }
+  const t = tok(p.cid), crew = state.tokens.filter(o => o.kind === 'crawler' && o !== t && !o.dead && inScene(o));
+  const h = `<b>🧥 Misty Step${IS_PLAYER ? '' : ' · ' + esc(t ? t.name : '')}</b><span>appear next to</span>${crew.map(o => `<button class="sm pri" data-msto="${o.id}">${esc(o.name)}</button>`).join('')}<button class="sm" data-msto="">Stay put</button>`;
+  if (el.__h !== h) { el.innerHTML = h; el.__h = h; }
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('[data-msto]'); if (!b) return; ev.stopImmediatePropagation(); ev.preventDefault();
+  const p = state.mstep; if (!p) return;
+  if (IS_DECK) return dkSend('deckMisty', { id: p.id, to: b.dataset.msto });
+  mutate(() => { msResolve(p.id, b.dataset.msto); });
+}, true);
+handleRequest = (orig => function (m) {
+  if (m && m.kind === 'deckMisty') { const t = deckClaimOK(m), p = state.mstep; if (!t || !p || p.cid !== t.id) return; mutate(() => { msResolve(m.id, m.to); }); return; }
+  return orig.apply(this, arguments);
+})(handleRequest);
+renderBoard = (orig => function () { const r = orig.apply(this, arguments); try { msBarDraw(); } catch (e) {} return r; })(renderBoard);
+if (IS_DECK) renderDeck = (orig => function () { const r = orig.apply(this, arguments); try { msBarDraw(); } catch (e) {} return r; })(renderDeck);
+// the +2d6 lands on the crawler's next roll
+startRoll = (orig => function (opts) {
+  const t = opts && tok(opts.crawlerId), fm = t && t.freeman;
+  if (!fm) return orig.apply(this, arguments);
+  const why = orig.call(this, { ...opts, mod: num(opts.mod) + fm.v, modText: [opts.modText, `Freeman +${fm.v}`].filter(Boolean).join(' · ') });
+  if (!why) { delete t.freeman; if (state.roll && state.roll.parts) state.roll.parts.push({ label: 'Freeman', v: fm.v }); log(`🧥 ${t.name}'s Freeman bonus: +${fm.v} on this roll.`); }
+  return why;
+})(startRoll);
+
+// ---- 🧤 Gloves of the Bomb Tech ----
+const bombTech = t => !!(t && t.kind === 'crawler' && equippedItems(t).some(i => /half damage from (his|her|their) own explosives/i.test(i.notes || '')));
+let expSrcNow = null;
+expBoom = (orig => function (src) { expSrcNow = src; try { return orig.apply(this, arguments); } finally { expSrcNow = null; } })(expBoom);
+areaHoldStart = (orig => function (h) { if (h && h.srcId) { const s = tok(h.srcId); if (bombTech(s)) h.hits.forEach(x => { if (x.id === s.id) { x.amt = Math.floor(x.amt / 2); x.bombTech = 1; } }); } return orig.apply(this, arguments); })(areaHoldStart);
+applyDamage = (orig => function (t, amt, opts) {
+  if (expSrcNow && t && t === expSrcNow && bombTech(t) && opts && opts.aoe) { const half = Math.floor(num(amt) / 2); const out = orig.call(this, t, half, opts); return `${out} (Bomb Tech gloves: half of ${amt})`; }
+  return orig.apply(this, arguments);
+})(applyDamage);
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .expBarLike { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; max-width: 94vw;
+    padding: 8px 12px; border-radius: 12px; background: rgba(12,16,26,.96); border: 1px solid rgba(129,140,248,.75); color: #c7d2fe; font-size: 13px; box-shadow: 0 6px 22px rgba(0,0,0,.55) }
+  .expBarLike span { color: #cbd5e1; font-size: 12px } .expBarLike span.bad { color: #fca5a5 }
+</style>`);
+// an attack-Spell scroll is cast from the attack bar, not "used" from the bag (that used to burn it with a 'resolve its effect' note)
+const scrollIsAttack = (t, it) => { const sc = scrollSpellOf(it); return !!(sc && (spellAttackOf(t, sc.spell, sc.rank) || debuffSpellAttack(t, sc.spell, sc.rank))); };
+invOp = (orig => function (t, op, a = {}) { const it = op === 'use' && a.itemId ? itemOf(t, a.itemId) : null;
+  if (it && scrollIsAttack(t, it)) { const msg = `📜 ${it.name}: cast it from your attacks (it's on your attack bar), so you can pick a target.`; toast(msg); deckNote(t, msg); return false; }
+  return orig.apply(this, arguments); })(invOp);
+useHotbar = (orig => function (t, i) { const h = t && t.hotbar && t.hotbar[i], it = h && h.type === 'item' ? itemOf(t, h.ref) : null;
+  if (it && scrollIsAttack(t, it)) { const msg = `📜 ${it.name}: cast it from your attacks so you can pick a target.`; toast(msg); deckNote(t, msg); return false; }
+  return orig.apply(this, arguments); })(useHotbar);
+/* ---------- v.0309 (GM request): Aiming and Hide In Shadows ----------
+   🎯 Aiming (p. Skills): on a Ranged Attack, the crawler can choose to aim: their Aiming Ranks are added to the Attack roll,
+     but it's rolled with Disadvantage; on a hit, +1d4 damage (R5: 2d4, R10: 3d4, R15: 4d4). It's offered as a choice when the
+     attack is clicked (the same pop-up as Magic Missile's Mana), on the deck and the GM screen: "🎯 Aim" or "Normal shot".
+     The Skill is marked only when its Ranks are used.
+   🌑 Hide In Shadows: stay still in heavy shadow or out of sight (R5: dim light is enough; R15: anywhere but bright light) and
+     roll Dex + Rank against every Mob's Surprise (untrained: Disadvantage, unless a party member has it at R10+). Beat them
+     all and the Mobs can't see you, even right next to you (area attacks still hit). Fail against a Mob that can see you and it
+     spots you. In a fight it's a Check Action (1 Action, Step 4). You're seen again when you move (R15: a Step is fine),
+     attack, cast or throw, or when the light changes and a Mob can see you. A 🌑 Hide hotkey on the deck (lit while hidden;
+     tap it again to come out) and a button on the GM's crawler panel. The rolls go to 🙈 Hidden rolls. */
+const AIM = 'Aiming', aimDice = r => 1 + (r >= 5) + (r >= 10) + (r >= 15);
+const aimRangedAtk = k => !!k && (num(k.range, 5) > 5 || !!k.ammo) && !k.debuffOnly;
+attackChoice({
+  id: 'aim',
+  match: (c, k) => rankOf(c, AIM) > 0 && aimRangedAtk(k),
+  title: '🎯 Aim this shot?',
+  about: 'Aiming: add your Aiming Ranks to the roll, but roll with Disadvantage. On a hit, extra damage.',
+  options: c => { const r = rankOf(c, AIM); return [
+    { key: 'aim', label: `🎯 Aim (+${r})`, sub: `Disadvantage · +${aimDice(r)}d4 damage on a hit`, aim: r },
+    { key: 'std', label: 'Normal shot', sub: 'as normal', std: true }]; }
+});
+startRoll = (orig => function (opts) {
+  const t = opts && tok(opts.crawlerId), pick = typeof ATK_PICK !== 'undefined' && ATK_PICK; // the choice is added further in, so read it from the pick
+  if (!(opts && opts.kind === 'attack' && pick && pick.ch.id === 'aim' && pick.opt.key === 'aim' && t)) return orig.apply(this, arguments);
+  const r = rankOf(t, AIM);
+  const why = orig.call(this, { ...opts, mod: num(opts.mod) + r, modes: [...(opts.modes || []), 'dis'], modText: String(opts.modText || '').replace(/🎯 Aim \(\+\d+\): [^·]*(· )?/, '') + ` · Aiming R${r}: +${r}, Disadvantage`, ctx: { ...opts.ctx, aim: aimDice(r) } });
+  if (!why) { const s = (t.skills || []).find(x => low(x.name) === low(AIM)); if (s) s.mark = true; if (state.roll && state.roll.parts) state.roll.parts.push({ label: 'Aiming', v: r }); }
+  return why;
+})(startRoll);
+rollCrawlerDamage = (orig => function () {
+  const r = state.roll, n = r && r.ctx && r.ctx.aim; if (!n || r.damageDone || !SUCCESS_TIERS.includes(r.tier)) return orig.apply(this, arguments);
+  const x = rollExpr(`${n}d4`); if (!x) return orig.apply(this, arguments);
+  const prev = r.playDmg; r.playDmg = num(prev) + x.total; let res;
+  try { res = orig.apply(this, arguments); } finally { r.playDmg = prev; }
+  if (r.dmg) { const i = (r.dmg.chips || []).findIndex(c => c.label === 'Called Play');
+    if (i >= 0) { if (num(prev)) r.dmg.chips[i].v = num(prev); else r.dmg.chips.splice(i, 1); }
+    r.dmg.dice = [...(r.dmg.dice || []), ...x.dice.map(d => ({ ...d, l: 'aim', tip: `Aiming: +${n}d4 on a hit` }))]; }
+  for (let i = state.log.length - 1; i >= Math.max(0, state.log.length - 4); i--) if (/damage = /.test(state.log[i])) { state.log[i] = state.log[i].replace(/ \+ Called Play (\d+)/, num(prev) ? ` + Called Play ${prev} + Aiming ${n}d4 ${x.detail}` : ` + Aiming ${n}d4 ${x.detail}`); break; }
+  return res;
+})(rollCrawlerDamage);
+
+// ===== 🌑 Hide In Shadows =====
+const HIS = 'Hide In Shadows';
+function hideSpotOK(t) {
+  const rk = rankOf(t, HIS), lv = lightOf(t);
+  if (lv === 'dark') return true; if (rk >= 5 && lv === 'dim') return true; if (rk >= 15 && lv !== 'bright') return true;
+  return !state.tokens.some(m => m.kind === 'mob' && !m.dead && !m.hidden && inScene(m) && m.x != null && losOK(m, t)); // out of sight
+}
+function hideWhy(t) {
+  if (!t || t.kind !== 'crawler' || t.dead || t.dying != null) return 'Pick a crawler who can act.';
+  if (t.sneak && t.sneak.hide) return `${t.name} is already hidden.`;
+  const c = state.combat; if (c.active && !c.quiet && c.round > 0) { if (c.step !== 3) return 'Hiding is a Check Action: Step 4 (Act).'; if (num(t.actions) < 1) return `${t.name} has no Actions left.`; }
+  if (!hideSpotOK(t)) return `${t.name} needs heavy shadow or to be out of sight${rankOf(t, HIS) >= 5 ? ' (dim light works for you)' : ''}.`;
+  return '';
+}
+function hideStart(t) {
+  const why = hideWhy(t); if (why) return why;
+  const c = state.combat; if (c.active && !c.quiet && c.round > 0) t.actions = num(t.actions) - 1;
+  const rk = rankOf(t, HIS), helped = !rk && state.tokens.some(o => o.kind === 'crawler' && o !== t && !o.dead && rankOf(o, HIS) >= 10);
+  const mobs = state.tokens.filter(m => m.kind === 'mob' && !m.dead && !m.hidden && !m.mindControl && inScene(m) && m.x != null);
+  const r = throwD20(!rk && !helped ? 'dis' : 'normal'), total = r.kept + rk + statMod(st(t, 'dex'));
+  const beat = m => r.kept !== 1 && (r.kept === 20 || total >= surpriseOf(m));
+  const seers = mobs.filter(m => mobSeesCrawler(m, { ...t, sneak: false })), caught = seers.filter(m => !beat(m));
+  if (typeof hiddenLog === 'function') hiddenLog('stealth', { who: t, label: `Hide In Shadows (Dex${rk ? ' + Rank ' + rk : ' untrained'} vs Surprise)`, total, nat: r.kept, ok: !caught.length, dis: !rk && !helped,
+    detail: mobs.length ? mobs.map(m => `${m.name} ${beat(m) ? 'fooled' : 'not fooled'} (vs ${surpriseOf(m)})${seers.includes(m) ? '' : ', out of sight'}`).join(', ') : 'no Mobs around' });
+  try { if (rk) markSkill(t, HIS); } catch (e) {}
+  if (caught.length) {
+    log(`🌑 ${t.name} tries to Hide In Shadows (${total}) but ${caught[0].name}${caught.length > 1 ? ' and others' : ''} still see${caught.length > 1 ? '' : 's'} them.`);
+    celebrate('🌑 HIDE FAILED', [`${caught[0].name} saw ${t.name}`], '#94a3b8'); deckNote(t, `🌑 Hide failed: ${caught[0].name} still sees you.`);
+    if (caught.some(m => m.unaware)) sneakCaught(t, caught.filter(m => m.unaware));
+    return '';
+  }
+  // hidden: every Mob here has had its look (no more rolls while you stay put); Mobs already fighting lose track of you too
+  const vs = {}; mobs.forEach(m => { vs[m.id] = 'near'; });
+  t.sneak = { vs, lost: mobs.filter(m => !m.unaware).map(m => m.id), hide: { x: t.x, y: t.y, rank: rk } };
+  log(`🌑 ${t.name} hides in the shadows (${total}): the Mobs can't see them while they stay put.`);
+  try { floatText(t, '🌑 HIDDEN', '#a5b4fc'); } catch (e) {} deckNote(t, '🌑 Hidden. Moving, attacking, casting or throwing gives you away.');
+  return '';
+}
+function hideEnd(t, why) { if (!t || !t.sneak || !t.sneak.hide) return; delete t.sneak; log(`🌑 ${t.name} ${why}: visible again.`); try { floatText(t, 'SEEN', '#fca5a5'); } catch (e) {} }
+// what gives you away
+tidy = (orig => function () {
+  const r = orig.apply(this, arguments); if (IS_PLAYER) return r;
+  for (const t of state.tokens) { const h = t.kind === 'crawler' && t.sneak && t.sneak.hide; if (!h) continue;
+    const moved = Math.max(Math.abs(t.x - h.x), Math.abs(t.y - h.y));
+    if (moved > (h.rank >= 15 ? 2 : 0)) hideEnd(t, 'leaves cover');
+    else if (!hideSpotOK(t) && state.tokens.some(m => m.kind === 'mob' && !m.dead && !m.hidden && inScene(m) && mobSeesCrawler(m, { ...t, sneak: false }))) hideEnd(t, 'is out of the shadows');
+  }
+  return r;
+})(tidy);
+startRoll = (orig => function (opts) { const t = opts && tok(opts.crawlerId), was = t && t.sneak && t.sneak.hide; const why = orig.apply(this, arguments);
+  if (!why && was && opts.kind === 'attack') hideEnd(t, 'attacks'); return why; })(startRoll);
+useHotbar = (orig => function (t) { const was = t && t.sneak && t.sneak.hide, r = orig.apply(this, arguments); if (r !== false && was && tok(t.id) && t.sneak) hideEnd(t, 'acts'); return r; })(useHotbar);
+expThrow = (orig => function (t) { const was = t && t.sneak && t.sneak.hide, r = orig.apply(this, arguments); if (!r && was) hideEnd(t, 'throws'); return r; })(expThrow);
+// buttons: deck hotkey (1490) and the GM's crawler panel
+handleRequest = (orig => function (m) {
+  if (m && m.kind === 'deckHide') { const t = deckClaimOK(m); if (!t) return; let why = ''; mutate(() => { why = m.off ? (hideEnd(t, 'comes out of hiding'), '') : hideStart(t); if (why) return false; }); if (why) { deckNote(t, why); commit(); } return; }
+  return orig.apply(this, arguments);
+})(handleRequest);
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('[data-hide]'); if (!b || b.disabled) return; ev.stopImmediatePropagation(); ev.preventDefault();
+  const off = b.dataset.hide === 'off';
+  if (IS_DECK) return dkSend('deckHide', { off });
+  const t = tok(b.dataset.cid); let why = ''; mutate(() => { why = off ? (hideEnd(t, 'comes out of hiding'), '') : hideStart(t); if (why) return false; }); if (why) toast(why);
+}, true);
+spellActionRowsHTML = (orig => function (t) {
+  const h = orig.apply(this, arguments); if (IS_PLAYER || (sUI.atkTab || 'hot') !== 'hot' || !t || !rankOf(t, HIS) || t.dead) return h;
+  const on = t.sneak && t.sneak.hide, why = on ? '' : hideWhy(t);
+  return `<div class="rxBox"><div class="rxH"><b>🌑 Hide In Shadows${on ? ' · HIDDEN' : ''}</b><span class="muted small">R${rankOf(t, HIS)} · Dex vs every Mob's Surprise</span><span class="grow"></span>
+    <button class="sm ${on ? '' : 'pri'}" data-hide="${on ? 'off' : 'on'}" data-cid="${t.id}" ${why ? `disabled title="${esc(why)}"` : ''}>${on ? 'Come out' : '🌑 Hide'}</button></div>${why ? `<div class="muted small">${esc(why)}</div>` : ''}</div>` + h;
+})(spellActionRowsHTML);
+/* ---------- v.0309: crawler gear ---------- */
+scenario('Crawlers', 'Torch lights up the dark around the caster', 'Cody casts Torch on a dark map: an orb follows him, the squares around him are lit, and a Goblin can see him in the dark.', async T => {
+  T.board(); mutate(() => { state.fog = state.fog || {}; state.fog.ambient = 'dark'; });
+  const c = T.crawler({ name: 'Cody', x: 5, y: 5, int: 10, spells: [{ name: 'Torch', rank: 5 }] });
+  const before = lightOf(c); mutate(() => { c.hotbar[0] = { type: 'spell', ref: 'Torch' }; useHotbar(c, 0); });
+  T.check('he has the Torch orb', (c.buffs || []).some(b => b.torch));
+  T.check('his square is lit now', lightOf(c) === 'bright', `${before} → ${lightOf(c)}`);
+  T.check('20 ft out is still bright, 35 ft is dim', lightLevelAt(c.x + .5 + 4, c.y + .5) === 'bright' && lightLevelAt(c.x + .5 + 7, c.y + .5) === 'dim', `${lightLevelAt(c.x + 4.5, c.y + .5)} / ${lightLevelAt(c.x + 7.5, c.y + .5)}`);
+});
+scenario('Crawlers', 'Aiming: +Ranks with Disadvantage, +d4s on a hit', 'Donny (Aiming R5) aims a bow shot: his Ranks go on the roll, it’s rolled with Disadvantage, and the hit adds 2d4.', async T => {
+  T.board({ cols: 20 }); const c = T.crawler({ name: 'Donny', x: 2, y: 5, dex: 12, skills: [{ name: 'Aiming', rank: 5 }, { name: 'Bow', rank: 3 }] }), g = T.mob({ name: 'Goblin', x: 8, y: 5, hbSlots: 60, hb: 60, dex: 1, dr: 0 });
+  mutate(() => { c.inventory.push({ id: 'bw', name: 'Bow', slot: 'hand', skill: 'Bow', hands: 2, mods: {} }, { id: 'ar', name: 'Arrows', slot: 'none', qty: 20, consumable: true, mods: {} }); equipItem(c, 'bw'); startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 3; c.actions = 2; delete g.unaware; });
+  const k = crawlerAttacks(c).findIndex(a => /bow/i.test(a.name)); T.check('the bow attack offers the aim choice', !!choiceFor(c, crawlerAttacks(c)[k]) && choiceFor(c, crawlerAttacks(c)[k]).id === 'aim');
+  T.roll(15, 15, 3, 3, 4, 4); act('inspAttack', c.id, { dataset: { k: String(k), tgt: g.id, choice: 'aim' } }); const r = state.roll;
+  T.check('rolled with Disadvantage and +5', r && r.dice.length === 2 && /Aiming R5/.test(r.modText), r && r.modText);
+  if (r && !r.revealed) mutate(() => revealRoll()); if (r && !r.damageDone && SUCCESS_TIERS.includes(r.tier)) mutate(() => rollCrawlerDamage());
+  T.check('the hit adds 2 aiming d4s', r && r.dmg && r.dmg.dice.filter(d => d.l === 'aim').length === 2, r && r.dmg && JSON.stringify(r.dmg.dice));
+  mutate(() => closeRoll());
+});
+scenario('Crawlers', 'Bomb Tech gloves: half damage from your own blast', 'Donny wears the Gloves of the Bomb Tech and his Dynamite goes off in his hand: he takes half.', async T => {
+  T.board(); const c = T.crawler({ name: 'Donny', x: 5, y: 5, hbSlots: 40, hb: 40, dr: 0 });
+  mutate(() => { c.inventory.push({ id: 'gl', name: 'Gloves of the Bomb Tech', slot: 'gloves', mods: {}, notes: 'Takes only half damage from his own explosives (GM applies).' }); equipItem(c, 'gl'); });
+  T.roll(6, 6); mutate(() => expBoom(c, { x: 5, y: 5 }, { dice: 2, die: 6, type: 'Bludgeoning', blast: 5, splash: 5 }, 14, 'Dynamite'));
+  (state.holds || []).length; (state.areaHolds || []).forEach(h => { h.at = 0; }); const held = areaMine(c.id); if (held.length) mutate(() => areaChoose(held[0].h.id, c.id, 'take'));
+  T.check('took half of 12', c.hb >= 40 - Math.ceil(6 / slotValue(c)) && c.hb < 40, c.hb);
+});
+scenario('Seeing', 'Hide In Shadows: unseen until he moves', 'David hides in a dark corner next to a Goblin and beats its Surprise: the Goblin can’t see him. He steps out and he’s seen again.', async T => {
+  T.board(); mutate(() => { state.fog = state.fog || {}; state.fog.ambient = 'dark'; });
+  const c = T.crawler({ name: 'David', x: 3, y: 3, dex: 14, skills: [{ name: 'Hide In Shadows', rank: 3 }] }), g = T.mob({ name: 'Goblin', x: 5, y: 3, surpriseAdj: -20, notes: 'darkvision' });
+  T.roll(18); let why; mutate(() => { why = hideStart(c); });
+  T.check('hidden', why === '' && c.sneak && c.sneak.hide, why);
+  T.check('the Goblin can’t see him', !mobSeesCrawler(g, c));
+  mutate(() => { c.x = 4; }); T.check('moving gives him away', !c.sneak);
+});
+scenario('Spells & Skills', 'A Rootfoot scroll is an attack that Holds', 'Frank’s Scroll of Rootfoot shows up as an attack; casting it at a Goblin uses the scroll, and the hit leaves the Goblin Held for 3 rounds.', async T => {
+  T.board({ cols: 20 }); const c = T.crawler({ name: 'Frank', x: 2, y: 5, int: 10 }), g = T.mob({ name: 'Goblin', x: 6, y: 5, dex: 1, sizeClass: 3 });
+  mutate(() => { c.inventory.push({ id: 'rs', name: 'Scroll of Rootfoot (Rank 5)', slot: 'none', qty: 1, consumable: true, mods: {}, notes: 'Casts Rootfoot at Rank 5 once.' }); startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 3; c.actions = 2; delete g.unaware; });
+  const k = crawlerAttacks(c).findIndex(a => /Rootfoot \(Scroll\)/.test(a.name)); T.check('the scroll is on his attacks', k >= 0, crawlerAttacks(c).map(a => a.name).join(', '));
+  T.roll(18); act('inspAttack', c.id, { dataset: { k: String(k), tgt: g.id } }); const r = state.roll;
+  T.check('the scroll is used up', !c.inventory.some(i => i.id === 'rs'));
+  if (r && !r.revealed) mutate(() => revealRoll()); if (r && !r.damageDone && SUCCESS_TIERS.includes(r.tier)) mutate(() => rollCrawlerDamage());
+  const h = (g.debuffs || []).find(d => d.name === 'Held'); T.check('Held for 3 rounds', h && h.rounds === 3, JSON.stringify(g.debuffs));
+  mutate(() => closeRoll());
+});
+scenario('Spells & Skills', 'Puddle Jumper takes the party with you', 'Donny’s eye patch casts Puddle Jumper; he picks a spot and brings Frank: both land there.', async T => {
+  T.board({ cols: 20 }); const d = T.crawler({ name: 'Donny', x: 2, y: 2 }), f = T.crawler({ name: 'Frank', x: 3, y: 2 });
+  mutate(() => castFree(d, 'Puddle Jumper', 5, null, 'Tactical Eye Patch'));
+  T.check('the jump is waiting for a spot', !!state.pjump);
+  let why; mutate(() => { why = pjResolve(state.pjump.id, 12, 6, [f.id]); });
+  T.check('Donny is there', why === '' && Math.abs(d.x - 12) <= 1 && Math.abs(d.y - 6) <= 1, `${d.x},${d.y}`);
+  T.check('Frank came along', Math.abs(f.x - 12) <= 2 && Math.abs(f.y - 6) <= 2, `${f.x},${f.y}`);
+});
+scenario('Crawlers', 'Cloak of the Freeman: Misty Step and +2d6 on the next roll', 'Donny uses the cloak: he steps next to Frank, and his next roll gets the 2d6.', async T => {
+  T.board({ cols: 20 }); const d = T.crawler({ name: 'Donny', x: 2, y: 2, dex: 10 }), f = T.crawler({ name: 'Frank', x: 12, y: 6 });
+  T.roll(4, 5); mutate(() => applyFx(d, [{ k: 'note', text: 'Misty Step to a party member (move the token next to them) and add 2d6 to a roll', dice: '2d6' }], 'Enchanted Cloak of the Freeman', d));
+  const v = d.freeman ? d.freeman.v : 0; T.check('the step is waiting, with the 2d6 banked', !!state.mstep && v >= 2 && v <= 12, JSON.stringify(d.freeman));
+  mutate(() => msResolve(state.mstep.id, f.id)); T.check('next to Frank', Math.max(Math.abs(d.x - f.x), Math.abs(d.y - f.y)) <= 1, `${d.x},${d.y}`);
+  T.roll(10); mutate(() => startRoll({ crawlerId: d.id, label: 'Perception', kind: 'check', dc: 10, mod: 0 }));
+  T.check('the 2d6 goes on the roll', state.roll && state.roll.total === 10 + v && new RegExp(`Freeman \\+${v}`).test(state.roll.modText), state.roll && `${state.roll.total} ${state.roll.modText}`);
+  T.check('and only once', !d.freeman);
+  mutate(() => closeRoll());
+});
+scenario('Crawlers', 'Improvised Explosive Device: no table, faster, d10s', 'Donny (IED R10) crafts a bomb with Improvised Explosive Device: it needs no Sapper’s Table, takes half the time, and deals d10s.', async T => {
+  T.board(); const d = T.crawler({ name: 'Donny', x: 2, y: 2, int: 10, skills: [{ name: 'Improvised Explosive Device', rank: 10 }] });
+  const p = { kind: 'explosive', name: 'Pipe Bomb', dice: 2, splash: 1, blast: 1, dmgType: 'Fire', eskill: 'Improvised Explosive Device' };
+  T.check('no table needed', tableType(d, p) === null);
+  T.check('half the time', craftCalc(d, p).hours === expBonus(p) / 2, JSON.stringify(craftCalc(d, p)));
+  T.check('d10s', /2d10 Fire/.test(craftLabel(d, p)), craftLabel(d, p));
+});
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0308';
+const APP_VERSION = 'v.0309';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

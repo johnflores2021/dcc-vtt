@@ -14,10 +14,17 @@ function hotkeysHTML(t) {
   // v.0307: always there (the deck only knows the Mobs the crawlers can see, so "any Mob on the map?" hid it wrongly)
   if (t.dying == null) {
     const r = rankOf(t, 'Stealth');
-    btn(`${t.id}:sneak`, '🥷', t.sneak ? 'Sneaking' : 'Sneak',
-      `<div class="tp-h"><b>${t.sneak ? 'Sneaking' : 'Sneak'}</b>${tag('Skill')}</div>${tline('Stealth', r ? `Rank ${r}` : 'untrained (Disadvantage)')}
+    btn(`${t.id}:sneak`, '🥷', t.sneak && !t.sneak.hide ? 'Sneaking' : 'Sneak',
+      `<div class="tp-h"><b>${t.sneak && !t.sneak.hide ? 'Sneaking' : 'Sneak'}</b>${tag('Skill')}</div>${tline('Stealth', r ? `Rank ${r}` : 'untrained (Disadvantage)')}
        <div class="tp-r1">${t.sneak ? 'Every Mob that gets a look at you checks your Stealth against its Surprise. Stay out of sight and out of the light.' : 'Free out of sight. In sight of a Mob it\'s a roll' + (c.active ? ' (1 Action, Disadvantage if Mobs in the fight are watching)' : '') + '. Mobs that see you later get a chance to notice you.'}</div>
-       <div class="tp-s">${t.sneak ? 'Click to stop sneaking.' : 'Click to start sneaking.'}</div>`, t.sneak ? 'data-dkunsneak="1"' : 'data-dksneak="1"', false, !!t.sneak);
+       <div class="tp-s">${t.sneak ? 'Click to stop sneaking.' : 'Click to start sneaking.'}</div>`, t.sneak && !t.sneak.hide ? 'data-dkunsneak="1"' : 'data-dksneak="1"', false, !!(t.sneak && !t.sneak.hide));
+  }
+  // 🌑 Hide In Shadows (v.0309)
+  if (rankOf(t, 'Hide In Shadows') > 0 && t.dying == null) {
+    const on = !!(t.sneak && t.sneak.hide), why = on ? '' : hideWhy(t), rk = rankOf(t, 'Hide In Shadows');
+    btn(`${t.id}:hide`, '🌑', on ? 'Hidden' : 'Hide', `<div class="tp-h"><b>Hide In Shadows</b>${tag(on ? 'HIDDEN' : 'Skill')}</div>${tline('Rank', rk)}${tline('Roll', 'Dex + Rank vs every Mob\'s Surprise')}
+      <div class="tp-r1">${on ? 'The Mobs can\'t see you while you stay put. Moving, attacking, casting or throwing gives you away.' : `Stay still in heavy shadow or out of sight${rk >= 5 ? ' (dim light works for you)' : ''}.${c.active ? ' 1 Action (Step 4).' : ''}`}</div>
+      <div class="tp-s">${on ? 'Click to come out of hiding.' : why || 'Click to hide.'}</div>`, `data-hide="${on ? 'off' : 'on'}"`, !!why, on);
   }
   // 🔍 Search for traps: removed in v.0303 (GM ruling): trap detection is automatic only, no move-search-move
   // 🔫 Double Tap
