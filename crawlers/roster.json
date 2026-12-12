@@ -1,7 +1,7 @@
 {
  "app": "dcc-vtt-crawlers",
  "v": 1,
- "savedAt": 1796944767221,
+ "savedAt": 1797104549273,
  "crawlers": [
   {
    "name": "Alyssa",
@@ -1115,7 +1115,7 @@
   },
   {
    "name": "Donny",
-   "savedAt": 1796251758912,
+   "savedAt": 1797104549272,
    "level": 6,
    "race": "Human",
    "cls": "",
@@ -1137,7 +1137,7 @@
     "hbSlots": 10,
     "hb": 10,
     "slotOverride": 0,
-    "mp": 2,
+    "mp": 3,
     "mpExtra": 0,
     "dr": "",
     "move": 20,
@@ -1149,7 +1149,7 @@
     "resist": "",
     "vuln": "",
     "immune": "",
-    "favor": 1,
+    "favor": 0,
     "attacks": [],
     "cd": {},
     "debuffs": [],
@@ -1169,7 +1169,8 @@
     "skills": [
      {
       "name": "Unarmed Combat",
-      "rank": 3
+      "rank": 3,
+      "mark": true
      },
      {
       "name": "Investigation",
@@ -1177,11 +1178,12 @@
      },
      {
       "name": "Bow",
-      "rank": 1
+      "rank": 5,
+      "mark": true
      },
      {
       "name": "Negotiation",
-      "rank": 1
+      "rank": 3
      },
      {
       "name": "Streetwise",
@@ -1189,35 +1191,35 @@
      },
      {
       "name": "Fabricate",
-      "rank": 1
+      "rank": 2
      },
      {
       "name": "Good First Impression",
-      "rank": 1
+      "rank": 5
      },
      {
       "name": "Performance",
-      "rank": 1
+      "rank": 5
      },
      {
       "name": "Aiming",
-      "rank": 1
+      "rank": 4
      },
      {
       "name": "Tactics",
-      "rank": 1
+      "rank": 4
      },
      {
       "name": "Stealth",
-      "rank": 1
+      "rank": 2
      },
      {
       "name": "Goblin Explosives",
-      "rank": 1
+      "rank": 4
      },
      {
       "name": "Improvised Explosive Device",
-      "rank": 1
+      "rank": 4
      },
      {
       "name": "Detect Trap",
@@ -1385,7 +1387,7 @@
      },
      {
       "slot": "none",
-      "qty": 19,
+      "qty": 17,
       "weight": 1,
       "hands": 1,
       "shield": false,
@@ -1484,7 +1486,15 @@
       "name": "Goblin Dynamite",
       "mods": {},
       "grantSkills": [],
-      "grantSpells": []
+      "grantSpells": [],
+      "explosive": {
+       "dice": 2,
+       "die": 6,
+       "type": "Bludgeoning",
+       "blast": 5,
+       "splash": 5,
+       "goblin": true
+      }
      },
      {
       "slot": "none",
@@ -1623,7 +1633,44 @@
       "rsc62kl"
      ]
     },
-    "buffs": []
+    "buffs": [],
+    "mv": {
+     "round": 6,
+     "used": 0,
+     "moves": 0,
+     "early": 0,
+     "step": 10,
+     "left": 0,
+     "seen": 2
+    },
+    "lastMove": {
+     "ft": 25,
+     "rough": false
+    },
+    "endedTurn": 4,
+    "metMobs": [
+     "canidna",
+     "homogenous humors",
+     "barflie"
+    ],
+    "atkR": 6,
+    "cdR": {
+     "Bow": 5,
+     "Unarmed Combat": 6
+    },
+    "lastShot": {
+     "round": 6,
+     "itemId": "",
+     "skill": "Unarmed Combat"
+    },
+    "spentAmmo": {
+     "Bow": 2
+    },
+    "bumpAt": 1797104047506,
+    "bumpTo": {
+     "x": 20.5,
+     "y": 3.5
+    }
    }
   },
   {
