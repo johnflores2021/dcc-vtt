@@ -67,3 +67,12 @@ scenario('Crawlers', 'Improvised Explosive Device: no table, faster, d10s', 'Don
   T.check('half the time', craftCalc(d, p).hours === expBonus(p) / 2, JSON.stringify(craftCalc(d, p)));
   T.check('d10s', /2d10 Fire/.test(craftLabel(d, p)), craftLabel(d, p));
 });
+scenario('Crawlers', 'The Torch orb unlocks, moves and docks again', 'Cody (Torch R5) sends the orb 20 ft away: the light comes from there. Too far is refused. Docking brings it back onto him.', async T => {
+  T.board({ cols: 24 }); mutate(() => { state.fog = state.fog || {}; state.fog.ambient = 'dark'; });
+  const c = T.crawler({ name: 'Cody', x: 3, y: 5, spells: [{ name: 'Torch', rank: 5 }] }); mutate(() => { c.hotbar[0] = { type: 'spell', ref: 'Torch' }; useHotbar(c, 0); });
+  let why; mutate(() => { why = orbSet(c, 7, 5); });
+  T.check('sent 20 ft east', why === '' && torchBuff(c).orb, why);
+  T.check('the light is over there now', lightLevelAt(14.5, 5.5) === 'dim' && lightLevelAt(3.5 - 6, 5.5) !== 'bright', `${lightLevelAt(14.5, 5.5)}`);
+  T.check('too far is refused', /only goes 20 ft/.test(orbSet(c, 9, 5)));
+  mutate(() => orbSet(c, null)); T.check('docked again', !torchBuff(c).orb);
+});

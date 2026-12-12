@@ -26,6 +26,12 @@ function hotkeysHTML(t) {
       <div class="tp-r1">${on ? 'The Mobs can\'t see you while you stay put. Moving, attacking, casting or throwing gives you away.' : `Stay still in heavy shadow or out of sight${rk >= 5 ? ' (dim light works for you)' : ''}.${c.active ? ' 1 Action (Step 4).' : ''}`}</div>
       <div class="tp-s">${on ? 'Click to come out of hiding.' : why || 'Click to hide.'}</div>`, `data-hide="${on ? 'off' : 'on'}"`, !!why, on);
   }
+  // 💡 Torch orb (v.0310): unlock and move it, or dock it back on the crawler
+  if (typeof torchBuff === 'function' && torchBuff(t) && t.dying == null) {
+    const b = torchBuff(t), reach = orbReachFt(torchRank(t));
+    btn(`${t.id}:orb`, '💡', b.orb ? 'Orb moved' : 'Orb', `<div class="tp-h"><b>Torch orb</b>${tag(b.orb ? 'Moved away' : 'On you')}</div>${tline('Light', `bright ${num(b.light, 20)} ft, dim ${num(b.light, 20)} ft more`)}${tline('Reach', reach ? reach + ' ft' : 'Rank 5 lets it move')}
+      <div class="tp-s">${reach ? (b.orb ? 'Click to move it again or 🔒 dock it back on you.' : 'Click to unlock it, then tap where it should float.') : 'Torch Rank 5 lets you move the orb.'}</div>`, 'data-orb="1"', !reach, !!b.orb);
+  }
   // 🔍 Search for traps: removed in v.0303 (GM ruling): trap detection is automatic only, no move-search-move
   // 🔫 Double Tap
   if (dtRank(t) && c.active && !c.quiet && t.dying == null) {

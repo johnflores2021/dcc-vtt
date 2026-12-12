@@ -233,3 +233,73 @@ invOp = (orig => function (t, op, a = {}) { const it = op === 'use' && a.itemId 
 useHotbar = (orig => function (t, i) { const h = t && t.hotbar && t.hotbar[i], it = h && h.type === 'item' ? itemOf(t, h.ref) : null;
   if (it && scrollIsAttack(t, it)) { const msg = `📜 ${it.name}: cast it from your attacks so you can pick a target.`; toast(msg); deckNote(t, msg); return false; }
   return orig.apply(this, arguments); })(useHotbar);
+
+/* ---------- v.0310 (GM request): the Torch orb can be sent away and docked again ----------
+   The light sits on the caster by default. From Rank 5 the 💡 Orb hotkey (deck) or the orb button (GM crawler panel)
+   unlocks it: tap a square within reach (R5: 20 ft, R10: 60 ft, R15: 100 ft of the caster) and the orb floats there and
+   lights from there; tap the hotkey again to move it, or 🔒 Dock to bring it back onto the caster. If the caster walks out
+   of reach it comes back on its own. Moving it is free (a thought). The orb shows on the map as a small glow. */
+const orbReachFt = r => r >= 15 ? 100 : r >= 10 ? 60 : r >= 5 ? 20 : 0;
+const torchBuff = t => t && (t.buffs || []).find(b => b.torch);
+const torchRank = t => { const s = effectiveSpells(t).find(x => low(x.name) === 'torch'); return s ? num(s.rank) : 0; };
+const orbFt = (t, x, y) => Math.max(Math.abs(x - (t.x + (t.size || 1) / 2)), Math.abs(y - (t.y + (t.size || 1) / 2))) * 5;
+carriedLights = (orig => function () {
+  const out = orig.apply(this, arguments);
+  for (const L of out) { const t = tok(String(L.id).replace(/^carry_/, '')), b = torchBuff(t); if (b && b.orb) { L.x = b.orb.x; L.y = b.orb.y; } if (b) L.color = '#fde68a'; }
+  return out;
+})(carriedLights);
+function orbSet(t, x, y) {
+  const b = torchBuff(t); if (!b) return `${t ? t.name : 'They'} has no Torch lit.`;
+  if (x == null) { if (b.orb) { delete b.orb; log(`💡 ${t.name}'s Torch orb floats back to them.`); } return ''; }
+  const reach = orbReachFt(torchRank(t)); if (!reach) return 'Torch Rank 5 lets you move the orb.';
+  const cx = x + .5, cy = y + .5; if (orbFt(t, cx, cy) > reach) return `The orb only goes ${reach} ft from ${t.name}.`;
+  b.orb = { x: cx, y: cy }; log(`💡 ${t.name} sends the Torch orb ${Math.round(orbFt(t, cx, cy))} ft away.`); return '';
+}
+tidy = (orig => function () {
+  const r = orig.apply(this, arguments); if (IS_PLAYER) return r;
+  for (const t of state.tokens) { const b = t.kind === 'crawler' && torchBuff(t); if (b && b.orb && orbFt(t, b.orb.x, b.orb.y) > orbReachFt(torchRank(t)) + 2.5) { delete b.orb; log(`💡 ${t.name} walks out of reach: the Torch orb comes back to them.`); } }
+  return r;
+})(tidy);
+let orbAim = null; // { cid } on this screen
+function orbBarDraw() {
+  let el = document.getElementById('orbBar'); const t = orbAim && tok(orbAim.cid), b = torchBuff(t);
+  if (!t || !b) { orbAim = null; if (el) el.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'orbBar'; el.className = 'expBarLike'; el.style.borderColor = 'rgba(253,230,138,.8)'; document.body.appendChild(el); }
+  const h = `<b>💡 Torch orb${IS_PLAYER ? '' : ' · ' + esc(t.name)}</b><span>tap a square within ${orbReachFt(torchRank(t))} ft</span>${b.orb ? '<button class="sm pri" data-orbdock="1">🔒 Dock on ' + esc(t.name) + '</button>' : ''}<button class="sm" data-orbx="1">Cancel</button>`;
+  if (el.__h !== h) { el.innerHTML = h; el.__h = h; }
+}
+function orbSend(t, x, y) { if (IS_DECK) return dkSend('deckOrb', x == null ? { dock: 1 } : { x, y }); let why = ''; mutate(() => { why = orbSet(t, x, y); if (why) return false; }); if (why) toast(why); }
+document.addEventListener('pointerdown', ev => {
+  if (!orbAim || ev.target.closest('#orbBar') || ev.button === 2) return;
+  const cell = typeof expBoardCell === 'function' ? expBoardCell(ev) : null; if (!cell) return;
+  ev.stopImmediatePropagation(); ev.preventDefault(); const t = tok(orbAim.cid); orbAim = null; orbBarDraw(); if (t) orbSend(t, cell.x, cell.y);
+}, true);
+document.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('[data-orb], [data-orbdock], [data-orbx]'); if (!b || b.disabled) return; ev.stopImmediatePropagation(); ev.preventDefault();
+  if (b.dataset.orbx) { orbAim = null; return orbBarDraw(); }
+  if (b.dataset.orbdock) { const t = orbAim && tok(orbAim.cid); orbAim = null; orbBarDraw(); if (t) orbSend(t, null); return; }
+  orbAim = { cid: b.dataset.cid || deckClaim() }; orbBarDraw();
+}, true);
+handleRequest = (orig => function (m) {
+  if (m && m.kind === 'deckOrb') { const t = deckClaimOK(m); if (!t) return; let why = ''; mutate(() => { why = m.dock ? orbSet(t, null) : orbSet(t, Math.round(num(m.x)), Math.round(num(m.y))); if (why) return false; }); if (why) { deckNote(t, why); commit(); } return; }
+  return orig.apply(this, arguments);
+})(handleRequest);
+document.addEventListener('keydown', ev => { if (orbAim && ev.key === 'Escape') { orbAim = null; orbBarDraw(); } }, true);
+renderBoard = (orig => function () {
+  const r = orig.apply(this, arguments);
+  try { orbBarDraw(); const svg = document.getElementById('overlay'), m = state.map, c = m.cell; if (!svg) return r; let h = '';
+    for (const t of state.tokens) { const b = t.kind === 'crawler' && inScene(t) && torchBuff(t); if (!b || !b.orb) continue;
+      const x = m.offX + b.orb.x * c, y = m.offY + b.orb.y * c;
+      h += `<circle cx="${x}" cy="${y}" r="${c * .6}" fill="#fde68a" fill-opacity=".35"/><circle cx="${x}" cy="${y}" r="${c * .24}" fill="#fffbeb" stroke="#facc15" stroke-width="3"><title>${esc(t.name)}'s Torch orb</title></circle>`; }
+    if (orbAim) { const t = tok(orbAim.cid); if (t) { const R = Math.floor(orbReachFt(torchRank(t)) / 5), sz = t.size || 1;
+      h += `<rect x="${m.offX + (t.x - R) * c}" y="${m.offY + (t.y - R) * c}" width="${(2 * R + sz) * c}" height="${(2 * R + sz) * c}" fill="#fde68a" fill-opacity=".06" stroke="#fde68a" stroke-width="2" stroke-dasharray="4 7" stroke-opacity=".8"/>`; } }
+    if (h) svg.insertAdjacentHTML('beforeend', h); } catch (e) {}
+  return r;
+})(renderBoard);
+if (IS_DECK) renderDeck = (orig => function () { const r = orig.apply(this, arguments); try { orbBarDraw(); } catch (e) {} return r; })(renderDeck);
+spellActionRowsHTML = (orig => function (t) {
+  const h = orig.apply(this, arguments), b = torchBuff(t); if (IS_PLAYER || (sUI.atkTab || 'hot') !== 'hot' || !b) return h;
+  const reach = orbReachFt(torchRank(t));
+  return `<div class="rxBox"><div class="rxH"><b>💡 Torch orb · ${b.orb ? 'moved away' : 'on ' + esc(t.name)}</b><span class="muted small">${reach ? `reach ${reach} ft` : 'Rank 5 lets it move'}</span><span class="grow"></span>
+    ${reach ? `<button class="sm" data-orb="1" data-cid="${t.id}">${b.orb ? 'Move / Dock' : 'Unlock & move'}</button>` : ''}</div></div>` + h;
+})(spellActionRowsHTML);
