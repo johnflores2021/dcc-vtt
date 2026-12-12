@@ -109,7 +109,7 @@ function dtBoxHTML(t, gm) {
 }
 deckHTML = (orig => function () {
   const h = orig.apply(this, arguments), t = tok(deckClaim()); if (!t || deckTab !== 'combat') return h;
-  const box = dtBoxHTML(t, false); return box && h.includes('<div class="deckMapBox">') ? h.replace('<div class="deckMapBox">', box + '<div class="deckMapBox">') : h;
+  return h; // v.0302: on the deck it's a hotkey in the action bar now (1490)
 })(deckHTML);
 spellActionRowsHTML = (orig => function (t) { const h = orig.apply(this, arguments); return (sUI.atkTab || 'hot') === 'hot' && !IS_PLAYER ? dtBoxHTML(t, true) + h : h; })(spellActionRowsHTML);
 statusBadge = (orig => function (t) { const s = orig(t); return dtOn(t) ? s + '<span class="stBadge" title="Double Tap this round">🔫🔫</span>' : s; })(statusBadge);

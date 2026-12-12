@@ -208,7 +208,7 @@ function expButtonsHTML(t, gm) {
 }
 deckHTML = (orig => function () {
   const h = orig.apply(this, arguments), t = tok(deckClaim()); if (!t || deckTab !== 'combat') return h;
-  const box = expButtonsHTML(t, false); return box && h.includes('<div class="deckMapBox">') ? h.replace('<div class="deckMapBox">', box + '<div class="deckMapBox">') : h;
+  return h; // v.0302: on the deck it's a hotkey in the action bar now (1490)
 })(deckHTML);
 spellActionRowsHTML = (orig => function (t) { const h = orig.apply(this, arguments); return (sUI.atkTab || 'hot') === 'hot' && !IS_PLAYER ? expButtonsHTML(t, true) + h : h; })(spellActionRowsHTML);
 
