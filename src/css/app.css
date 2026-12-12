@@ -1169,3 +1169,10 @@ body.rollUp #announce,body.rollUp #celebBanner,body.rollUp #celebFlash{opacity:0
 .rc-dice.nat1Done > :not(.rc-total){display:none!important}
 .rc-dice .n1dice{display:inline-flex;gap:8px;align-items:center}
 @media (prefers-reduced-motion: reduce){.rc-dice.nat1Fin > :not(.rc-total){animation:none!important;display:none}}
+/* v.0308 (GM note): on a card with several rolls, a Natural row's dice and bonuses fall away but its box stays put in the
+   column (no collapsing, so it stays in line with the other rows) */
+.rc-row.nat20Fin .rc-parts{animation:none!important;max-width:none}
+.rc-row.nat20Fin .rc-eq{animation:natChip .6s cubic-bezier(.5,0,.75,.3) both!important;animation-delay:calc(var(--nd,0ms) + 600ms)!important;--rx:40deg;--tx:4px;margin-left:auto!important}
+.rc-row.nat20Fin .rc-total.nat{animation:none}
+.rc-row.nat1Row.nat20Fin .n1dice{animation:natChip .75s cubic-bezier(.5,0,.75,.3) both;animation-delay:var(--nd,0ms);--rx:-24deg;--tx:-10px}
+.rc-row.nat1Row.nat20Done .n1dice{visibility:hidden}

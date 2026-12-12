@@ -69,3 +69,10 @@ scenario('Seeing', 'The 🥷 Sneak hotkey shows even when no Mob is in sight', '
   T.board(); const c = T.crawler({ name: 'Testy', x: 1, y: 1, skills: [{ name: 'Stealth', rank: 3 }] });
   T.check('the Sneak icon is there', /data-dksneak="1"/.test(hotkeysHTML(c)));
 });
+scenario('Seeing', 'Mobs that see one of their own attacked join in', 'Testy hits a Goblin. A second Goblin can’t see Testy (wall) but can see the first Goblin: it joins the fight against Testy.', async T => {
+  T.board(); const c = T.crawler({ name: 'Testy', x: 2, y: 5 }), a = T.mob({ name: 'Goblin A', x: 3, y: 5 }), b = T.mob({ name: 'Goblin B', x: 3, y: 1 });
+  mutate(() => { state.walls = [[3, 1, 3, 4, 'wall']]; startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 3; if (state.edit) state.edit.on = false; delete a.unaware; b.unaware = true; });
+  T.check('Goblin B can’t see Testy', !losOK(b, c)); T.check('…but sees Goblin A', losOK(b, a)); T.check('B is unaware to start', !!b.unaware);
+  mutate(() => witnessAttack(c, a));
+  T.check('Goblin B joins', !b.unaware, JSON.stringify({ u: b.unaware })); T.check('with a grudge against Testy', b.aiGrudge === c.id);
+});

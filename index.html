@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0307</title>
+<title>DCC VTT — Combat Core v.0308</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1177,6 +1177,13 @@ body.rollUp #announce,body.rollUp #celebBanner,body.rollUp #celebFlash{opacity:0
 .rc-dice.nat1Done > :not(.rc-total){display:none!important}
 .rc-dice .n1dice{display:inline-flex;gap:8px;align-items:center}
 @media (prefers-reduced-motion: reduce){.rc-dice.nat1Fin > :not(.rc-total){animation:none!important;display:none}}
+/* v.0308 (GM note): on a card with several rolls, a Natural row's dice and bonuses fall away but its box stays put in the
+   column (no collapsing, so it stays in line with the other rows) */
+.rc-row.nat20Fin .rc-parts{animation:none!important;max-width:none}
+.rc-row.nat20Fin .rc-eq{animation:natChip .6s cubic-bezier(.5,0,.75,.3) both!important;animation-delay:calc(var(--nd,0ms) + 600ms)!important;--rx:40deg;--tx:4px;margin-left:auto!important}
+.rc-row.nat20Fin .rc-total.nat{animation:none}
+.rc-row.nat1Row.nat20Fin .n1dice{animation:natChip .75s cubic-bezier(.5,0,.75,.3) both;animation-delay:var(--nd,0ms);--rx:-24deg;--tx:-10px}
+.rc-row.nat1Row.nat20Done .n1dice{visibility:hidden}
 </style>
 </head>
 <body>
@@ -23684,6 +23691,13 @@ scenario('Seeing', 'The 🥷 Sneak hotkey shows even when no Mob is in sight', '
   T.board(); const c = T.crawler({ name: 'Testy', x: 1, y: 1, skills: [{ name: 'Stealth', rank: 3 }] });
   T.check('the Sneak icon is there', /data-dksneak="1"/.test(hotkeysHTML(c)));
 });
+scenario('Seeing', 'Mobs that see one of their own attacked join in', 'Testy hits a Goblin. A second Goblin can’t see Testy (wall) but can see the first Goblin: it joins the fight against Testy.', async T => {
+  T.board(); const c = T.crawler({ name: 'Testy', x: 2, y: 5 }), a = T.mob({ name: 'Goblin A', x: 3, y: 5 }), b = T.mob({ name: 'Goblin B', x: 3, y: 1 });
+  mutate(() => { state.walls = [[3, 1, 3, 4, 'wall']]; startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 3; if (state.edit) state.edit.on = false; delete a.unaware; b.unaware = true; });
+  T.check('Goblin B can’t see Testy', !losOK(b, c)); T.check('…but sees Goblin A', losOK(b, a)); T.check('B is unaware to start', !!b.unaware);
+  mutate(() => witnessAttack(c, a));
+  T.check('Goblin B joins', !b.unaware, JSON.stringify({ u: b.unaware })); T.check('with a grudge against Testy', b.aiGrudge === c.id);
+});
 /* ---------- v.0302 (GM note): crawler-screen additions are hotkeys, not boxes ----------
    Sneak, Double Tap and each explosive (Search for traps was removed in v.0303: detection is automatic only) are single icons in the deck's action bar (with First Aid,
    Call a Play…). Hover for the details; one click does it. Greyed out when it can't be used right now.
@@ -23745,13 +23759,66 @@ handleRequest = (orig => function (m) {
    kept die itself), and the red Natural 1 box slides into the middle of the card and stays there. A Natural 20 keeps its
    own finish (the bonuses fall away and the die and the box come together). Rows on an Evade ×N card are left as they are. */
 rollCardHTML = (orig => function (r, gm) {
-  const h = orig.apply(this, arguments); if (!r || r.batch || natOf(r) !== 1) return h;
+  const h = orig.apply(this, arguments);
+  if (r && r.batch) { // v.0308: a Natural 1 row on an Evade ×N card: its dice fall away too, but its box keeps its place in the column
+    const parts = h.split('<div class="rc-row');
+    return parts.map((chunk, n) => {
+      if (!n || !/^ (nat20Fin|nat20Done)"/.test(chunk) || !/<span class="rc-total sm nat nat1"/.test(chunk)) return chunk;
+      return chunk.replace(/^ (nat20Fin|nat20Done)"/, ' $1 nat1Row"').replace(/(<span class="rc-dice">)([^]*?)(?=<span class="rc-parts"|<span class="rc-eq"|<span class="rc-total)/, '$1<span class="n1dice">$2</span>');
+    }).join('<div class="rc-row');
+  }
+  if (!r || r.batch || natOf(r) !== 1) return h;
   // the dice go in one wrapper (a cracked die pins its own transform/opacity, so the wrapper is what falls)
   return h.replace(/(<div class="rc-dice (nat20Fin|nat20Done)"[^>]*>)([^]*?)(?=<span class="rc-parts"|<span class="rc-eq"|<span class="rc-total)/,
     (m, open, k, dice) => `${open.replace(k, k + (k === 'nat20Fin' ? ' nat1Fin' : ' nat1Done'))}<span class="n1dice">${dice}</span>`);
 })(rollCardHTML);
+/* ---------- v.0308 (GM notes) ----------
+   1. A miss plays the attack's own animation, just missing: an arrow flies past the target and thuds into the floor, a beam
+      or bolt goes wide, a fireball bursts beside them, spit splats on the floor. (It used to be the same generic streak for
+      every ranged miss.) Melee whiffs keep their deflected-swing arc; guns, eye lasers and Dirt Clod already had their own.
+   2. Mobs that see one of their own attacked join the fight. An unaware Mob with a clear line of sight (120 ft, and light
+      to see by, or Darkvision) to the Mob a crawler attacks becomes aware at once: in a fight it joins with a grudge against
+      the attacker; out of a fight the fight starts, Mobs first. Hit, miss or kill, it doesn't matter: they saw it. */
+const MISS_SAME = ['arrow', 'beam', 'projectile', 'lightning', 'spit', 'burst', 'vortex', 'nova', 'summon', 'teleport'];
+spawnVfx = (orig => function (ev) {
+  orig.apply(this, arguments);
+  try {
+    const v = FXI[FXI.length - 1]; if (!v || !ev || v.id !== ev.id || !ev.miss || !MISS_SAME.includes(ev.type)) return;
+    const gs = state.map.cell, side = ev.side || 1, vx = v.dx - v.sx, vy = v.dy - v.sy, dist = Math.hypot(vx, vy) || 1;
+    if (dist <= gs * 1.45) return; // point blank: the whiff arc reads better
+    const ux = vx / dist, uy = vy / dist, off = gs * (v.dstSpan || 1) * .5 * 1.15 + gs * .35, over = gs * .85;
+    v.dx = v.dx - uy * side * off + ux * over; v.dy = v.dy + ux * side * off + uy * over; v.isMiss = false; v.missed = true;
+  } catch (e) {}
+})(spawnVfx);
+
+const WITNESS_FT = 120;
+function mobSeesSpot(m, t) {
+  if (!m || !t || m.x == null || t.x == null || distFt(m, t) > WITNESS_FT || !losOK(m, t)) return false;
+  try { const lv = lightLevelAt(t.x + (t.size || 1) / 2, t.y + (t.size || 1) / 2); if (lv === 'dark' && !seesInDark(m)) return false; } catch (e) {}
+  return true;
+}
+function witnessAttack(c, target) {
+  if (IS_PLAYER || !c || !target || target.kind !== 'mob' || state.mode !== 'combat') return;
+  if (typeof checksPaused === 'function' && checksPaused()) return;
+  const saw = state.tokens.filter(m => m.kind === 'mob' && m !== target && !m.dead && !m.hidden && inScene(m) && (!state.combat.active || m.unaware) && mobSeesSpot(m, target));
+  if (!saw.length) return;
+  const names = `${saw[0].name}${saw.length > 1 ? ` and ${saw.length - 1} more` : ''}`;
+  if (state.combat.active) {
+    saw.forEach(m => { delete m.unaware; delete m.engFresh; delete m.investigate; m.aiGrudge = c.id; m.crewKnows = m.crewKnows || (losOK(c, m) ? 1 : 0); });
+    log(`👀 ${saw.map(m => m.name).join(', ')} ${saw.length === 1 ? 'sees' : 'see'} ${target.name} attacked and ${saw.length === 1 ? 'joins' : 'join'} the fight.`);
+    toast(`👀 ${names} saw ${target.name} get attacked.`);
+  } else {
+    const id = c.id; setTimeout(() => { if (state.combat.active) return; const cc = tok(id); if (!cc) return;
+      mutate(() => { noticedFight(cc, saw.map(m => tok(m.id)).filter(Boolean), `${names} saw ${target.name} attacked`); celebrate('👀 SEEN!', [`${names} saw ${target.name} attacked`, 'Round 1 · Mobs act first'], '#ef4444'); }); }, 0);
+  }
+}
+revealRoll = (orig => function () {
+  const r = state.roll, res = orig.apply(this, arguments);
+  try { if (res !== false && r && r.revealed && r.kind === 'attack' && !r.witnessed && r.ctx) { r.witnessed = 1; witnessAttack(tok(r.crawlerId), tok(r.ctx.targetId)); } } catch (e) { console.warn('witness', e); }
+  return res;
+})(revealRoll);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0307';
+const APP_VERSION = 'v.0308';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
