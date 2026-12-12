@@ -64,3 +64,16 @@ scenario('Explosives', 'Throwing R10 picks the bounce', 'A miss at Throwing Rank
   mutate(() => bouncePick(sc.id, 2)); await T.wait(100);
   T.check('it landed east of the spot', state.boom && state.boom.x > 12 && state.boom.y === 5, state.boom && `${state.boom.x},${state.boom.y}`);
 });
+scenario('Rounds & board', 'Hits stay hidden until the animation lands', 'A Goblin hits Testy in Resolve: the rules apply it at once, but every screen shows Testy’s old Health Bar and hides the log line until the Goblin’s attack lands.', async T => {
+  T.board();
+  const c = T.crawler({ name: 'Testy', x: 5, y: 5, hbSlots: 10, hb: 10, dex: 1 }), g = T.mob({ name: 'Goblin', x: 6, y: 5, attacks: [{ name: 'Claw', hit: 30, dmg: '3d6', type: 'Slashing', range: 5 }] });
+  await T.fight(g); T.show(); state.fxOff = false; // animations on for this one
+  mutate(() => nextStep()); mutate(() => nextStep()); await scnSleep(250); // Declare → React → Resolve: the Goblin's turn has started
+  const hit = c.hb < 10, shown = withHolds(() => c.hb), line = state.log.find(l => /Testy takes/.test(l));
+  T.check('the hit is real (rules applied)', hit, c.hb);
+  T.check('screens still show the old Health Bar', shown === 10, shown);
+  T.check('the log line is hidden for now', line && withHolds(() => !state.log.includes(line)), line);
+  await scnSleep(3000);
+  T.check('after the Goblin’s turn it shows', withHolds(() => c.hb) === c.hb && withHolds(() => state.log.includes(line)));
+  state.fxOff = true;
+});
