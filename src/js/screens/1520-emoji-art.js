@@ -1,0 +1,57 @@
+/* ---------- v.0331: emoji in any text become painted pictures (menus pass, phase 2) ----------
+   One swap engine for the whole screen: every emoji listed in EMOJI_ART that shows up in visible text (menus, buttons, logs,
+   toasts, pop-ups, tours, the deck, the TV) is replaced by its picture, sized to the text around it. Each picture covers every
+   use of that emoji at once, so new art sheets only add lines here.
+   • Runs after the icon art passes in 1500 / 1510, so a door's 🛡 still shows the door picture, a Skill button keeps its own art.
+   • Leaves alone: form fields, drop-down options (they can't hold pictures), SVG text, anything inside [data-noemo].
+   • Hover tooltips can't hold pictures, so they keep their emoji for now (phase 2 step 2 removes them).
+   Art lives in assets/icons/<slug>.png. */
+const EMOJI_ART = {
+  // reused from earlier art (same meaning)
+  '🏹': 'bow', '🔫': 'handgun', '🥷': 'stealth', '🗡': 'dagger', '🛡': 'shield-block', '⚡': 'lightning-bolt', '🌑': 'hide-in-shadows',
+  '⚓': 'leyline-anchor', '🩹': 'first-aid', '🚪': 'ui-door-closed', '🔒': 'ui-door-locked', '🪑': 'ui-door-barricade', '👂': 'ui-heard-noise',
+  '🔮': 'ui-heal-spell', '💣': 'ui-explosive', '🎒': 'ui-backpack', '🤝': 'ui-trade', '📣': 'ui-call-a-play', '🐾': 'ui-pet-command',
+  '⚠': 'ui-debuff', '💰': 'ui-loot-pile', '🧭': 'ui-around-you', '🔎': 'ui-look-for-clues', '🔍': 'ui-look-for-clues', '★': 'ui-ai-favor',
+  '✅': 'ui-end-turn', '💡': 'ui-torch-orb'
+};
+const emoKeys = Object.keys(EMOJI_ART).sort((a, b) => b.length - a.length);
+const EMO_RX = new RegExp('(' + emoKeys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
+const EMO_TEST = new RegExp(EMO_RX.source, 'u');
+const EMO_SKIP = 'script,style,textarea,input,select,option,[contenteditable],[data-noemo],svg';
+function emojiArtNode(n) {
+  const p = n.parentNode; if (!p || p.nodeType !== 1 || p.closest(EMO_SKIP)) return;
+  const v = n.nodeValue; if (!v || !EMO_TEST.test(v)) return;
+  const frag = document.createDocumentFragment(); let last = 0; EMO_RX.lastIndex = 0; let m;
+  while ((m = EMO_RX.exec(v))) {
+    if (m.index > last) frag.appendChild(document.createTextNode(v.slice(last, m.index)));
+    const img = document.createElement('img'); img.className = 'emo'; img.src = `assets/icons/${EMOJI_ART[m[1]]}.png`; img.alt = m[1]; img.draggable = false;
+    frag.appendChild(img); last = m.index + m[0].length;
+  }
+  if (last < v.length) frag.appendChild(document.createTextNode(v.slice(last)));
+  n.replaceWith(frag);
+}
+function emojiArtIn(root) {
+  if (!root) return;
+  if (root.nodeType === 3) return emojiArtNode(root);
+  if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = [];
+  while (walk.nextNode()) if (EMO_TEST.test(walk.currentNode.nodeValue)) hits.push(walk.currentNode);
+  hits.forEach(emojiArtNode);
+}
+// collect what changed; the swap runs in the same frame as the icon art passes (after them)
+const emoPending = new Set(); let emoAll = true;
+new MutationObserver(recs => {
+  for (const r of recs) { if (r.type === 'characterData') emoPending.add(r.target); else r.addedNodes.forEach(n => emoPending.add(n)); }
+  if (emoPending.size > 400) { emoPending.clear(); emoAll = true; }
+}).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+artButtons = (orig => function (root) {
+  orig.apply(this, arguments);
+  try {
+    if (emoAll) { emoAll = false; emoPending.clear(); emojiArtIn(document.body); return; }
+    const list = [...emoPending]; emoPending.clear();
+    for (const n of list) if (n.isConnected) emojiArtIn(n);
+  } catch (e) { console.warn('emoji art', e); }
+})(artButtons);
+document.head.insertAdjacentHTML('beforeend', `<style>
+  img.emo { width: 1.25em; height: 1.25em; object-fit: contain; vertical-align: -.28em; margin: 0 .08em; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.75)) }
+</style>`);
