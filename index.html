@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0334</title>
+<title>DCC VTT — Combat Core v.0335</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -24949,7 +24949,12 @@ const EMOJI_ART = {
   // v.0332: emoji sheet 7 (the 20 most-used)
   '🎲': 'emo-dice', '💥': 'emo-burst', '🤖': 'emo-robot', '👀': 'emo-eyes', '💾': 'emo-save', '🛠': 'emo-tools', '🎯': 'emo-target',
   '🗺': 'emo-map', '📜': 'emo-scroll', '🧩': 'emo-puzzle', '🎭': 'emo-masks', '🐞': 'emo-bug', '☁': 'emo-cloud', '🛒': 'emo-cart',
-  '🙈': 'emo-hide', '🧰': 'emo-toolbox', '✏': 'emo-pencil', '💢': 'emo-anger', '❓': 'emo-help', '🏘': 'emo-houses'
+  '🙈': 'emo-hide', '🧰': 'emo-toolbox', '✏': 'emo-pencil', '💢': 'emo-anger', '❓': 'emo-help', '🏘': 'emo-houses',
+  // v.0335: emoji sheet 8, plus six more that reuse art we have
+  '⚔': 'emo-swords', '👁': 'emo-eye', '🌀': 'emo-vortex', '📺': 'emo-tv', '🚩': 'emo-flag', '🩸': 'emo-blood', '🪙': 'emo-coin',
+  '🗑': 'emo-trash', '👑': 'emo-crown', '🔄': 'emo-refresh', '💀': 'emo-skull', '🔊': 'emo-loudspeaker', '⛺': 'emo-tent',
+  '💚': 'emo-heal-heart', '🎁': 'emo-loot-box', '🌫': 'emo-fog', '🔥': 'emo-fire', '✍': 'emo-quill', '🚧': 'emo-barrier', '📦': 'emo-crate',
+  '🧪': 'ui-heal-item', '✨': 'ui-buff', '✊': 'ui-door-knock', '🤫': 'ui-door-quiet', '🔨': 'emo-tools', '🔧': 'emo-tools'
 };
 const emoKeys = Object.keys(EMOJI_ART).sort((a, b) => b.length - a.length);
 const EMO_RX = new RegExp('(' + emoKeys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
@@ -25037,7 +25042,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinScrap .tb-item.on .tb-state{background-image:url(assets/skin/skin-toggle-on.png)}
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0334';
+const APP_VERSION = 'v.0335';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

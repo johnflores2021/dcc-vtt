@@ -16,7 +16,12 @@ const EMOJI_ART = {
   // v.0332: emoji sheet 7 (the 20 most-used)
   '🎲': 'emo-dice', '💥': 'emo-burst', '🤖': 'emo-robot', '👀': 'emo-eyes', '💾': 'emo-save', '🛠': 'emo-tools', '🎯': 'emo-target',
   '🗺': 'emo-map', '📜': 'emo-scroll', '🧩': 'emo-puzzle', '🎭': 'emo-masks', '🐞': 'emo-bug', '☁': 'emo-cloud', '🛒': 'emo-cart',
-  '🙈': 'emo-hide', '🧰': 'emo-toolbox', '✏': 'emo-pencil', '💢': 'emo-anger', '❓': 'emo-help', '🏘': 'emo-houses'
+  '🙈': 'emo-hide', '🧰': 'emo-toolbox', '✏': 'emo-pencil', '💢': 'emo-anger', '❓': 'emo-help', '🏘': 'emo-houses',
+  // v.0335: emoji sheet 8, plus six more that reuse art we have
+  '⚔': 'emo-swords', '👁': 'emo-eye', '🌀': 'emo-vortex', '📺': 'emo-tv', '🚩': 'emo-flag', '🩸': 'emo-blood', '🪙': 'emo-coin',
+  '🗑': 'emo-trash', '👑': 'emo-crown', '🔄': 'emo-refresh', '💀': 'emo-skull', '🔊': 'emo-loudspeaker', '⛺': 'emo-tent',
+  '💚': 'emo-heal-heart', '🎁': 'emo-loot-box', '🌫': 'emo-fog', '🔥': 'emo-fire', '✍': 'emo-quill', '🚧': 'emo-barrier', '📦': 'emo-crate',
+  '🧪': 'ui-heal-item', '✨': 'ui-buff', '✊': 'ui-door-knock', '🤫': 'ui-door-quiet', '🔨': 'emo-tools', '🔧': 'emo-tools'
 };
 const emoKeys = Object.keys(EMOJI_ART).sort((a, b) => b.length - a.length);
 const EMO_RX = new RegExp('(' + emoKeys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
