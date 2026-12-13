@@ -20,8 +20,11 @@ const ICON_ART = new Set(['bite', 'back-claw', 'slice', 'club', 'improvised-weap
   'improvised-explosive-device', 'incendiary-device-handling', 'bomb-surgeon', 'trap-engineer', 'ropework', 'cartography', 'calligraphy', 'lore', 'religion', 'tattoo-artistry',
   // batch 7: last utility skills + hotkey art
   'backfire', 'cat-like-reflexes', 'cesta-punta', 'character-actor', 'chopper-pilot', 'cockroach', 'escape-plan', 'find-crawler', 'infusion', 'light-on-your-feet',
-  'regeneration', 'riding', 'scutelliphily', 'hook-slinger', 'spell-siphon', 'blood-casting', 'leyline-anchor', 'sneak']);
-const ICON_ART_ALIAS = { duelist: 'duelest' };
+  'regeneration', 'riding', 'scutelliphily', 'hook-slinger', 'spell-siphon', 'blood-casting', 'leyline-anchor', 'sneak',
+  // batch 8: Spells, part 1
+  'air-buddy', 'astral-paw', 'bad-faith', 'bang-bro', 'clockwork-triplicate', 'confusing-fog', 'dirt-clod', 'drain-life', 'earworm', 'fear',
+  'fireball', 'fire-fingers', 'frost-scar', 'grand-illusion', 'heal', 'heal-critter', 'heal-others', 'heal-self', 'hole', 'holy-aura']);
+const ICON_ART_ALIAS = { duelist: 'duelest', 'astral-paw-astral-hand-astral-claw': 'astral-paw', 'astral-hand': 'astral-paw', 'astral-claw': 'astral-paw' };
 function iconArtSlug(name) {
   const bare = String(name || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').replace(/^\p{Extended_Pictographic}️?\s*/u, '').trim();
   let s = bare.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
