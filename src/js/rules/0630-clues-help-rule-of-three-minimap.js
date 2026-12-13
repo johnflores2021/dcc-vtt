@@ -133,6 +133,7 @@ function polishAct(name, id) {
     case 'bcastToggle': mutate(() => { state.bcastOff = !state.bcastOff; }); toast(state.bcastOff ? 'TV broadcast overlay off.' : 'TV broadcast overlay on.'); renderChrome(); return true; // v.0065
     case 'camToggle': mutate(() => { state.camOff = !state.camOff; }); toast(state.camOff ? 'TV camera stays on the whole map.' : 'TV camera follows whoever is acting.'); renderChrome(); return true; // v.0065
     case 'tickToggle': mutate(() => { state.tickOff = !state.tickOff; }); toast(state.tickOff ? 'Button clicks off.' : 'Button clicks on (they follow Roll sounds too).'); renderChrome(); return true; // v.0064
+    case 'scrapToggle': mutate(() => { state.scrapOn = !state.scrapOn; }); toast(state.scrapOn ? 'Scrapyard skin on: painted metal frames.' : 'Scrapyard skin off.'); renderChrome(); return true; // v.0333
     case 'skinToggle': mutate(() => { state.skinOff = !state.skinOff; }); toast(state.skinOff ? 'System AI skin off: the plain look is back.' : 'System AI skin on.'); renderChrome(); return true; // v.0063
     case 'fxToggle': mutate(() => { state.fxOff = !state.fxOff; if (state.fxOff) skipAnims(); }); toast(state.fxOff ? 'Animations off: effects skipped, tokens move quickly.' : 'Animations on.'); return true;
     case 'fxSkip': skipAnims(); renderBoard(); return true;

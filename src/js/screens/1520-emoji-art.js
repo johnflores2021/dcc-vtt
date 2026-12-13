@@ -32,6 +32,8 @@ function emojiArtNode(n) {
     frag.appendChild(img); last = m.index + m[0].length;
   }
   if (last < v.length) frag.appendChild(document.createTextNode(v.slice(last)));
+  // v.0333: inside a flex/grid row the picture and its words would become separate items (a menu row's label slid to the middle), so keep them in one span
+  if (/flex|grid/.test(getComputedStyle(p).display)) { const w = document.createElement('span'); w.className = 'emoWrap'; w.appendChild(frag); n.replaceWith(w); return; }
   n.replaceWith(frag);
 }
 function emojiArtIn(root) {
