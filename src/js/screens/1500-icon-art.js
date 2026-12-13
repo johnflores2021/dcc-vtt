@@ -26,7 +26,10 @@ const ICON_ART = new Set(['bite', 'back-claw', 'slice', 'club', 'improvised-weap
   'fireball', 'fire-fingers', 'frost-scar', 'grand-illusion', 'heal', 'heal-critter', 'heal-others', 'heal-self', 'hole', 'holy-aura',
   // batch 9: Spells, part 2
   'hot-stuff-aura', 'ice-blast', 'icicles', 'intimate-touches', 'lightning-bolt', 'magic-missile', 'mind-tickle', 'minion-army', 'natures-breath', 'oakhide',
-  'paladins-smite', 'panty-dropper', 'ping', 'protective-shell', 'puddle-jumper', 'rise-dead-minion', 'rootfoot', 'second-chance', 'shield', 'shock-treatment']);
+  'paladins-smite', 'panty-dropper', 'ping', 'protective-shell', 'puddle-jumper', 'rise-dead-minion', 'rootfoot', 'second-chance', 'shield', 'shock-treatment',
+  // batch 10: Spells, part 3
+  'solsplash', 'soul-collector', 'thunderlash', 'torch', 'tripper', 'turn-undead', 'twinkle-toes', 'unnecessary-force', 'vine-porn', 'wall-of-fire',
+  'water-breathing', 'web', 'wilburs-slow-build-fireblast', 'wisp-armor', 'scorching-lance', 'glacial-spike', 'tectonic-tremor', 'voltaic-arc', 'ballad-of-momentum', 'satirical-roast']);
 const ICON_ART_ALIAS = { duelist: 'duelest', 'astral-paw-astral-hand-astral-claw': 'astral-paw', 'astral-hand': 'astral-paw', 'astral-claw': 'astral-paw' };
 function iconArtSlug(name) {
   const bare = String(name || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').replace(/^\p{Extended_Pictographic}️?\s*/u, '').trim();
