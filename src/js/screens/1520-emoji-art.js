@@ -35,7 +35,12 @@ const EMOJI_ART = {
   '😒': 'emo-unamused', '😵': 'emo-dizzy', '🦷': 'emo-tooth', '📏': 'emo-ruler', '🌟': 'emo-star', '🔷': 'emo-mana-gem', '🌊': 'emo-wave',
   '📐': 'emo-triangle', '💎': 'emo-diamond', '🏷': 'emo-tag', '🗄': 'emo-cabinet', '⛰': 'emo-mountain', '🧗': 'emo-climb', '🧺': 'emo-basket',
   '🌘': 'emo-dim-moon', '☀': 'emo-sun', '❤': 'emo-heart', '🎥': 'emo-camera', '🎬': 'emo-clapper', '🧲': 'emo-magnet',
-  '🪓': 'axe', '⭐': 'ui-ai-favor'
+  '🪓': 'axe', '⭐': 'ui-ai-favor',
+  // v.0339: emoji sheet 12, plus four reuses
+  '🫗': 'emo-pour', '🚫': 'emo-no', '🌱': 'emo-sprout', '🐊': 'emo-croc', '🌿': 'emo-herb', '📄': 'emo-page', '🧹': 'emo-broom',
+  '📱': 'emo-phone', '🔇': 'emo-mute', '🕸': 'emo-web', '🍀': 'emo-clover', '🛢': 'emo-barrel', '⏱': 'emo-stopwatch', '🪟': 'emo-window',
+  '🖼': 'emo-frame', '🧟': 'emo-zombie', '🗿': 'emo-statue', '🐀': 'emo-rat', '🐺': 'emo-wolf', '🪦': 'emo-grave',
+  '🌩': 'emo-cloud', '📕': 'emo-book', '📘': 'emo-book', '🖕': 'emo-anger'
 };
 const emoKeys = Object.keys(EMOJI_ART).sort((a, b) => b.length - a.length);
 const EMO_RX = new RegExp('(' + emoKeys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
