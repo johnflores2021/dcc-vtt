@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0337</title>
+<title>DCC VTT — Combat Core v.0338</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -24963,7 +24963,12 @@ const EMOJI_ART = {
   '🏆': 'emo-trophy', '🦶': 'emo-foot', '🧤': 'emo-glove', '😱': 'emo-scream', '🔦': 'emo-flashlight', '🏚': 'emo-ruin', '🪨': 'emo-rock',
   '🤢': 'emo-sick', '♻': 'emo-recycle', '❗': 'emo-alert', '🌋': 'emo-volcano', '⛏': 'emo-pickaxe', '🧠': 'emo-brain', '📂': 'emo-folder',
   '👊': 'emo-punch', '✋': 'emo-stop-hand', '🕳': 'emo-pit', '🎉': 'emo-party', '👹': 'emo-demon', '🖌': 'emo-brush',
-  '📢': 'ui-call-a-play', '🧨': 'ui-explosive', '☠': 'emo-skull', '🌍': 'emo-globe', '🌐': 'emo-globe', '🔉': 'emo-loudspeaker', '🔈': 'emo-loudspeaker', '🔱': 'polearm'
+  '📢': 'ui-call-a-play', '🧨': 'ui-explosive', '☠': 'emo-skull', '🌍': 'emo-globe', '🌐': 'emo-globe', '🔉': 'emo-loudspeaker', '🔈': 'emo-loudspeaker', '🔱': 'polearm',
+  // v.0338: emoji sheet 11, plus axe and star reuses
+  '😒': 'emo-unamused', '😵': 'emo-dizzy', '🦷': 'emo-tooth', '📏': 'emo-ruler', '🌟': 'emo-star', '🔷': 'emo-mana-gem', '🌊': 'emo-wave',
+  '📐': 'emo-triangle', '💎': 'emo-diamond', '🏷': 'emo-tag', '🗄': 'emo-cabinet', '⛰': 'emo-mountain', '🧗': 'emo-climb', '🧺': 'emo-basket',
+  '🌘': 'emo-dim-moon', '☀': 'emo-sun', '❤': 'emo-heart', '🎥': 'emo-camera', '🎬': 'emo-clapper', '🧲': 'emo-magnet',
+  '🪓': 'axe', '⭐': 'ui-ai-favor'
 };
 const emoKeys = Object.keys(EMOJI_ART).sort((a, b) => b.length - a.length);
 const EMO_RX = new RegExp('(' + emoKeys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
@@ -25051,7 +25056,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinScrap .tb-item.on .tb-state{background-image:url(assets/skin/skin-toggle-on.png)}
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0337';
+const APP_VERSION = 'v.0338';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

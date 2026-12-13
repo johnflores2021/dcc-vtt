@@ -30,7 +30,12 @@ const EMOJI_ART = {
   '🏆': 'emo-trophy', '🦶': 'emo-foot', '🧤': 'emo-glove', '😱': 'emo-scream', '🔦': 'emo-flashlight', '🏚': 'emo-ruin', '🪨': 'emo-rock',
   '🤢': 'emo-sick', '♻': 'emo-recycle', '❗': 'emo-alert', '🌋': 'emo-volcano', '⛏': 'emo-pickaxe', '🧠': 'emo-brain', '📂': 'emo-folder',
   '👊': 'emo-punch', '✋': 'emo-stop-hand', '🕳': 'emo-pit', '🎉': 'emo-party', '👹': 'emo-demon', '🖌': 'emo-brush',
-  '📢': 'ui-call-a-play', '🧨': 'ui-explosive', '☠': 'emo-skull', '🌍': 'emo-globe', '🌐': 'emo-globe', '🔉': 'emo-loudspeaker', '🔈': 'emo-loudspeaker', '🔱': 'polearm'
+  '📢': 'ui-call-a-play', '🧨': 'ui-explosive', '☠': 'emo-skull', '🌍': 'emo-globe', '🌐': 'emo-globe', '🔉': 'emo-loudspeaker', '🔈': 'emo-loudspeaker', '🔱': 'polearm',
+  // v.0338: emoji sheet 11, plus axe and star reuses
+  '😒': 'emo-unamused', '😵': 'emo-dizzy', '🦷': 'emo-tooth', '📏': 'emo-ruler', '🌟': 'emo-star', '🔷': 'emo-mana-gem', '🌊': 'emo-wave',
+  '📐': 'emo-triangle', '💎': 'emo-diamond', '🏷': 'emo-tag', '🗄': 'emo-cabinet', '⛰': 'emo-mountain', '🧗': 'emo-climb', '🧺': 'emo-basket',
+  '🌘': 'emo-dim-moon', '☀': 'emo-sun', '❤': 'emo-heart', '🎥': 'emo-camera', '🎬': 'emo-clapper', '🧲': 'emo-magnet',
+  '🪓': 'axe', '⭐': 'ui-ai-favor'
 };
 const emoKeys = Object.keys(EMOJI_ART).sort((a, b) => b.length - a.length);
 const EMO_RX = new RegExp('(' + emoKeys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
