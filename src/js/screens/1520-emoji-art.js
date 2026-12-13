@@ -12,7 +12,11 @@ const EMOJI_ART = {
   '⚓': 'leyline-anchor', '🩹': 'first-aid', '🚪': 'ui-door-closed', '🔒': 'ui-door-locked', '🪑': 'ui-door-barricade', '👂': 'ui-heard-noise',
   '🔮': 'ui-heal-spell', '💣': 'ui-explosive', '🎒': 'ui-backpack', '🤝': 'ui-trade', '📣': 'ui-call-a-play', '🐾': 'ui-pet-command',
   '⚠': 'ui-debuff', '💰': 'ui-loot-pile', '🧭': 'ui-around-you', '🔎': 'ui-look-for-clues', '🔍': 'ui-look-for-clues', '★': 'ui-ai-favor',
-  '✅': 'ui-end-turn', '💡': 'ui-torch-orb'
+  '✅': 'ui-end-turn', '💡': 'ui-torch-orb',
+  // v.0332: emoji sheet 7 (the 20 most-used)
+  '🎲': 'emo-dice', '💥': 'emo-burst', '🤖': 'emo-robot', '👀': 'emo-eyes', '💾': 'emo-save', '🛠': 'emo-tools', '🎯': 'emo-target',
+  '🗺': 'emo-map', '📜': 'emo-scroll', '🧩': 'emo-puzzle', '🎭': 'emo-masks', '🐞': 'emo-bug', '☁': 'emo-cloud', '🛒': 'emo-cart',
+  '🙈': 'emo-hide', '🧰': 'emo-toolbox', '✏': 'emo-pencil', '💢': 'emo-anger', '❓': 'emo-help', '🏘': 'emo-houses'
 };
 const emoKeys = Object.keys(EMOJI_ART).sort((a, b) => b.length - a.length);
 const EMO_RX = new RegExp('(' + emoKeys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');

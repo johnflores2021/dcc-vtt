@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0331</title>
+<title>DCC VTT — Combat Core v.0332</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -24944,7 +24944,11 @@ const EMOJI_ART = {
   '⚓': 'leyline-anchor', '🩹': 'first-aid', '🚪': 'ui-door-closed', '🔒': 'ui-door-locked', '🪑': 'ui-door-barricade', '👂': 'ui-heard-noise',
   '🔮': 'ui-heal-spell', '💣': 'ui-explosive', '🎒': 'ui-backpack', '🤝': 'ui-trade', '📣': 'ui-call-a-play', '🐾': 'ui-pet-command',
   '⚠': 'ui-debuff', '💰': 'ui-loot-pile', '🧭': 'ui-around-you', '🔎': 'ui-look-for-clues', '🔍': 'ui-look-for-clues', '★': 'ui-ai-favor',
-  '✅': 'ui-end-turn', '💡': 'ui-torch-orb'
+  '✅': 'ui-end-turn', '💡': 'ui-torch-orb',
+  // v.0332: emoji sheet 7 (the 20 most-used)
+  '🎲': 'emo-dice', '💥': 'emo-burst', '🤖': 'emo-robot', '👀': 'emo-eyes', '💾': 'emo-save', '🛠': 'emo-tools', '🎯': 'emo-target',
+  '🗺': 'emo-map', '📜': 'emo-scroll', '🧩': 'emo-puzzle', '🎭': 'emo-masks', '🐞': 'emo-bug', '☁': 'emo-cloud', '🛒': 'emo-cart',
+  '🙈': 'emo-hide', '🧰': 'emo-toolbox', '✏': 'emo-pencil', '💢': 'emo-anger', '❓': 'emo-help', '🏘': 'emo-houses'
 };
 const emoKeys = Object.keys(EMOJI_ART).sort((a, b) => b.length - a.length);
 const EMO_RX = new RegExp('(' + emoKeys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
@@ -24988,7 +24992,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   img.emo { width: 1.25em; height: 1.25em; object-fit: contain; vertical-align: -.28em; margin: 0 .08em; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.75)) }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0331';
+const APP_VERSION = 'v.0332';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
