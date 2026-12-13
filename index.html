@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0333</title>
+<title>DCC VTT — Combat Core v.0334</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -4823,7 +4823,7 @@ function renderTopbar() {
       ${tbMenu('toggles', '⚙️ Toggles', [
         tbItem('diceSize', `🎲 Dice size: ${Math.round(diceScaleOf() * 100)}%`), tbItem('geomShow', '🧱 Show walls & lights', '', showGeom), tbItem('gridToggle', '# Grid', '', !!state.map.showGrid),
         tbItem('snapToggle', '🧲 Snap tokens to grid', '', !!state.map.snap), tbItem('fogToggle', '🌫️ Fog of war', '', !!state.fog.on),
-        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('diceToggle', '🎲 Dice (TV and decks)', '', !state.diceOff), tbItem('diceGMToggle', '🎲 Dice on my GM screen', '', !state.gmDiceOff), tbItem('mobAiToggle', '🤖 Mob AI plans Mob turns', '', !state.mobAiOff), tbItem('mobAiChaos', '🎲 Mob AI: sometimes 2nd-best choice', '', !state.mobAiNoChaos), tbItem('noiseToggle', '🔊 Noise wakes Mobs (house rule)', '', !state.noiseOff), tbItem('suspenseToggle', '🎬 Dramatic dice (slow-motion finish)', '', !state.suspenseOff), tbItem('skinToggle', '◈ System AI skin', '', !state.skinOff), tbItem('scrapToggle', '🛠 Scrapyard skin (painted metal)', '', !!state.scrapOn), tbItem('tickToggle', '🔈 Button clicks', '', !state.tickOff), tbItem('bcastToggle', '📺 TV broadcast (LIVE, kill feed, Now acting)', '', !state.bcastOff), tbItem('camToggle', '🎥 TV camera follows the action', '', !state.camOff),tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
+        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('diceToggle', '🎲 Dice (TV and decks)', '', !state.diceOff), tbItem('diceGMToggle', '🎲 Dice on my GM screen', '', !state.gmDiceOff), tbItem('mobAiToggle', '🤖 Mob AI plans Mob turns', '', !state.mobAiOff), tbItem('mobAiChaos', '🎲 Mob AI: sometimes 2nd-best choice', '', !state.mobAiNoChaos), tbItem('noiseToggle', '🔊 Noise wakes Mobs (house rule)', '', !state.noiseOff), tbItem('suspenseToggle', '🎬 Dramatic dice (slow-motion finish)', '', !state.suspenseOff), tbItem('skinToggle', '◈ System AI skin', '', !state.skinOff), tbItem('scrapToggle', '🛠 Scrapyard skin (painted metal)', '', !state.scrapOff), tbItem('tickToggle', '🔈 Button clicks', '', !state.tickOff), tbItem('bcastToggle', '📺 TV broadcast (LIVE, kill feed, Now acting)', '', !state.bcastOff), tbItem('camToggle', '🎥 TV camera follows the action', '', !state.camOff),tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
       <button class="tb-btn ${deckHidden ? '' : 'amber-o'}" data-act="toggleDeck" title="Show or hide the GM Deck">🛠️ GM Deck</button>
       <span class="grow"></span>${combatBtns}
       ${state.cover.on ? '<button class="tb-btn amber" data-act="coverReveal" title="Lift the cover on the TV">Reveal TV</button>' : '<button class="tb-btn" data-act="coverOn" title="Hide the board on the TV while you set up">Cover TV</button>'}
@@ -8424,7 +8424,7 @@ function polishAct(name, id) {
     case 'bcastToggle': mutate(() => { state.bcastOff = !state.bcastOff; }); toast(state.bcastOff ? 'TV broadcast overlay off.' : 'TV broadcast overlay on.'); renderChrome(); return true; // v.0065
     case 'camToggle': mutate(() => { state.camOff = !state.camOff; }); toast(state.camOff ? 'TV camera stays on the whole map.' : 'TV camera follows whoever is acting.'); renderChrome(); return true; // v.0065
     case 'tickToggle': mutate(() => { state.tickOff = !state.tickOff; }); toast(state.tickOff ? 'Button clicks off.' : 'Button clicks on (they follow Roll sounds too).'); renderChrome(); return true; // v.0064
-    case 'scrapToggle': mutate(() => { state.scrapOn = !state.scrapOn; }); toast(state.scrapOn ? 'Scrapyard skin on: painted metal frames.' : 'Scrapyard skin off.'); renderChrome(); return true; // v.0333
+    case 'scrapToggle': mutate(() => { state.scrapOff = !state.scrapOff; }); toast(!state.scrapOff ? 'Scrapyard skin on: painted metal frames.' : 'Scrapyard skin off.'); renderChrome(); return true; // v.0333
     case 'skinToggle': mutate(() => { state.skinOff = !state.skinOff; }); toast(state.skinOff ? 'System AI skin off: the plain look is back.' : 'System AI skin on.'); renderChrome(); return true; // v.0063
     case 'fxToggle': mutate(() => { state.fxOff = !state.fxOff; if (state.fxOff) skipAnims(); }); toast(state.fxOff ? 'Animations off: effects skipped, tokens move quickly.' : 'Animations on.'); return true;
     case 'fxSkip': skipAnims(); renderBoard(); return true;
@@ -24995,11 +24995,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   img.emo { width: 1.25em; height: 1.25em; object-fit: contain; vertical-align: -.28em; margin: 0 .08em; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.75)) }
 </style>`);
 /* ---------- v.0333: Scrapyard skin — painted rusty-metal frames, plates and switches (menus pass, phase 1) ----------
-   Toggles → Scrapyard skin puts body.skinScrap on the page. Panels, menus, pop-ups, buttons, tabs, drop-downs and the ON/OFF
+   Toggles → Scrapyard skin puts body.skinScrap on the page (v.0334: on unless turned off). Panels, menus, pop-ups, buttons, tabs, drop-downs and the ON/OFF
    switches get painted art from assets/skin/ (9-slice border-image, so one frame fits any size). The System AI's own voice
    (the whole top bar, roll card, toasts, banners) keeps its holo glow when the System AI skin is on too: that's the hybrid.
    Pieces are half-size cuts of the frames sheet; slice numbers are in those pixels. */
-skinApply = (orig => function () { orig.apply(this, arguments); document.body.classList.toggle('skinScrap', !!state.scrapOn); })(skinApply);
+skinApply = (orig => function () { orig.apply(this, arguments); document.body.classList.toggle('skinScrap', !state.scrapOff); })(skinApply);
 document.head.insertAdjacentHTML('beforeend', `<style>
   /* Frames draw over each box's own edge (border-image width + outset), so nothing on screen moves or resizes. */
   body.skinScrap{ --scrapFill:linear-gradient(180deg,#1a1714,#100f0d); --scrapText:#efe2c8; --brass:#e7c27a }
@@ -25037,7 +25037,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinScrap .tb-item.on .tb-state{background-image:url(assets/skin/skin-toggle-on.png)}
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0333';
+const APP_VERSION = 'v.0334';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

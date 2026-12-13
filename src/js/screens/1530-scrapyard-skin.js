@@ -1,9 +1,9 @@
 /* ---------- v.0333: Scrapyard skin — painted rusty-metal frames, plates and switches (menus pass, phase 1) ----------
-   Toggles → Scrapyard skin puts body.skinScrap on the page. Panels, menus, pop-ups, buttons, tabs, drop-downs and the ON/OFF
+   Toggles → Scrapyard skin puts body.skinScrap on the page (v.0334: on unless turned off). Panels, menus, pop-ups, buttons, tabs, drop-downs and the ON/OFF
    switches get painted art from assets/skin/ (9-slice border-image, so one frame fits any size). The System AI's own voice
    (the whole top bar, roll card, toasts, banners) keeps its holo glow when the System AI skin is on too: that's the hybrid.
    Pieces are half-size cuts of the frames sheet; slice numbers are in those pixels. */
-skinApply = (orig => function () { orig.apply(this, arguments); document.body.classList.toggle('skinScrap', !!state.scrapOn); })(skinApply);
+skinApply = (orig => function () { orig.apply(this, arguments); document.body.classList.toggle('skinScrap', !state.scrapOff); })(skinApply);
 document.head.insertAdjacentHTML('beforeend', `<style>
   /* Frames draw over each box's own edge (border-image width + outset), so nothing on screen moves or resizes. */
   body.skinScrap{ --scrapFill:linear-gradient(180deg,#1a1714,#100f0d); --scrapText:#efe2c8; --brass:#e7c27a }
