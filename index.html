@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0327</title>
+<title>DCC VTT — Combat Core v.0328</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -24729,7 +24729,12 @@ const ICON_ART = new Set(['bite', 'back-claw', 'slice', 'club', 'improvised-weap
   'water-breathing', 'web', 'wilburs-slow-build-fireblast', 'wisp-armor', 'scorching-lance', 'glacial-spike', 'tectonic-tremor', 'voltaic-arc', 'ballad-of-momentum', 'satirical-roast',
   // batch 11: Spells, part 4
   'encore-harmony', 'dawns-rebuke', 'aegis-of-the-martyr', 'sacred-cleansing', 'ward-of-retribution', 'ward-of-sanctuary', 'ward-of-preservation', 'aura-of-valor', 'condemning-smite', 'bulwark-of-faith',
-  'purifying-zeal', 'compel-duel', 'verdant-bloom', 'entangling-brambles', 'barkcarapace', 'spore-burst', 'primal-roar', 'call-lightning-storm', 'malediction-of-frailty', 'soul-siphon']);
+  'purifying-zeal', 'compel-duel', 'verdant-bloom', 'entangling-brambles', 'barkcarapace', 'spore-burst', 'primal-roar', 'call-lightning-storm', 'malediction-of-frailty', 'soul-siphon',
+  // batch 12: last Spells (+ a brighter Dodge)
+  'bone-lance', 'grasp-of-the-grave', 'corrupting-miasma', 'deaths-vigil', 'arcane-dart', 'shield-of-force', 'flash-step', 'mending-touch', 'luminescent-orb', 'gust-of-wind',
+  'flame-jet', 'frost-shards', 'shadow-cloak', 'mana-surge',
+  // UI art (not Skills): used by the hotkeys and buttons below
+  'ui-torch-orb', 'ui-evade', 'ui-rig-arrow', 'ui-explosive', 'ui-backpack']);
 const ICON_ART_ALIAS = { duelist: 'duelest', 'astral-paw-astral-hand-astral-claw': 'astral-paw', 'astral-hand': 'astral-paw', 'astral-claw': 'astral-paw' };
 function iconArtSlug(name) {
   const bare = String(name || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').replace(/^\p{Extended_Pictographic}️?\s*/u, '').trim();
@@ -24744,10 +24749,10 @@ iconBtnHTML = (orig => function (key, name) {
   return html.replace(/<span class="abI[^"]*">[\s\S]*?<\/span>/, iconArtImg(slug)).replace('class="abBtn ic', 'class="abBtn hasArt ic');
 })(iconBtnHTML);
 // v.0323: the deck hotkeys (Sneak, Hide, Double Tap) use the art too, picked by their label
-const HOTKEY_ART = { sneak: 'sneak', sneaking: 'sneak', hide: 'hide-in-shadows', hidden: 'hide-in-shadows', 'double tap': 'double-tap' };
+const HOTKEY_ART = { sneak: 'sneak', sneaking: 'sneak', hide: 'hide-in-shadows', hidden: 'hide-in-shadows', 'double tap': 'double-tap', orb: 'ui-torch-orb', 'orb moved': 'ui-torch-orb' };
 if (typeof hotkeysHTML === 'function') hotkeysHTML = (orig => function () {
   return String(orig.apply(this, arguments) || '').replace(/(<button class="abBtn ic)([^>]*aria-label="([^"]*)"[^>]*>)<span class="abI">[\s\S]*?<\/span>/g, (m, a, b, label) => {
-    const slug = HOTKEY_ART[label.toLowerCase()]; return slug && ICON_ART.has(slug) ? `${a.replace('abBtn ic', 'abBtn hasArt ic')}${b}${iconArtImg(slug)}` : m; });
+    const slug = HOTKEY_ART[label.toLowerCase()] || (/:exp:/.test(b) ? 'ui-explosive' : null); return slug && ICON_ART.has(slug) ? `${a.replace('abBtn ic', 'abBtn hasArt ic')}${b}${iconArtImg(slug)}` : m; });
 })(hotkeysHTML);
 // Hotlist chips are built straight from iconFor in the deck, so give them the art after the deck draws
 renderDeck = (orig => function () {
@@ -24769,8 +24774,31 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .abBtn.hasArt .abL { position: relative; z-index: 1; text-shadow: 0 1px 2px #000, 0 0 3px #000 }
   .abBtn.hasArt .abAmmo { z-index: 2 }
 </style>`);
+/* v.0328: Buff / Debuff status icons use the art too.
+   A Buff shows its Spell's or Skill's art. A Debuff shows assets/icons/debuff-<slug>.png once that art is in DEBUFF_ART. */
+const DEBUFF_ART = new Set([]);
+if (typeof statusGlyph === 'function') statusGlyph = (orig => function (name, buff) {
+  const base = String(name || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const slug = buff ? iconArtSlug(name) : DEBUFF_ART.has(base) ? 'debuff-' + base : null;
+  return slug ? `<img class="stArt" src="assets/icons/${slug}.png" alt="" draggable="false">` : orig.apply(this, arguments);
+})(statusGlyph);
+document.head.insertAdjacentHTML('beforeend', `<style>.stIc img.stArt { width: 26px; height: 26px; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0,0,0,.8)) }</style>`);
+
+/* v.0328: text buttons whose emoji has art: 🛡️ Evade, 🏹 Rig, and Hotlist items (🎒) get the picture in front of their words */
+const BTN_ART = [['button[data-a="rxEvade"]', /^\s*🛡️?\s*/, 'ui-evade'], ['button', /^\s*🏹\s*(?=Rig\b)/, 'ui-rig-arrow']];
+function artButtons(root) {
+  try {
+    for (const [sel, rx, slug] of BTN_ART) (root || document).querySelectorAll(sel + ':not([data-art])').forEach(b => {
+      const n = b.firstChild; if (!n || n.nodeType !== 3 || !rx.test(n.nodeValue)) return;
+      n.nodeValue = n.nodeValue.replace(rx, ' '); b.insertAdjacentHTML('afterbegin', `<img class="inArt" src="assets/icons/${slug}.png" alt="" draggable="false">`); b.dataset.art = slug; });
+    (root || document).querySelectorAll('.deckHot .abBtn:not(.hasArt) .abI').forEach(ic => { if (ic.textContent.trim() === '🎒') { ic.closest('.abBtn').classList.add('hasArt'); ic.outerHTML = iconArtImg('ui-backpack'); } });
+  } catch (e) { console.warn('button art', e); }
+}
+let artBtnQ = 0;
+new MutationObserver(() => { if (artBtnQ) return; artBtnQ = requestAnimationFrame(() => { artBtnQ = 0; artButtons(document); }); }).observe(document.documentElement, { childList: true, subtree: true });
+document.head.insertAdjacentHTML('beforeend', `<style>img.inArt { width: 1.35em; height: 1.35em; object-fit: contain; vertical-align: -.35em; margin-right: 2px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.8)) }</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0327';
+const APP_VERSION = 'v.0328';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
