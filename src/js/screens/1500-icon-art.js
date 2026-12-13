@@ -14,7 +14,10 @@ const ICON_ART = new Set(['bite', 'back-claw', 'slice', 'club', 'improvised-weap
   'jumping', 'running', 'swimming', 'endurance', 'balance', 'escape-artist', 'sleight-of-hand', 'tracking', 'survival', 'pathfinder',
   // batch 5: utility skills, part 2 (social and crafting)
   'fabricate', 'repair', 'salvage', 'dumpster-diving', 'determine-value', 'negotiation', 'diplomacy', 'persuasion', 'good-first-impression', 'deception',
-  'intimidate', 'detect-lies', 'performance', 'streetwise', 'leadership', 'tactics', 'driving', 'animal-handling', 'explosives-handling', 'goblin-explosives']);
+  'intimidate', 'detect-lies', 'performance', 'streetwise', 'leadership', 'tactics', 'driving', 'animal-handling', 'explosives-handling', 'goblin-explosives',
+  // batch 6: utility skills, part 3 (crafting, science, odd skills)
+  'alchemy', 'arcane', 'basic-science', 'engineering', 'gear-head', 'smithing', 'hone-gear', 'cooking', 'iron-stomach', 'beef-master',
+  'improvised-explosive-device', 'incendiary-device-handling', 'bomb-surgeon', 'trap-engineer', 'ropework', 'cartography', 'calligraphy', 'lore', 'religion', 'tattoo-artistry']);
 const ICON_ART_ALIAS = { duelist: 'duelest' };
 function iconArtSlug(name) {
   const bare = String(name || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').replace(/^\p{Extended_Pictographic}️?\s*/u, '').trim();
