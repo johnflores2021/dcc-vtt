@@ -21,7 +21,11 @@ const EMOJI_ART = {
   '⚔': 'emo-swords', '👁': 'emo-eye', '🌀': 'emo-vortex', '📺': 'emo-tv', '🚩': 'emo-flag', '🩸': 'emo-blood', '🪙': 'emo-coin',
   '🗑': 'emo-trash', '👑': 'emo-crown', '🔄': 'emo-refresh', '💀': 'emo-skull', '🔊': 'emo-loudspeaker', '⛺': 'emo-tent',
   '💚': 'emo-heal-heart', '🎁': 'emo-loot-box', '🌫': 'emo-fog', '🔥': 'emo-fire', '✍': 'emo-quill', '🚧': 'emo-barrier', '📦': 'emo-crate',
-  '🧪': 'ui-heal-item', '✨': 'ui-buff', '✊': 'ui-door-knock', '🤫': 'ui-door-quiet', '🔨': 'emo-tools', '🔧': 'emo-tools'
+  '🧪': 'ui-heal-item', '✨': 'ui-buff', '✊': 'ui-door-knock', '🤫': 'ui-door-quiet', '🔨': 'emo-tools', '🔧': 'emo-tools',
+  // v.0336: emoji sheet 9
+  '🧱': 'emo-bricks', '📈': 'emo-chart', '🔩': 'emo-bolt', '🔑': 'emo-key', '🧥': 'emo-jacket', '💤': 'emo-sleep', '🧬': 'emo-dna',
+  '💨': 'emo-wind', '🧙': 'emo-wizard-hat', '📋': 'emo-clipboard', '📖': 'emo-book', '🌎': 'emo-globe', '📚': 'emo-books', '💧': 'emo-water',
+  '⏳': 'emo-hourglass', '🪜': 'emo-ladder', '🧑': 'emo-person', '🌙': 'emo-moon', '✉': 'emo-letter', '📌': 'emo-pin'
 };
 const emoKeys = Object.keys(EMOJI_ART).sort((a, b) => b.length - a.length);
 const EMO_RX = new RegExp('(' + emoKeys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
