@@ -25,7 +25,12 @@ const EMOJI_ART = {
   // v.0336: emoji sheet 9
   '🧱': 'emo-bricks', '📈': 'emo-chart', '🔩': 'emo-bolt', '🔑': 'emo-key', '🧥': 'emo-jacket', '💤': 'emo-sleep', '🧬': 'emo-dna',
   '💨': 'emo-wind', '🧙': 'emo-wizard-hat', '📋': 'emo-clipboard', '📖': 'emo-book', '🌎': 'emo-globe', '📚': 'emo-books', '💧': 'emo-water',
-  '⏳': 'emo-hourglass', '🪜': 'emo-ladder', '🧑': 'emo-person', '🌙': 'emo-moon', '✉': 'emo-letter', '📌': 'emo-pin'
+  '⏳': 'emo-hourglass', '🪜': 'emo-ladder', '🧑': 'emo-person', '🌙': 'emo-moon', '✉': 'emo-letter', '📌': 'emo-pin',
+  // v.0337: emoji sheet 10, plus nine more that reuse art we have
+  '🏆': 'emo-trophy', '🦶': 'emo-foot', '🧤': 'emo-glove', '😱': 'emo-scream', '🔦': 'emo-flashlight', '🏚': 'emo-ruin', '🪨': 'emo-rock',
+  '🤢': 'emo-sick', '♻': 'emo-recycle', '❗': 'emo-alert', '🌋': 'emo-volcano', '⛏': 'emo-pickaxe', '🧠': 'emo-brain', '📂': 'emo-folder',
+  '👊': 'emo-punch', '✋': 'emo-stop-hand', '🕳': 'emo-pit', '🎉': 'emo-party', '👹': 'emo-demon', '🖌': 'emo-brush',
+  '📢': 'ui-call-a-play', '🧨': 'ui-explosive', '☠': 'emo-skull', '🌍': 'emo-globe', '🌐': 'emo-globe', '🔉': 'emo-loudspeaker', '🔈': 'emo-loudspeaker', '🔱': 'polearm'
 };
 const emoKeys = Object.keys(EMOJI_ART).sort((a, b) => b.length - a.length);
 const EMO_RX = new RegExp('(' + emoKeys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
