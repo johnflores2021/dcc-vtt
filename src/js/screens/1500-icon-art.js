@@ -36,6 +36,8 @@ const ICON_ART = new Set(['bite', 'back-claw', 'slice', 'club', 'improvised-weap
   // batch 12: last Spells (+ a brighter Dodge)
   'bone-lance', 'grasp-of-the-grave', 'corrupting-miasma', 'deaths-vigil', 'arcane-dart', 'shield-of-force', 'flash-step', 'mending-touch', 'luminescent-orb', 'gust-of-wind',
   'flame-jet', 'frost-shards', 'shadow-cloak', 'mana-surge',
+  // v.0329: Pistol Whip (home-brew Skill), the last Skill without art
+  'pistol-whip',
   // UI art (not Skills): used by the hotkeys and buttons below
   'ui-torch-orb', 'ui-evade', 'ui-rig-arrow', 'ui-explosive', 'ui-backpack']);
 const ICON_ART_ALIAS = { duelist: 'duelest', 'astral-paw-astral-hand-astral-claw': 'astral-paw', 'astral-hand': 'astral-paw', 'astral-claw': 'astral-paw' };
@@ -79,7 +81,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 </style>`);
 /* v.0328: Buff / Debuff status icons use the art too.
    A Buff shows its Spell's or Skill's art. A Debuff shows assets/icons/debuff-<slug>.png once that art is in DEBUFF_ART. */
-const DEBUFF_ART = new Set([]);
+// v.0329: Debuff art, sheet 1 of 3 (Blinded to Shocked)
+const DEBUFF_ART = new Set(['blinded', 'blood-trail', 'burned', 'drowning', 'dying', 'enraged', 'fatigued', 'held', 'long-term-major-injury', 'long-term-minor-injury',
+  'major-injury', 'minor-injury', 'muted', 'poisoned', 'paralyzed', 'queasy', 'sepsis', 'shit-faced', 'shocked']);
 if (typeof statusGlyph === 'function') statusGlyph = (orig => function (name, buff) {
   const base = String(name || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   const slug = buff ? iconArtSlug(name) : DEBUFF_ART.has(base) ? 'debuff-' + base : null;
