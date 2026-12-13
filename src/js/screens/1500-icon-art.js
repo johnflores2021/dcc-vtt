@@ -29,7 +29,10 @@ const ICON_ART = new Set(['bite', 'back-claw', 'slice', 'club', 'improvised-weap
   'paladins-smite', 'panty-dropper', 'ping', 'protective-shell', 'puddle-jumper', 'rise-dead-minion', 'rootfoot', 'second-chance', 'shield', 'shock-treatment',
   // batch 10: Spells, part 3
   'solsplash', 'soul-collector', 'thunderlash', 'torch', 'tripper', 'turn-undead', 'twinkle-toes', 'unnecessary-force', 'vine-porn', 'wall-of-fire',
-  'water-breathing', 'web', 'wilburs-slow-build-fireblast', 'wisp-armor', 'scorching-lance', 'glacial-spike', 'tectonic-tremor', 'voltaic-arc', 'ballad-of-momentum', 'satirical-roast']);
+  'water-breathing', 'web', 'wilburs-slow-build-fireblast', 'wisp-armor', 'scorching-lance', 'glacial-spike', 'tectonic-tremor', 'voltaic-arc', 'ballad-of-momentum', 'satirical-roast',
+  // batch 11: Spells, part 4
+  'encore-harmony', 'dawns-rebuke', 'aegis-of-the-martyr', 'sacred-cleansing', 'ward-of-retribution', 'ward-of-sanctuary', 'ward-of-preservation', 'aura-of-valor', 'condemning-smite', 'bulwark-of-faith',
+  'purifying-zeal', 'compel-duel', 'verdant-bloom', 'entangling-brambles', 'barkcarapace', 'spore-burst', 'primal-roar', 'call-lightning-storm', 'malediction-of-frailty', 'soul-siphon']);
 const ICON_ART_ALIAS = { duelist: 'duelest', 'astral-paw-astral-hand-astral-claw': 'astral-paw', 'astral-hand': 'astral-paw', 'astral-claw': 'astral-paw' };
 function iconArtSlug(name) {
   const bare = String(name || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').replace(/^\p{Extended_Pictographic}️?\s*/u, '').trim();
