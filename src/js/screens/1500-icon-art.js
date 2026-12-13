@@ -17,7 +17,10 @@ const ICON_ART = new Set(['bite', 'back-claw', 'slice', 'club', 'improvised-weap
   'intimidate', 'detect-lies', 'performance', 'streetwise', 'leadership', 'tactics', 'driving', 'animal-handling', 'explosives-handling', 'goblin-explosives',
   // batch 6: utility skills, part 3 (crafting, science, odd skills)
   'alchemy', 'arcane', 'basic-science', 'engineering', 'gear-head', 'smithing', 'hone-gear', 'cooking', 'iron-stomach', 'beef-master',
-  'improvised-explosive-device', 'incendiary-device-handling', 'bomb-surgeon', 'trap-engineer', 'ropework', 'cartography', 'calligraphy', 'lore', 'religion', 'tattoo-artistry']);
+  'improvised-explosive-device', 'incendiary-device-handling', 'bomb-surgeon', 'trap-engineer', 'ropework', 'cartography', 'calligraphy', 'lore', 'religion', 'tattoo-artistry',
+  // batch 7: last utility skills + hotkey art
+  'backfire', 'cat-like-reflexes', 'cesta-punta', 'character-actor', 'chopper-pilot', 'cockroach', 'escape-plan', 'find-crawler', 'infusion', 'light-on-your-feet',
+  'regeneration', 'riding', 'scutelliphily', 'hook-slinger', 'spell-siphon', 'blood-casting', 'leyline-anchor', 'sneak']);
 const ICON_ART_ALIAS = { duelist: 'duelest' };
 function iconArtSlug(name) {
   const bare = String(name || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').replace(/^\p{Extended_Pictographic}️?\s*/u, '').trim();
@@ -31,6 +34,12 @@ iconBtnHTML = (orig => function (key, name) {
   if (!slug) return html;
   return html.replace(/<span class="abI[^"]*">[\s\S]*?<\/span>/, iconArtImg(slug)).replace('class="abBtn ic', 'class="abBtn hasArt ic');
 })(iconBtnHTML);
+// v.0323: the deck hotkeys (Sneak, Hide, Double Tap) use the art too, picked by their label
+const HOTKEY_ART = { sneak: 'sneak', sneaking: 'sneak', hide: 'hide-in-shadows', hidden: 'hide-in-shadows', 'double tap': 'double-tap' };
+if (typeof hotkeysHTML === 'function') hotkeysHTML = (orig => function () {
+  return String(orig.apply(this, arguments) || '').replace(/(<button class="abBtn ic)([^>]*aria-label="([^"]*)"[^>]*>)<span class="abI">[\s\S]*?<\/span>/g, (m, a, b, label) => {
+    const slug = HOTKEY_ART[label.toLowerCase()]; return slug && ICON_ART.has(slug) ? `${a.replace('abBtn ic', 'abBtn hasArt ic')}${b}${iconArtImg(slug)}` : m; });
+})(hotkeysHTML);
 // Hotlist chips are built straight from iconFor in the deck, so give them the art after the deck draws
 renderDeck = (orig => function () {
   const r = orig.apply(this, arguments);
