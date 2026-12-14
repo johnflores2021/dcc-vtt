@@ -44,8 +44,13 @@ const EMOJI_ART = {
   // v.0340: sheet 13
   '🔓': 'emo-unlock', '💬': 'emo-speech', '⚙': 'emo-gear', '🎰': 'emo-slots', '⚗': 'emo-flask', '🛑': 'emo-stop', '📍': 'emo-location',
   '🔗': 'emo-chain', '🤺': 'emo-fencer', '💍': 'emo-ring', '☄': 'emo-comet', '😤': 'emo-huff', '⚰': 'emo-coffin', '🧵': 'emo-thread',
-  '🤲': 'emo-hands', '👽': 'emo-alien', '🏁': 'emo-race-flag', '🔰': 'emo-badge', '↺': 'emo-undo', '⇄': 'emo-swap'
+  '🤲': 'emo-hands', '👽': 'emo-alien', '🏁': 'emo-race-flag', '🔰': 'emo-badge', '↺': 'emo-undo', '⇄': 'emo-swap',
+  // v.0341: control marks become painted metal pieces (× stays text: it's the multiplication sign in "2× damage")
+  '✓': 'mark-check', '✔': 'mark-check-green', '✕': 'mark-x', '✖': 'mark-x', '✗': 'mark-x', '➕': 'mark-plus', '＋': 'mark-plus', '➖': 'mark-minus',
+  '▶': 'mark-play', '▸': 'mark-play', '◂': 'mark-play', '▾': 'mark-down', '▼': 'mark-down', '▴': 'mark-down', '▲': 'mark-down'
 };
+// v.0341: marks draw a little smaller than pictures; up and left arrows are the down and play pieces turned around
+const EMO_MARK = { '✓': '', '✔': '', '✕': '', '✖': '', '✗': '', '➕': '', '＋': '', '➖': '', '▶': '', '▸': '', '▾': '', '▼': '', '◂': ' emoTurn', '▴': ' emoTurn', '▲': ' emoTurn' };
 const emoKeys = Object.keys(EMOJI_ART).sort((a, b) => b.length - a.length);
 const EMO_RX = new RegExp('(' + emoKeys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
 const EMO_TEST = new RegExp(EMO_RX.source, 'u');
@@ -56,7 +61,7 @@ function emojiArtNode(n) {
   const frag = document.createDocumentFragment(); let last = 0; EMO_RX.lastIndex = 0; let m;
   while ((m = EMO_RX.exec(v))) {
     if (m.index > last) frag.appendChild(document.createTextNode(v.slice(last, m.index)));
-    const img = document.createElement('img'); img.className = 'emo'; img.src = `assets/icons/${EMOJI_ART[m[1]]}.png`; img.alt = m[1]; img.draggable = false;
+    const img = document.createElement('img'); img.className = 'emo' + (m[1] in EMO_MARK ? ' emoMark' + EMO_MARK[m[1]] : ''); img.src = `assets/icons/${EMOJI_ART[m[1]]}.png`; img.alt = m[1]; img.draggable = false;
     frag.appendChild(img); last = m.index + m[0].length;
   }
   if (last < v.length) frag.appendChild(document.createTextNode(v.slice(last)));
@@ -88,4 +93,6 @@ artButtons = (orig => function (root) {
 })(artButtons);
 document.head.insertAdjacentHTML('beforeend', `<style>
   img.emo { width: 1.25em; height: 1.25em; object-fit: contain; vertical-align: -.28em; margin: 0 .08em; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.75)) }
+  img.emo.emoMark { width: 1em; height: 1em; vertical-align: -.14em; margin: 0 .05em }
+  img.emo.emoTurn { transform: rotate(180deg) }
 </style>`);
