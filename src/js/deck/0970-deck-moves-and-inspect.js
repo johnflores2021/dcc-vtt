@@ -156,6 +156,7 @@ if (IS_PLAYER) { // pinch zoom on touch screens (the TV and the decks)
     if (drag && drag.deck) {
       e.stopImmediatePropagation(); const d = drag; drag = null; wrap.classList.remove('dragging'); dkDown = null;
       if (d.moved && e.type === 'pointerup') {
+        dkPendSet(d); // v.0345: sight stays at the start square until the GM answers
         if (d.partyTok) dkSend('deckParty', { x: Math.round(state.party.x), y: Math.round(state.party.y) });
         else { const t = tok(d.id); if (t) { t.x = Math.round(t.x); t.y = Math.round(t.y); dkSend('deckMove', { x: t.x, y: t.y }); } }
       } else { dkRevert(d); if (!d.moved) dkPick(d.partyTok ? deckClaim() : d.id); }
