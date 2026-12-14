@@ -1,0 +1,54 @@
+Sound effects in this folder are from Kenney (kenney.nl), released under Creative Commons Zero (CC0):
+http://creativecommons.org/publicdomain/zero/1.0/
+Packs: RPG Audio, Impact Sounds, Casino Audio, Interface Sounds, Music Jingles. Files renamed; source file for each:
+
+slash-1.ogg <- rpg-audio\Audio\knifeSlice.ogg
+slash-2.ogg <- rpg-audio\Audio\knifeSlice2.ogg
+slash-3.ogg <- rpg-audio\Audio\chop.ogg
+blunt-1.ogg <- impact-sounds\Audio\impactPunch_heavy_000.ogg
+blunt-2.ogg <- impact-sounds\Audio\impactPunch_heavy_001.ogg
+blunt-3.ogg <- impact-sounds\Audio\impactPunch_heavy_002.ogg
+crunch-1.ogg <- impact-sounds\Audio\impactPunch_medium_000.ogg
+crunch-2.ogg <- impact-sounds\Audio\impactPunch_medium_001.ogg
+crunch-3.ogg <- impact-sounds\Audio\impactPunch_medium_002.ogg
+thunk-1.ogg <- impact-sounds\Audio\impactWood_light_000.ogg
+thunk-2.ogg <- impact-sounds\Audio\impactWood_light_001.ogg
+thunk-3.ogg <- impact-sounds\Audio\impactWood_light_002.ogg
+splat-1.ogg <- impact-sounds\Audio\impactSoft_medium_000.ogg
+splat-2.ogg <- impact-sounds\Audio\impactSoft_medium_001.ogg
+splat-3.ogg <- impact-sounds\Audio\impactSoft_medium_002.ogg
+swish-1.ogg <- rpg-audio\Audio\cloth1.ogg
+swish-2.ogg <- rpg-audio\Audio\cloth2.ogg
+swish-3.ogg <- rpg-audio\Audio\cloth3.ogg
+knock-1.ogg <- impact-sounds\Audio\impactWood_medium_000.ogg
+knock-2.ogg <- impact-sounds\Audio\impactWood_medium_001.ogg
+knock-3.ogg <- impact-sounds\Audio\impactWood_medium_002.ogg
+door-open-1.ogg <- rpg-audio\Audio\doorOpen_1.ogg
+door-open-2.ogg <- rpg-audio\Audio\doorOpen_2.ogg
+door-close-1.ogg <- rpg-audio\Audio\doorClose_1.ogg
+door-close-2.ogg <- rpg-audio\Audio\doorClose_2.ogg
+door-close-3.ogg <- rpg-audio\Audio\doorClose_3.ogg
+plank-1.ogg <- impact-sounds\Audio\impactPlank_medium_000.ogg
+plank-2.ogg <- impact-sounds\Audio\impactPlank_medium_001.ogg
+plank-3.ogg <- impact-sounds\Audio\impactPlank_medium_002.ogg
+latch-1.ogg <- rpg-audio\Audio\metalLatch.ogg
+wood-heavy-1.ogg <- impact-sounds\Audio\impactWood_heavy_000.ogg
+wood-heavy-2.ogg <- impact-sounds\Audio\impactWood_heavy_001.ogg
+wood-heavy-3.ogg <- impact-sounds\Audio\impactWood_heavy_002.ogg
+shatter-1.ogg <- impact-sounds\Audio\impactGlass_heavy_000.ogg
+shatter-2.ogg <- impact-sounds\Audio\impactGlass_heavy_001.ogg
+shatter-3.ogg <- impact-sounds\Audio\impactGlass_heavy_002.ogg
+dice-1.ogg <- casino-audio\Audio\die-throw-1.ogg
+dice-2.ogg <- casino-audio\Audio\die-throw-2.ogg
+dice-3.ogg <- casino-audio\Audio\die-throw-3.ogg
+dice-4.ogg <- casino-audio\Audio\die-throw-4.ogg
+click-1.ogg <- interface-sounds\Audio\click_001.ogg
+click-2.ogg <- interface-sounds\Audio\click_002.ogg
+click-3.ogg <- interface-sounds\Audio\click_003.ogg
+notify-1.ogg <- interface-sounds\Audio\confirmation_002.ogg
+fan-crit.ogg <- music-jingles\Audio\8-Bit jingles\jingles_NES12.ogg
+fan-great.ogg <- music-jingles\Audio\8-Bit jingles\jingles_NES05.ogg
+fan-major.ogg <- music-jingles\Audio\Pizzicato jingles\jingles_PIZZI16.ogg
+fan-fail.ogg <- music-jingles\Audio\Steel jingles\jingles_STEEL00.ogg
+sting-fight.ogg <- music-jingles\Audio\Hit jingles\jingles_HIT04.ogg
+fan-reward.ogg <- music-jingles\Audio\8-Bit jingles\jingles_NES00.ogg

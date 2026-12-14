@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0343</title>
+<title>DCC VTT — Combat Core v.0344</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -4823,7 +4823,7 @@ function renderTopbar() {
       ${tbMenu('toggles', '⚙️ Toggles', [
         tbItem('diceSize', `🎲 Dice size: ${Math.round(diceScaleOf() * 100)}%`), tbItem('geomShow', '🧱 Show walls & lights', '', showGeom), tbItem('gridToggle', '# Grid', '', !!state.map.showGrid),
         tbItem('snapToggle', '🧲 Snap tokens to grid', '', !!state.map.snap), tbItem('fogToggle', '🌫️ Fog of war', '', !!state.fog.on),
-        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('diceToggle', '🎲 Dice (TV and decks)', '', !state.diceOff), tbItem('diceGMToggle', '🎲 Dice on my GM screen', '', !state.gmDiceOff), tbItem('mobAiToggle', '🤖 Mob AI plans Mob turns', '', !state.mobAiOff), tbItem('mobAiChaos', '🎲 Mob AI: sometimes 2nd-best choice', '', !state.mobAiNoChaos), tbItem('noiseToggle', '🔊 Noise wakes Mobs (house rule)', '', !state.noiseOff), tbItem('suspenseToggle', '🎬 Dramatic dice (slow-motion finish)', '', !state.suspenseOff), tbItem('skinToggle', '◈ System AI skin', '', !state.skinOff), tbItem('scrapToggle', '🛠 Scrapyard skin (painted metal)', '', !state.scrapOff), tbItem('tickToggle', '🔈 Button clicks', '', !state.tickOff), tbItem('bcastToggle', '📺 TV broadcast (LIVE, kill feed, Now acting)', '', !state.bcastOff), tbItem('camToggle', '🎥 TV camera follows the action', '', !state.camOff),tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
+        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('diceToggle', '🎲 Dice (TV and decks)', '', !state.diceOff), tbItem('diceGMToggle', '🎲 Dice on my GM screen', '', !state.gmDiceOff), tbItem('mobAiToggle', '🤖 Mob AI plans Mob turns', '', !state.mobAiOff), tbItem('mobAiChaos', '🎲 Mob AI: sometimes 2nd-best choice', '', !state.mobAiNoChaos), tbItem('noiseToggle', '🔊 Noise wakes Mobs (house rule)', '', !state.noiseOff), tbItem('suspenseToggle', '🎬 Dramatic dice (slow-motion finish)', '', !state.suspenseOff), tbItem('skinToggle', '◈ System AI skin', '', !state.skinOff), tbItem('scrapToggle', '🛠 Scrapyard skin (painted metal)', '', !state.scrapOff), tbItem('tickToggle', '🔈 Button clicks', '', !state.tickOff), tbItem('sndPackToggle', '🔊 Recorded sounds (sound pack)', '', !state.sndPackOff),tbItem('bcastToggle', '📺 TV broadcast (LIVE, kill feed, Now acting)', '', !state.bcastOff), tbItem('camToggle', '🎥 TV camera follows the action', '', !state.camOff),tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
       <button class="tb-btn ${deckHidden ? '' : 'amber-o'}" data-act="toggleDeck" title="Show or hide the GM Deck">🛠️ GM Deck</button>
       <span class="grow"></span>${combatBtns}
       ${state.cover.on ? '<button class="tb-btn amber" data-act="coverReveal" title="Lift the cover on the TV">Reveal TV</button>' : '<button class="tb-btn" data-act="coverOn" title="Hide the board on the TV while you set up">Cover TV</button>'}
@@ -8424,6 +8424,7 @@ function polishAct(name, id) {
     case 'bcastToggle': mutate(() => { state.bcastOff = !state.bcastOff; }); toast(state.bcastOff ? 'TV broadcast overlay off.' : 'TV broadcast overlay on.'); renderChrome(); return true; // v.0065
     case 'camToggle': mutate(() => { state.camOff = !state.camOff; }); toast(state.camOff ? 'TV camera stays on the whole map.' : 'TV camera follows whoever is acting.'); renderChrome(); return true; // v.0065
     case 'tickToggle': mutate(() => { state.tickOff = !state.tickOff; }); toast(state.tickOff ? 'Button clicks off.' : 'Button clicks on (they follow Roll sounds too).'); renderChrome(); return true; // v.0064
+    case 'sndPackToggle': mutate(() => { state.sndPackOff = !state.sndPackOff; }); toast(!state.sndPackOff ? 'Recorded sounds on: real hits, doors, dice and fanfares.' : 'Recorded sounds off: the built sounds are back.'); renderChrome(); return true; // v.0344
     case 'scrapToggle': mutate(() => { state.scrapOff = !state.scrapOff; }); toast(!state.scrapOff ? 'Scrapyard skin on: painted metal frames.' : 'Scrapyard skin off.'); renderChrome(); return true; // v.0333
     case 'skinToggle': mutate(() => { state.skinOff = !state.skinOff; }); toast(state.skinOff ? 'System AI skin off: the plain look is back.' : 'System AI skin on.'); renderChrome(); return true; // v.0063
     case 'fxToggle': mutate(() => { state.fxOff = !state.fxOff; if (state.fxOff) skipAnims(); }); toast(state.fxOff ? 'Animations off: effects skipped, tokens move quickly.' : 'Animations on.'); return true;
@@ -25117,8 +25118,129 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinScrap .tb-state{width:44px;height:20px;flex:none;border:0;padding:0;font-size:0;color:transparent;background:url(assets/skin/skin-toggle-off.png) center/contain no-repeat}
   body.skinScrap .tb-item.on .tb-state{background-image:url(assets/skin/skin-toggle-on.png)}
 </style>`);
+/* ---------- v.0344: recorded sound pack — real hits, doors, dice, clicks and fanfares ----------
+   Clips live in assets/sfx/ (Kenney packs, CC0 public domain; CREDITS.txt there lists each source file). Every sound the
+   app used to build from beeps now plays a recording when there is one, with a small random pitch change so repeats don't
+   sound copied. Anything with no recording (spells, lightning, explosions, gunshots) keeps its built sound, and a few get a
+   recording layered on top (a bite's crunch, an arrow's thunk, a miss's swish). Toggles → Recorded sounds turns the pack
+   off and brings back every old sound. Where sounds play (this screen / the TV / off) still follows Roll sounds.
+   Crawlers' hits and misses get a sound now too (only Mobs' had one). */
+const SND_DIR = 'assets/sfx/';
+const SND = {
+  slash: ['slash-1', 'slash-2', 'slash-3'], blunt: ['blunt-1', 'blunt-2', 'blunt-3'], crunch: ['crunch-1', 'crunch-2', 'crunch-3'],
+  thunk: ['thunk-1', 'thunk-2', 'thunk-3'], splat: ['splat-1', 'splat-2', 'splat-3'], swish: ['swish-1', 'swish-2', 'swish-3'],
+  knock: ['knock-1', 'knock-2', 'knock-3'], doorOpen: ['door-open-1', 'door-open-2'], doorClose: ['door-close-1', 'door-close-2', 'door-close-3'],
+  plank: ['plank-1', 'plank-2', 'plank-3'], latch: ['latch-1'], woodHeavy: ['wood-heavy-1', 'wood-heavy-2', 'wood-heavy-3'],
+  shatter: ['shatter-1', 'shatter-2', 'shatter-3'], dice: ['dice-1', 'dice-2', 'dice-3', 'dice-4'], click: ['click-1', 'click-2', 'click-3'],
+  notify: ['notify-1'], fanCrit: ['fan-crit'], fanGreat: ['fan-great'], fanMajor: ['fan-major'], fanFail: ['fan-fail'],
+  sting: ['sting-fight'], fanReward: ['fan-reward']
+};
+// loudness per sound after every clip is levelled to the same peak
+const SND_GAIN = { slash: .7, blunt: .75, crunch: .6, thunk: .6, splat: .55, swish: .45, knock: .7, doorOpen: .6, doorClose: .7, plank: .6, latch: .6,
+  woodHeavy: .8, shatter: .5, dice: .8, click: .22, notify: .35, fanCrit: .55, fanGreat: .5, fanMajor: .5, fanFail: .5, sting: .55, fanReward: .5 };
+const sndBuf = {}, sndLevel = {}, sndHits = {}; let sndLoading = null, sndSeed = 987654321;
+const sndRand = () => (sndSeed = (sndSeed * 16807) % 2147483647) / 2147483647; // its own dice: a scenario's fixed rolls stay untouched
+// scenarios keep the built sounds: some built sounds draw random numbers, and a scenario's scripted rolls were tuned with them
+const sndOn = () => !(state && state.sndPackOff) && !(typeof SCN !== 'undefined' && SCN.running);
+const sndHere = () => IS_PLAYER ? !IS_DECK && sfxMode() === 'tv' : sfxMode() === 'gm';
+function sndLoad() { // decoded off to the side, so loading doesn't need the page's sound to be switched on yet
+  if (sndLoading) return sndLoading;
+  const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!O) return (sndLoading = Promise.resolve());
+  const dec = new O(1, 1, 44100), names = [...new Set(Object.values(SND).flat())];
+  sndLoading = Promise.all(names.map(n => fetch(SND_DIR + n + '.ogg').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status))
+    .then(b => dec.decodeAudioData(b)).then(buf => {
+      const d = buf.getChannelData(0); let pk = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > pk) pk = v; }
+      sndBuf[n] = buf; sndLevel[n] = pk > .01 ? .8 / pk : 1;
+      if (/^dice-/.test(n)) { // where each knock starts inside a throw, so one collision can play one knock
+        const hits = [], gap = Math.floor(buf.sampleRate * .05); let last = -gap;
+        for (let i = 0; i < d.length; i++) if (Math.abs(d[i]) > pk * .1 && i - last > gap) { hits.push(Math.max(0, i - 40) / buf.sampleRate); last = i; }
+        sndHits[n] = hits;
+      }
+    }).catch(() => {})));
+  return sndLoading;
+}
+setTimeout(sndLoad, 1500);
+function sndPlay(kind, { at = 0, vol = 1, rate = 0, offset = 0, dur = 0, name = '' } = {}) {
+  if (!sndOn()) return false;
+  const list = SND[kind]; if (!list) return false;
+  const ready = name ? [name].filter(n => sndBuf[n]) : list.filter(n => sndBuf[n]); if (!ready.length) { sndLoad(); return false; }
+  const ac = sfxAudio(); if (!ac) return false;
+  const n = ready[Math.floor(sndRand() * ready.length)], src = ac.createBufferSource(), g = ac.createGain();
+  src.buffer = sndBuf[n]; src.playbackRate.value = rate || (.94 + sndRand() * .12);
+  g.gain.value = (SND_GAIN[kind] == null ? .6 : SND_GAIN[kind]) * sndLevel[n] * vol * .6;
+  src.connect(g); g.connect(ac.destination);
+  const t = ac.currentTime + .02 + at;
+  if (dur) { g.gain.setValueAtTime(g.gain.value, t + dur * .7); g.gain.linearRampToValueAtTime(0, t + dur); src.start(t, offset, dur); } else src.start(t, offset);
+  return true;
+}
+// ===== Roll results: crit, amazing, major fail, critical fail =====
+playSfx = (orig => function (kind) {
+  const k = { crit: 'fanCrit', great: 'fanGreat', major: 'fanMajor', critfail: 'fanFail' }[kind];
+  if (k && sndPlay(k)) return; return orig.apply(this, arguments);
+})(playSfx);
+// ===== Attacks =====
+playAtkSfx = (orig => function (kind) {
+  if (!sndOn()) return orig.apply(this, arguments.length && /^pc:/.test(kind) ? ['mob:' + kind.slice(3)] : arguments);
+  const typ = String(kind).replace(/^(mob|pc):/, ''), synth = () => orig.call(this, kind === 'spell' || kind === 'whiff' ? kind : 'mob:' + typ);
+  if (kind === 'whiff') { synth(); sndPlay('swish', { vol: .9 }); return; }
+  if (kind === 'spell') return synth();
+  if (typ === 'slash') { if (!sndPlay('slash')) return synth(); sndPlay('blunt', { at: .06, vol: .55 }); return; }
+  if (typ === 'bite') { synth(); sndPlay('crunch', { at: .12 }); return; }
+  if (typ === 'arrow') { synth(); sndPlay('thunk', { at: .3 }); return; }
+  if (typ === 'spit') { synth(); sndPlay('splat', { at: .25 }); return; }
+  return synth(); // burst, lightning, beam and the rest keep their built sound
+})(playAtkSfx);
+// a crawler's own attack animation gets a sound too (before, only Mobs' and Spells' did)
+pushVfx = (orig => function (src, dst, opts = {}) {
+  const before = ((state.vfxq || []).slice(-1)[0] || {}).id, res = orig.apply(this, arguments);
+  const ev = (state.vfxq || []).slice(-1)[0];
+  if (ev && ev.id !== before && !ev.snd && src && dst && src !== dst && src.kind === 'crawler' && !opts.heal && !opts.buff) {
+    const type = ev.type || opts.type || inferVfx(opts.name || '', opts).type; if (['slash', 'bite', 'arrow', 'spit'].includes(type)) ev.snd = opts.miss ? 'whiff' : 'pc:' + type;
+  }
+  return res;
+})(pushVfx);
+// ===== Doors =====
+doorFxSfx = (orig => function (kind) {
+  if (!sndOn() || !sndHere()) return orig.apply(this, arguments);
+  const ok = kind === 'knock' ? [0, .28, .56].map(at => sndPlay('knock', { at })).every(Boolean)
+    : kind === 'open' ? sndPlay('doorOpen') : kind === 'close' ? sndPlay('doorClose')
+    : kind === 'barricade' ? [0, .22, .5, .72].map(at => sndPlay('plank', { at, vol: .8 })).every(Boolean)
+    : kind === 'unbar' ? sndPlay('latch') : kind === 'hold' ? sndPlay('woodHeavy', { vol: .7 }) : false;
+  if (!ok) return orig.apply(this, arguments);
+})(doorFxSfx);
+doorBashSfx = (orig => function (kind) {
+  if (!sndOn() || !sndHere()) return orig.apply(this, arguments);
+  const ok = kind === 'thud' ? sndPlay('woodHeavy') : kind === 'crack' ? sndPlay('plank') && sndPlay('woodHeavy', { at: .05, vol: .8 }) : sndPlay('knock', { vol: .5 });
+  if (!ok) return orig.apply(this, arguments);
+})(doorBashSfx);
+// ===== Dice: each collision plays one real knock cut from a recorded throw =====
+diceClack = (orig => function (v) {
+  if (!sndOn()) return orig.apply(this, arguments);
+  const names = SND.dice.filter(n => sndHits[n] && sndHits[n].length); if (!names.length) { sndLoad(); return orig.apply(this, arguments); }
+  const n = names[Math.floor(sndRand() * names.length)], hits = sndHits[n], off = hits[Math.floor(sndRand() * hits.length)];
+  if (!sndPlay('dice', { name: n, offset: off, dur: .11, vol: Math.min(1, .25 + num(v) / 30) })) return orig.apply(this, arguments);
+})(diceClack);
+// ===== A Mob or crawler dying: the token bursts into shards =====
+juiceDie = (orig => function (t) { const r = orig.apply(this, arguments); if (sndHere()) sndPlay('shatter'); return r; })(juiceDie);
+// ===== FIGHT!, rewards and other System notifications =====
+let sndCeleb = null;
+renderCelebrate = (orig => function () {
+  orig.apply(this, arguments);
+  const cb = state.celebrate; if (!cb || cb.id === sndCeleb || Date.now() - cb.t > 8000) return;
+  const first = sndCeleb === null; sndCeleb = cb.id; if (first && Date.now() - cb.t > 1500) return; // an old banner when the page opens stays quiet
+  if (!sndHere()) return;
+  const title = cb.title || '';
+  sndPlay(/FIGHT|SURPRISE ROUND/i.test(title) ? 'sting' : JUICE_REWARD.test(title) ? 'fanReward' : 'notify');
+})(renderCelebrate);
+// ===== Button clicks =====
+uiTick = (orig => function () {
+  if (!sndOn()) return orig.apply(this, arguments);
+  if (state.tickOff || sfxMode() === 'off' || (IS_PLAYER && !IS_DECK)) return;
+  const ac = sfxAudio(); if (!ac || ac.state !== 'running') return;
+  if (!sndPlay('click', { rate: .97 + sndRand() * .06 })) return orig.apply(this, arguments);
+})(uiTick);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0343';
+const APP_VERSION = 'v.0344';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
