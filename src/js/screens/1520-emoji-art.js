@@ -47,7 +47,31 @@ const EMOJI_ART = {
   '🤲': 'emo-hands', '👽': 'emo-alien', '🏁': 'emo-race-flag', '🔰': 'emo-badge', '↺': 'emo-undo', '⇄': 'emo-swap',
   // v.0341: control marks become painted metal pieces (× stays text: it's the multiplication sign in "2× damage")
   '✓': 'mark-check', '✔': 'mark-check-green', '✕': 'mark-x', '✖': 'mark-x', '✗': 'mark-x', '➕': 'mark-plus', '＋': 'mark-plus', '➖': 'mark-minus',
-  '▶': 'mark-play', '▸': 'mark-play', '◂': 'mark-play', '▾': 'mark-down', '▼': 'mark-down', '▴': 'mark-down', '▲': 'mark-down'
+  '▶': 'mark-play', '▸': 'mark-play', '◂': 'mark-play', '▾': 'mark-down', '▼': 'mark-down', '▴': 'mark-down', '▲': 'mark-down',
+  // v.0342: the Skill / Spell / Debuff icon tables' emoji point at the painted art those Skills, Spells and Debuffs already have
+  '😡': 'debuff-enraged', '😩': 'debuff-fatigued', '🦴': 'bone-lance', '🩼': 'debuff-long-term-minor-injury', '🦽': 'debuff-long-term-major-injury', '🤐': 'debuff-muted', '🧊': 'debuff-paralyzed',
+  '🦠': 'debuff-sepsis', '🍺': 'debuff-shit-faced', '😖': 'debuff-sore-as-shit', '🦵': 'debuff-stiff-legs', '💫': 'debuff-stunned', '⤵': 'debuff-take-down', '🥴': 'debuff-woozy',
+  '😨': 'debuff-intimidated', '🐌': 'debuff-slowed', '🔪': 'slice', '🏏': 'club', '🥾': 'foot-soldier', '🤕': 'noggin-nocker', '🥊': 'pugilism',
+  '🤼': 'wrasslin', '🤜': 'iron-punch', '🫓': 'smush', '🤾': 'toss', '✴': 'shuriken', '🪃': 'slingshot', '🐑': 'herding-weapons',
+  '🏇': 'lance', '🎏': 'polearm', '🦯': 'quarterstaff', '🍢': 'skewer', '🌪': 'thrash', '🐂': 'charge', '🎇': 'big-boy-shot',
+  '⚒': 'hammer-smush', '🔀': 'dual-blade', '🦾': 'titan-grip', '🥏': 'shield-throw', '🐉': 'wyvern-shot', '🎩': 'duelest', '🪄': 'spell-strike',
+  '↩': 'emo-undo', '🪽': 'valkyrie-charge', '🔭': 'aiming', '🌾': 'ambush', '🐕': 'animal-handling', '🔯': 'arcane', '🔙': 'backfire',
+  '🤸': 'balance', '🔬': 'basic-science', '🖋': 'calligraphy', '🐈': 'cat-like-reflexes', '🥎': 'cesta-punta', '🚁': 'chopper-pilot', '🪳': 'cockroach',
+  '🍳': 'cooking', '🃏': 'deception', '🤥': 'detect-lies', '✌': 'double-tap', '🚗': 'driving', '🏃': 'endurance', '🪤': 'find-trap',
+  '👺': 'goblin-explosives', '😁': 'good-first-impression', '🍾': 'incendiary-device-handling', '💉': 'infusion', '😠': 'intimidate', '🕵': 'investigation', '🍖': 'iron-stomach',
+  '🦘': 'jumping', '🩰': 'light-on-your-feet', '🎤': 'performance', '🗣': 'persuasion', '🙏': 'religion', '🪛': 'repair', '🐎': 'riding',
+  '🪢': 'ropework', '👟': 'running', '🏅': 'scutelliphily', '🫳': 'sleight-of-hand', '🏙': 'streetwise', '🏊': 'swimming', '🖊': 'tattoo-artistry',
+  '🎳': 'throwing', '👣': 'tracking', '🏗': 'trap-engineer', '⭕': 'zone-of-control', '🪝': 'hook-slinger', '🥩': 'beef-master', '🏰': 'bulwark-stance',
+  '🎈': 'air-buddy', '😈': 'bad-faith', '🎆': 'bang-bro', '🕰': 'clockwork-triplicate', '🧛': 'drain-life', '🎵': 'earworm', '🥶': 'frost-scar',
+  '🪞': 'grand-illusion', '🐹': 'heal-critter', '💞': 'heal-others', '❤‍🩹': 'heal-self', '😇': 'holy-aura', '🌶': 'hot-stuff-aura', '❄': 'ice-blast',
+  '💋': 'intimate-touches', '🪶': 'mind-tickle', '👥': 'minion-army', '🍃': 'natures-breath', '🌳': 'oakhide', '⚜': 'paladins-smite', '🩲': 'panty-dropper',
+  '📡': 'ping', '🐚': 'protective-shell', '🔁': 'second-chance', '🔌': 'shock-treatment', '🌞': 'solsplash', '👻': 'soul-collector', '🍄': 'tripper',
+  '✝': 'turn-undead', '💃': 'twinkle-toes', '🏋': 'unnecessary-force', '🏮': 'wall-of-fire', '🫧': 'water-breathing', '🌬': 'wisp-armor', '🌡': 'scorching-lance',
+  '🏔': 'glacial-spike', '🔋': 'voltaic-arc', '🎶': 'ballad-of-momentum', '🎙': 'satirical-roast', '🎻': 'encore-harmony', '🌅': 'dawns-rebuke', '🕯': 'aegis-of-the-martyr',
+  '🚿': 'sacred-cleansing', '⚖': 'ward-of-retribution', '⛪': 'ward-of-sanctuary', '🧴': 'ward-of-preservation', '🦁': 'aura-of-valor', '📿': 'bulwark-of-faith', '🫵': 'compel-duel',
+  '🌸': 'verdant-bloom', '🌵': 'entangling-brambles', '🪵': 'barkcarapace', '🍄‍🟫': 'spore-burst', '🐻': 'primal-roar', '⛈': 'call-lightning-storm', '🥀': 'malediction-of-frailty',
+  '🫥': 'soul-siphon', '☣': 'corrupting-miasma', '🪡': 'arcane-dart', '⏩': 'flash-step', '♨': 'flame-jet', '💠': 'frost-shards', '🦇': 'shadow-cloak',
+  '🐱': 'astral-paw', '⏮': 'emo-undo', '⏸': 'emo-stop-hand'
 };
 // v.0341: marks draw a little smaller than pictures; up and left arrows are the down and play pieces turned around
 const EMO_MARK = { '✓': '', '✔': '', '✕': '', '✖': '', '✗': '', '➕': '', '＋': '', '➖': '', '▶': '', '▸': '', '▾': '', '▼': '', '◂': ' emoTurn', '▴': ' emoTurn', '▲': ' emoTurn' };
@@ -55,16 +79,37 @@ const emoKeys = Object.keys(EMOJI_ART).sort((a, b) => b.length - a.length);
 const EMO_RX = new RegExp('(' + emoKeys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
 const EMO_TEST = new RegExp(EMO_RX.source, 'u');
 const EMO_SKIP = 'script,style,textarea,input,select,option,[contenteditable],[data-noemo],svg';
+/* v.0342: the sweep. Any emoji with no painted picture is taken out of the text (the words beside it say the same thing),
+   and emoji come out of hover tooltips and dropdown options, where pictures can't go. Kept as they are: coloured dots and
+   squares (colour markers), ™ © ®, plain arrows, and anything on the battle map (tokens and props show their glyph). */
+const EMO_LEFT_RX = /(?:\p{Extended_Pictographic}|\p{Regional_Indicator})(?:️|⃣|[\u{1F3FB}-\u{1F3FF}]|‍\p{Extended_Pictographic}️?)*\s?/gu;
+const EMO_LEFT_TEST = new RegExp(EMO_LEFT_RX.source, 'u');
+const EMO_KEEP = /^[™©®↔↕↖↗↘↙⬆⬇⬅➡🔴🟠🟡🟢🔵🟣🟤⚫⚪🟥🟧🟨🟩🟦🟪🟫⬛⬜]/u;
+const emoStrip = s => s.replace(EMO_LEFT_RX, m => EMO_KEEP.test(m) ? m : '');
+function emoTidyAttrs(root) {
+  const els = root.nodeType === 1 ? [root, ...root.querySelectorAll('[title],option')] : [...root.querySelectorAll('[title],option')];
+  for (const el of els) {
+    if (el.closest('#board')) continue;
+    const t = el.getAttribute && el.getAttribute('title');
+    if (t && EMO_LEFT_TEST.test(t)) { const v = emoStrip(t).replace(/\s{2,}/g, ' ').trim(); if (v && v !== t) el.setAttribute('title', v); }
+    if (el.tagName === 'OPTION' && EMO_LEFT_TEST.test(el.text)) { const v = emoStrip(el.text).replace(/\s{2,}/g, ' ').trim(); if (v && v !== el.text) el.text = v; }
+  }
+}
 function emojiArtNode(n) {
   const p = n.parentNode; if (!p || p.nodeType !== 1 || p.closest(EMO_SKIP)) return;
-  const v = n.nodeValue; if (!v || !EMO_TEST.test(v)) return;
+  const v = n.nodeValue; if (!v) return;
+  const mapped = EMO_TEST.test(v), strip = !p.closest('#board') && EMO_LEFT_TEST.test(v);
+  if (!mapped && !strip) return;
+  // pieces of text between pictures lose their unpainted emoji, unless that would leave the element with no words at all
+  const tidy = s => { if (!strip) return s; const t = emoStrip(s); return t.trim() || !(p.textContent.trim() === v.trim()) ? t : s; };
+  if (!mapped) { const t = tidy(v); if (t !== v) n.nodeValue = t; return; }
   const frag = document.createDocumentFragment(); let last = 0; EMO_RX.lastIndex = 0; let m;
   while ((m = EMO_RX.exec(v))) {
-    if (m.index > last) frag.appendChild(document.createTextNode(v.slice(last, m.index)));
+    if (m.index > last) frag.appendChild(document.createTextNode(tidy(v.slice(last, m.index))));
     const img = document.createElement('img'); img.className = 'emo' + (m[1] in EMO_MARK ? ' emoMark' + EMO_MARK[m[1]] : ''); img.src = `assets/icons/${EMOJI_ART[m[1]]}.png`; img.alt = m[1]; img.draggable = false;
     frag.appendChild(img); last = m.index + m[0].length;
   }
-  if (last < v.length) frag.appendChild(document.createTextNode(v.slice(last)));
+  if (last < v.length) frag.appendChild(document.createTextNode(tidy(v.slice(last))));
   // v.0333: inside a flex/grid row the picture and its words would become separate items (a menu row's label slid to the middle), so keep them in one span
   if (/flex|grid/.test(getComputedStyle(p).display)) { const w = document.createElement('span'); w.className = 'emoWrap'; w.appendChild(frag); n.replaceWith(w); return; }
   n.replaceWith(frag);
@@ -74,15 +119,16 @@ function emojiArtIn(root) {
   if (root.nodeType === 3) return emojiArtNode(root);
   if (root.nodeType !== 1 && root.nodeType !== 9 && root.nodeType !== 11) return;
   const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = [];
-  while (walk.nextNode()) if (EMO_TEST.test(walk.currentNode.nodeValue)) hits.push(walk.currentNode);
+  while (walk.nextNode()) { const t = walk.currentNode.nodeValue; if (EMO_TEST.test(t) || EMO_LEFT_TEST.test(t)) hits.push(walk.currentNode); }
   hits.forEach(emojiArtNode);
+  emoTidyAttrs(root); // v.0342
 }
 // collect what changed; the swap runs in the same frame as the icon art passes (after them)
 const emoPending = new Set(); let emoAll = true;
 new MutationObserver(recs => {
-  for (const r of recs) { if (r.type === 'characterData') emoPending.add(r.target); else r.addedNodes.forEach(n => emoPending.add(n)); }
+  for (const r of recs) { if (r.type === 'characterData' || r.type === 'attributes') emoPending.add(r.target); else r.addedNodes.forEach(n => emoPending.add(n)); }
   if (emoPending.size > 400) { emoPending.clear(); emoAll = true; }
-}).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+}).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['title'] }); // v.0342: + title changes
 artButtons = (orig => function (root) {
   orig.apply(this, arguments);
   try {
