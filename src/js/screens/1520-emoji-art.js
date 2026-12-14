@@ -40,7 +40,11 @@ const EMOJI_ART = {
   '🫗': 'emo-pour', '🚫': 'emo-no', '🌱': 'emo-sprout', '🐊': 'emo-croc', '🌿': 'emo-herb', '📄': 'emo-page', '🧹': 'emo-broom',
   '📱': 'emo-phone', '🔇': 'emo-mute', '🕸': 'emo-web', '🍀': 'emo-clover', '🛢': 'emo-barrel', '⏱': 'emo-stopwatch', '🪟': 'emo-window',
   '🖼': 'emo-frame', '🧟': 'emo-zombie', '🗿': 'emo-statue', '🐀': 'emo-rat', '🐺': 'emo-wolf', '🪦': 'emo-grave',
-  '🌩': 'emo-cloud', '📕': 'emo-book', '📘': 'emo-book', '🖕': 'emo-anger'
+  '🌩': 'emo-cloud', '📕': 'emo-book', '📘': 'emo-book', '🖕': 'emo-anger',
+  // v.0340: sheet 13
+  '🔓': 'emo-unlock', '💬': 'emo-speech', '⚙': 'emo-gear', '🎰': 'emo-slots', '⚗': 'emo-flask', '🛑': 'emo-stop', '📍': 'emo-location',
+  '🔗': 'emo-chain', '🤺': 'emo-fencer', '💍': 'emo-ring', '☄': 'emo-comet', '😤': 'emo-huff', '⚰': 'emo-coffin', '🧵': 'emo-thread',
+  '🤲': 'emo-hands', '👽': 'emo-alien', '🏁': 'emo-race-flag', '🔰': 'emo-badge', '↺': 'emo-undo', '⇄': 'emo-swap'
 };
 const emoKeys = Object.keys(EMOJI_ART).sort((a, b) => b.length - a.length);
 const EMO_RX = new RegExp('(' + emoKeys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\uFE0F?', 'gu');
