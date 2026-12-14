@@ -415,7 +415,7 @@ scenario('Rounds & board', 'Standing on a body', 'Testy steps onto a dead Goblin
   T.check('the body is drawn first, Testy on top of it', els.indexOf(g.id) >= 0 && els.indexOf(g.id) < els.indexOf(cody.id), els.join(','));
   mutate(() => { cody.debuffs = [{ name: 'Poisoned', stacks: 2 }]; cody.buffs = [{ name: 'Oakhide', rounds: 3 }]; });
   const h = statusIconsHTML(cody);
-  T.check('a Debuff icon with its stacks', /☠️<i>×2<\/i>/.test(h));
+  T.check('a Debuff icon with its stacks', /(☠️|debuff-poisoned\.png"[^>]*>)<i>×2<\/i>/.test(h), h.slice(0, 160)); // v.0343: the icon is painted art now
   T.check('a Buff icon with its rounds left', /class="stIc buff"/.test(h) && /<i>3r<\/i>/.test(h));
 });
 

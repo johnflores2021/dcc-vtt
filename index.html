@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0342</title>
+<title>DCC VTT — Combat Core v.0343</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -21358,7 +21358,7 @@ scenario('Rounds & board', 'Standing on a body', 'Testy steps onto a dead Goblin
   T.check('the body is drawn first, Testy on top of it', els.indexOf(g.id) >= 0 && els.indexOf(g.id) < els.indexOf(cody.id), els.join(','));
   mutate(() => { cody.debuffs = [{ name: 'Poisoned', stacks: 2 }]; cody.buffs = [{ name: 'Oakhide', rounds: 3 }]; });
   const h = statusIconsHTML(cody);
-  T.check('a Debuff icon with its stacks', /☠️<i>×2<\/i>/.test(h));
+  T.check('a Debuff icon with its stacks', /(☠️|debuff-poisoned\.png"[^>]*>)<i>×2<\/i>/.test(h), h.slice(0, 160)); // v.0343: the icon is painted art now
   T.check('a Buff icon with its rounds left', /class="stIc buff"/.test(h) && /<i>3r<\/i>/.test(h));
 });
 
@@ -25118,7 +25118,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinScrap .tb-item.on .tb-state{background-image:url(assets/skin/skin-toggle-on.png)}
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0342';
+const APP_VERSION = 'v.0343';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
