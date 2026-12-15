@@ -745,6 +745,11 @@
   .invSum.note{color:#7d879c;font-style:italic} .invItem.open .invSum{white-space:normal}
   .invDots{min-width:30px;font-weight:900;letter-spacing:1px} .invDots.on{border-color:#22d3ee;color:#a5f3fc}
   .invPanel{padding:2px 10px 8px 13px;display:flex;flex-direction:column;gap:3px}
+  /* v.0347: the GM sheet's Inventory uses the same sections */
+  .invSec.gm{margin-top:6px;border-radius:6px} .invSec.gm>summary{padding:4px 8px;font-size:11px}
+  .invSec.gm .skRow{margin:0;border-radius:0;background:transparent;padding:4px 8px}
+  .invSec.gm .invSum{padding:0 8px 4px;margin-top:-2px;font-size:11px}
+  .invSec.gm .invItem.open{box-shadow:inset 3px 0 0 #22d3ee}
   .deckBody{margin-top:6px} .story div{padding:4px 0;border-bottom:1px solid #131926;font-size:13px}
   .claimRow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid #1a2234;background:#0d111a;margin-bottom:6px}
   #deckToast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:#0d111a;border:1px solid #22d3ee;color:#a5f3fc;opacity:0;transition:opacity .3s;pointer-events:none;z-index:30}

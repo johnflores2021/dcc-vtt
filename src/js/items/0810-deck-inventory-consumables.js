@@ -197,6 +197,25 @@ if (IS_DECK) {
   })(renderDeck);
 }
 
+// ===== GM sheet Inventory: search box and folded sections (v.0347) =====
+if (!IS_DECK && !IS_PLAYER) {
+  document.addEventListener('input', e => {
+    if (!e.target || e.target.id !== 'sheetInvQ') return; sheetInvQ = e.target.value; const q = low(sheetInvQ);
+    document.querySelectorAll('details.invSec.gm').forEach(s => { let any = false;
+      s.querySelectorAll('[data-invrow]').forEach(r => { const ok = !q || r.dataset.invrow.includes(q); r.style.display = ok ? '' : 'none'; any = any || ok; });
+      s.style.display = any ? '' : 'none'; s.open = !!q || !sheetInvShut.has(s.dataset.sec); });
+  });
+  document.addEventListener('toggle', e => {
+    const s = e.target; if (!s || !s.matches || !s.matches('details.invSec.gm') || sheetInvQ.trim()) return;
+    if (s.open) sheetInvShut.delete(s.dataset.sec); else sheetInvShut.add(s.dataset.sec);
+  }, true);
+  renderSide = (orig => function () { // keep typing in the search box when the side panel re-renders
+    const a = document.activeElement, keep = a && a.id === 'sheetInvQ' ? a.selectionStart : null, r = orig.apply(this, arguments);
+    if (keep != null) { const i = $('#sheetInvQ'); if (i) { i.focus(); try { i.setSelectionRange(keep, keep); } catch (x) {} } }
+    return r;
+  })(renderSide);
+}
+
 // ===== GM sheet: approve or refuse Misc. Junk requests =====
 sheetInv = (orig => function (t) {
   const reqs = (state.junkReqs || []).filter(r => r.crawlerId === t.id);

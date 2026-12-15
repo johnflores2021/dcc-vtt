@@ -122,18 +122,30 @@ function itemEditor(t, i) {
       <label style="width:auto"><input type="checkbox" ${f('consumable')} ${i.consumable ? 'checked' : ''}> Consumable</label></div>
     <div class="row"><input class="grow" ${f('notes')} placeholder="Notes" value="${esc(i.notes)}"></div></div>`;
 }
+/* ---------- v.0347: GM sheet Inventory like the deck's - collapsible sections (Equipped first), A-Z, one short line under
+   each item (stats, else notes; full notes in ✎), a search box ---------- */
+let sheetInvQ = '';
+const sheetInvShut = new Set();
 function sheetInv(t) {
-  const rows = t.inventory.map(i => {
-    const eq = equippedIds(t).includes(i.id), onBar = t.hotbar.some(x => x && x.type === 'item' && x.ref === i.id), sum = itemSummary(i);
-    return `<div class="skRow"><b data-tip="item:${t.id}|${i.id}">${esc(i.name)}${i.qty > 1 || i.consumable ? ` ×${i.qty}` : ''}</b>${i.lootBox ? `<button class="sm pri" data-act="sheetOpenBox" data-id="${i.id}" title="Loot boxes open only in a saferoom">🎁 Open</button>` : ''}<span class="tag">${esc((SLOT_TYPES.find(x => x[0] === i.slot) || ['', ''])[1].split(' (')[0])}</span>
-      ${i.weight ? `<span class="muted">${i.weight} lb</span>` : ''}${eq ? '<span class="tag hb">equipped</span>' : ''}${i.broken ? `<span class="tag atk">broken</span><button class="sm" data-act="invRepair" data-id="${i.id}">Repair</button>` : ''}
+  const eqIds = equippedIds(t), q = low(sheetInvQ);
+  const rowHTML = i => {
+    const eq = eqIds.includes(i.id), onBar = t.hotbar.some(x => x && x.type === 'item' && x.ref === i.id), sum = itemSummary(i), open = sUI.open === 'I' + i.id;
+    const hide = q && !low(`${i.name} ${i.notes}`).includes(q), line2 = sum || i.notes || '';
+    return `<div class="invItem gmInv${open ? ' open' : ''}" data-invrow="${esc(low(i.name + ' ' + (i.notes || '')))}" style="${hide ? 'display:none' : ''}"><div class="skRow"><b data-tip="item:${t.id}|${i.id}">${esc(i.name)}${i.qty > 1 || i.consumable ? ` <span class="invQty">×${i.qty}</span>` : ''}</b>${i.lootBox ? `<button class="sm pri" data-act="sheetOpenBox" data-id="${i.id}" title="Loot boxes open only in a saferoom">🎁 Open</button>` : ''}${i.slot && i.slot !== 'none' ? `<span class="tag">${esc((SLOT_TYPES.find(x => x[0] === i.slot) || ['', ''])[1].split(' (')[0])}</span>` : ''}
+      ${i.weight ? `<span class="muted">${i.weight} lb</span>` : ''}${i.broken ? `<span class="tag atk">broken</span><button class="sm" data-act="invRepair" data-id="${i.id}">Repair</button>` : ''}
       ${onBar ? '<span class="tag hb">Hotlist</span>' : `<button class="sm" data-act="invToBar" data-id="${i.id}" title="Retrieve: 1 Action in combat">→ Hotlist</button>`}
-      ${i.slot !== 'none' && !eq && !i.broken ? `<button class="sm" data-act="equip" data-id="${i.id}">Equip</button>` : ''}<button class="sm" data-act="itOpen" data-id="${i.id}">${sUI.open === 'I' + i.id ? '▴' : '✎'}</button><button class="sm warn" data-act="invDel" data-id="${i.id}">✕</button></div>
-      ${sum ? `<div class="small" style="margin:-2px 0 2px 8px;color:#9fe3ff">${esc(sum)}</div>` : ''}${i.notes ? `<div class="muted small" style="margin:-2px 0 4px 8px">${esc(i.notes)}</div>` : ''}
-      ${sUI.open === 'I' + i.id ? itemEditor(t, i) : ''}`;
-  }).join('');
+      ${i.slot !== 'none' && !eq && !i.broken ? `<button class="sm" data-act="equip" data-id="${i.id}">Equip</button>` : ''}<button class="sm" data-act="itOpen" data-id="${i.id}">${open ? '▴' : '✎'}</button><button class="sm warn" data-act="invDel" data-id="${i.id}">✕</button></div>
+      ${line2 ? `<div class="invSum${sum ? '' : ' note'}" title="${esc(line2)}">${esc(line2)}</div>` : ''}${open && sum && i.notes ? `<div class="muted small" style="padding:0 8px 4px">${esc(i.notes)}</div>` : ''}
+      ${open ? itemEditor(t, i) : ''}</div>`;
+  };
+  const byName = (a, b) => String(a.name).localeCompare(String(b.name)), groups = [['eq', 'Equipped & in hand', t.inventory.filter(i => eqIds.includes(i.id))]];
+  for (const [k, n] of INV_CATS) if (k !== 'all') groups.push([k, n, t.inventory.filter(i => !eqIds.includes(i.id) && itemCat(i) === k)]);
+  const rows = groups.filter(g => g[2].length).map(([k, n, list]) => { list = list.slice().sort(byName);
+    const hits = q ? list.filter(i => low(`${i.name} ${i.notes}`).includes(q)).length : list.length;
+    return `<details class="invSec gm" data-sec="${k}" ${q || !sheetInvShut.has(k) ? 'open' : ''} style="${hits ? '' : 'display:none'}"><summary><span class="grow">${esc(n)}</span><span class="n">${list.length}</span></summary>${list.map(rowHTML).join('')}</details>`; }).join('');
   const atkSkills = CATALOG.skills.filter(d => d.kind === 'attack' && !d.passive);
   return `<div class="row"><label>Gold</label><input type="number" min="0" data-f="tok:${t.id}:gold" value="${t.gold}"><span class="muted small grow">Inventory is weightless and unlimited. Lift limit to pick something up: ${liftLimit(t)} lbs.</span></div>
+    ${t.inventory.length > 4 ? `<div class="row"><input id="sheetInvQ" class="grow" placeholder="Search this Inventory…" value="${esc(sheetInvQ)}" autocomplete="off"></div>` : ''}
     ${rows || '<div class="muted small">Empty.</div>'}
     <div class="sec" style="margin-top:8px"><h3>Add item</h3>
       <div class="grid2" style="margin-top:0"><div><label>Name</label><input id="niName"></div><div><label>Slot</label><select id="niSlot">${SLOT_TYPES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></div>
