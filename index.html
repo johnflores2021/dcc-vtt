@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0345</title>
+<title>DCC VTT — Combat Core v.0346</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -736,6 +736,23 @@
   .deckBars .dk-pips i{height:10px;max-width:22px} .deckBars b{font:800 12px var(--hud);margin-right:10px} .deckBars b.mp{color:#67e8f9} .deckBars b.ap{color:#fbbf24} .deckBars b.safe{color:#67e8f9}
   .deckCall{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;margin-bottom:8px;border:1px solid rgba(245,158,11,.55);background:rgba(245,158,11,.08)} .deckCall.ok{border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.08)}
   .deckRow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid #1a2234;background:#0d111a;margin-bottom:5px}
+  /* v.0346: deck Inventory - sections and compact rows */
+  .invSec{margin-top:8px;border:1px solid #1a2234;border-radius:10px;background:#0b0f17;overflow:hidden}
+  .invSec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 10px;background:#131b2b;font:800 12px var(--hud);letter-spacing:.06em;text-transform:uppercase;color:#cfe3ff;user-select:none}
+  .invSec>summary::-webkit-details-marker{display:none}
+  .invSec>summary::before{content:'';width:0;height:0;border-left:6px solid #7f8db0;border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s}
+  .invSec[open]>summary::before{transform:rotate(90deg)}
+  .invSec>summary .n{min-width:20px;text-align:center;padding:0 6px;border-radius:8px;background:#0b0f17;color:#8a97b8;font-weight:700}
+  .invItem{border-top:1px solid #172033} .invItem:nth-of-type(even){background:#0e1420}
+  .invItem.open{background:#121a28;box-shadow:inset 3px 0 0 #22d3ee}
+  .invSec .invRow{margin:0;border:0;border-radius:0;background:transparent;padding:6px 10px;gap:8px}
+  .invRow>.grow{min-width:0}
+  .invName{display:flex;align-items:center;gap:6px;flex-wrap:wrap;line-height:1.3}
+  .invQty{font:800 12px var(--hud);color:#fbbf24}
+  .invSum{font-size:12px;color:#8fd3ec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .invSum.note{color:#7d879c;font-style:italic} .invItem.open .invSum{white-space:normal}
+  .invDots{min-width:30px;font-weight:900;letter-spacing:1px} .invDots.on{border-color:#22d3ee;color:#a5f3fc}
+  .invPanel{padding:2px 10px 8px 13px;display:flex;flex-direction:column;gap:3px}
   .deckBody{margin-top:6px} .story div{padding:4px 0;border-bottom:1px solid #131926;font-size:13px}
   .claimRow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid #1a2234;background:#0d111a;margin-bottom:6px}
   #deckToast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:#0d111a;border:1px solid #22d3ee;color:#a5f3fc;opacity:0;transition:opacity .3s;pointer-events:none;z-index:30}
@@ -10835,16 +10852,17 @@ handleRequest = (orig => function (m) {
 })(handleRequest);
 
 // ===== Player deck: 🎒 Inventory tab =====
-let deckInvCat = 'all', deckInvQ = '';
+/* ---------- v.0346: easier to scan - items grouped into collapsible sections (Equipped first), sorted by name, one compact
+   line each (name, qty, tags + one short stats line); notes, Give, Drop and Throw away open from the row's ⋯ ---------- */
+let deckInvCat = 'all', deckInvQ = '', deckInvOpen = null;
+const deckInvShut = new Set();
 function deckInvHTML(t, safe) {
   const c = state.combat, can = deckCanAct(t), crew = state.tokens.filter(x => x.kind === 'crawler' && x.id !== t.id && !x.dead);
   const onBar = id => t.hotbar.some(x => x && x.type === 'item' && x.ref === id), eqIds = equippedIds(t), q = low(deckInvQ);
   const cost = s => c.active ? ` <span class="muted small">· ${s}</span>` : '';
   const hot = (t.hotbar || []).map((h, i) => { if (!h) return `<span class="chip muted">${i + 1} · empty</span>`; const it = h.type === 'item' ? itemOf(t, h.ref) : null;
     return `<span class="chip">${i + 1} · ${h.type === 'spell' ? '🔮' : h.type === 'skill' ? '🛠️' : '🧪'} ${esc(it ? it.name + (it.consumable ? ` ×${it.qty}` : '') : h.ref)}<button data-inv="unhot" data-slot="${i}" title="Take it off the Hotlist" aria-label="Remove">✕</button></span>`; }).join('');
-  const cats = INV_CATS.filter(([k]) => k === 'all' || t.inventory.some(i => itemCat(i) === k));
-  if (!cats.some(([k]) => k === deckInvCat)) deckInvCat = 'all';
-  const rows = t.inventory.filter(i => deckInvCat === 'all' || itemCat(i) === deckInvCat).map(i => {
+  const rowHTML = i => {
     const eq = eqIds.includes(i.id), bar = onBar(i.id), u = i.consumable ? itemUse(i) : null, worn = i.slot !== 'none' && i.slot !== 'hand';
     const btn = [];
     if (i.lootBox) btn.push(`<button class="${safe ? 'pri' : ''}" data-deck="openBox" data-id="${i.id}" ${safe && !c.active ? '' : 'disabled title="Only in a saferoom, out of combat"'}>🎁 Open</button>`);
@@ -10852,19 +10870,27 @@ function deckInvHTML(t, safe) {
     if (!i.lootBox && !bar && (i.consumable || i.slot === 'hand' || u)) btn.push(`<button class="sm" data-inv="hot" data-id="${i.id}" ${!c.active || can ? '' : 'disabled'}>→ Hotlist${cost('1 Action')}</button>`);
     if (!i.lootBox && i.slot !== 'none' && !i.broken) btn.push(eq ? `<button class="sm" data-inv="unequip" data-id="${i.id}" ${c.active && worn ? 'disabled title="No armor swapping in combat"' : ''}>Unequip</button>`
       : `<button class="sm" data-inv="equip" data-id="${i.id}" ${c.active && (worn || !can) ? `disabled title="${worn ? 'No armor swapping in combat' : 'No Actions now'}"` : ''}>${i.slot === 'hand' ? 'Hold' : 'Equip'}${cost(worn ? 'not in combat' : '1 Action')}</button>`);
-    const more = i.lootBox ? '' : `<details class="small"><summary>⋯</summary><div class="row" style="margin-top:4px">${crew.length ? `<select id="give_${i.id}"><option value="">Give to…</option>${crew.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><button class="sm" data-inv="give" data-id="${i.id}">Give${cost('1 Action, within 5 ft')}</button>` : ''}
-      ${state.mode === 'combat' ? `<button class="sm" data-inv="drop" data-id="${i.id}">Drop here</button>` : ''}<button class="sm warn" data-inv="discard" data-id="${i.id}">Throw away</button></div></details>`;
+    const open = deckInvOpen === i.id, sum = itemSummary(i);
+    btn.push(`<button class="sm invDots${open ? ' on' : ''}" data-inv="more" data-id="${i.id}" title="${i.lootBox ? 'Details' : 'Details, Give, Drop, Throw away'}" aria-label="More">⋯</button>`);
+    const acts = i.lootBox ? '' : `<div class="row" style="margin-top:6px;flex-wrap:wrap;gap:4px">${crew.length ? `<select id="give_${i.id}"><option value="">Give to…</option>${crew.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><button class="sm" data-inv="give" data-id="${i.id}">Give${cost('1 Action, within 5 ft')}</button>` : ''}
+      ${state.mode === 'combat' ? `<button class="sm" data-inv="drop" data-id="${i.id}">Drop here</button>` : ''}<span class="grow"></span><button class="sm warn" data-inv="discard" data-id="${i.id}">Throw away</button></div>`;
+    const panel = open ? `<div class="invPanel">${sum && i.notes ? `<div class="muted small">${esc(i.notes)}</div>` : ''}${acts}</div>` : ''; // line 2 unfolds in full while open
+    const line2 = sum ? `<div class="invSum">${esc(sum)}</div>` : i.notes ? `<div class="invSum note">${esc(i.notes)}</div>` : '';
     const hide = q && !low(`${i.name} ${i.notes}`).includes(q);
-    return `<div class="deckRow" data-invrow="${esc(low(i.name + ' ' + (i.notes || '')))}" style="${hide ? 'display:none' : ''}"><div class="grow"><b data-tip="item:${t.id}|${i.id}">${esc(i.name)}${num(i.qty, 1) > 1 ? ` ×${i.qty}` : ''}</b>${eq ? ' <span class="tag hb">equipped</span>' : ''}${bar ? ' <span class="tag hb">Hotlist</span>' : ''}${i.broken ? ' <span class="tag atk">broken</span>' : ''}
-      ${itemSummary(i) ? `<div class="small" style="color:#9fe3ff">${esc(itemSummary(i))}</div>` : ''}${i.notes ? `<div class="muted small">${esc(i.notes)}</div>` : ''}${more}</div><div class="row" style="flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:55%">${btn.join('')}</div></div>`;
-  }).join('');
+    return `<div class="invItem${open ? ' open' : ''}" data-invrow="${esc(low(i.name + ' ' + (i.notes || '')))}" style="${hide ? 'display:none' : ''}"><div class="deckRow invRow"><div class="grow"><div class="invName"><b data-tip="item:${t.id}|${i.id}">${esc(i.name)}</b>${num(i.qty, 1) > 1 ? `<span class="invQty">×${i.qty}</span>` : ''}${bar ? '<span class="tag hb">Hotlist</span>' : ''}${i.broken ? '<span class="tag atk">broken</span>' : ''}</div>${line2}</div><div class="row invBtns" style="flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:55%">${btn.join('')}</div></div>${panel}</div>`;
+  };
+  // sections: what you're wearing or holding first, then the rest by kind; A-Z inside each
+  const byName = (a, b) => String(a.name).localeCompare(String(b.name)), groups = [['eq', 'Equipped & in hand', t.inventory.filter(i => eqIds.includes(i.id))]];
+  for (const [k, n] of INV_CATS) if (k !== 'all') groups.push([k, n, t.inventory.filter(i => !eqIds.includes(i.id) && itemCat(i) === k)]);
+  const rows = groups.filter(g => g[2].length).map(([k, n, list]) => { list = list.slice().sort(byName);
+    const hits = q ? list.filter(i => low(`${i.name} ${i.notes}`).includes(q)).length : list.length;
+    return `<details class="invSec" data-sec="${k}" ${q || !deckInvShut.has(k) ? 'open' : ''} style="${hits ? '' : 'display:none'}"><summary><span class="grow">${esc(n)}</span><span class="n">${list.length}</span></summary>${list.map(rowHTML).join('')}</details>`; }).join('');
   const near = state.mode === 'combat' ? (state.drops || []).filter(dp => distFt(t, { x: dp.x, y: dp.y, size: 1 }) <= 5) : [];
   const t0 = t.potions || {};
   return `<div class="row chips"><span class="tag">🪙 ${num(t.gold).toLocaleString()} gold</span><span class="tag">🧩 ${num(t.junk)} Misc. Junk</span>${num(t.statPts) ? `<span class="tag util">⬆ ${t.statPts} Stat points (spend in a saferoom)</span>` : ''}<span class="tag" title="Lifetime limit: 2 of each (p. 226)">🧪 Stat potions ${num(t0.stat)}/2 · Skill potions ${num(t0.skill)}/2</span></div>
     <div class="muted small" style="margin-top:6px">⚡ Hotlist (10 slots)${c.active ? ' · putting something on it costs 1 Action' : ''}</div><div class="row chips">${hot}</div>
     ${near.length ? `<div class="deckCall"><b>On the ground</b><span class="grow">${near.map(dp => `${esc(dp.item.name)} <button class="sm" data-inv="pickup" data-drop="${dp.id}">Pick up${c.active ? ' (Step)' : ''}</button>`).join(' ')}</span></div>` : ''}
-    <div class="row chips" style="margin-top:6px">${cats.map(([k, n]) => `<button class="sm ${deckInvCat === k ? 'pri' : ''}" data-inv="cat" data-id="${k}">${n}</button>`).join('')}</div>
-    <div class="row"><input id="deckInvQ" class="grow" placeholder="Search your Inventory…" value="${esc(deckInvQ)}" autocomplete="off"></div>
+    <div class="row" style="margin-top:6px"><input id="deckInvQ" class="grow" placeholder="Search your Inventory…" value="${esc(deckInvQ)}" autocomplete="off"></div>
     ${rows || '<div class="muted">Nothing here.</div>'}
     ${num(t.junk) > 0 ? `<div class="row" style="margin-top:8px"><input id="deckJunk" class="grow" placeholder="Pull a household item out of Misc. Junk (GM approves)…" autocomplete="off"><button class="sm" data-inv="junk">Ask the GM</button></div>` : ''}`;
 }
@@ -10873,6 +10899,7 @@ if (IS_DECK) {
     const b = e.target.closest && e.target.closest('[data-inv]'); if (!b || b.disabled) return;
     const op = b.dataset.inv, t = tok(deckClaim()); if (!t) return;
     if (op === 'cat') { deckInvCat = b.dataset.id; return renderDeck(); }
+    if (op === 'more') { deckInvOpen = deckInvOpen === b.dataset.id ? null : b.dataset.id; return renderDeck(); }
     const a = { op, itemId: b.dataset.id, slot: b.dataset.slot, dropId: b.dataset.drop };
     if (op === 'give') { const s = $(`#give_${b.dataset.id}`); if (!s || !s.value) return toast('Pick who gets it.'); a.to = s.value; }
     if (op === 'use') { const it = itemOf(t, a.itemId), need = useNeeds(t, it, itemUse(it)); if (need) { const v = prompt(need); if (!v) return; a.choice = v.trim(); } if (deckTgt && tok(deckTgt) && tok(deckTgt).kind === 'crawler') a.target = deckTgt; }
@@ -10883,7 +10910,12 @@ if (IS_DECK) {
   document.addEventListener('input', e => {
     if (!e.target || e.target.id !== 'deckInvQ') return; deckInvQ = e.target.value; const q = low(deckInvQ);
     document.querySelectorAll('[data-invrow]').forEach(r => { r.style.display = !q || r.dataset.invrow.includes(q) ? '' : 'none'; });
+    document.querySelectorAll('details.invSec').forEach(s => { s.style.display = [...s.querySelectorAll('[data-invrow]')].some(r => r.style.display !== 'none') ? '' : 'none'; s.open = !!q || !deckInvShut.has(s.dataset.sec); });
   });
+  document.addEventListener('toggle', e => { // remember which sections you closed (not while a search opens them all)
+    const s = e.target; if (!s || !s.matches || !s.matches('details.invSec') || deckInvQ.trim()) return;
+    if (s.open) deckInvShut.delete(s.dataset.sec); else deckInvShut.add(s.dataset.sec);
+  }, true);
   renderDeck = (orig => function () { // keep typing in the search box when the deck re-renders
     const a = document.activeElement, keep = a && a.id === 'deckInvQ' ? a.selectionStart : null; orig();
     if (keep != null) { const i = $('#deckInvQ'); if (i) { i.focus(); try { i.setSelectionRange(keep, keep); } catch (x) {} } }
@@ -25276,7 +25308,7 @@ playerState = (orig => function () {
   return s;
 })(playerState);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0345';
+const APP_VERSION = 'v.0346';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

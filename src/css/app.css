@@ -728,6 +728,23 @@
   .deckBars .dk-pips i{height:10px;max-width:22px} .deckBars b{font:800 12px var(--hud);margin-right:10px} .deckBars b.mp{color:#67e8f9} .deckBars b.ap{color:#fbbf24} .deckBars b.safe{color:#67e8f9}
   .deckCall{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;margin-bottom:8px;border:1px solid rgba(245,158,11,.55);background:rgba(245,158,11,.08)} .deckCall.ok{border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.08)}
   .deckRow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;border:1px solid #1a2234;background:#0d111a;margin-bottom:5px}
+  /* v.0346: deck Inventory - sections and compact rows */
+  .invSec{margin-top:8px;border:1px solid #1a2234;border-radius:10px;background:#0b0f17;overflow:hidden}
+  .invSec>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:6px 10px;background:#131b2b;font:800 12px var(--hud);letter-spacing:.06em;text-transform:uppercase;color:#cfe3ff;user-select:none}
+  .invSec>summary::-webkit-details-marker{display:none}
+  .invSec>summary::before{content:'';width:0;height:0;border-left:6px solid #7f8db0;border-top:4px solid transparent;border-bottom:4px solid transparent;transition:transform .15s}
+  .invSec[open]>summary::before{transform:rotate(90deg)}
+  .invSec>summary .n{min-width:20px;text-align:center;padding:0 6px;border-radius:8px;background:#0b0f17;color:#8a97b8;font-weight:700}
+  .invItem{border-top:1px solid #172033} .invItem:nth-of-type(even){background:#0e1420}
+  .invItem.open{background:#121a28;box-shadow:inset 3px 0 0 #22d3ee}
+  .invSec .invRow{margin:0;border:0;border-radius:0;background:transparent;padding:6px 10px;gap:8px}
+  .invRow>.grow{min-width:0}
+  .invName{display:flex;align-items:center;gap:6px;flex-wrap:wrap;line-height:1.3}
+  .invQty{font:800 12px var(--hud);color:#fbbf24}
+  .invSum{font-size:12px;color:#8fd3ec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .invSum.note{color:#7d879c;font-style:italic} .invItem.open .invSum{white-space:normal}
+  .invDots{min-width:30px;font-weight:900;letter-spacing:1px} .invDots.on{border-color:#22d3ee;color:#a5f3fc}
+  .invPanel{padding:2px 10px 8px 13px;display:flex;flex-direction:column;gap:3px}
   .deckBody{margin-top:6px} .story div{padding:4px 0;border-bottom:1px solid #131926;font-size:13px}
   .claimRow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid #1a2234;background:#0d111a;margin-bottom:6px}
   #deckToast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:#0d111a;border:1px solid #22d3ee;color:#a5f3fc;opacity:0;transition:opacity .3s;pointer-events:none;z-index:30}

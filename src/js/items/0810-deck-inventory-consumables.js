@@ -127,16 +127,17 @@ handleRequest = (orig => function (m) {
 })(handleRequest);
 
 // ===== Player deck: 🎒 Inventory tab =====
-let deckInvCat = 'all', deckInvQ = '';
+/* ---------- v.0346: easier to scan - items grouped into collapsible sections (Equipped first), sorted by name, one compact
+   line each (name, qty, tags + one short stats line); notes, Give, Drop and Throw away open from the row's ⋯ ---------- */
+let deckInvCat = 'all', deckInvQ = '', deckInvOpen = null;
+const deckInvShut = new Set();
 function deckInvHTML(t, safe) {
   const c = state.combat, can = deckCanAct(t), crew = state.tokens.filter(x => x.kind === 'crawler' && x.id !== t.id && !x.dead);
   const onBar = id => t.hotbar.some(x => x && x.type === 'item' && x.ref === id), eqIds = equippedIds(t), q = low(deckInvQ);
   const cost = s => c.active ? ` <span class="muted small">· ${s}</span>` : '';
   const hot = (t.hotbar || []).map((h, i) => { if (!h) return `<span class="chip muted">${i + 1} · empty</span>`; const it = h.type === 'item' ? itemOf(t, h.ref) : null;
     return `<span class="chip">${i + 1} · ${h.type === 'spell' ? '🔮' : h.type === 'skill' ? '🛠️' : '🧪'} ${esc(it ? it.name + (it.consumable ? ` ×${it.qty}` : '') : h.ref)}<button data-inv="unhot" data-slot="${i}" title="Take it off the Hotlist" aria-label="Remove">✕</button></span>`; }).join('');
-  const cats = INV_CATS.filter(([k]) => k === 'all' || t.inventory.some(i => itemCat(i) === k));
-  if (!cats.some(([k]) => k === deckInvCat)) deckInvCat = 'all';
-  const rows = t.inventory.filter(i => deckInvCat === 'all' || itemCat(i) === deckInvCat).map(i => {
+  const rowHTML = i => {
     const eq = eqIds.includes(i.id), bar = onBar(i.id), u = i.consumable ? itemUse(i) : null, worn = i.slot !== 'none' && i.slot !== 'hand';
     const btn = [];
     if (i.lootBox) btn.push(`<button class="${safe ? 'pri' : ''}" data-deck="openBox" data-id="${i.id}" ${safe && !c.active ? '' : 'disabled title="Only in a saferoom, out of combat"'}>🎁 Open</button>`);
@@ -144,19 +145,27 @@ function deckInvHTML(t, safe) {
     if (!i.lootBox && !bar && (i.consumable || i.slot === 'hand' || u)) btn.push(`<button class="sm" data-inv="hot" data-id="${i.id}" ${!c.active || can ? '' : 'disabled'}>→ Hotlist${cost('1 Action')}</button>`);
     if (!i.lootBox && i.slot !== 'none' && !i.broken) btn.push(eq ? `<button class="sm" data-inv="unequip" data-id="${i.id}" ${c.active && worn ? 'disabled title="No armor swapping in combat"' : ''}>Unequip</button>`
       : `<button class="sm" data-inv="equip" data-id="${i.id}" ${c.active && (worn || !can) ? `disabled title="${worn ? 'No armor swapping in combat' : 'No Actions now'}"` : ''}>${i.slot === 'hand' ? 'Hold' : 'Equip'}${cost(worn ? 'not in combat' : '1 Action')}</button>`);
-    const more = i.lootBox ? '' : `<details class="small"><summary>⋯</summary><div class="row" style="margin-top:4px">${crew.length ? `<select id="give_${i.id}"><option value="">Give to…</option>${crew.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><button class="sm" data-inv="give" data-id="${i.id}">Give${cost('1 Action, within 5 ft')}</button>` : ''}
-      ${state.mode === 'combat' ? `<button class="sm" data-inv="drop" data-id="${i.id}">Drop here</button>` : ''}<button class="sm warn" data-inv="discard" data-id="${i.id}">Throw away</button></div></details>`;
+    const open = deckInvOpen === i.id, sum = itemSummary(i);
+    btn.push(`<button class="sm invDots${open ? ' on' : ''}" data-inv="more" data-id="${i.id}" title="${i.lootBox ? 'Details' : 'Details, Give, Drop, Throw away'}" aria-label="More">⋯</button>`);
+    const acts = i.lootBox ? '' : `<div class="row" style="margin-top:6px;flex-wrap:wrap;gap:4px">${crew.length ? `<select id="give_${i.id}"><option value="">Give to…</option>${crew.map(x => `<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select><button class="sm" data-inv="give" data-id="${i.id}">Give${cost('1 Action, within 5 ft')}</button>` : ''}
+      ${state.mode === 'combat' ? `<button class="sm" data-inv="drop" data-id="${i.id}">Drop here</button>` : ''}<span class="grow"></span><button class="sm warn" data-inv="discard" data-id="${i.id}">Throw away</button></div>`;
+    const panel = open ? `<div class="invPanel">${sum && i.notes ? `<div class="muted small">${esc(i.notes)}</div>` : ''}${acts}</div>` : ''; // line 2 unfolds in full while open
+    const line2 = sum ? `<div class="invSum">${esc(sum)}</div>` : i.notes ? `<div class="invSum note">${esc(i.notes)}</div>` : '';
     const hide = q && !low(`${i.name} ${i.notes}`).includes(q);
-    return `<div class="deckRow" data-invrow="${esc(low(i.name + ' ' + (i.notes || '')))}" style="${hide ? 'display:none' : ''}"><div class="grow"><b data-tip="item:${t.id}|${i.id}">${esc(i.name)}${num(i.qty, 1) > 1 ? ` ×${i.qty}` : ''}</b>${eq ? ' <span class="tag hb">equipped</span>' : ''}${bar ? ' <span class="tag hb">Hotlist</span>' : ''}${i.broken ? ' <span class="tag atk">broken</span>' : ''}
-      ${itemSummary(i) ? `<div class="small" style="color:#9fe3ff">${esc(itemSummary(i))}</div>` : ''}${i.notes ? `<div class="muted small">${esc(i.notes)}</div>` : ''}${more}</div><div class="row" style="flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:55%">${btn.join('')}</div></div>`;
-  }).join('');
+    return `<div class="invItem${open ? ' open' : ''}" data-invrow="${esc(low(i.name + ' ' + (i.notes || '')))}" style="${hide ? 'display:none' : ''}"><div class="deckRow invRow"><div class="grow"><div class="invName"><b data-tip="item:${t.id}|${i.id}">${esc(i.name)}</b>${num(i.qty, 1) > 1 ? `<span class="invQty">×${i.qty}</span>` : ''}${bar ? '<span class="tag hb">Hotlist</span>' : ''}${i.broken ? '<span class="tag atk">broken</span>' : ''}</div>${line2}</div><div class="row invBtns" style="flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:55%">${btn.join('')}</div></div>${panel}</div>`;
+  };
+  // sections: what you're wearing or holding first, then the rest by kind; A-Z inside each
+  const byName = (a, b) => String(a.name).localeCompare(String(b.name)), groups = [['eq', 'Equipped & in hand', t.inventory.filter(i => eqIds.includes(i.id))]];
+  for (const [k, n] of INV_CATS) if (k !== 'all') groups.push([k, n, t.inventory.filter(i => !eqIds.includes(i.id) && itemCat(i) === k)]);
+  const rows = groups.filter(g => g[2].length).map(([k, n, list]) => { list = list.slice().sort(byName);
+    const hits = q ? list.filter(i => low(`${i.name} ${i.notes}`).includes(q)).length : list.length;
+    return `<details class="invSec" data-sec="${k}" ${q || !deckInvShut.has(k) ? 'open' : ''} style="${hits ? '' : 'display:none'}"><summary><span class="grow">${esc(n)}</span><span class="n">${list.length}</span></summary>${list.map(rowHTML).join('')}</details>`; }).join('');
   const near = state.mode === 'combat' ? (state.drops || []).filter(dp => distFt(t, { x: dp.x, y: dp.y, size: 1 }) <= 5) : [];
   const t0 = t.potions || {};
   return `<div class="row chips"><span class="tag">🪙 ${num(t.gold).toLocaleString()} gold</span><span class="tag">🧩 ${num(t.junk)} Misc. Junk</span>${num(t.statPts) ? `<span class="tag util">⬆ ${t.statPts} Stat points (spend in a saferoom)</span>` : ''}<span class="tag" title="Lifetime limit: 2 of each (p. 226)">🧪 Stat potions ${num(t0.stat)}/2 · Skill potions ${num(t0.skill)}/2</span></div>
     <div class="muted small" style="margin-top:6px">⚡ Hotlist (10 slots)${c.active ? ' · putting something on it costs 1 Action' : ''}</div><div class="row chips">${hot}</div>
     ${near.length ? `<div class="deckCall"><b>On the ground</b><span class="grow">${near.map(dp => `${esc(dp.item.name)} <button class="sm" data-inv="pickup" data-drop="${dp.id}">Pick up${c.active ? ' (Step)' : ''}</button>`).join(' ')}</span></div>` : ''}
-    <div class="row chips" style="margin-top:6px">${cats.map(([k, n]) => `<button class="sm ${deckInvCat === k ? 'pri' : ''}" data-inv="cat" data-id="${k}">${n}</button>`).join('')}</div>
-    <div class="row"><input id="deckInvQ" class="grow" placeholder="Search your Inventory…" value="${esc(deckInvQ)}" autocomplete="off"></div>
+    <div class="row" style="margin-top:6px"><input id="deckInvQ" class="grow" placeholder="Search your Inventory…" value="${esc(deckInvQ)}" autocomplete="off"></div>
     ${rows || '<div class="muted">Nothing here.</div>'}
     ${num(t.junk) > 0 ? `<div class="row" style="margin-top:8px"><input id="deckJunk" class="grow" placeholder="Pull a household item out of Misc. Junk (GM approves)…" autocomplete="off"><button class="sm" data-inv="junk">Ask the GM</button></div>` : ''}`;
 }
@@ -165,6 +174,7 @@ if (IS_DECK) {
     const b = e.target.closest && e.target.closest('[data-inv]'); if (!b || b.disabled) return;
     const op = b.dataset.inv, t = tok(deckClaim()); if (!t) return;
     if (op === 'cat') { deckInvCat = b.dataset.id; return renderDeck(); }
+    if (op === 'more') { deckInvOpen = deckInvOpen === b.dataset.id ? null : b.dataset.id; return renderDeck(); }
     const a = { op, itemId: b.dataset.id, slot: b.dataset.slot, dropId: b.dataset.drop };
     if (op === 'give') { const s = $(`#give_${b.dataset.id}`); if (!s || !s.value) return toast('Pick who gets it.'); a.to = s.value; }
     if (op === 'use') { const it = itemOf(t, a.itemId), need = useNeeds(t, it, itemUse(it)); if (need) { const v = prompt(need); if (!v) return; a.choice = v.trim(); } if (deckTgt && tok(deckTgt) && tok(deckTgt).kind === 'crawler') a.target = deckTgt; }
@@ -175,7 +185,12 @@ if (IS_DECK) {
   document.addEventListener('input', e => {
     if (!e.target || e.target.id !== 'deckInvQ') return; deckInvQ = e.target.value; const q = low(deckInvQ);
     document.querySelectorAll('[data-invrow]').forEach(r => { r.style.display = !q || r.dataset.invrow.includes(q) ? '' : 'none'; });
+    document.querySelectorAll('details.invSec').forEach(s => { s.style.display = [...s.querySelectorAll('[data-invrow]')].some(r => r.style.display !== 'none') ? '' : 'none'; s.open = !!q || !deckInvShut.has(s.dataset.sec); });
   });
+  document.addEventListener('toggle', e => { // remember which sections you closed (not while a search opens them all)
+    const s = e.target; if (!s || !s.matches || !s.matches('details.invSec') || deckInvQ.trim()) return;
+    if (s.open) deckInvShut.delete(s.dataset.sec); else deckInvShut.add(s.dataset.sec);
+  }, true);
   renderDeck = (orig => function () { // keep typing in the search box when the deck re-renders
     const a = document.activeElement, keep = a && a.id === 'deckInvQ' ? a.selectionStart : null; orig();
     if (keep != null) { const i = $('#deckInvQ'); if (i) { i.focus(); try { i.setSelectionRange(keep, keep); } catch (x) {} } }
