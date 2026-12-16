@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0374</title>
+<title>DCC VTT — Combat Core v.0375</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -21631,7 +21631,7 @@ scenario('Crawlers', 'Range ring and clear vitals', 'Pointing at Testy’s punch
   T.check('Magic Missile reaches both Goblins', lit().includes(near.id) && lit().includes(far.id), lit().length);
   RR.hover = null; rrPaint(); T.check('pointing away hides it', getComputedStyle($('#rangeRing')).display === 'none');
   const v = vitalsHTML(c);
-  T.check('Health shows 3/10, low', /<b>3<\/b>\/10/.test(v) && /vBar hp low/.test(v));
+  T.check('Health shows 3/10, low', /<b>3<\/b>\/10/.test(v) && /[vg]Bar hp low/.test(v));
   T.check('Mana and Actions are there', /🔷 Mana/.test(v) && /⚡ Actions/.test(v));
 });
 
@@ -25811,7 +25811,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .gBar.ap .gSegs i.on { filter: drop-shadow(0 0 4px rgba(251,191,36,.5)) }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0374';
+const APP_VERSION = 'v.0375';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

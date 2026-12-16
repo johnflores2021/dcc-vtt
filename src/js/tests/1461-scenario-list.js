@@ -616,7 +616,7 @@ scenario('Crawlers', 'Range ring and clear vitals', 'Pointing at Testy’s punch
   T.check('Magic Missile reaches both Goblins', lit().includes(near.id) && lit().includes(far.id), lit().length);
   RR.hover = null; rrPaint(); T.check('pointing away hides it', getComputedStyle($('#rangeRing')).display === 'none');
   const v = vitalsHTML(c);
-  T.check('Health shows 3/10, low', /<b>3<\/b>\/10/.test(v) && /vBar hp low/.test(v));
+  T.check('Health shows 3/10, low', /<b>3<\/b>\/10/.test(v) && /[vg]Bar hp low/.test(v));
   T.check('Mana and Actions are there', /🔷 Mana/.test(v) && /⚡ Actions/.test(v));
 });
 
