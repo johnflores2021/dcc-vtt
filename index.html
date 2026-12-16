@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0348</title>
+<title>DCC VTT — Combat Core v.0349</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -25194,7 +25194,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    tools/make_show_skin.py): dark hex-plate buttons with a cyan neon rim, gold "game show" primary buttons, red danger
    buttons, chamfered frames with gold corner brackets, tabs, switches, drop-downs, and WoW-style unit frames
    (chrome portrait ring, textured health trough) for the GM's Party and Hostiles strips.
-   Art is drawn at 2x: slice numbers are image pixels, border widths are half of them. */
+   v.0349: the plain, gold, red and pressed buttons are now cut from the GM's own Gemini-made button
+   (tools/cut_gemini_button.py). Art is drawn at 2x: slice numbers are image pixels, border widths are half of them. */
 skinApply = (orig => function () {
   orig.apply(this, arguments);
   const on = !state.showOff;
@@ -25205,17 +25206,17 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinShow{ --showText:#e3f6fb; --showDim:#9fb6c4; --showGold:#fcd34d; --showFill:linear-gradient(180deg,#0e1420,#070a11) }
   /* ---- buttons: everything that is a plain button, top bar included ---- */
   body.skinShow :is(button,.tb-btn,.tb-pill):not(.tb-item):not(.mdl-x):not(.token):not(.die):not(.dk-card):not(.abBtn):not(.beltSlot):not(#tabs button){
-    border-color:transparent!important;border-image:url(assets/skin/show-btn.png) 16 fill / 8px stretch!important;
+    border-color:transparent!important;border-image:url(assets/skin/show-btn.png) 40 fill / 9px stretch!important;
     border-radius:0!important;background:transparent!important;color:var(--showText);box-shadow:none!important;text-shadow:0 1px 2px #000;
     transition:filter .12s,transform .06s}
   body.skinShow :is(button,.tb-btn,.tb-pill):is(.pri,.on,.amber,.amber-o,.allSet):not(.tb-item):not(.mdl-x):not(.token):not(.die):not(.dk-card):not(.abBtn):not(.beltSlot):not(#tabs button),
   body.skinShow.skinShow .mt-btn.on:not(.tb-item):not(.mdl-x):not(.token):not(.die):not(.dk-card):not(.abBtn):not(.beltSlot):not(#tabs button),body.skinShow.skinShow .tb-menu[open] > .tb-btn:not(.tb-item):not(.mdl-x):not(.token):not(.die):not(.dk-card):not(.abBtn):not(.beltSlot):not(#tabs button){
-    border-image:url(assets/skin/show-btn-primary.png) 16 fill / 8px stretch!important;color:#2a1704!important;text-shadow:0 1px 0 rgba(255,240,200,.5)}
+    border-image:url(assets/skin/show-btn-primary.png) 40 fill / 9px stretch!important;color:#fff1c2!important;text-shadow:0 0 8px rgba(252,191,36,.55),0 1px 2px #000}
   body.skinShow :is(button,.tb-btn,.tb-pill):is(.rose,.danger,.bad,.red):not(.tb-item):not(.mdl-x):not(.token):not(.die):not(.dk-card):not(.abBtn):not(.beltSlot):not(#tabs button){
-    border-image:url(assets/skin/show-btn-danger.png) 16 fill / 8px stretch!important;color:#ffe4ea!important}
+    border-image:url(assets/skin/show-btn-danger.png) 40 fill / 9px stretch!important;color:#ffe4ea!important}
   body.skinShow :is(button,.tb-btn):not(.tb-item):not(.mdl-x):not(.dk-card):not(.abBtn):not(.beltSlot):not(#tabs button):hover:not(:disabled){filter:brightness(1.22) drop-shadow(0 0 6px rgba(34,211,238,.35))}
   body.skinShow :is(button,.tb-btn):not(.tb-item):not(.mdl-x):not(.dk-card):not(.abBtn):not(.beltSlot):not(#tabs button):not(.pri):not(.on):not(.amber):active:not(:disabled){
-    border-image:url(assets/skin/show-btn-pressed.png) 16 fill / 8px stretch!important;transform:translateY(1px)}
+    border-image:url(assets/skin/show-btn-pressed.png) 40 fill / 9px stretch!important;transform:translateY(1px)}
   body.skinShow button:disabled{filter:grayscale(.7) brightness(.65)}
   body.skinShow .mt-btn.on-soft{filter:brightness(1.25) saturate(1.3)}
   /* ---- frames ---- */
@@ -25268,7 +25269,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinShow :is(.deckBars,.packStrip,.tile){border-color:transparent!important;border-image:url(assets/skin/show-frame-card.png) 16 fill / 8px / 2px stretch;border-radius:0!important;background:transparent!important}
   body.skinShow .deckBars{padding:12px 14px}
   body.skinShow .tile b,body.skinShow .tile .v{text-shadow:0 0 8px rgba(34,211,238,.35)}
-  body.skinShow .abBtn:not(.beltSlot){border-color:transparent!important;border-radius:0!important;border-image:url(assets/skin/show-btn.png) 16 fill / 7px stretch!important;background:transparent!important}
+  body.skinShow .abBtn:not(.beltSlot){border-color:transparent!important;border-radius:0!important;border-image:url(assets/skin/show-btn.png) 40 fill / 9px stretch!important;background:transparent!important}
   body.skinShow .abBtn:not(.beltSlot):hover:not(:disabled){filter:brightness(1.22) drop-shadow(0 0 6px rgba(34,211,238,.45))}
   body.skinShow .abBtn.on,body.skinShow .abBtn.sel{border-image-source:url(assets/skin/show-btn-primary.png)!important}
 </style>`);
@@ -25429,7 +25430,7 @@ playerState = (orig => function () {
   return s;
 })(playerState);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0348';
+const APP_VERSION = 'v.0349';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
