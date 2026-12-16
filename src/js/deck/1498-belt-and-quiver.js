@@ -80,7 +80,8 @@ function packStripHTML(t, kind, gm) {
     <div class="packTitle"><b>${P.label}</b><span class="muted small">${n}/${P.n} · ${P.about}</span></div><span class="grow"></span><span class="packChev">${open ? '▾' : '▸'}</span></div>
     ${open ? `<div class="packSlots">${slots}</div>` : ''}</div>`;
 }
-const packsHTML = (t, gm) => !t || t.kind !== 'crawler' || t.dead ? '' : `<div class="packsRow">${packStripHTML(t, 'quiver', gm)}${packStripHTML(t, 'belt', gm)}</div>`;
+// v.0358: the 🧪 Potion Satchel (1549-potion-satchel.js) comes first, when it's set up
+const packsHTML = (t, gm) => !t || t.kind !== 'crawler' || t.dead ? '' : `<div class="packsRow">${PACKS.potions ? packStripHTML(t, 'potions', gm) : ''}${packStripHTML(t, 'quiver', gm)}${packStripHTML(t, 'belt', gm)}</div>`;
 deckHTML = (orig => function () {
   const h = orig.apply(this, arguments), t = tok(deckClaim()); if (!t || deckTab !== 'combat') return h;
   const box = packsHTML(t, false); return box && h.includes('<div class="deckMapBox">') ? h.replace('<div class="deckMapBox">', box + '<div class="deckMapBox">') : h;
