@@ -115,3 +115,17 @@ packRedraw = function () {
 };
 // the old drawn belt is retired
 beltHTML = () => '';
+// v.0366: painted explosive icons (the GM's Gemini set, assets/icons/explosive-<type>.png): round bomb, dynamite stick,
+// molotov, junk can. Used on the deck's Explosives hotkeys and the Bomb Belt slot buttons; the round bomb also became the
+// general 💣 picture (ui-explosive). Item art of its own (assets/items/<name>.png) still wins in the belt slots.
+function explosiveIconSlug(it) { const ty = bombLook(it); return 'explosive-' + ({ goblin: 'stick', stick: 'stick', pipe: 'can', can: 'can', molotov: 'molotov' }[ty] || 'round'); }
+hotkeysHTML = (orig => function (t) { // 1500-icon-art already gave each Explosives hotkey the general 💣 picture: swap in its type
+  const h = orig.apply(this, arguments); if (!h || !t) return h;
+  return h.replace(/(data-exthrow="([^"]+)"[^>]*>(?:\s*<span class="abI[^"]*">\s*)?<img src="assets\/icons\/)ui-explosive(\.png")/g, (m, a, iid, b) => {
+    const it = itemOf(t, iid); return it ? a + explosiveIconSlug(it) + b : m; });
+})(hotkeysHTML);
+slotIcon = (orig => function (it, kind) {
+  if (kind !== 'belt' || !it || !(typeof explosiveOf === 'function' && explosiveOf(it))) return orig.apply(this, arguments);
+  if (packArtImg(itemArtSrc(it), () => packRedraw())) return orig.apply(this, arguments);
+  return `<img src="assets/icons/${explosiveIconSlug(it)}.png" alt="" class="packImg">`;
+})(slotIcon);

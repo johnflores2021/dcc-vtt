@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0365</title>
+<title>DCC VTT — Combat Core v.0366</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -25643,8 +25643,22 @@ packRedraw = function () {
 };
 // the old drawn belt is retired
 beltHTML = () => '';
+// v.0366: painted explosive icons (the GM's Gemini set, assets/icons/explosive-<type>.png): round bomb, dynamite stick,
+// molotov, junk can. Used on the deck's Explosives hotkeys and the Bomb Belt slot buttons; the round bomb also became the
+// general 💣 picture (ui-explosive). Item art of its own (assets/items/<name>.png) still wins in the belt slots.
+function explosiveIconSlug(it) { const ty = bombLook(it); return 'explosive-' + ({ goblin: 'stick', stick: 'stick', pipe: 'can', can: 'can', molotov: 'molotov' }[ty] || 'round'); }
+hotkeysHTML = (orig => function (t) { // 1500-icon-art already gave each Explosives hotkey the general 💣 picture: swap in its type
+  const h = orig.apply(this, arguments); if (!h || !t) return h;
+  return h.replace(/(data-exthrow="([^"]+)"[^>]*>(?:\s*<span class="abI[^"]*">\s*)?<img src="assets\/icons\/)ui-explosive(\.png")/g, (m, a, iid, b) => {
+    const it = itemOf(t, iid); return it ? a + explosiveIconSlug(it) + b : m; });
+})(hotkeysHTML);
+slotIcon = (orig => function (it, kind) {
+  if (kind !== 'belt' || !it || !(typeof explosiveOf === 'function' && explosiveOf(it))) return orig.apply(this, arguments);
+  if (packArtImg(itemArtSrc(it), () => packRedraw())) return orig.apply(this, arguments);
+  return `<img src="assets/icons/${explosiveIconSlug(it)}.png" alt="" class="packImg">`;
+})(slotIcon);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0365';
+const APP_VERSION = 'v.0366';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
