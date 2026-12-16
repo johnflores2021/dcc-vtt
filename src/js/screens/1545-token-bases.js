@@ -4,6 +4,7 @@
    mask (show-token-glow.png) tinted with the token's own colour, so crawlers keep their colours and Mobs stay red.
    v.0354: friend / foe clamps — the gold clamps and studs are blue on crawler bases and red on Mob bases
    (show-token-base-friend / -foe.png, hue-shifted copies of the base; other token kinds keep the gold).
+   v.0357: the base's dark lower wall is solid now (the cut had let it go see-through, leaving only its lines).
    v.0355: the Mob number on the side of the base (.tnum) is gone on every screen and base style (players found it
    confusing); the Mob's name still carries it.
    The face (art + HB ring) is squashed a bit more (0.79, the base's own tilt) so it lies in the base's oval.

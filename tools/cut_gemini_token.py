@@ -20,9 +20,10 @@ row = np.where(neon[cyl] > .5)[0]; hx0, hx1 = row[row < cx].max(), row[row > cx]
 col = np.where(neon[:, int(cx)] > .5)[0]; hy0, hy1 = col[col < cyl].max(), col[col > cyl].min()
 hcx, hcy, hw, hh = (hx0 + hx1) / 2, (hy0 + hy1) / 2, hx1 - hx0, hy1 - hy0
 # body: everything not reachable from the corners through near-black
-L = a.max(2); solid = Image.fromarray(((L > 38) * 255).astype(np.uint8)).copy()
+L = a.max(2); solid = Image.fromarray(((L > 12) * 255).astype(np.uint8)).copy()  # low: the lower wall is very dark (~25-40)
 ImageDraw.floodfill(solid, (0, 0), 128)
-inside = (np.asarray(solid) != 128).astype(np.float32)
+from PIL import ImageFilter
+inside = np.asarray(Image.fromarray(((np.asarray(solid) != 128) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(1.5))).astype(np.float32) / 255
 alpha = np.maximum(inside, np.clip((L - 28) / 110, 0, 1))
 ys, xs = np.where(alpha > .05); M = 10
 x0, x1, y0, y1 = max(0, xs.min() - M), min(W0, xs.max() + M), max(0, ys.min() - M), min(H0, ys.max() + M)

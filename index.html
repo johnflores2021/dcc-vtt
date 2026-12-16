@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0356</title>
+<title>DCC VTT — Combat Core v.0357</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -25403,6 +25403,7 @@ uiTick = (orig => function () {
    mask (show-token-glow.png) tinted with the token's own colour, so crawlers keep their colours and Mobs stay red.
    v.0354: friend / foe clamps — the gold clamps and studs are blue on crawler bases and red on Mob bases
    (show-token-base-friend / -foe.png, hue-shifted copies of the base; other token kinds keep the gold).
+   v.0357: the base's dark lower wall is solid now (the cut had let it go see-through, leaving only its lines).
    v.0355: the Mob number on the side of the base (.tnum) is gone on every screen and base style (players found it
    confusing); the Mob's name still carries it.
    The face (art + HB ring) is squashed a bit more (0.79, the base's own tilt) so it lies in the base's oval.
@@ -25525,7 +25526,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .mobNm.dk .mt{font-size:10px} .mobNm.dk .mn{font-size:14px}
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0356';
+const APP_VERSION = 'v.0357';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
