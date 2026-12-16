@@ -38,7 +38,7 @@ usePower = (orig => function (t, it, target) {
 ammoStack = (orig => function (c, kind) {
   const n = c && c.nocked && itemOf(c, c.nocked);
   if (n && num(n.qty, 1) > 0 && n.ammo && (n.ammo.kind === kind || (!n.ammo.kind && AMMO_RX[kind].test(n.name)))) return n;
-  const plain = (c.inventory || []).filter(i => !i.ammo); // special arrows only fly when nocked
+  const plain = (c.inventory || []).filter(i => !specialAmmo(i)); // special arrows only fly when nocked (v.0389: plain arrows tagged as ammo count as plain)
   return orig({ ...c, inventory: plain }, kind);
 })(ammoStack);
 startRoll = (orig => function (opts) { // remember which ammo this shot used (the ammo wrapper below spends it)

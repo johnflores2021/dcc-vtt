@@ -26,7 +26,7 @@ const itemArtSrc = it => `assets/items/${packArtSlug(it && it.name)}.png`;
 // ---- what fits where ----
 function packFits(kind, it) {
   if (!it || it.lootBox || num(it.qty, 1) <= 0) return false;
-  if (kind === 'quiver') return !!(it.ammo && (/^(bow|crossbow)$/i.test(it.ammo.kind || '') || /arrow|bolt/i.test(it.name || '')));
+  if (kind === 'quiver') return !!(it.ammo && specialAmmo(it) && (/^(bow|crossbow)$/i.test(it.ammo.kind || '') || /arrow|bolt/i.test(it.name || ''))); // v.0389: plain arrows never go in
   if (it.ammo || it.slot !== 'none') return false;
   if (typeof explosiveOf === 'function' && explosiveOf(it)) return true;
   return !!it.consumable && /potion|antidote|elixir|vial|flask|tonic|grenade|bomb|molotov|throw/i.test(`${it.name} ${it.notes || ''}`);

@@ -21,7 +21,10 @@ function ammoStack(c, kind) { // the stack it draws from: an exact name first ("
   const ok = i => i && i.slot === 'none' && num(i.qty, 1) > 0 && AMMO_RX[kind].test(i.name || '');
   return (c.inventory || []).find(i => ok(i) && low(i.name) === low(AMMO_NAME[kind])) || (c.inventory || []).find(ok) || null;
 }
-const ammoLeft = (c, kind) => (c.inventory || []).filter(i => i.slot === 'none' && !i.ammo && AMMO_RX[kind].test(i.name || '')).reduce((a, i) => a + Math.max(0, num(i.qty, 1)), 0);
+// v.0389: "special" ammo is ammo that does something (a debuff, a blast, extra damage, a power); plain arrows tagged as Bow ammo
+// (e.g. made in the Item Maker) still count as the plain stack, so the Bow shows its normal arrows instead of ×0
+const specialAmmo = i => !!(i && (i.power || (i.ammo && Object.keys(i.ammo).some(k => k !== 'kind' && i.ammo[k] != null && i.ammo[k] !== ''))));
+const ammoLeft = (c, kind) => (c.inventory || []).filter(i => i.slot === 'none' && !specialAmmo(i) && AMMO_RX[kind].test(i.name || '')).reduce((a, i) => a + Math.max(0, num(i.qty, 1)), 0);
 const ammoOut = (c, kind) => `${c.name} is out of ${AMMO_NAME[kind]}: each ${kind} Attack needs one. Retrieve or buy more first.`;
 attackBlocked = (orig => function (c, k) {
   const kind = ammoKindFor(c, k); if (kind && !ammoStack(c, kind)) return ammoOut(c, kind);

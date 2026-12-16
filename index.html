@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0388</title>
+<title>DCC VTT — Combat Core v.0389</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -14002,7 +14002,10 @@ function ammoStack(c, kind) { // the stack it draws from: an exact name first ("
   const ok = i => i && i.slot === 'none' && num(i.qty, 1) > 0 && AMMO_RX[kind].test(i.name || '');
   return (c.inventory || []).find(i => ok(i) && low(i.name) === low(AMMO_NAME[kind])) || (c.inventory || []).find(ok) || null;
 }
-const ammoLeft = (c, kind) => (c.inventory || []).filter(i => i.slot === 'none' && !i.ammo && AMMO_RX[kind].test(i.name || '')).reduce((a, i) => a + Math.max(0, num(i.qty, 1)), 0);
+// v.0389: "special" ammo is ammo that does something (a debuff, a blast, extra damage, a power); plain arrows tagged as Bow ammo
+// (e.g. made in the Item Maker) still count as the plain stack, so the Bow shows its normal arrows instead of ×0
+const specialAmmo = i => !!(i && (i.power || (i.ammo && Object.keys(i.ammo).some(k => k !== 'kind' && i.ammo[k] != null && i.ammo[k] !== ''))));
+const ammoLeft = (c, kind) => (c.inventory || []).filter(i => i.slot === 'none' && !specialAmmo(i) && AMMO_RX[kind].test(i.name || '')).reduce((a, i) => a + Math.max(0, num(i.qty, 1)), 0);
 const ammoOut = (c, kind) => `${c.name} is out of ${AMMO_NAME[kind]}: each ${kind} Attack needs one. Retrieve or buy more first.`;
 attackBlocked = (orig => function (c, k) {
   const kind = ammoKindFor(c, k); if (kind && !ammoStack(c, kind)) return ammoOut(c, kind);
@@ -14071,7 +14074,7 @@ usePower = (orig => function (t, it, target) {
 ammoStack = (orig => function (c, kind) {
   const n = c && c.nocked && itemOf(c, c.nocked);
   if (n && num(n.qty, 1) > 0 && n.ammo && (n.ammo.kind === kind || (!n.ammo.kind && AMMO_RX[kind].test(n.name)))) return n;
-  const plain = (c.inventory || []).filter(i => !i.ammo); // special arrows only fly when nocked
+  const plain = (c.inventory || []).filter(i => !specialAmmo(i)); // special arrows only fly when nocked (v.0389: plain arrows tagged as ammo count as plain)
   return orig({ ...c, inventory: plain }, kind);
 })(ammoStack);
 startRoll = (orig => function (opts) { // remember which ammo this shot used (the ammo wrapper below spends it)
@@ -24622,7 +24625,7 @@ const itemArtSrc = it => `assets/items/${packArtSlug(it && it.name)}.png`;
 // ---- what fits where ----
 function packFits(kind, it) {
   if (!it || it.lootBox || num(it.qty, 1) <= 0) return false;
-  if (kind === 'quiver') return !!(it.ammo && (/^(bow|crossbow)$/i.test(it.ammo.kind || '') || /arrow|bolt/i.test(it.name || '')));
+  if (kind === 'quiver') return !!(it.ammo && specialAmmo(it) && (/^(bow|crossbow)$/i.test(it.ammo.kind || '') || /arrow|bolt/i.test(it.name || ''))); // v.0389: plain arrows never go in
   if (it.ammo || it.slot !== 'none') return false;
   if (typeof explosiveOf === 'function' && explosiveOf(it)) return true;
   return !!it.consumable && /potion|antidote|elixir|vial|flask|tonic|grenade|bomb|molotov|throw/i.test(`${it.name} ${it.notes || ''}`);
@@ -25969,7 +25972,7 @@ deckInvHTML = (orig => function () {
   return String(orig.apply(this, arguments) || '').replace(/<div class="muted small" style="margin-top:6px">⚡ Hotlist \(10 slots\)[^<]*<\/div><div class="row chips">[\s\S]*?<\/div>/, '');
 })(deckInvHTML);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0388';
+const APP_VERSION = 'v.0389';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
