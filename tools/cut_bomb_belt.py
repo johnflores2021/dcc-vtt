@@ -16,7 +16,7 @@ fit = full.crop(fb).resize((eb[2] - eb[0], eb[3] - eb[1]), Image.LANCZOS)
 loaded = Image.new('RGBA', (512, 512), (0, 0, 0, 0)); loaded.paste(fit, (eb[0], eb[1]), fit)
 E, L = np.asarray(empty).astype(int), np.asarray(loaded).astype(int)
 diff = (np.abs(E[..., :3] - L[..., :3]).sum(2) > 45) & (L[..., 3] > 160)
-POUCH = [(68, 205, 158, 318), (160, 212, 250, 325), (252, 200, 350, 318), (352, 190, 450, 312)]  # x0, y0, x1, y1
+POUCH = [(68, 178, 158, 318), (160, 178, 250, 325), (252, 178, 350, 318), (352, 172, 450, 312)]  # x0, y0, x1, y1
 for s, (x0, y0, x1, y1) in enumerate(POUCH, 1):
     m = np.zeros((512, 512), np.uint8); m[y0:y1, x0:x1] = diff[y0:y1, x0:x1] * 255
     im = Image.fromarray(m).filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.MinFilter(7))  # close gaps

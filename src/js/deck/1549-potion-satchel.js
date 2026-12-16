@@ -89,7 +89,8 @@ function drawBeltLoaded(cv, t) {
   // v.0361: painted bombs cut from the GM's Gemini edits of this belt (assets/gear/belt/s<slot>-<type>.png, tools/cut_bomb_belt.py)
   // sit behind the pouch rims already, so they go straight on; anything without one is drawn below and gets the fronts redrawn
   const painted = new Set();
-  ids.forEach((id, s) => { const it = id && itemOf(t, id); if (!it) return; let ty = bombLook(it); if (ty !== 'round' && !packArtImg(`assets/gear/belt/s${s + 1}-${ty}.png`, packRedraw)) ty = 'round'; // v.0362: every explosive uses the painted round bomb unless its own painted version exists
+  ids.forEach((id, s) => { const it = id && itemOf(t, id); if (!it) return; const has = k => !!packArtImg(`assets/gear/belt/s${s + 1}-${k}.png`, packRedraw); let ty = bombLook(it); if (ty === 'stick' && !has('stick')) ty = 'goblin'; if (ty !== 'round' && !has(ty)) ty = 'round'; // v.0363: painted goblin dynamite (single sticks) also stands in for plain dynamite
+    // v.0362: every explosive uses the painted round bomb unless its own painted version exists
     const lay = packArtImg(`assets/gear/belt/s${s + 1}-${ty}.png`, packRedraw); if (lay) { g.drawImage(lay, 0, 0, W, W); painted.add(s); } });
   if (painted.size === ids.filter(Boolean).length) return;
   ids.forEach((id, s) => { const it = id && itemOf(t, id), P = BELT_POUCH[s]; if (!it || !P || painted.has(s)) return;
