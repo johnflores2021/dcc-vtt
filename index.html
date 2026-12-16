@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0385</title>
+<title>DCC VTT — Combat Core v.0386</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -25805,6 +25805,7 @@ function deckActionBox() {
   const anchor = body.querySelector('.packsRow') || body.querySelector('.deckMapBox');
   const first = [...body.children].find(e => e.matches && e.matches('.muted.small') && /Attacks happen/.test(e.textContent));
   if (first) first.after(box); else if (anchor) anchor.before(box); else body.prepend(box);
+  if (first) first.remove(); // v.0386 (GM request): no "Attacks happen in Step 4 (Act)." line
   box.after(strayHome);
   const endBtn = body.querySelector('[data-deckendturn]'), endRow = endBtn && (endBtn.closest('.deckBody > *') || endBtn), packs = body.querySelector('.packsRow');
   if (endRow && packs && endRow !== packs) { packs.after(endRow); endRow.classList.add('dkEndTurnRow'); }
@@ -25936,7 +25937,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .tp-barwarn span { text-transform: none; letter-spacing: 0; font-weight: 600; color: #fecaca }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0385';
+const APP_VERSION = 'v.0386';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

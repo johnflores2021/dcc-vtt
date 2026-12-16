@@ -71,6 +71,7 @@ function deckActionBox() {
   const anchor = body.querySelector('.packsRow') || body.querySelector('.deckMapBox');
   const first = [...body.children].find(e => e.matches && e.matches('.muted.small') && /Attacks happen/.test(e.textContent));
   if (first) first.after(box); else if (anchor) anchor.before(box); else body.prepend(box);
+  if (first) first.remove(); // v.0386 (GM request): no "Attacks happen in Step 4 (Act)." line
   box.after(strayHome);
   const endBtn = body.querySelector('[data-deckendturn]'), endRow = endBtn && (endBtn.closest('.deckBody > *') || endBtn), packs = body.querySelector('.packsRow');
   if (endRow && packs && endRow !== packs) { packs.after(endRow); endRow.classList.add('dkEndTurnRow'); }
