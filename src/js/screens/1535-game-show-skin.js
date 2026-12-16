@@ -6,7 +6,8 @@
    (chrome portrait ring, textured health trough) for the GM's Party and Hostiles strips.
    v.0349: the plain, gold, red and pressed buttons are now cut from the GM's own Gemini-made button
    (tools/cut_gemini_button.py), and the Party / Hostiles / selected unit frames from their Gemini-made unit
-   frame (tools/cut_gemini_frame.py: cyan parts go red for Hostiles, gold for the selected card; the gold brackets stay), and the portrait ring from their Gemini-made chrome ring. Art is drawn at 2x: slice numbers are image pixels, border widths are half of them. */
+   frame (tools/cut_gemini_frame.py: cyan parts go red for Hostiles, gold for the selected card; the gold brackets stay), the portrait ring from their Gemini-made chrome ring, and the card / panel / pop-up frames from their
+   Gemini-made square frame with gold corners (tools/cut_gemini_panel.py; the gloss band is taken out of the stretching middle). Art is drawn at 2x: slice numbers are image pixels, border widths are half of them. */
 skinApply = (orig => function () {
   orig.apply(this, arguments);
   const on = !state.showOff;
@@ -31,11 +32,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinShow button:disabled{filter:grayscale(.7) brightness(.65)}
   body.skinShow .mt-btn.on-soft{filter:brightness(1.25) saturate(1.3)}
   /* ---- frames ---- */
-  body.skinShow .sec{border-color:transparent;border-image:url(assets/skin/show-frame-card.png) 16 fill / 8px / 2px stretch;border-radius:0;background:transparent;box-shadow:none}
+  body.skinShow .sec{border-color:transparent;border-image:url(assets/skin/show-frame-card.png) 46 fill / 20px / 3px stretch;border-radius:0;background:transparent;box-shadow:none}
   body.skinShow .sec h3{font:700 13px var(--ui2,var(--hud));text-transform:uppercase;letter-spacing:.12em;color:var(--showGold);text-shadow:0 0 8px rgba(252,211,77,.35),0 1px 0 #000}
   body.skinShow .sec h3::before{content:none}
-  body.skinShow .mt-bar,body.skinShow .tb-drop{border-color:transparent;border-image:url(assets/skin/show-frame-panel.png) 28 fill / 12px / 2px stretch;border-radius:0;background:transparent;box-shadow:0 10px 26px rgba(0,0,0,.6)}
-  body.skinShow .mdl-card{border-color:transparent;border-image:url(assets/skin/show-frame-modal.png) 40 fill / 18px / 4px stretch;border-radius:0;background:transparent;box-shadow:0 30px 80px rgba(0,0,0,.75),0 0 40px rgba(34,211,238,.12)}
+  body.skinShow .mt-bar,body.skinShow .tb-drop{border-color:transparent;border-image:url(assets/skin/show-frame-panel.png) 61 fill / 16px / 4px stretch;border-radius:0;background:transparent;box-shadow:0 10px 26px rgba(0,0,0,.6)}
+  body.skinShow .mdl-card{border-color:transparent;border-image:url(assets/skin/show-frame-modal.png) 76 fill / 24px / 6px stretch;border-radius:0;background:transparent;box-shadow:0 30px 80px rgba(0,0,0,.75),0 0 40px rgba(34,211,238,.12)}
   body.skinShow .mdl-x{border:0!important;border-image:none!important;background:url(assets/skin/show-btn-close.png) center/contain no-repeat!important;
     font-size:0!important;color:transparent!important;box-shadow:none!important;filter:drop-shadow(0 0 4px rgba(244,63,94,.5))}
   body.skinShow .mdl-x *{display:none}
@@ -77,7 +78,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinShow #dock{background:linear-gradient(180deg,#080c14,#05070c)}
   body.skinShow .dk-row{border-bottom-color:rgba(34,211,238,.08)}
   /* ---- player deck: health block, stat tiles, belt and quiver strips, icon action slots ---- */
-  body.skinShow :is(.deckBars,.packStrip,.tile){border-color:transparent!important;border-image:url(assets/skin/show-frame-card.png) 16 fill / 8px / 2px stretch;border-radius:0!important;background:transparent!important}
+  body.skinShow :is(.deckBars,.packStrip,.tile){border-color:transparent!important;border-image:url(assets/skin/show-frame-card.png) 46 fill / 20px / 3px stretch;border-radius:0!important;background:transparent!important}
   body.skinShow .deckBars{padding:12px 14px}
   body.skinShow .tile b,body.skinShow .tile .v{text-shadow:0 0 8px rgba(34,211,238,.35)}
   body.skinShow .abBtn:not(.beltSlot){border-color:transparent!important;border-radius:0!important;border-image:url(assets/skin/show-btn.png) 40 fill / 9px stretch!important;background:transparent!important}
