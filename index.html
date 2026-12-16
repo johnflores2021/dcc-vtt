@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0380</title>
+<title>DCC VTT — Combat Core v.0381</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -25802,6 +25802,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .dkActRow .atkTabs { margin: 0 0 6px !important }
   .dkActBody { min-width: 0 }
 </style>`);
+// v.0381 (GM request): the 🌍 Around you box is retired. Everything in it lives elsewhere: doors open their menu from the map (Open,
+// Peek, Listen, Knock, Barricade, Hold…), items on the ground are in the Inventory tab's "On the ground" strip, spotted traps are on
+// the map, and the barricade objects only ever showed as info.
+envHTML = () => '';
 /* ---------- v.0374: Game Show vitals — the GM's Gemini-made Health, Mana and Actions bars on the player deck ----------
    With the Game Show skin on, the deck's ❤️ Health / 🔷 Mana / ⚡ Actions rows use painted bars (assets/skin/bars/, cut by
    tools/cut_vital_bars.py):
@@ -25901,7 +25905,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .tp-barwarn span { text-transform: none; letter-spacing: 0; font-weight: 600; color: #fecaca }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0380';
+const APP_VERSION = 'v.0381';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
