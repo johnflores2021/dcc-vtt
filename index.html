@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0375</title>
+<title>DCC VTT — Combat Core v.0376</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -21620,7 +21620,7 @@ scenario('Doors', 'A spotted peek brings the beast', 'Testy peeks and a Wolf (a 
 // v.0286: clearer vitals; range ring
 scenario('Crawlers', 'Range ring and clear vitals', 'Pointing at Testy’s punch draws a 5 ft ring: the Goblin 10 ft away isn’t lit up; pointing at Magic Missile lights both Goblins. The deck shows Health, Mana and Actions in big print.', async T => {
   T.board({ cols: 20, rows: 12 });
-  const c = T.crawler({ name: 'Testy', x: 4, y: 5, int: 14, mp: 20, hbSlots: 10, hb: 3, spells: [{ name: 'Magic Missile', rank: 1 }], skills: [{ name: 'Unarmed Combat', rank: 2 }] }); c.hotbar[0] = { type: 'spell', ref: 'Magic Missile' };
+  const c = T.crawler({ name: 'Testy', x: 4, y: 5, int: 14, mp: 20, hbSlots: 10, hb: 2, spells: [{ name: 'Magic Missile', rank: 1 }], skills: [{ name: 'Unarmed Combat', rank: 2 }] }); c.hotbar[0] = { type: 'spell', ref: 'Magic Missile' };
   const near = T.mob({ name: 'Goblin', x: 6, y: 5 }), far = T.mob({ name: 'Far Goblin', x: 17, y: 5 }); T.show(); await T.wait(200);
   T.check('a Spell’s reach comes from its book range', abilityRangeFt('Magic Missile') >= 100, abilityRangeFt('Magic Missile'));
   const lit = () => [...document.querySelectorAll('#tokens .token.inRng')].map(e => e.dataset.id);
@@ -21631,7 +21631,7 @@ scenario('Crawlers', 'Range ring and clear vitals', 'Pointing at Testy’s punch
   T.check('Magic Missile reaches both Goblins', lit().includes(near.id) && lit().includes(far.id), lit().length);
   RR.hover = null; rrPaint(); T.check('pointing away hides it', getComputedStyle($('#rangeRing')).display === 'none');
   const v = vitalsHTML(c);
-  T.check('Health shows 3/10, low', /<b>3<\/b>\/10/.test(v) && /[vg]Bar hp low/.test(v));
+  T.check('Health shows 2/10, low', /<b>2<\/b>\/10/.test(v) && /[vg]Bar hp low/.test(v));
   T.check('Mana and Actions are there', /🔷 Mana/.test(v) && /⚡ Actions/.test(v));
 });
 
@@ -25775,6 +25775,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
      Health Bar's own colour bands, dark when lost; still pulses when low. Over 40 slots it stays one continuous bar.
    • Mana: the glowing blue bar empties from the right as Mana is spent.
    • Actions: one gold block per Action, dark once used.
+   v.0376 (GM request): the bar is green until only 2 or fewer slots are left, then red (no yellow step).
    Frames stretch only in the middle (their gold brackets stay put); numbers come from the cut script's output. */
 const VB = { hp: { side: 38.95, pad: [8.08, 7.98, 8.17, 8.17], gap: 1.9, h: 40 }, mp: { side: 39.51, pad: [7.21, 7.51, 7.7, 7.41], fill: 3.95, h: 24 },
   ap: { side: 19.97, pad: [5.73, 5.94, 5.84, 5.84], gap: 1.79, h: 34 } };
@@ -25786,7 +25787,7 @@ const vbSegs = (n, lit, name) => Array.from({ length: n }, (_, i) => {
   return `<i class="${on ? 'on' : ''}" style="background-image:url(${vbSrc(name(shape, on))})"></i>`; }).join('');
 vitalsHTML = (orig => function (t) {
   if (state.showOff) return orig.apply(this, arguments);
-  const c = state.combat, n = num(t.hbSlots), hb = Math.max(0, num(t.hb)), band = hbBand(hb, n), col = HB_COLORS[band];
+  const c = state.combat, n = num(t.hbSlots), hb = Math.max(0, num(t.hb)), band = hb <= 2 ? 'r' : 'g', col = HB_COLORS[band]; // v.0376: green until 2 or fewer slots are left, then red
   const mpM = mpMax(t), mp = Math.max(0, num(t.mp)), am = actionsMax(t), ap = c.active ? Math.max(0, num(t.actions)) : am;
   const banner = t.dead ? '<div class="vBan dead">💀 Dead</div>' : t.dying != null ? `<div class="vBan dying">🩸 Dying: ${t.dying} round${t.dying === 1 ? '' : 's'} left</div>` : '';
   const hpInner = n <= 40 ? `<div class="gSegs" style="gap:${VB.hp.gap}px">${vbSegs(n, hb, (s, on) => `hp-${s}-${on ? band : 'off'}`)}</div>`
@@ -25811,7 +25812,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .gBar.ap .gSegs i.on { filter: drop-shadow(0 0 4px rgba(251,191,36,.5)) }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0375';
+const APP_VERSION = 'v.0376';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

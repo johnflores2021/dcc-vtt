@@ -605,7 +605,7 @@ scenario('Doors', 'A spotted peek brings the beast', 'Testy peeks and a Wolf (a 
 // v.0286: clearer vitals; range ring
 scenario('Crawlers', 'Range ring and clear vitals', 'Pointing at Testy’s punch draws a 5 ft ring: the Goblin 10 ft away isn’t lit up; pointing at Magic Missile lights both Goblins. The deck shows Health, Mana and Actions in big print.', async T => {
   T.board({ cols: 20, rows: 12 });
-  const c = T.crawler({ name: 'Testy', x: 4, y: 5, int: 14, mp: 20, hbSlots: 10, hb: 3, spells: [{ name: 'Magic Missile', rank: 1 }], skills: [{ name: 'Unarmed Combat', rank: 2 }] }); c.hotbar[0] = { type: 'spell', ref: 'Magic Missile' };
+  const c = T.crawler({ name: 'Testy', x: 4, y: 5, int: 14, mp: 20, hbSlots: 10, hb: 2, spells: [{ name: 'Magic Missile', rank: 1 }], skills: [{ name: 'Unarmed Combat', rank: 2 }] }); c.hotbar[0] = { type: 'spell', ref: 'Magic Missile' };
   const near = T.mob({ name: 'Goblin', x: 6, y: 5 }), far = T.mob({ name: 'Far Goblin', x: 17, y: 5 }); T.show(); await T.wait(200);
   T.check('a Spell’s reach comes from its book range', abilityRangeFt('Magic Missile') >= 100, abilityRangeFt('Magic Missile'));
   const lit = () => [...document.querySelectorAll('#tokens .token.inRng')].map(e => e.dataset.id);
@@ -616,7 +616,7 @@ scenario('Crawlers', 'Range ring and clear vitals', 'Pointing at Testy’s punch
   T.check('Magic Missile reaches both Goblins', lit().includes(near.id) && lit().includes(far.id), lit().length);
   RR.hover = null; rrPaint(); T.check('pointing away hides it', getComputedStyle($('#rangeRing')).display === 'none');
   const v = vitalsHTML(c);
-  T.check('Health shows 3/10, low', /<b>3<\/b>\/10/.test(v) && /[vg]Bar hp low/.test(v));
+  T.check('Health shows 2/10, low', /<b>2<\/b>\/10/.test(v) && /[vg]Bar hp low/.test(v));
   T.check('Mana and Actions are there', /🔷 Mana/.test(v) && /⚡ Actions/.test(v));
 });
 

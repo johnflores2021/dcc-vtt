@@ -5,6 +5,7 @@
      Health Bar's own colour bands, dark when lost; still pulses when low. Over 40 slots it stays one continuous bar.
    • Mana: the glowing blue bar empties from the right as Mana is spent.
    • Actions: one gold block per Action, dark once used.
+   v.0376 (GM request): the bar is green until only 2 or fewer slots are left, then red (no yellow step).
    Frames stretch only in the middle (their gold brackets stay put); numbers come from the cut script's output. */
 const VB = { hp: { side: 38.95, pad: [8.08, 7.98, 8.17, 8.17], gap: 1.9, h: 40 }, mp: { side: 39.51, pad: [7.21, 7.51, 7.7, 7.41], fill: 3.95, h: 24 },
   ap: { side: 19.97, pad: [5.73, 5.94, 5.84, 5.84], gap: 1.79, h: 34 } };
@@ -16,7 +17,7 @@ const vbSegs = (n, lit, name) => Array.from({ length: n }, (_, i) => {
   return `<i class="${on ? 'on' : ''}" style="background-image:url(${vbSrc(name(shape, on))})"></i>`; }).join('');
 vitalsHTML = (orig => function (t) {
   if (state.showOff) return orig.apply(this, arguments);
-  const c = state.combat, n = num(t.hbSlots), hb = Math.max(0, num(t.hb)), band = hbBand(hb, n), col = HB_COLORS[band];
+  const c = state.combat, n = num(t.hbSlots), hb = Math.max(0, num(t.hb)), band = hb <= 2 ? 'r' : 'g', col = HB_COLORS[band]; // v.0376: green until 2 or fewer slots are left, then red
   const mpM = mpMax(t), mp = Math.max(0, num(t.mp)), am = actionsMax(t), ap = c.active ? Math.max(0, num(t.actions)) : am;
   const banner = t.dead ? '<div class="vBan dead">💀 Dead</div>' : t.dying != null ? `<div class="vBan dying">🩸 Dying: ${t.dying} round${t.dying === 1 ? '' : 's'} left</div>` : '';
   const hpInner = n <= 40 ? `<div class="gSegs" style="gap:${VB.hp.gap}px">${vbSegs(n, hb, (s, on) => `hp-${s}-${on ? band : 'off'}`)}</div>`
