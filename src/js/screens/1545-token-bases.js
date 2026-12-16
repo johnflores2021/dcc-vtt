@@ -30,3 +30,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.tokShow .token .face .pet,body.tokShow .token .face .dyingN{transform:scaleY(1.266)}
   body.tokShow .token .face .badges{transform:translateX(-50%) scaleY(1.266)}
 </style>`);
+// v.0378 (GM request): with the Game Show bases on, a crawler's portrait loses its painted silver ring on the board: the picture
+// is zoomed past the frame (its art.json crop share), so the face fills the whole centre of the base. Mobs keep their frames.
+puckZoom = (orig => function (t) {
+  if (!state.showOff && !state.tokBaseOff && t && t.kind === 'crawler') { const k = artKeyFor(t); if (k && artCrop[k]) return Math.round(100 / artCrop[k]) + 2; }
+  return orig.apply(this, arguments);
+})(puckZoom);
