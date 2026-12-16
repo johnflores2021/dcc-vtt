@@ -64,7 +64,7 @@ SEG = {'l': (414, 598), 'm': (1176, 1354), 'r': (2121, 2308)}; SY = (500, 750)
 for k, (sx0, sx1) in SEG.items():
     c = hpm[SY[0]:SY[1], sx0:sx1]; alpha = shape_alpha(c, 'red')
     for band, tgt in (('r', None), ('y', 46), ('g', 128)):
-        save(c if tgt is None else hue(c, tgt), alpha, f'hp-{k}-{band}.png', SY[1] - SY[0] and (SY[1] - SY[0]) * sc)
+        save(c if tgt is None else hue(c, tgt, tol=60, smin=.12), alpha, f'hp-{k}-{band}.png', SY[1] - SY[0] and (SY[1] - SY[0]) * sc)
     save(off(c), alpha, f'hp-{k}-off.png', (SY[1] - SY[0]) * sc)
 # ---------------- Mana ----------------
 F = (328, 873, 2392, 1116); FILL = (403, 946, 2316, 1038)
