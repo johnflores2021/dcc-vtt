@@ -1,0 +1,42 @@
+/* ---------- v.0374: Game Show vitals — the GM's Gemini-made Health, Mana and Actions bars on the player deck ----------
+   With the Game Show skin on, the deck's ❤️ Health / 🔷 Mana / ⚡ Actions rows use painted bars (assets/skin/bars/, cut by
+   tools/cut_vital_bars.py):
+   • Health: one glowing segment per Health Bar slot inside the framed bar (arrow-shaped ends), green → yellow → red with the
+     Health Bar's own colour bands, dark when lost; still pulses when low. Over 40 slots it stays one continuous bar.
+   • Mana: the glowing blue bar empties from the right as Mana is spent.
+   • Actions: one gold block per Action, dark once used.
+   Frames stretch only in the middle (their gold brackets stay put); numbers come from the cut script's output. */
+const VB = { hp: { side: 38.95, pad: [8.08, 7.98, 8.17, 8.17], gap: 1.9, h: 40 }, mp: { side: 39.51, pad: [7.21, 7.51, 7.7, 7.41], fill: 3.95, h: 24 },
+  ap: { side: 19.97, pad: [5.73, 5.94, 5.84, 5.84], gap: 1.79, h: 34 } };
+const vbSrc = f => `assets/skin/bars/${f}.png`;
+const vbFrame = (k, f) => { const g = VB[k], s = Math.round(g.side * 4);
+  return `height:${g.h}px;padding:${g.pad.map(x => x + 'px').join(' ')};border-image:url(${vbSrc(f)}) 0 ${s} 0 ${s} fill / 0 ${g.side}px 0 ${g.side}px stretch`; };
+const vbSegs = (n, lit, name) => Array.from({ length: n }, (_, i) => {
+  const shape = n === 1 ? 'm' : i === 0 ? 'l' : i === n - 1 ? 'r' : 'm', on = i < lit;
+  return `<i class="${on ? 'on' : ''}" style="background-image:url(${vbSrc(name(shape, on))})"></i>`; }).join('');
+vitalsHTML = (orig => function (t) {
+  if (state.showOff) return orig.apply(this, arguments);
+  const c = state.combat, n = num(t.hbSlots), hb = Math.max(0, num(t.hb)), band = hbBand(hb, n), col = HB_COLORS[band];
+  const mpM = mpMax(t), mp = Math.max(0, num(t.mp)), am = actionsMax(t), ap = c.active ? Math.max(0, num(t.actions)) : am;
+  const banner = t.dead ? '<div class="vBan dead">💀 Dead</div>' : t.dying != null ? `<div class="vBan dying">🩸 Dying: ${t.dying} round${t.dying === 1 ? '' : 's'} left</div>` : '';
+  const hpInner = n <= 40 ? `<div class="gSegs" style="gap:${VB.hp.gap}px">${vbSegs(n, hb, (s, on) => `hp-${s}-${on ? band : 'off'}`)}</div>`
+    : `<div class="gFill hpCont" style="width:${Math.round(100 * hb / Math.max(1, n))}%;background:${col}"></div>`;
+  return `<div class="vitals gShow">${banner}
+    <div class="vRow"><span class="vL">❤️ Health</span><span class="vN" style="color:${col}"><b>${hb}</b>/${n}</span></div>
+    <div class="gBar hp ${band === 'r' && hb > 0 ? 'low' : ''}" style="${vbFrame('hp', 'hp-frame')}">${hpInner}</div>
+    ${mpM ? `<div class="vRow"><span class="vL">🔷 Mana</span><span class="vN mp"><b>${mp}</b>/${mpM}</span></div>
+    <div class="gBar mp" style="${vbFrame('mp', 'mp-frame')}"><div class="gFill" style="width:${Math.round(100 * Math.min(mp, mpM) / Math.max(1, mpM))}%;border-image:url(${vbSrc('mp-fill')}) 0 ${Math.round(VB.mp.fill * 4)} 0 ${Math.round(VB.mp.fill * 4)} fill / 0 ${VB.mp.fill}px 0 ${VB.mp.fill}px stretch"></div></div>` : ''}
+    <div class="vRow"><span class="vL">⚡ Actions</span><span class="vN ap"><b>${ap}</b>/${am}</span></div>
+    <div class="gBar ap" style="${vbFrame('ap', 'ap-frame')}"><div class="gSegs" style="gap:${VB.ap.gap}px">${vbSegs(am, ap, (s, on) => `ap-${s}-${on ? 'on' : 'off'}`)}</div></div></div>`;
+})(vitalsHTML);
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .vitals.gShow { gap: 3px }
+  body.skinShow .deckBars:has(.vitals.gShow) { border-image: none !important; padding: 4px 2px !important }
+  .gBar { position: relative; box-sizing: border-box; width: 100%; margin: 0 0 6px; border-style: solid; border-color: transparent }
+  .gBar .gSegs { display: flex; width: 100%; height: 100% }
+  .gBar .gSegs i { flex: 1 1 0; min-width: 0; height: 100%; background: center / 100% 100% no-repeat; transition: filter .25s }
+  .gBar.hp.low .gSegs i.on { animation: vLow 1.2s ease-in-out infinite }
+  .gBar .gFill { height: 100%; max-width: 100%; box-sizing: border-box; border-style: solid; border-color: transparent; transition: width .35s ease; filter: drop-shadow(0 0 4px rgba(56,189,248,.55)) }
+  .gBar .gFill.hpCont { border: 0; border-radius: 3px; filter: none }
+  .gBar.ap .gSegs i.on { filter: drop-shadow(0 0 4px rgba(251,191,36,.5)) }
+</style>`);
