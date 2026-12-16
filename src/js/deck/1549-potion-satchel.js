@@ -56,7 +56,7 @@ function drawSatchel(cv, t) {
   for (const slot of SATCHEL_ORDER) { const id = ids[slot - 1], it = id && itemOf(t, id); if (!it) continue;
     const L = packArtImg(`assets/gear/satchel/s${slot}-${potionLook(it).kind}.png`, packRedraw); if (L) g.drawImage(L, 0, 0, W, W); }
 }
-function bombLook(it) { const n = low(it.name || ''); return /pipe/.test(n) ? 'pipe' : /improvised|\bied\b|can\b/.test(n) ? 'can' : /goblin/.test(n) && /dynamite/.test(n) ? 'goblin' : /dynamite/.test(n) ? 'stick' : 'round'; }
+function bombLook(it) { const n = low(it.name || ''); return /molotov|cocktail|fire ?bomb|incendiar/.test(n) ? 'molotov' : /pipe/.test(n) ? 'pipe' : /improvised|\bied\b|can\b/.test(n) ? 'can' : /goblin/.test(n) && /dynamite/.test(n) ? 'goblin' : /dynamite/.test(n) ? 'stick' : 'round'; }
 function drawBomb(g, kind, cx, base, w) { // drawn standing on 'base' (hidden by the pouch), w = pouch width
   const stick = (x, top, sw, col) => {
     const gr = g.createLinearGradient(x - sw / 2, 0, x + sw / 2, 0); gr.addColorStop(0, '#5a0d0d'); gr.addColorStop(.35, col); gr.addColorStop(.6, '#ef5350'); gr.addColorStop(1, '#4a0a0a');

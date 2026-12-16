@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0363</title>
+<title>DCC VTT — Combat Core v.0364</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -25584,7 +25584,7 @@ function drawSatchel(cv, t) {
   for (const slot of SATCHEL_ORDER) { const id = ids[slot - 1], it = id && itemOf(t, id); if (!it) continue;
     const L = packArtImg(`assets/gear/satchel/s${slot}-${potionLook(it).kind}.png`, packRedraw); if (L) g.drawImage(L, 0, 0, W, W); }
 }
-function bombLook(it) { const n = low(it.name || ''); return /pipe/.test(n) ? 'pipe' : /improvised|\bied\b|can\b/.test(n) ? 'can' : /goblin/.test(n) && /dynamite/.test(n) ? 'goblin' : /dynamite/.test(n) ? 'stick' : 'round'; }
+function bombLook(it) { const n = low(it.name || ''); return /molotov|cocktail|fire ?bomb|incendiar/.test(n) ? 'molotov' : /pipe/.test(n) ? 'pipe' : /improvised|\bied\b|can\b/.test(n) ? 'can' : /goblin/.test(n) && /dynamite/.test(n) ? 'goblin' : /dynamite/.test(n) ? 'stick' : 'round'; }
 function drawBomb(g, kind, cx, base, w) { // drawn standing on 'base' (hidden by the pouch), w = pouch width
   const stick = (x, top, sw, col) => {
     const gr = g.createLinearGradient(x - sw / 2, 0, x + sw / 2, 0); gr.addColorStop(0, '#5a0d0d'); gr.addColorStop(.35, col); gr.addColorStop(.6, '#ef5350'); gr.addColorStop(1, '#4a0a0a');
@@ -25644,7 +25644,7 @@ packRedraw = function () {
 // the old drawn belt is retired
 beltHTML = () => '';
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0363';
+const APP_VERSION = 'v.0364';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
