@@ -129,3 +129,29 @@ slotIcon = (orig => function (it, kind) {
   if (packArtImg(itemArtSrc(it), () => packRedraw())) return orig.apply(this, arguments);
   return `<img src="assets/icons/${explosiveIconSlug(it)}.png" alt="" class="packImg">`;
 })(slotIcon);
+// v.0385 (GM request): a row of three buttons above the packs — 🧪 Potion Satchel · 🏹 Quiver · 💣 Bomb Belt — each shows or hides its
+// box completely (for crawlers who don't use one). Lit = shown. Remembered per device. The ▾ inside each box still folds its slots.
+let packHidden = (() => { try { return JSON.parse(localStorage.getItem('dccvtt.packsHidden')) || {}; } catch (e) { return {}; } })();
+const PACK_ORDER = ['potions', 'quiver', 'belt'];
+function packVisRow(root) {
+  (root || document).querySelectorAll('.packsRow').forEach(row => {
+    if (row.querySelector(':scope > .packVis')) return;
+    row.querySelectorAll(':scope > .packStrip').forEach(s => { s.hidden = !!packHidden[s.dataset.pack]; });
+    row.insertAdjacentHTML('afterbegin', `<div class="packVis">${PACK_ORDER.map(k => `<button class="${packHidden[k] ? '' : 'on'}" data-packvis="${k}" title="${packHidden[k] ? 'Show' : 'Hide'} the ${PACKS[k].label}">${PACKS[k].icon} ${PACKS[k].label}</button>`).join('')}</div>`);
+  });
+}
+if (IS_DECK) renderDeck = (orig => function () { const r = orig.apply(this, arguments); try { packVisRow(document.getElementById('deckApp')); } catch (e) {} return r; })(renderDeck);
+renderSide = (orig => function () { const r = orig.apply(this, arguments); try { if (!IS_PLAYER) packVisRow(document.getElementById('side')); } catch (e) {} return r; })(renderSide);
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-packvis]'); if (!b) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  const k = b.dataset.packvis; packHidden[k] = !packHidden[k]; try { localStorage.setItem('dccvtt.packsHidden', JSON.stringify(packHidden)); } catch (x) {}
+  if (IS_DECK) renderDeck(); else renderSide();
+}, true);
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .packVis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
+  .packVis button { height: 34px; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 2px !important }
+  .packVis button:not(.on) { opacity: .6 }
+  .packVis button img { width: 16px !important; height: 16px !important; margin: 0 !important }
+  .packStrip[hidden] { display: none !important }
+</style>`);
