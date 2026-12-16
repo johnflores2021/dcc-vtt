@@ -5,7 +5,8 @@
    buttons, chamfered frames with gold corner brackets, tabs, switches, drop-downs, and WoW-style unit frames
    (chrome portrait ring, textured health trough) for the GM's Party and Hostiles strips.
    v.0349: the plain, gold, red and pressed buttons are now cut from the GM's own Gemini-made button
-   (tools/cut_gemini_button.py). Art is drawn at 2x: slice numbers are image pixels, border widths are half of them. */
+   (tools/cut_gemini_button.py), and the Party / Hostiles / selected unit frames from their Gemini-made unit
+   frame (tools/cut_gemini_frame.py: cyan parts go red for Hostiles, gold for the selected card; the gold brackets stay). Art is drawn at 2x: slice numbers are image pixels, border widths are half of them. */
 skinApply = (orig => function () {
   orig.apply(this, arguments);
   const on = !state.showOff;
@@ -56,9 +57,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinShow .tb-item.on .tb-state{background-image:url(assets/skin/show-toggle-on.png)}
   /* ---- unit frames: GM dock Party and Hostiles ---- */
   body.skinShow .dk-card,body.skinShow .dk-pcard{border-color:transparent!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
-    border-image:url(assets/skin/show-unit-party.png) 24 fill / 10px stretch!important}
-  body.skinShow .dk-card{border-image-source:url(assets/skin/show-unit-hostile.png)!important;padding:6px 12px 6px 8px!important;min-width:170px;max-width:210px;gap:9px}
-  body.skinShow .dk-pcard{width:214px;padding:6px 12px 6px 10px!important;gap:3px}
+    border-image:url(assets/skin/show-unit-party.png) 92 113 fill / 24px 30px stretch!important}
+  body.skinShow .dk-card{border-image-source:url(assets/skin/show-unit-hostile.png)!important;padding:8px 16px 8px 12px!important;min-width:180px;max-width:210px;gap:9px}
+  body.skinShow .dk-pcard{width:224px;padding:9px 16px 9px 14px!important;gap:3px}
   body.skinShow :is(.dk-card,.dk-pcard).sel{border-image-source:url(assets/skin/show-unit-sel.png)!important;filter:drop-shadow(0 0 8px rgba(252,211,77,.35))}
   body.skinShow .dk-card.tgt{filter:drop-shadow(0 0 8px rgba(244,63,94,.6))}
   body.skinShow .dk-card:hover,body.skinShow .dk-pcard:hover{filter:brightness(1.15)}
