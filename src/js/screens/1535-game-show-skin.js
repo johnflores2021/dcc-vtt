@@ -80,6 +80,14 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   /* ---- player deck: the main tab buttons (Combat, Inspect, Skills…) grouped in one framed box (v.0367) ---- */
   body.skinShow.deck .subtabs:has(> button[data-deck="tab"]){border:1px solid transparent;border-image:url(assets/skin/show-frame-card.png) 46 fill / 20px / 3px stretch;
     padding:12px 12px 10px;margin:10px 0 12px;gap:6px;justify-content:center}
+  /* v.0368: Combat is a tall button on the left (both rows); the rest sit in even rows of four beside it */
+  body.skinShow.deck .subtabs:has(> button[data-deck="tab"]){display:grid;grid-template-columns:1.05fr repeat(4,minmax(0,1fr));grid-auto-rows:minmax(34px,auto);gap:7px 6px;align-items:stretch}
+  body.skinShow.deck .subtabs > button[data-deck="tab"]{margin:0;width:100%;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:11.5px;letter-spacing:0;padding-left:1px!important;padding-right:1px!important}
+  body.skinShow.deck .subtabs > button[data-deck="tab"] img{width:15px!important;height:15px!important;margin:0!important;flex:none}
+  body.skinShow.deck .subtabs > button[data-deck="tab"][data-id="combat"]{grid-row:span 2;flex-direction:column!important;display:flex!important;gap:4px;font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+  body.skinShow.deck .subtabs > button[data-deck="tab"][data-id="combat"] .emoWrap{display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1}
+  body.skinShow.deck .subtabs > button[data-deck="tab"][data-id="combat"] img{width:28px!important;height:28px!important}
+  body.skinShow.deck .subtabs > button[data-deck="tab"] .emoWrap{display:inline-flex;align-items:center;gap:4px}
   /* ---- player deck: health block, stat tiles, belt and quiver strips, icon action slots ---- */
   body.skinShow :is(.deckBars,.packStrip,.tile){border-color:transparent!important;border-image:url(assets/skin/show-frame-card.png) 46 fill / 20px / 3px stretch;border-radius:0!important;background:transparent!important}
   body.skinShow .deckBars{padding:12px 14px}
