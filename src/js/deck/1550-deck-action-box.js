@@ -6,6 +6,8 @@
    Explosives hotkeys are attacks, so they move down into the Attacks row.
    v.0371: in a fight the action bar (📣 Call a Play, Tactics, Intervene, pet Command…) joins the Skills row too, and a name that
    shows twice keeps one button; 🌍 Around you and 🔎 Look for Clues stay outside, just under the box.
+   v.0372: an ⚔️ Attacks / 🛠️ Skills switch at the top shows one row at a time (remembered per device), and ✅ End my turn
+   moves below the Bomb Belt.
    Everything is moved, not rebuilt, so every button keeps its own clicks, hovers and pop-ups. */
 renderDeck = (orig => function () {
   if (IS_DECK && deckAtkTab === 'skills') deckAtkTab = 'hot'; // the Skills tab is now the top row
@@ -14,6 +16,9 @@ renderDeck = (orig => function () {
   try { deckActionBox(); } catch (e) { console.warn('deck action box', e); }
   return r;
 })(renderDeck);
+let deckActView = (() => { try { return localStorage.getItem('dccvtt.deckActView') || 'attacks'; } catch (e) { return 'attacks'; } })();
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-dkactview]'); if (!b) return;
+  deckActView = b.dataset.dkactview; try { localStorage.setItem('dccvtt.deckActView', deckActView); } catch (x) {} renderDeck(); });
 function deckActionBox() {
   const app = document.getElementById('deckApp'), body = app && app.querySelector('.deckBody'), t = tok(deckClaim()); if (!body || !t || body.querySelector('.dkActBox')) return;
   const hk = body.querySelector('.abWrap.hkWrap'), tabs = body.querySelector('.atkTabs');
@@ -55,13 +60,20 @@ function deckActionBox() {
     const b2 = w.querySelector('.abBar') || w; exp.forEach(b => b2.appendChild(b)); }
   body.querySelectorAll(':scope > .muted').forEach(m => { if (/^No attacks\b/.test(m.textContent.trim())) m.remove(); });
   atRow.appendChild(at);
-  box.append(skRow, atRow);
+  // v.0372: one row at a time, picked with an Attacks / Skills switch at the top of the box
+  const view = deckActView === 'skills' ? 'skills' : 'attacks';
+  const sw = document.createElement('div'); sw.className = 'dkActSwitch';
+  sw.innerHTML = `<button class="${view === 'attacks' ? 'on' : ''}" data-dkactview="attacks">⚔️ Attacks</button><button class="${view === 'skills' ? 'on' : ''}" data-dkactview="skills">🛠️ Skills</button>`;
+  skRow.hidden = view !== 'skills'; atRow.hidden = view !== 'attacks';
+  box.append(sw, skRow, atRow);
   const strayHome = document.createDocumentFragment(); strays.forEach(e => strayHome.appendChild(e));
   // where it goes: where the hotkeys / tabs were (top of the Combat tab's action area)
   const anchor = body.querySelector('.packsRow') || body.querySelector('.deckMapBox');
   const first = [...body.children].find(e => e.matches && e.matches('.muted.small') && /Attacks happen/.test(e.textContent));
   if (first) first.after(box); else if (anchor) anchor.before(box); else body.prepend(box);
   box.after(strayHome);
+  const endBtn = body.querySelector('[data-deckendturn]'), endRow = endBtn && (endBtn.closest('.deckBody > *') || endBtn), packs = body.querySelector('.packsRow');
+  if (endRow && packs && endRow !== packs) { packs.after(endRow); endRow.classList.add('dkEndTurnRow'); }
   // panels that were next to the action bar (e.g. 🔎 Look for Clues in a Boss fight) sit right under the box
   body.querySelectorAll(':scope > .rxWrap').forEach(w => { if (!w.children.length) w.remove(); else if (w.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING) box.after(w); });
 }
@@ -70,6 +82,12 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinShow .dkActBox { border-color: transparent; border-image: url(assets/skin/show-frame-card.png) 46 fill / 20px / 3px stretch; border-radius: 0; background: transparent; padding: 12px 12px 10px }
   .dkActRow { display: flex; flex-direction: column; gap: 5px }
   .dkActRow + .dkActRow { padding-top: 8px; border-top: 1px solid rgba(34,211,238,.14) }
+  .dkActRow[hidden] { display: none !important }
+  .dkActRow .dkActLab { display: none }
+  .dkActSwitch { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+  .dkActSwitch button { height: 38px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; display: flex; align-items: center; justify-content: center; gap: 6px }
+  .dkActSwitch button img { width: 18px !important; height: 18px !important }
+  .dkEndTurnRow { margin-top: 10px }
   .dkActLab { font: 800 11px var(--ui2, var(--hud)); letter-spacing: .16em; text-transform: uppercase; color: #67e8f9; text-shadow: 0 0 8px rgba(34,211,238,.45) }
   .dkActRow.attacks .dkActLab { color: #fda4af; text-shadow: 0 0 8px rgba(244,63,94,.45) }
   .dkActRow .abWrap { margin: 0 }
