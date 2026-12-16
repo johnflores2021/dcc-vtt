@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0369</title>
+<title>DCC VTT — Combat Core v.0370</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -25668,8 +25668,68 @@ slotIcon = (orig => function (it, kind) {
   if (packArtImg(itemArtSrc(it), () => packRedraw())) return orig.apply(this, arguments);
   return `<img src="assets/icons/${explosiveIconSlug(it)}.png" alt="" class="packImg">`;
 })(slotIcon);
+/* ---------- v.0370 (GM request): the deck's Skills + Attacks box ----------
+   On the player deck's ⚔️ Combat tab, the icon rows are grouped into one framed box with two labelled rows:
+     • SKILLS (top): the hotkeys (Sneak, Hide, Double Tap, Torch orb…) and then the crawler's non-attack Skills
+       (what the old 🛠 Skills tab showed). Always visible, so the Skills tab button is gone.
+     • ATTACKS (bottom): the ⚡ Hotlist / 📚 Everything else / 💚 Healing switch and the attack icons it shows, as before.
+   Explosives hotkeys are attacks, so they move down into the Attacks row.
+   Everything is moved, not rebuilt, so every button keeps its own clicks, hovers and pop-ups. */
+renderDeck = (orig => function () {
+  if (IS_DECK && deckAtkTab === 'skills') deckAtkTab = 'hot'; // the Skills tab is now the top row
+  const r = orig.apply(this, arguments);
+  if (!IS_DECK || deckTab !== 'combat') return r;
+  try { deckActionBox(); } catch (e) { console.warn('deck action box', e); }
+  return r;
+})(renderDeck);
+function deckActionBox() {
+  const app = document.getElementById('deckApp'), body = app && app.querySelector('.deckBody'), t = tok(deckClaim()); if (!body || !t || body.querySelector('.dkActBox')) return;
+  const hk = body.querySelector('.abWrap.hkWrap'), tabs = body.querySelector('.atkTabs');
+  const atkWraps = [...body.querySelectorAll('.abWrap.icWrap')].filter(w => !w.closest('.packsRow'));
+  if (!hk && !tabs && !atkWraps.length) return;
+  const box = document.createElement('div'); box.className = 'dkActBox';
+  // --- Skills row: hotkeys (minus explosives) + non-attack Skills ---
+  const tmp = document.createElement('div'); tmp.innerHTML = typeof skillsBarHTML === 'function' ? skillsBarHTML(t, true) : '';
+  let sk = tmp.querySelector('.abWrap'); const skBar = sk && sk.querySelector('.abBar');
+  const exp = hk ? [...hk.querySelectorAll('.abBtn[data-exthrow]')] : [];
+  const hkBtns = hk ? [...hk.querySelectorAll('.abBtn')].filter(b => !b.hasAttribute('data-exthrow')) : [];
+  if (!sk) { sk = document.createElement('div'); sk.className = 'abWrap icWrap'; sk.innerHTML = '<div class="abBar"></div>'; }
+  const bar = sk.querySelector('.abBar') || sk;
+  hkBtns.reverse().forEach(b => bar.prepend(b));
+  const noSk = !skBar && tmp.querySelector('.muted');
+  const skRow = document.createElement('div'); skRow.className = 'dkActRow skills';
+  skRow.innerHTML = '<div class="dkActLab">Skills</div>';
+  if (bar.children.length) skRow.appendChild(sk); else skRow.insertAdjacentHTML('beforeend', `<div class="muted small">${noSk ? esc(noSk.textContent) : 'Nothing to use right now.'}</div>`);
+  if (hk) hk.remove();
+  // --- Attacks row: the switch (no Skills button) + the attack icons ---
+  const atRow = document.createElement('div'); atRow.className = 'dkActRow attacks';
+  atRow.innerHTML = '<div class="dkActLab">Attacks</div>';
+  const at = document.createElement('div'); at.className = 'dkActBody';
+  if (tabs) { tabs.querySelectorAll('[data-dkatktab="skills"]').forEach(b => b.remove()); if (tabs.children.length > 1) at.appendChild(tabs); else tabs.remove(); }
+  atkWraps.forEach(w => at.appendChild(w));
+  if (exp.length) { let w = atkWraps.find(x => !x.hidden && !x.classList.contains('healWrap')); if (!w) { w = document.createElement('div'); w.className = 'abWrap icWrap'; w.innerHTML = '<div class="abBar"></div>'; at.appendChild(w); }
+    const b2 = w.querySelector('.abBar') || w; exp.forEach(b => b2.appendChild(b)); }
+  body.querySelectorAll(':scope > .muted').forEach(m => { if (/^No attacks\b/.test(m.textContent.trim())) m.remove(); });
+  atRow.appendChild(at);
+  box.append(skRow, atRow);
+  // where it goes: where the hotkeys / tabs were (top of the Combat tab's action area)
+  const anchor = body.querySelector('.packsRow') || body.querySelector('.deckMapBox');
+  const first = [...body.children].find(e => e.matches && e.matches('.muted.small') && /Attacks happen/.test(e.textContent));
+  if (first) first.after(box); else if (anchor) anchor.before(box); else body.prepend(box);
+}
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .dkActBox { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; padding: 10px 10px 8px; border: 1px solid rgba(148,163,184,.25); border-radius: 12px; background: rgba(255,255,255,.02) }
+  body.skinShow .dkActBox { border-color: transparent; border-image: url(assets/skin/show-frame-card.png) 46 fill / 20px / 3px stretch; border-radius: 0; background: transparent; padding: 12px 12px 10px }
+  .dkActRow { display: flex; flex-direction: column; gap: 5px }
+  .dkActRow + .dkActRow { padding-top: 8px; border-top: 1px solid rgba(34,211,238,.14) }
+  .dkActLab { font: 800 11px var(--ui2, var(--hud)); letter-spacing: .16em; text-transform: uppercase; color: #67e8f9; text-shadow: 0 0 8px rgba(34,211,238,.45) }
+  .dkActRow.attacks .dkActLab { color: #fda4af; text-shadow: 0 0 8px rgba(244,63,94,.45) }
+  .dkActRow .abWrap { margin: 0 }
+  .dkActRow .atkTabs { margin: 0 0 6px !important }
+  .dkActBody { min-width: 0 }
+</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0369';
+const APP_VERSION = 'v.0370';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
