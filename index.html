@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0366</title>
+<title>DCC VTT — Combat Core v.0367</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -25269,6 +25269,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinShow .dk-label.hostile{text-shadow:0 0 8px rgba(251,113,133,.5)} body.skinShow .dk-label.party{text-shadow:0 0 8px rgba(103,232,249,.5)}
   body.skinShow #dock{background:linear-gradient(180deg,#080c14,#05070c)}
   body.skinShow .dk-row{border-bottom-color:rgba(34,211,238,.08)}
+  /* ---- player deck: the main tab buttons (Combat, Inspect, Skills…) grouped in one framed box (v.0367) ---- */
+  body.skinShow.deck .subtabs:has(> button[data-deck="tab"]){border:1px solid transparent;border-image:url(assets/skin/show-frame-card.png) 46 fill / 20px / 3px stretch;
+    padding:12px 12px 10px;margin:10px 0 12px;gap:6px;justify-content:center}
   /* ---- player deck: health block, stat tiles, belt and quiver strips, icon action slots ---- */
   body.skinShow :is(.deckBars,.packStrip,.tile){border-color:transparent!important;border-image:url(assets/skin/show-frame-card.png) 46 fill / 20px / 3px stretch;border-radius:0!important;background:transparent!important}
   body.skinShow .deckBars{padding:12px 14px}
@@ -25658,7 +25661,7 @@ slotIcon = (orig => function (it, kind) {
   return `<img src="assets/icons/${explosiveIconSlug(it)}.png" alt="" class="packImg">`;
 })(slotIcon);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0366';
+const APP_VERSION = 'v.0367';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

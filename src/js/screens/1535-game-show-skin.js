@@ -77,6 +77,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinShow .dk-label.hostile{text-shadow:0 0 8px rgba(251,113,133,.5)} body.skinShow .dk-label.party{text-shadow:0 0 8px rgba(103,232,249,.5)}
   body.skinShow #dock{background:linear-gradient(180deg,#080c14,#05070c)}
   body.skinShow .dk-row{border-bottom-color:rgba(34,211,238,.08)}
+  /* ---- player deck: the main tab buttons (Combat, Inspect, Skills…) grouped in one framed box (v.0367) ---- */
+  body.skinShow.deck .subtabs:has(> button[data-deck="tab"]){border:1px solid transparent;border-image:url(assets/skin/show-frame-card.png) 46 fill / 20px / 3px stretch;
+    padding:12px 12px 10px;margin:10px 0 12px;gap:6px;justify-content:center}
   /* ---- player deck: health block, stat tiles, belt and quiver strips, icon action slots ---- */
   body.skinShow :is(.deckBars,.packStrip,.tile){border-color:transparent!important;border-image:url(assets/skin/show-frame-card.png) 46 fill / 20px / 3px stretch;border-radius:0!important;background:transparent!important}
   body.skinShow .deckBars{padding:12px 14px}
