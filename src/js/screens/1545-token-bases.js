@@ -36,3 +36,31 @@ puckZoom = (orig => function (t) {
   if (!state.showOff && !state.tokBaseOff && t && t.kind === 'crawler') { const k = artKeyFor(t); if (k && artCrop[k]) return Math.round(100 / artCrop[k]) + 2; }
   return orig.apply(this, arguments);
 })(puckZoom);
+// v.0379 (GM request): crawler tokens on the Game Show bases drop their Health and Mana rings. The portrait takes that room, and a red
+// veil drops down over it from the top by how much Health is lost (full portrait = full Health; dead = fully red and dark).
+// Mana stays on the player's own deck and the GM's panels (and the GM hover card); attacker / target rings still show.
+const tokPlain = t => !state.showOff && !state.tokBaseOff && t && t.kind === 'crawler';
+tokenGeom = (orig => function (t, d) {
+  const g = orig.apply(this, arguments); if (!tokPlain(t)) return g;
+  return { ...g, rDisc: g.rSel - 1.5 };
+})(tokenGeom);
+tokenRing = (orig => function (t, d, isAtk, isTgt) {
+  if (!tokPlain(t)) return orig.apply(this, arguments);
+  const { rSel, rDisc } = tokenGeom(t, d), c = d / 2, n = Math.max(1, num(t.hbSlots)), lost = Math.min(1, Math.max(0, 1 - num(t.hb) / n));
+  let g = '';
+  if (isAtk) g += `<circle cx="${c}" cy="${c}" r="${rSel}" fill="none" stroke="#4ade80" stroke-width="2.5"/>`;
+  if (isTgt) g += `<circle cx="${c}" cy="${c}" r="${rSel}" fill="none" stroke="#f43f5e" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+  const id = 'hv' + String(t.id).replace(/\W/g, ''), top = c - rDisc, h = 2 * rDisc * lost;
+  const veil = lost > 0 ? `<svg class="hpveil ${t.dead ? 'dead' : t.dying != null ? 'dying' : ''}" width="${d}" height="${d}" viewBox="0 0 ${d} ${d}"><defs><clipPath id="${id}"><circle cx="${c}" cy="${c}" r="${rDisc}"/></clipPath></defs>
+    <g clip-path="url(#${id})"><rect x="0" y="${top}" width="${d}" height="${h}" fill="${t.dead ? 'rgba(60,0,0,.82)' : 'rgba(220,30,40,.5)'}"/>${!t.dead && lost < 1 ? `<rect x="0" y="${top + h - 1}" width="${d}" height="2" fill="rgba(255,120,120,.9)"/>` : ''}</g></svg>` : '';
+  return `<svg class="ring" width="${d}" height="${d}" viewBox="0 0 ${d} ${d}">${g}</svg>${veil}`;
+})(tokenRing);
+hoverCardHTML = (orig => function (t) { // the GM can still see a crawler's Mana at a glance
+  const h = orig.apply(this, arguments); if (!t || t.kind !== 'crawler' || !mpMax(t)) return h;
+  return h.replace('<span>Evade', `<span style="color:#67e8f9">🔷 MP ${num(t.mp)}/${mpMax(t)}</span><span>Evade`);
+})(hoverCardHTML);
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .token .face .hpveil { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none }
+  .token .face .hpveil.dying { animation: vLow 1.2s ease-in-out infinite }
+  @keyframes vLow { 50% { filter: brightness(1.6) } }
+</style>`);
