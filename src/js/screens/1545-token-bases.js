@@ -2,6 +2,8 @@
    With the Game Show skin on (and Toggles → Game Show token bases on), each token's drawn puck (wall + top) is swapped for
    the painted base from assets/skin/show-token-base.png, cut by tools/cut_gemini_token.py. Its neon ring is a separate white
    mask (show-token-glow.png) tinted with the token's own colour, so crawlers keep their colours and Mobs stay red.
+   v.0354: friend / foe clamps — the gold clamps and studs are blue on crawler bases and red on Mob bases
+   (show-token-base-friend / -foe.png, hue-shifted copies of the base; other token kinds keep the gold).
    The face (art + HB ring) is squashed a bit more (0.79, the base's own tilt) so it lies in the base's oval.
    Numbers from the cut: hole width 0.7515 of the image, hole centre (0.5003, 0.3852) of the image width, image h/w 0.8789.
    The hole is made 0.95 of the token so the tinted neon shows just outside the HB ring: image width 0.95 / 0.7515 = 126.4%. */
@@ -16,6 +18,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.tokShow .token :is(.sbase,.sglow){display:block;position:absolute;pointer-events:none;width:126.4%;height:111.1%;left:-13.2%;
     top:calc(1.31% - var(--w,0px) * .5)}
   body.tokShow .token .sbase{background:url(assets/skin/show-token-base.png) center/100% 100% no-repeat;filter:drop-shadow(0 2px 3px rgba(0,0,0,.7))}
+  body.tokShow .token.crawler .sbase{background-image:url(assets/skin/show-token-base-friend.png)}
+  body.tokShow .token.mob .sbase{background-image:url(assets/skin/show-token-base-foe.png)}
   body.tokShow .token .sglow{background:var(--pc);-webkit-mask:url(assets/skin/show-token-glow.png) center/100% 100% no-repeat;mask:url(assets/skin/show-token-glow.png) center/100% 100% no-repeat;
     filter:drop-shadow(0 0 2px var(--pc)) brightness(1.25)}
   body.tokShow .token .face{transform:translateY(calc(var(--w,0px) * -.5)) scaleY(.79)}

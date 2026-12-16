@@ -40,3 +40,22 @@ out(np.full_like(a, 255), glowA, 'show-token-glow.png')
 info = {'img_h_over_w': round(size[1] / size[0], 4), 'hole_w': round(hw / (x1 - x0), 4),
         'hole_cx': round((hcx - x0) / (x1 - x0), 4), 'hole_cy': round((hcy - y0) / (x1 - x0), 4), 'tilt': round(hh / hw, 4)}
 print(json.dumps(info))
+
+# ---- friend / foe versions: the gold clamps and studs turn blue (crawlers) or red (Mobs), shading kept ----
+def hue_shift(rgb, target_deg, only=(20, 70), sat=1.0, val=1.0):
+    f = rgb / 255; mx, mn = f.max(2), f.min(2); d = mx - mn
+    s = np.where(mx > 0, d / np.maximum(mx, 1e-6), 0)
+    r, g, b = f[..., 0], f[..., 1], f[..., 2]
+    hh = np.where(d == 0, 0, np.where(mx == r, ((g - b) / np.maximum(d, 1e-6)) % 6, np.where(mx == g, (b - r) / np.maximum(d, 1e-6) + 2, (r - g) / np.maximum(d, 1e-6) + 4))) * 60
+    sel = (hh >= only[0]) & (hh <= only[1]) & (s > .18)
+    H = np.where(sel, target_deg, hh) / 60; S = np.where(sel, np.clip(s * sat, 0, 1), s); V = np.where(sel, np.clip(mx * val, 0, 1), mx)
+    i = np.floor(H).astype(int) % 6; ff = H - np.floor(H)
+    p, q, t = V * (1 - S), V * (1 - S * ff), V * (1 - S * (1 - ff))
+    out = np.zeros_like(f)
+    for n, (R, G, B) in enumerate([(V, t, p), (q, V, p), (p, V, t), (p, q, V), (t, p, V), (V, p, q)]):
+        m = i == n; out[..., 0][m], out[..., 1][m], out[..., 2][m] = R[m], G[m], B[m]
+    return out * 255
+base = rgb / np.maximum(alpha[..., None], 1e-3)
+out(hue_shift(base, 212, sat=1.35, val=1.0), alpha, 'show-token-base-friend.png')
+out(hue_shift(base, 356, sat=1.45, val=0.95), alpha, 'show-token-base-foe.png')
+print('wrote show-token-base-friend.png, show-token-base-foe.png')
