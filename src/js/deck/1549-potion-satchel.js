@@ -89,7 +89,7 @@ function drawBeltLoaded(cv, t) {
   // v.0361: painted bombs cut from the GM's Gemini edits of this belt (assets/gear/belt/s<slot>-<type>.png, tools/cut_bomb_belt.py)
   // sit behind the pouch rims already, so they go straight on; anything without one is drawn below and gets the fronts redrawn
   const painted = new Set();
-  ids.forEach((id, s) => { const it = id && itemOf(t, id); if (!it) return; let ty = bombLook(it); if (ty === 'can' && packArtImg(`assets/gear/belt/s${s + 1}-can.png`, packRedraw) === false) ty = 'round';
+  ids.forEach((id, s) => { const it = id && itemOf(t, id); if (!it) return; let ty = bombLook(it); if (ty !== 'round' && !packArtImg(`assets/gear/belt/s${s + 1}-${ty}.png`, packRedraw)) ty = 'round'; // v.0362: every explosive uses the painted round bomb unless its own painted version exists
     const lay = packArtImg(`assets/gear/belt/s${s + 1}-${ty}.png`, packRedraw); if (lay) { g.drawImage(lay, 0, 0, W, W); painted.add(s); } });
   if (painted.size === ids.filter(Boolean).length) return;
   ids.forEach((id, s) => { const it = id && itemOf(t, id), P = BELT_POUCH[s]; if (!it || !P || painted.has(s)) return;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0361</title>
+<title>DCC VTT — Combat Core v.0362</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -25617,7 +25617,7 @@ function drawBeltLoaded(cv, t) {
   // v.0361: painted bombs cut from the GM's Gemini edits of this belt (assets/gear/belt/s<slot>-<type>.png, tools/cut_bomb_belt.py)
   // sit behind the pouch rims already, so they go straight on; anything without one is drawn below and gets the fronts redrawn
   const painted = new Set();
-  ids.forEach((id, s) => { const it = id && itemOf(t, id); if (!it) return; let ty = bombLook(it); if (ty === 'can' && packArtImg(`assets/gear/belt/s${s + 1}-can.png`, packRedraw) === false) ty = 'round';
+  ids.forEach((id, s) => { const it = id && itemOf(t, id); if (!it) return; let ty = bombLook(it); if (ty !== 'round' && !packArtImg(`assets/gear/belt/s${s + 1}-${ty}.png`, packRedraw)) ty = 'round'; // v.0362: every explosive uses the painted round bomb unless its own painted version exists
     const lay = packArtImg(`assets/gear/belt/s${s + 1}-${ty}.png`, packRedraw); if (lay) { g.drawImage(lay, 0, 0, W, W); painted.add(s); } });
   if (painted.size === ids.filter(Boolean).length) return;
   ids.forEach((id, s) => { const it = id && itemOf(t, id), P = BELT_POUCH[s]; if (!it || !P || painted.has(s)) return;
@@ -25643,7 +25643,7 @@ packRedraw = function () {
 // the old drawn belt is retired
 beltHTML = () => '';
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0361';
+const APP_VERSION = 'v.0362';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
