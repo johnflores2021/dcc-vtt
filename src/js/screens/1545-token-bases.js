@@ -4,6 +4,8 @@
    mask (show-token-glow.png) tinted with the token's own colour, so crawlers keep their colours and Mobs stay red.
    v.0354: friend / foe clamps — the gold clamps and studs are blue on crawler bases and red on Mob bases
    (show-token-base-friend / -foe.png, hue-shifted copies of the base; other token kinds keep the gold).
+   v.0355: the Mob number on the side of the base (.tnum) is gone on every screen and base style (players found it
+   confusing); the Mob's name still carries it.
    The face (art + HB ring) is squashed a bit more (0.79, the base's own tilt) so it lies in the base's oval.
    Numbers from the cut: hole width 0.7515 of the image, hole centre (0.5003, 0.3852) of the image width, image h/w 0.8789.
    The hole is made 0.95 of the token so the tinted neon shows just outside the HB ring: image width 0.95 / 0.7515 = 126.4%. */
@@ -22,6 +24,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.tokShow .token.mob .sbase{background-image:url(assets/skin/show-token-base-foe.png)}
   body.tokShow .token .sglow{background:var(--pc);-webkit-mask:url(assets/skin/show-token-glow.png) center/100% 100% no-repeat;mask:url(assets/skin/show-token-glow.png) center/100% 100% no-repeat;
     filter:drop-shadow(0 0 2px var(--pc)) brightness(1.25)}
+  .token .tnum{display:none}
   body.tokShow .token .face{transform:translateY(calc(var(--w,0px) * -.5)) scaleY(.79)}
   body.tokShow .token .face .pet,body.tokShow .token .face .dyingN{transform:scaleY(1.266)}
   body.tokShow .token .face .badges{transform:translateX(-50%) scaleY(1.266)}
