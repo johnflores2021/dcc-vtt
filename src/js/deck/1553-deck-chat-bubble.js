@@ -25,3 +25,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .dkChat input { min-width: 0 }
   .dkChatBtn.on { filter: brightness(1.3) }
 </style>`);
+// v.0388 (GM request): the deck's Inventory tab no longer repeats the ⚡ Hotlist strip (the Combat tab shows it); each item still
+// has its → Hotlist button.
+deckInvHTML = (orig => function () {
+  return String(orig.apply(this, arguments) || '').replace(/<div class="muted small" style="margin-top:6px">⚡ Hotlist \(10 slots\)[^<]*<\/div><div class="row chips">[\s\S]*?<\/div>/, '');
+})(deckInvHTML);
