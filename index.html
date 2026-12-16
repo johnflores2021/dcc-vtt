@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0368</title>
+<title>DCC VTT — Combat Core v.0369</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -25271,15 +25271,15 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinShow .dk-row{border-bottom-color:rgba(34,211,238,.08)}
   /* ---- player deck: the main tab buttons (Combat, Inspect, Skills…) grouped in one framed box (v.0367) ---- */
   body.skinShow.deck .subtabs:has(> button[data-deck="tab"]){border:1px solid transparent;border-image:url(assets/skin/show-frame-card.png) 46 fill / 20px / 3px stretch;
-    padding:12px 12px 10px;margin:10px 0 12px;gap:6px;justify-content:center}
+    padding:11px 9px 10px;margin:10px 0 12px;gap:6px;justify-content:center}
   /* v.0368: Combat is a tall button on the left (both rows); the rest sit in even rows of four beside it */
-  body.skinShow.deck .subtabs:has(> button[data-deck="tab"]){display:grid;grid-template-columns:1.05fr repeat(4,minmax(0,1fr));grid-auto-rows:minmax(34px,auto);gap:7px 6px;align-items:stretch}
-  body.skinShow.deck .subtabs > button[data-deck="tab"]{margin:0;width:100%;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:11.5px;letter-spacing:0;padding-left:1px!important;padding-right:1px!important}
-  body.skinShow.deck .subtabs > button[data-deck="tab"] img{width:15px!important;height:15px!important;margin:0!important;flex:none}
-  body.skinShow.deck .subtabs > button[data-deck="tab"][data-id="combat"]{grid-row:span 2;flex-direction:column!important;display:flex!important;gap:4px;font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+  body.skinShow.deck .subtabs:has(> button[data-deck="tab"]){display:grid;grid-template-columns:.78fr repeat(4,minmax(0,1fr));grid-auto-rows:minmax(40px,auto);gap:7px 5px;align-items:stretch}
+  body.skinShow.deck .subtabs > button[data-deck="tab"]{margin:0;width:100%;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:12px;letter-spacing:0;padding-left:1px!important;padding-right:1px!important}
+  body.skinShow.deck .subtabs > button[data-deck="tab"] img{width:16px!important;height:16px!important;margin:0!important;flex:none}
+  body.skinShow.deck .subtabs > button[data-deck="tab"][data-id="combat"]{grid-row:span 2;flex-direction:column!important;display:flex!important;gap:4px;font-size:11.5px;font-weight:800;letter-spacing:.03em;text-transform:uppercase}
   body.skinShow.deck .subtabs > button[data-deck="tab"][data-id="combat"] .emoWrap{display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1}
   body.skinShow.deck .subtabs > button[data-deck="tab"][data-id="combat"] img{width:28px!important;height:28px!important}
-  body.skinShow.deck .subtabs > button[data-deck="tab"] .emoWrap{display:inline-flex;align-items:center;gap:4px}
+  body.skinShow.deck .subtabs > button[data-deck="tab"] .emoWrap{display:inline-flex;align-items:center;gap:3px}
   /* ---- player deck: health block, stat tiles, belt and quiver strips, icon action slots ---- */
   body.skinShow :is(.deckBars,.packStrip,.tile){border-color:transparent!important;border-image:url(assets/skin/show-frame-card.png) 46 fill / 20px / 3px stretch;border-radius:0!important;background:transparent!important}
   body.skinShow .deckBars{padding:12px 14px}
@@ -25669,7 +25669,7 @@ slotIcon = (orig => function (it, kind) {
   return `<img src="assets/icons/${explosiveIconSlug(it)}.png" alt="" class="packImg">`;
 })(slotIcon);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0368';
+const APP_VERSION = 'v.0369';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
