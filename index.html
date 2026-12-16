@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0359</title>
+<title>DCC VTT — Combat Core v.0360</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -25567,20 +25567,77 @@ packStripHTML = (orig => function (t, kind) {
   return kind === 'potions' ? h.replace(/\(1 Action from the belt\)/g, '(1 Action from the satchel)') : h;
 })(packStripHTML);
 // header art for the satchel (and anything else that isn't the quiver): the picture, or its emoji until the art exists
+// v.0360: like the Quiver, the art shows what's in it.
+//   Satchel: the empty bag (potion-satchel-empty.png) with one painted bottle per filled slot, recoloured for the potion's
+//   kind (assets/gear/satchel/s<slot>-<kind>.png, cut by tools/cut_potion_satchel.py). Drawn back to front: 4, 2, 1, 3.
+//   Bomb Belt: each filled slot's explosive sticks up out of its pouch (item art if there is any, otherwise a drawn stick of
+//   dynamite, goblin bundle, pipe bomb, tin-can IED or round bomb), then the pouch fronts are drawn back over them.
+const SATCHEL_ORDER = [4, 2, 1, 3];
+const BELT_POUCH = [ // 512-px art: pouch mouth (left x, right x, rim y at each end) and how low the front goes
+  { x0: 78, x1: 148, y0: 290, y1: 284, bot: 362 }, { x0: 170, x1: 240, y0: 300, y1: 296, bot: 388 },
+  { x0: 264, x1: 336, y0: 300, y1: 287, bot: 380 }, { x0: 364, x1: 438, y0: 290, y1: 280, bot: 370 }];
+function drawSatchel(cv, t) {
+  const g = cv.getContext('2d'), W = cv.width, P = PACKS.potions, ids = packsOf(t).potions;
+  const empty = packArtImg('assets/gear/potion-satchel-empty.png', packRedraw); g.clearRect(0, 0, W, W);
+  if (!empty) { const b = packArtImg(P.art, packRedraw); if (b) g.drawImage(b, 0, 0, W, W); else { g.font = `${W * .55}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(P.icon, W / 2, W / 2); } return; }
+  g.drawImage(empty, 0, 0, W, W);
+  for (const slot of SATCHEL_ORDER) { const id = ids[slot - 1], it = id && itemOf(t, id); if (!it) continue;
+    const L = packArtImg(`assets/gear/satchel/s${slot}-${potionLook(it).kind}.png`, packRedraw); if (L) g.drawImage(L, 0, 0, W, W); }
+}
+function bombLook(it) { const n = low(it.name || ''); return /pipe/.test(n) ? 'pipe' : /improvised|\bied\b|can\b/.test(n) ? 'can' : /goblin/.test(n) && /dynamite/.test(n) ? 'goblin' : /dynamite/.test(n) ? 'stick' : 'round'; }
+function drawBomb(g, kind, cx, base, w) { // drawn standing on 'base' (hidden by the pouch), w = pouch width
+  const stick = (x, top, sw, col) => {
+    const gr = g.createLinearGradient(x - sw / 2, 0, x + sw / 2, 0); gr.addColorStop(0, '#5a0d0d'); gr.addColorStop(.35, col); gr.addColorStop(.6, '#ef5350'); gr.addColorStop(1, '#4a0a0a');
+    g.fillStyle = gr; g.fillRect(x - sw / 2, top, sw, base - top); g.fillStyle = 'rgba(255,240,210,.85)'; g.fillRect(x - sw / 2, top + (base - top) * .3, sw, (base - top) * .14);
+    g.fillStyle = '#3b2412'; g.beginPath(); g.ellipse(x, top, sw / 2, sw / 5, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#d6c2a0'; g.lineWidth = Math.max(2, sw / 7); g.beginPath(); g.moveTo(x, top); g.quadraticCurveTo(x + sw * .6, top - sw * .9, x + sw * .2, top - sw * 1.5); g.stroke();
+    g.fillStyle = '#fbbf24'; g.beginPath(); g.arc(x + sw * .2, top - sw * 1.5, sw / 5, 0, Math.PI * 2); g.fill(); };
+  if (kind === 'stick') stick(cx, base - w * 1.25, w * .34, '#c62828');
+  else if (kind === 'goblin') { const sw = w * .26; [-1, 0, 1].forEach(k => stick(cx + k * sw * .95, base - w * (k ? 1.05 : 1.25), sw, k ? '#b71c1c' : '#c62828'));
+    g.fillStyle = 'rgba(190,195,200,.9)'; g.fillRect(cx - sw * 1.5, base - w * .72, sw * 3, sw * .55); }
+  else if (kind === 'pipe') { const pw = w * .42, top = base - w * 1.05, gr = g.createLinearGradient(cx - pw / 2, 0, cx + pw / 2, 0);
+    gr.addColorStop(0, '#3f3a36'); gr.addColorStop(.4, '#8d6e63'); gr.addColorStop(.6, '#a1887f'); gr.addColorStop(1, '#2e2a27'); g.fillStyle = gr; g.fillRect(cx - pw / 2, top, pw, base - top);
+    g.fillStyle = '#5d4037'; g.fillRect(cx - pw / 2 - 3, top - 4, pw + 6, 10); g.fillStyle = 'rgba(200,200,205,.85)'; g.fillRect(cx - pw / 2, top + (base - top) * .4, pw, 9);
+    g.strokeStyle = '#d6c2a0'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, top - 4); g.quadraticCurveTo(cx + 14, top - 20, cx + 6, top - 30); g.stroke(); }
+  else if (kind === 'can') { const cw = w * .62, top = base - w * .95, gr = g.createLinearGradient(cx - cw / 2, 0, cx + cw / 2, 0);
+    gr.addColorStop(0, '#546e7a'); gr.addColorStop(.45, '#cfd8dc'); gr.addColorStop(1, '#455a64'); g.fillStyle = gr; g.fillRect(cx - cw / 2, top, cw, base - top);
+    g.fillStyle = '#90a4ae'; g.beginPath(); g.ellipse(cx, top, cw / 2, cw / 7, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#ef4444'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 6, top); g.lineTo(cx - 12, top - 16); g.stroke(); g.strokeStyle = '#3b82f6'; g.beginPath(); g.moveTo(cx + 5, top); g.lineTo(cx + 12, top - 14); g.stroke();
+    g.fillStyle = '#ef4444'; g.beginPath(); g.arc(cx, top + 14, 5, 0, Math.PI * 2); g.fill(); }
+  else { const r = w * .36, cy = base - w * .55, gr = g.createRadialGradient(cx - r * .35, cy - r * .35, r * .1, cx, cy, r);
+    gr.addColorStop(0, '#6b7280'); gr.addColorStop(1, '#111827'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#4b5563'; g.fillRect(cx - r * .3, cy - r - 8, r * .6, 10); g.strokeStyle = '#d6c2a0'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy - r - 8); g.quadraticCurveTo(cx + 14, cy - r - 22, cx + 6, cy - r - 32); g.stroke(); }
+}
+function drawBeltLoaded(cv, t) {
+  const g = cv.getContext('2d'), W = cv.width, k = W / 512, b = packArtImg(PACKS.belt.art, packRedraw); g.clearRect(0, 0, W, W);
+  if (!b) { g.font = `${W * .55}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💣', W / 2, W / 2); return; }
+  g.drawImage(b, 0, 0, W, W);
+  const ids = packsOf(t).belt; if (!ids.some(Boolean)) return;
+  const L = document.createElement('canvas'); L.width = L.height = 512; const c = L.getContext('2d');
+  ids.forEach((id, s) => { const it = id && itemOf(t, id), P = BELT_POUCH[s]; if (!it || !P) return;
+    const w = P.x1 - P.x0, cx = (P.x0 + P.x1) / 2, base = (P.y0 + P.y1) / 2 + w * .45, art = packArtImg(itemArtSrc(it), packRedraw);
+    if (art) { const h = w * 1.5; c.drawImage(art, cx - h / 2, base - h, h, h); } else drawBomb(c, bombLook(it), cx, base, w); });
+  // pouch fronts back over the bombs
+  c.save(); c.beginPath(); BELT_POUCH.forEach(P => { c.moveTo(P.x0 - 4, P.y0); c.lineTo(P.x1 + 4, P.y1); c.lineTo(P.x1 + 4, P.bot); c.lineTo(P.x0 - 4, P.bot); c.closePath(); });
+  c.clip(); c.drawImage(b, 0, 0, 512, 512); c.restore();
+  g.drawImage(L, 0, 0, W, W);
+}
 packRedraw = function () {
   document.querySelectorAll('canvas[data-packart]').forEach(cv => {
     const t = tok(cv.dataset.cid), kind = cv.dataset.packart; if (!t) return;
     try {
       if (kind === 'quiver') return drawQuiver(cv, t);
+      if (kind === 'potions') return drawSatchel(cv, t);
+      if (kind === 'belt') return drawBeltLoaded(cv, t);
       const g = cv.getContext('2d'), P = PACKS[kind], b = packArtImg(P.art, packRedraw); g.clearRect(0, 0, cv.width, cv.height);
       if (b) g.drawImage(b, 0, 0, cv.width, cv.height); else { g.font = `${cv.width * .55}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(P.icon, cv.width / 2, cv.height / 2); }
-    } catch (e) {}
+    } catch (e) { console.warn('pack art', e); }
   });
 };
 // the old drawn belt is retired
 beltHTML = () => '';
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0359';
+const APP_VERSION = 'v.0360';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
