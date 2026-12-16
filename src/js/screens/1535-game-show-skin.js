@@ -6,7 +6,7 @@
    (chrome portrait ring, textured health trough) for the GM's Party and Hostiles strips.
    v.0349: the plain, gold, red and pressed buttons are now cut from the GM's own Gemini-made button
    (tools/cut_gemini_button.py), and the Party / Hostiles / selected unit frames from their Gemini-made unit
-   frame (tools/cut_gemini_frame.py: cyan parts go red for Hostiles, gold for the selected card; the gold brackets stay). Art is drawn at 2x: slice numbers are image pixels, border widths are half of them. */
+   frame (tools/cut_gemini_frame.py: cyan parts go red for Hostiles, gold for the selected card; the gold brackets stay), and the portrait ring from their Gemini-made chrome ring. Art is drawn at 2x: slice numbers are image pixels, border widths are half of them. */
 skinApply = (orig => function () {
   orig.apply(this, arguments);
   const on = !state.showOff;
@@ -64,9 +64,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinShow .dk-card.tgt{filter:drop-shadow(0 0 8px rgba(244,63,94,.6))}
   body.skinShow .dk-card:hover,body.skinShow .dk-pcard:hover{filter:brightness(1.15)}
   body.skinShow .dk-pic{position:relative;border:0!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.6)}
-  body.skinShow .dk-pic::after{content:"";position:absolute;inset:-5px;background:url(assets/skin/show-ring.png) center/contain no-repeat;pointer-events:none}
-  body.skinShow .dk-card .dk-pic{width:34px!important;height:34px!important;margin-left:4px}
-  body.skinShow .dk-pcard .dk-pic{width:26px!important;height:26px!important;margin:3px 3px 3px 2px}
+  body.skinShow .dk-pic::after{content:"";position:absolute;inset:-15%;background:url(assets/skin/show-ring.png) center/contain no-repeat;pointer-events:none}
+  body.skinShow .dk-card .dk-pic{width:34px!important;height:34px!important;margin:0 2px 0 5px}
+  body.skinShow .dk-pcard .dk-pic{width:26px!important;height:26px!important;margin:4px 5px 4px 3px}
   body.skinShow .dk-body b,body.skinShow .dk-ptop b{font:700 13.5px var(--ui2,var(--body));letter-spacing:.03em;color:#f1f8fb;text-shadow:0 1px 2px #000}
   body.skinShow .dk-bar{height:8px;border-radius:0;border:3px solid transparent;border-image:url(assets/skin/show-bar.png) 8 fill / 3px stretch;background:transparent;box-sizing:content-box;margin:0 -3px}
   body.skinShow .dk-bar > i{border-radius:1px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 0 6px currentColor}
