@@ -134,6 +134,7 @@ function polishAct(name, id) {
     case 'camToggle': mutate(() => { state.camOff = !state.camOff; }); toast(state.camOff ? 'TV camera stays on the whole map.' : 'TV camera follows whoever is acting.'); renderChrome(); return true; // v.0065
     case 'tickToggle': mutate(() => { state.tickOff = !state.tickOff; }); toast(state.tickOff ? 'Button clicks off.' : 'Button clicks on (they follow Roll sounds too).'); renderChrome(); return true; // v.0064
     case 'sndPackToggle': mutate(() => { state.sndPackOff = !state.sndPackOff; }); toast(!state.sndPackOff ? 'Recorded sounds on: real hits, doors, dice and fanfares.' : 'Recorded sounds off: the built sounds are back.'); renderChrome(); return true; // v.0344
+    case 'showToggle': mutate(() => { state.showOff = !state.showOff; }); toast(!state.showOff ? 'Game Show skin on.' : 'Game Show skin off.'); renderChrome(); return true; // v.0348
     case 'scrapToggle': mutate(() => { state.scrapOff = !state.scrapOff; }); toast(!state.scrapOff ? 'Scrapyard skin on: painted metal frames.' : 'Scrapyard skin off.'); renderChrome(); return true; // v.0333
     case 'skinToggle': mutate(() => { state.skinOff = !state.skinOff; }); toast(state.skinOff ? 'System AI skin off: the plain look is back.' : 'System AI skin on.'); renderChrome(); return true; // v.0063
     case 'fxToggle': mutate(() => { state.fxOff = !state.fxOff; if (state.fxOff) skipAnims(); }); toast(state.fxOff ? 'Animations off: effects skipped, tokens move quickly.' : 'Animations on.'); return true;
