@@ -20,7 +20,7 @@ function aimStart(btn) {
   if (!ok.length) { aimStop(true); toast(all.some(b => !b.disabled) ? `No one in line of sight for ${name}.` : `${name} can't be used right now.`); return true; }
   aimStop(true); aim = { key, src: key.split(':')[0], cat: btn.dataset.cat || 'phys', ids: ok.map(b => b.dataset.tgt) };
   btn.classList.add('aiming');
-  aimHint(`🎯 <b>${esc(name)}</b>: click a target on the map <span>(${ok.length} in reach · Esc to cancel)</span>`);
+  aimHint(`🎯 <b>${esc(name)}</b>: click a target on the map <span>(${ok.length} in reach · tap ${esc(name)} again or Esc to cancel)</span>`); // v.0373
   if (IS_DECK && typeof dkWide === 'function' && !dkWide()) { dkMapView = true; dkLayout(); }
   renderBoard(); return true;
 }
@@ -66,7 +66,7 @@ const aimRelight = () => { if (aim) document.querySelectorAll(`[data-ab="${CSS.e
 renderSide = (orig => function () { const r = orig.apply(this, arguments); aimRelight(); return r; })(renderSide);
 renderDeck = (orig => function () { const r = orig.apply(this, arguments); aimRelight(); return r; })(renderDeck);
 document.head.insertAdjacentHTML('beforeend', `<style>
-  .abBtn.aiming { border-color: #f87171 !important; box-shadow: 0 0 0 2px rgba(248,113,113,.6), 0 0 14px rgba(248,113,113,.45) !important }
+  .abBtn.aiming { border-color: #fbbf24 !important; box-shadow: 0 0 0 2px rgba(251,191,36,.75), 0 0 16px rgba(251,191,36,.55) !important }
   #tokens .token.aimable { cursor: crosshair } #tokens .token.aimable .disc { box-shadow: 0 0 0 3px rgba(248,113,113,.65), 0 0 18px rgba(248,113,113,.55) }
   #aimHint { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 80; padding: 7px 14px; border-radius: 10px; pointer-events: none;
     background: rgba(12,16,26,.95); border: 1px solid rgba(248,113,113,.6); color: #fecaca; font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.5) }

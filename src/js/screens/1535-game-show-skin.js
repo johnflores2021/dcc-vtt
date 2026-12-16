@@ -95,4 +95,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinShow .abBtn:not(.beltSlot){border-color:transparent!important;border-radius:0!important;border-image:url(assets/skin/show-btn.png) 40 fill / 9px stretch!important;background:transparent!important}
   body.skinShow .abBtn:not(.beltSlot):hover:not(:disabled){filter:brightness(1.22) drop-shadow(0 0 6px rgba(34,211,238,.45))}
   body.skinShow .abBtn.on,body.skinShow .abBtn.sel{border-image-source:url(assets/skin/show-btn-primary.png)!important}
+  /* v.0373: an ability that's active (aiming at a target, or its panel open) is lit up gold and pulses; tap it again to turn it off */
+  body.skinShow .abBtn.aiming:not(.beltSlot),body.skinShow .abBtn.on:not(.beltSlot){border-image-source:url(assets/skin/show-btn-primary.png)!important;transform:translateY(-2px);
+    animation:abActive 1.3s ease-in-out infinite;box-shadow:none!important}
+  @keyframes abActive{0%,100%{filter:drop-shadow(0 0 4px rgba(252,191,36,.55)) brightness(1.1)}50%{filter:drop-shadow(0 0 11px rgba(252,191,36,.95)) brightness(1.3)}}
 </style>`);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0372</title>
+<title>DCC VTT — Combat Core v.0373</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -17442,7 +17442,7 @@ function aimStart(btn) {
   if (!ok.length) { aimStop(true); toast(all.some(b => !b.disabled) ? `No one in line of sight for ${name}.` : `${name} can't be used right now.`); return true; }
   aimStop(true); aim = { key, src: key.split(':')[0], cat: btn.dataset.cat || 'phys', ids: ok.map(b => b.dataset.tgt) };
   btn.classList.add('aiming');
-  aimHint(`🎯 <b>${esc(name)}</b>: click a target on the map <span>(${ok.length} in reach · Esc to cancel)</span>`);
+  aimHint(`🎯 <b>${esc(name)}</b>: click a target on the map <span>(${ok.length} in reach · tap ${esc(name)} again or Esc to cancel)</span>`); // v.0373
   if (IS_DECK && typeof dkWide === 'function' && !dkWide()) { dkMapView = true; dkLayout(); }
   renderBoard(); return true;
 }
@@ -17488,7 +17488,7 @@ const aimRelight = () => { if (aim) document.querySelectorAll(`[data-ab="${CSS.e
 renderSide = (orig => function () { const r = orig.apply(this, arguments); aimRelight(); return r; })(renderSide);
 renderDeck = (orig => function () { const r = orig.apply(this, arguments); aimRelight(); return r; })(renderDeck);
 document.head.insertAdjacentHTML('beforeend', `<style>
-  .abBtn.aiming { border-color: #f87171 !important; box-shadow: 0 0 0 2px rgba(248,113,113,.6), 0 0 14px rgba(248,113,113,.45) !important }
+  .abBtn.aiming { border-color: #fbbf24 !important; box-shadow: 0 0 0 2px rgba(251,191,36,.75), 0 0 16px rgba(251,191,36,.55) !important }
   #tokens .token.aimable { cursor: crosshair } #tokens .token.aimable .disc { box-shadow: 0 0 0 3px rgba(248,113,113,.65), 0 0 18px rgba(248,113,113,.55) }
   #aimHint { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 80; padding: 7px 14px; border-radius: 10px; pointer-events: none;
     background: rgba(12,16,26,.95); border: 1px solid rgba(248,113,113,.6); color: #fecaca; font-size: 13px; box-shadow: 0 6px 20px rgba(0,0,0,.5) }
@@ -25287,6 +25287,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.skinShow .abBtn:not(.beltSlot){border-color:transparent!important;border-radius:0!important;border-image:url(assets/skin/show-btn.png) 40 fill / 9px stretch!important;background:transparent!important}
   body.skinShow .abBtn:not(.beltSlot):hover:not(:disabled){filter:brightness(1.22) drop-shadow(0 0 6px rgba(34,211,238,.45))}
   body.skinShow .abBtn.on,body.skinShow .abBtn.sel{border-image-source:url(assets/skin/show-btn-primary.png)!important}
+  /* v.0373: an ability that's active (aiming at a target, or its panel open) is lit up gold and pulses; tap it again to turn it off */
+  body.skinShow .abBtn.aiming:not(.beltSlot),body.skinShow .abBtn.on:not(.beltSlot){border-image-source:url(assets/skin/show-btn-primary.png)!important;transform:translateY(-2px);
+    animation:abActive 1.3s ease-in-out infinite;box-shadow:none!important}
+  @keyframes abActive{0%,100%{filter:drop-shadow(0 0 4px rgba(252,191,36,.55)) brightness(1.1)}50%{filter:drop-shadow(0 0 11px rgba(252,191,36,.95)) brightness(1.3)}}
 </style>`);
 /* ---------- v.0344: recorded sound pack — real hits, doors, dice, clicks and fanfares ----------
    Clips live in assets/sfx/ (Kenney packs, CC0 public domain; CREDITS.txt there lists each source file). Every sound the
@@ -25765,7 +25769,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .dkActBody { min-width: 0 }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0372';
+const APP_VERSION = 'v.0373';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
