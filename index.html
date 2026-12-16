@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0381</title>
+<title>DCC VTT — Combat Core v.0382</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -25848,11 +25848,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .gRow .gN b { font-size: 16px; font-weight: 900; color: inherit; margin-right: 1px }
   .gRow .gN.mp { color: #67e8f9 } .gRow .gN.ap { color: #fbbf24; min-width: 26px }
   body.skinShow .deckBars:has(.vitals.gShow) { border-image: none !important; padding: 4px 2px !important }
-  .gBar { position: relative; box-sizing: border-box; width: 100%; margin: 0 0 6px; border-style: solid; border-color: transparent }
+  .gBar { position: relative; box-sizing: border-box; width: 100%; margin: 0 0 6px; border: 0 solid transparent } /* v.0382: no default 3px border: it pushed the Mana fill low */
   .gBar .gSegs { display: flex; width: 100%; height: 100% }
   .gBar .gSegs i { flex: 1 1 0; min-width: 0; height: 100%; background: center / 100% 100% no-repeat; transition: filter .25s }
   .gBar.hp.low .gSegs i.on { animation: vLow 1.2s ease-in-out infinite }
-  .gBar .gFill { height: 100%; max-width: 100%; box-sizing: border-box; border-style: solid; border-color: transparent; transition: width .35s ease; filter: drop-shadow(0 0 4px rgba(56,189,248,.55)) }
+  .gBar .gFill { height: 100%; max-width: 100%; box-sizing: border-box; border: 0 solid transparent; transition: width .35s ease; filter: drop-shadow(0 0 4px rgba(56,189,248,.55)) }
   .gBar .gFill.hpCont { border: 0; border-radius: 3px; filter: none }
   .gBar.ap .gSegs i.on { filter: drop-shadow(0 0 4px rgba(251,191,36,.5)) }
 </style>`);
@@ -25905,7 +25905,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .tp-barwarn span { text-transform: none; letter-spacing: 0; font-weight: 600; color: #fecaca }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0381';
+const APP_VERSION = 'v.0382';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

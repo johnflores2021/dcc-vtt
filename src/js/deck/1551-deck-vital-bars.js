@@ -40,11 +40,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .gRow .gN b { font-size: 16px; font-weight: 900; color: inherit; margin-right: 1px }
   .gRow .gN.mp { color: #67e8f9 } .gRow .gN.ap { color: #fbbf24; min-width: 26px }
   body.skinShow .deckBars:has(.vitals.gShow) { border-image: none !important; padding: 4px 2px !important }
-  .gBar { position: relative; box-sizing: border-box; width: 100%; margin: 0 0 6px; border-style: solid; border-color: transparent }
+  .gBar { position: relative; box-sizing: border-box; width: 100%; margin: 0 0 6px; border: 0 solid transparent } /* v.0382: no default 3px border: it pushed the Mana fill low */
   .gBar .gSegs { display: flex; width: 100%; height: 100% }
   .gBar .gSegs i { flex: 1 1 0; min-width: 0; height: 100%; background: center / 100% 100% no-repeat; transition: filter .25s }
   .gBar.hp.low .gSegs i.on { animation: vLow 1.2s ease-in-out infinite }
-  .gBar .gFill { height: 100%; max-width: 100%; box-sizing: border-box; border-style: solid; border-color: transparent; transition: width .35s ease; filter: drop-shadow(0 0 4px rgba(56,189,248,.55)) }
+  .gBar .gFill { height: 100%; max-width: 100%; box-sizing: border-box; border: 0 solid transparent; transition: width .35s ease; filter: drop-shadow(0 0 4px rgba(56,189,248,.55)) }
   .gBar .gFill.hpCont { border: 0; border-radius: 3px; filter: none }
   .gBar.ap .gSegs i.on { filter: drop-shadow(0 0 4px rgba(251,191,36,.5)) }
 </style>`);
