@@ -1,6 +1,6 @@
 /* ---------- v.0358 (GM request): the 🧪 Potion Satchel replaces the drawn potion belt ----------
    • Potions get their own collapsible box, the same as the 🏹 Quiver and 💣 Bomb Belt: 4 slots, art in the header
-     (assets/gear/potion-satchel.png once it exists; a 🧪 until then), tap a slot to drink, × takes it off, ＋ picks from the bag.
+     (assets/gear/potion-satchel.png, the GM's own Gemini art since v.0359), tap a slot to drink, × takes it off, ＋ picks from the bag.
    • Costs are the Bomb Belt's: putting a potion in costs 1 Action in a fight, drinking from the satchel is 1 Action.
    • The Bomb Belt is explosives and throwables only now. Potions already on a belt move into the satchel (while there's room).
    • The old leather potion belt (1405-potion-belt.js) isn't drawn any more. Slots show the painted bottle art by kind and size. */
