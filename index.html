@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0383</title>
+<title>DCC VTT — Combat Core v.0384</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -25847,7 +25847,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .gRow { display: flex; align-items: center; gap: 6px; min-width: 0 }
   .gRow .gBar { flex: 1 1 auto; margin: 0; min-width: 0 }
   .gRow.two .gBar.mp { flex: 2.2 1 0 } .gRow.two .gBar.ap { flex: 1 1 0; max-width: 120px }
-  .gRow .gI { flex: none; width: 16px; text-align: center; font-size: 13px; line-height: 1 } .gRow .gI img { width: 15px !important; height: 15px !important; margin: 0 !important }
+  .gRow .gI { display: none !important } /* v.0384: no heart / crystal / bolt icons or names beside the bars: the colours say which is which */
+  .gRow .gIx { flex: none; width: 16px; text-align: center; font-size: 13px; line-height: 1 } .gRow .gI img { width: 15px !important; height: 15px !important; margin: 0 !important }
   .gRow .gN { flex: none; font: 600 11px var(--hud, monospace); color: #94a3b8; white-space: nowrap; min-width: 34px; text-align: right }
   .gRow .gN b { font-size: 16px; font-weight: 900; color: inherit; margin-right: 1px }
   .gRow .gN.mp { color: #67e8f9 } .gRow .gN.ap { color: #fbbf24; min-width: 26px }
@@ -25909,7 +25910,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .tp-barwarn span { text-transform: none; letter-spacing: 0; font-weight: 600; color: #fecaca }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0383';
+const APP_VERSION = 'v.0384';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

@@ -39,7 +39,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .gRow { display: flex; align-items: center; gap: 6px; min-width: 0 }
   .gRow .gBar { flex: 1 1 auto; margin: 0; min-width: 0 }
   .gRow.two .gBar.mp { flex: 2.2 1 0 } .gRow.two .gBar.ap { flex: 1 1 0; max-width: 120px }
-  .gRow .gI { flex: none; width: 16px; text-align: center; font-size: 13px; line-height: 1 } .gRow .gI img { width: 15px !important; height: 15px !important; margin: 0 !important }
+  .gRow .gI { display: none !important } /* v.0384: no heart / crystal / bolt icons or names beside the bars: the colours say which is which */
+  .gRow .gIx { flex: none; width: 16px; text-align: center; font-size: 13px; line-height: 1 } .gRow .gI img { width: 15px !important; height: 15px !important; margin: 0 !important }
   .gRow .gN { flex: none; font: 600 11px var(--hud, monospace); color: #94a3b8; white-space: nowrap; min-width: 34px; text-align: right }
   .gRow .gN b { font-size: 16px; font-weight: 900; color: inherit; margin-right: 1px }
   .gRow .gN.mp { color: #67e8f9 } .gRow .gN.ap { color: #fbbf24; min-width: 26px }
