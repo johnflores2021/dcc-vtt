@@ -131,13 +131,33 @@ slotIcon = (orig => function (it, kind) {
 })(slotIcon);
 // v.0385 (GM request): a row of three buttons above the packs — 🧪 Potion Satchel · 🏹 Quiver · 💣 Bomb Belt — each shows or hides its
 // box completely (for crawlers who don't use one). Lit = shown. Remembered per device. The ▾ inside each box still folds its slots.
+// v.0394 (GM request): on the player deck the three are columns instead: each button opens and closes its own column of slots
+// right beneath it (art and count on top, slots stacked downward). No folding inside a column; the button is the only switch.
+// The GM's crawler panel keeps the full-width strips.
 let packHidden = (() => { try { return JSON.parse(localStorage.getItem('dccvtt.packsHidden')) || {}; } catch (e) { return {}; } })();
 const PACK_ORDER = ['potions', 'quiver', 'belt'];
+let packJustOpened = '';
+if (IS_DECK) for (const k of PACK_ORDER) packOpen[k] = true; // deck columns always show their slots (not saved, so the GM panel keeps its own folds)
 function packVisRow(root) {
   (root || document).querySelectorAll('.packsRow').forEach(row => {
-    if (row.querySelector(':scope > .packVis')) return;
-    row.querySelectorAll(':scope > .packStrip').forEach(s => { s.hidden = !!packHidden[s.dataset.pack]; });
-    row.insertAdjacentHTML('afterbegin', `<div class="packVis">${PACK_ORDER.map(k => `<button class="${packHidden[k] ? '' : 'on'}" data-packvis="${k}" title="${packHidden[k] ? 'Show' : 'Hide'} the ${PACKS[k].label}">${PACKS[k].icon} ${PACKS[k].label}</button>`).join('')}</div>`);
+    if (row.querySelector(':scope > .packVis, :scope > .packCol')) return;
+    const btn = k => `<button class="${packHidden[k] ? '' : 'on'}" data-packvis="${k}" title="${packHidden[k] ? 'Open' : 'Close'} the ${PACKS[k].label}">${PACKS[k].icon} ${PACKS[k].label}</button>`;
+    const strips = {}; row.querySelectorAll(':scope > .packStrip').forEach(s => { strips[s.dataset.pack] = s; s.hidden = !!packHidden[s.dataset.pack]; });
+    if (!IS_DECK) { row.insertAdjacentHTML('afterbegin', `<div class="packVis">${PACK_ORDER.map(btn).join('')}</div>`); return; }
+    row.classList.add('packCols');
+    for (const k of PACK_ORDER) {
+      const col = document.createElement('div'); col.className = 'packCol'; col.dataset.packcol = k;
+      col.insertAdjacentHTML('afterbegin', `<div class="packVis">${btn(k)}</div>`);
+      const s = strips[k];
+      if (s) {
+        const head = s.querySelector('.packHead'); if (head) head.removeAttribute('data-packtoggle');
+        const sub = s.querySelector('.packTitle .muted'); if (sub) sub.textContent = sub.textContent.split('·')[0].trim();
+        if (k === packJustOpened && !s.hidden) s.classList.add('packIn');
+        col.appendChild(s);
+      }
+      row.appendChild(col);
+    }
+    packJustOpened = '';
   });
 }
 if (IS_DECK) renderDeck = (orig => function () { const r = orig.apply(this, arguments); try { packVisRow(document.getElementById('deckApp')); } catch (e) {} return r; })(renderDeck);
@@ -145,7 +165,7 @@ renderSide = (orig => function () { const r = orig.apply(this, arguments); try {
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-packvis]'); if (!b) return;
   e.stopImmediatePropagation(); e.preventDefault();
-  const k = b.dataset.packvis; packHidden[k] = !packHidden[k]; try { localStorage.setItem('dccvtt.packsHidden', JSON.stringify(packHidden)); } catch (x) {}
+  const k = b.dataset.packvis; packHidden[k] = !packHidden[k]; packJustOpened = packHidden[k] ? '' : k; try { localStorage.setItem('dccvtt.packsHidden', JSON.stringify(packHidden)); } catch (x) {}
   if (IS_DECK) renderDeck(); else renderSide();
 }, true);
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -154,4 +174,14 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .packVis button:not(.on) { opacity: .6 }
   .packVis button img { width: 16px !important; height: 16px !important; margin: 0 !important }
   .packStrip[hidden] { display: none !important }
+  /* v.0394: deck columns */
+  .packsRow.packCols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: start }
+  .packCol { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
+  .packCol > .packVis { grid-template-columns: 1fr }
+  .packCol .packHead { flex-direction: column; gap: 0; padding: 6px 4px 2px; cursor: default; text-align: center }
+  .packCol .packArt { width: 60px; height: 60px }
+  .packCol .packTitle b, .packCol .packChev, .packCol .packHead > .grow { display: none }
+  .packCol .packSlots { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 10px; padding: 4px 4px 12px }
+  .packStrip.packIn { animation: packDrop .22s ease-out; transform-origin: top center }
+  @keyframes packDrop { from { opacity: 0; transform: translateY(-8px) scaleY(.92) } to { opacity: 1; transform: none } }
 </style>`);
