@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0396</title>
+<title>DCC VTT — Combat Core v.0397</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -12367,11 +12367,7 @@ function dkInspCrawler(me, t) {
         ${c.step === 1 ? '<div class="muted small">Evade and Lock in from the ⚔️ Combat tab.</div>' : ''}</div>`;
     }
   }
-  const atks = crawlerAttacks(t), tg = deckTargets(), ok = deckCanAct(t);
-  h += `<div class="sec"><h3>Actions</h3>${atks.map((a, i) => { const inR = tg.filter(x => distFt(t, x) <= num(a.range, 5));
-    return `<div class="atkCard"><div class="t"><b>${esc(a.name)}</b>${a.fromSkill ? `<span class="tag atk">R${a.rank}</span>` : ''}${a.viaItem ? `<span class="tag" title="Innate to ${esc(a.from)}: no Mana, doesn't level up">✨ ${esc(a.from)}</span>` : ''}${a.wname ? `<span class="tag">${esc(a.wname)}</span>` : ''}${a.ammo ? `<span class="tag ${a.ammoLeft ? '' : 'bad'}" title="${esc(AMMO_NAME[a.ammo])} left">🏹 ${a.ammoLeft}</span>` : ''}<span class="muted small">+${num(a.hit)} to hit · ${esc(a.dmg)} ${esc(a.type || '')} · ${rangeLabel(a)}</span></div>
-      ${inR.length ? `<div class="row chips" style="margin-top:4px">${inR.map(x => `<button class="sm tgtBtn ${ok ? 'pri' : ''}${losOK(t, x) ? '' : ' warn'}" data-dkatk="${i}" data-tgt="${x.id}" ${ok ? '' : 'disabled'} title="${esc(x.name)} · ${distFt(t, x)} ft${losOK(t, x) ? '' : ' · no line of sight'}">${tgtAbbr(x)}</button>`).join('')}</div>` : '<div class="muted small">No one in range.</div>'}</div>`; }).join('') || '<div class="muted small">No attacks yet.</div>'}
-    ${c.active && !ok ? `<div class="muted small">${!actPhase() ? 'Attacks happen in Step 4 (Act).' : 'No Actions left this round.'}</div>` : ''}</div>`;
+  // v.0397 (GM request): Inspect is information only; the Actions list (attack buttons) is gone. Attack from the ⚔️ Combat tab or the map.
   return h;
 }
 function dkInspMob(me, m) {
@@ -26242,7 +26238,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .dkRhEmpty { padding: 2px 2px 4px }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0396';
+const APP_VERSION = 'v.0397';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
