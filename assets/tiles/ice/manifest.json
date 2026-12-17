@@ -81,5 +81,10 @@
    "kind": "drain",
    "file": "drain_1.webp"
   }
- ]
+ ],
+ "textures": {
+  "floor": [
+   "tex_floor_1.webp"
+  ]
+ }
 }
