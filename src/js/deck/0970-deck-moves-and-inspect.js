@@ -101,7 +101,9 @@ function dkShowNote() {
   el.textContent = '⚠️ ' + n.text; el.classList.add('on'); clearTimeout(dkShowNote.h); dkShowNote.h = setTimeout(() => el.classList.remove('on'), 4500);
 }
 function dkPick(id) { // a tap on a token opens it in the Inspect tab
-  if (!id) return; deckInsp = id; deckTab = 'inspect';
+  if (!id) return;
+  if (id === deckClaim()) return; // v.0402 (GM request): tapping your own crawler leaves the deck where it is (the picker still inspects you)
+  deckInsp = id; deckTab = 'inspect';
   if (!dkWide()) dkMapView = false;
   renderDeck(); renderBoard();
 }
