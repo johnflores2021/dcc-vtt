@@ -3,47 +3,53 @@
    what's coming (Mob and attack, or "Something unseen"; area / Splash), their own Evade roll to reveal or reroll with AI Favor,
    🛡 Evade (1 Action), 🦶 Step 10 ft, and Lock in. It glows gently until they lock in. ▁ shrinks it to a small button;
    "Other reactions" takes them to the Combat tab (Taunt, Heal, Intervene…). It goes away when React ends. */
-let dkEvp = { min: false, round: null };
+/* v.0403 (GM request): the card is now a banner across the top of the map: what's coming at you, then 🛡️ Evade (1 Action) or
+   Pass (take it, no Evade). Picking either sends it and the banner closes for this React step; the Evade roll lands in the
+   🎲 Rolls box like any other roll (shown once React ends, as Evades are locked in). 🦶 Step 10 ft stays as a small extra
+   that doesn't close it. With nothing aimed at you it's just a slim "Nothing's coming at you · Done" strip. */
+let dkEvp = { round: null, done: false };
 function dkEvpHTML(t) {
-  const c = state.combat, inc = incomingFor(t), locked = isLocked(t);
-  if (dkEvp.min) return `<button class="dkEvpPill ${locked ? 'ok' : ''}" data-dkevp="open">🛡 ${locked ? 'Locked in' : inc.length ? `Incoming (${inc.length})` : 'React'}</button>`;
+  const inc = incomingFor(t), step = deckStepBtn(t, false);
   const rows = inc.map(({ d, zone }) => { const m = tok(d.mobId);
-    return `<div class="dkEvpRow"><b>${esc(m ? m.name : d.unseen ? 'Something unseen' : 'A mob')}</b><span class="muted small">${esc(d.attackName || (d.unseen ? 'unknown attack' : 'attack'))}${zone && zone !== 'single' ? ` · ${zone === 'splash' ? 'Splash' : 'area'}` : ''}</span></div>`; }).join('');
-  return `<div class="dkEvpCard ${locked ? 'ok' : ''}"><div class="dkEvpH"><b>${locked ? '✓ Locked in' : inc.length ? '🛡 Attacks coming at you' : 'Step 2: React'}</b><span class="grow"></span><button class="sm" data-dkevp="min" title="Shrink">▁</button></div>
-    <div class="dkEvpList">${rows || '<div class="muted small">Nothing is aimed at you. React to help someone, or lock in.</div>'}</div>${deckRollHTML(t)}
-    <div class="row dkEvpBtns">${!locked && inc.length ? `<button class="pri" data-deck="rx" data-a="rxEvade" data-id="${t.id}" ${t.actions < 1 ? 'disabled' : ''}>🛡️ Evade (1 Action)</button>` : ''}${deckStepBtn(t, locked)}
-      <button class="${locked ? '' : 'pri'}" data-deck="lock">${locked ? 'Unlock' : 'Lock in'}</button></div>
-    <div class="row"><span class="muted small grow">Actions left: ${t.actions}</span><button class="sm" data-dkevp="more">Other reactions</button></div></div>`;
+    return `<span class="dkEvbAtk"><b>${esc(m ? m.name : d.unseen ? 'Something unseen' : 'A Mob')}</b> ${esc(d.attackName || (d.unseen ? 'unknown attack' : 'attack'))}${zone && zone !== 'single' ? ` <i>${zone === 'splash' ? 'Splash' : 'area'}</i>` : ''}</span>`; }).join('');
+  if (!inc.length) return `<div class="dkEvb slim"><span class="dkEvbT">🛡️ React</span><span class="grow muted">Nothing's coming at you.</span>${step}<button class="pri" data-dkevb="pass">Done</button></div>`;
+  return `<div class="dkEvb"><div class="dkEvbHead"><span class="dkEvbT">⚔️ Incoming!</span><span class="dkEvbList">${rows}</span></div>
+    <div class="dkEvbBtns"><button class="pri big" data-dkevb="evade" ${t.actions < 1 ? 'disabled title="No Actions left"' : ''}>🛡️ Evade <small>(1 Action)</small></button><button class="big" data-dkevb="pass" title="Take it: no Evade roll">Pass</button>${step}</div>
+    <div class="dkEvbFoot muted small">Actions left: ${t.actions}${t.actions < 1 ? ' · no Action to Evade with' : ''}</div></div>`;
 }
 function renderDeckEvadePop() {
   if (!IS_DECK) return; let el = document.getElementById('dkEvadePop');
   const t = tok(deckClaim()), c = state.combat;
-  const show = t && t.kind === 'crawler' && !t.dead && t.dying == null && c.active && c.round > 0 && c.step === 1 && !c.setup && (incomingFor(t).length || !isLocked(t)); // v.0177: also when there's a reaction to lock in
+  if (t && c.active && dkEvp.round !== c.round) dkEvp = { round: c.round, done: false }; // a new React step opens it again
+  const show = t && t.kind === 'crawler' && !t.dead && t.dying == null && c.active && c.round > 0 && c.step === 1 && !c.setup && !dkEvp.done && !isLocked(t);
   if (!show) { if (el) el.remove(); return; }
-  if (dkEvp.round !== c.round) dkEvp = { min: false, round: c.round }; // a new React step opens it again
   if (!el) { el = document.createElement('div'); el.id = 'dkEvadePop'; document.body.appendChild(el); }
   const h = dkEvpHTML(t); if (el.__h !== h) { el.innerHTML = h; el.__h = h; }
-  const card = el.querySelector('.dkEvpCard:not(.ok)'); if (card) rxGlow(card);
+  const card = el.querySelector('.dkEvb:not(.slim)'); if (card && typeof rxGlow === 'function') rxGlow(card);
 }
-renderDeck = (orig => function () { const r = orig.apply(this, arguments); try { renderDeckEvadePop(); } catch (e) { console.warn('deck evade pop-up', e); } return r; })(renderDeck);
+renderDeck = (orig => function () { const r = orig.apply(this, arguments); try { renderDeckEvadePop(); } catch (e) { console.warn('deck evade banner', e); } return r; })(renderDeck);
 if (IS_DECK) document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-dkevp]'); if (!b) return;
-  if (b.dataset.dkevp === 'min') dkEvp.min = true;
-  else if (b.dataset.dkevp === 'open') dkEvp.min = false;
-  else if (b.dataset.dkevp === 'more') { dkEvp.min = true; deckTab = 'combat'; return renderDeck(); }
-  renderDeckEvadePop();
+  const b = e.target.closest && e.target.closest('[data-dkevb]'); if (!b || b.disabled) return;
+  const t = tok(deckClaim()); if (!t) return;
+  if (b.dataset.dkevb === 'evade') deckSend('rx', { a: 'rxEvade', P: {} });
+  else deckSend('lock', {});
+  dkEvp.done = true; dkStepMode = false; renderDeckEvadePop(); renderBoard();
 });
 document.head.insertAdjacentHTML('beforeend', `<style>
-  #dkEvadePop { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 70; display: flex; justify-content: flex-end; pointer-events: none }
+  #dkEvadePop { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 70; width: min(560px, calc(100vw - 16px)); pointer-events: none }
+  @media (min-width: 900px) { body.deck.dkBoard #dkEvadePop { left: calc((100vw - var(--dkw)) / 2) } }
   #dkEvadePop > * { pointer-events: auto }
-  #dkEvadePop .dkEvpCard { width: 100%; max-width: 520px; margin: 0 auto; max-height: 60vh; overflow: auto; padding: 10px 12px; border-radius: 14px;
-    background: rgba(12,16,26,.97); border: 1px solid rgba(245,158,11,.65); box-shadow: 0 -6px 30px rgba(0,0,0,.6) }
-  #dkEvadePop .dkEvpCard.ok { border-color: rgba(52,211,153,.6) }
-  #dkEvadePop .dkEvpH { display: flex; align-items: center; gap: 8px; margin-bottom: 6px } #dkEvadePop .dkEvpH b { color: #fbbf24 } #dkEvadePop .ok .dkEvpH b { color: #6ee7b7 }
-  #dkEvadePop .dkEvpRow { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; border-bottom: 1px dashed rgba(148,163,184,.2) }
-  #dkEvadePop .dkEvpBtns { margin: 8px 0 4px; gap: 6px; flex-wrap: wrap } #dkEvadePop .dkEvpBtns button { flex: 1 1 auto; min-height: 40px }
-  #dkEvadePop .dkEvpPill { padding: 10px 14px; border-radius: 999px; background: rgba(12,16,26,.97); border: 1px solid rgba(245,158,11,.7); color: #fbbf24; font-weight: 700 }
-  #dkEvadePop .dkEvpPill.ok { border-color: rgba(52,211,153,.6); color: #6ee7b7 }
+  #dkEvadePop .dkEvb { padding: 10px 14px 8px; border-radius: 12px; background: linear-gradient(180deg, rgba(60,14,10,.97), rgba(22,10,10,.97));
+    border: 2px solid rgba(248,113,113,.8); box-shadow: 0 10px 36px rgba(0,0,0,.65), 0 0 24px rgba(239,68,68,.25); animation: dkEvbIn .28s cubic-bezier(.2,.9,.3,1.2) }
+  #dkEvadePop .dkEvb.slim { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: rgba(12,16,26,.96); border-color: rgba(148,163,184,.45); box-shadow: 0 8px 24px rgba(0,0,0,.5) }
+  @keyframes dkEvbIn { from { transform: translateY(-24px) scale(.96); opacity: 0 } }
+  #dkEvadePop .dkEvbHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px }
+  #dkEvadePop .dkEvbT { font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #fca5a5; font-size: 15px }
+  #dkEvadePop .slim .dkEvbT { color: #93c5fd; font-size: 13px }
+  #dkEvadePop .dkEvbList { display: flex; flex-wrap: wrap; gap: 4px 10px; color: #fde2e2 } #dkEvadePop .dkEvbAtk i { color: #fdba74; font-style: normal; font-size: 12px }
+  #dkEvadePop .dkEvbBtns { display: flex; gap: 8px; margin: 10px 0 4px; flex-wrap: wrap }
+  #dkEvadePop .dkEvbBtns button.big { flex: 1 1 140px; min-height: 46px; font-size: 16px; font-weight: 800 } #dkEvadePop .dkEvbBtns small { font-weight: 600; opacity: .8 }
+  #dkEvadePop .dkEvbBtns button:not(.big) { min-height: 46px }
 </style>`);
 // v.0177 (GM request): the docked "Step 2: React" bar on the Combat tab is gone; the pop-up does its job
 renderDeck = (orig => function () { const r = orig.apply(this, arguments); if (IS_DECK) document.querySelectorAll('#deckApp .deckCall').forEach(el => el.remove()); return r; })(renderDeck);

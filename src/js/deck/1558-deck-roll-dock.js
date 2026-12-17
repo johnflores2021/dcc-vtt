@@ -91,6 +91,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.deck #rollCard.dkParked { display: none !important }
   body.deck #rollCard.dkDocked:not(.dkParked) { position: relative !important; top: auto !important; left: auto !important; transform: none !important; width: auto !important; max-width: none !important;
     margin: 0 !important; padding: 10px 10px 12px !important; display: block !important; animation: none !important; z-index: auto }
+  /* v.0403: Evade rows (several attacks on one card) wrap to fit the side bar: attack name on top, dice, then the result */
+  body.deck #rollCard.dkDocked .rc-row { display: grid !important; grid-template-columns: 1fr; justify-items: center; gap: 4px; text-align: center }
+  body.deck #rollCard.dkDocked .rc-row .rc-rl, body.deck #rollCard.dkDocked .rc-row .rc-rt { white-space: normal; max-width: 100% }
+  body.deck #rollCard.dkDocked .rc-dice { flex-wrap: wrap; justify-content: center }
   .dkRhList { display: flex; flex-direction: column; gap: 3px; max-height: 220px; overflow-y: auto; padding-right: 2px }
   .dkRh { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; background: rgba(255,255,255,.03); font-size: 12px }
   .dkRh.mine { background: rgba(34,211,238,.08); box-shadow: inset 2px 0 0 #22d3ee }
