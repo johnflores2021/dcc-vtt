@@ -5,11 +5,21 @@
      the roll is this player's own and still waiting on them (AI Favor, Commit), so nobody misses their turn to act.
    • The card is the same #rollCard element, moved into the box after every deck render, so the 3D dice still fly to it.
    • History only keeps what the player could see: a roll goes in once its result is shown (Evades once they're no longer locked
-     in). Kept for this window's session, up to 30 rolls. */
+     in). Kept for this window's session, up to 30 rolls.
+   v.0401 (GM request): with the box open, a filter picks which rolls you see, in the history and on the live card:
+     🙋 Self (your crawler's rolls) · 🤝 Allies (the other crawlers') · 🤖 System (rolls the dungeon makes you take: Evades
+     against a Mob's attack or a trap, whoever made them) · 🎲 All. Remembered per device. A roll of your own that's waiting on you always shows. */
 let dkRollOpen = (() => { try { return localStorage.getItem('dccvtt.rollDock') !== '0'; } catch (e) { return true; } })();
 const DK_ROLL_HIST_KEY = 'dccvtt.rollHist', dkRollSeen = {};
 let dkRollHist = (() => { try { return JSON.parse(sessionStorage.getItem(DK_ROLL_HIST_KEY)) || []; } catch (e) { return []; } })();
 let dkRollAutoFor = '';
+let dkRollFilter = (() => { try { return localStorage.getItem('dccvtt.rollFilter') || 'all'; } catch (e) { return 'all'; } })();
+const DK_RF = [['self', '🙋 Self'], ['allies', '🤝 Allies'], ['system', '🤖 System'], ['all', '🎲 All']];
+const dkRollIsEnemy = r => !!r && (r.kind === 'evade' || !!r.batch || !!(r.ctx && (r.ctx.mobId || r.ctx.trap)));
+function dkRollShows(h, me) { // h: { cid, enemy }
+  const f = dkRollFilter; if (f === 'all') return true;
+  if (f === 'self') return h.cid === me; if (f === 'allies') return !!h.cid && h.cid !== me; if (f === 'system') return !!h.enemy; return true;
+}
 const DK_RC = document.getElementById('rollCard');
 const dkTierTone = tier => !tier ? '' : tier === 'Critical Hit' || tier === 'Amazing Success' ? 'great' : SUCCESS_TIERS.includes(tier) ? 'ok' : tier === 'Near Miss' ? 'near' : 'bad';
 function dkRollRecord() {
@@ -21,15 +31,15 @@ function dkRollRecord() {
   };
   if (r.batch) {
     if (r.sealed) return;
-    (r.items || []).forEach(k => { const e = state.evades[k] || (r.view || {})[k]; if (e && e.tier) put(r.id + ':' + k, { who, cid: r.crawlerId, label: e.label || 'Evade', nat: e.nat, total: e.total, tier: e.tier, mode: r.mode }); });
+    (r.items || []).forEach(k => { const e = state.evades[k] || (r.view || {})[k]; if (e && e.tier) put(r.id + ':' + k, { who, cid: r.crawlerId, enemy: true, label: e.label || 'Evade', nat: e.nat, total: e.total, tier: e.tier, mode: r.mode }); });
     return;
   }
-  if (r.revealed && r.tier) put(r.id, { who, cid: r.crawlerId, label: String(r.label || 'Roll'), nat: r.nat, total: r.total, tier: r.tier, mode: r.mode, fav: !!r.rerolled });
+  if (r.revealed && r.tier) put(r.id, { who, cid: r.crawlerId, enemy: dkRollIsEnemy(r), label: String(r.label || 'Roll'), nat: r.nat, total: r.total, tier: r.tier, mode: r.mode, fav: !!r.rerolled });
 }
 function dkRollHistHTML() {
-  if (!dkRollHist.length) return '<div class="muted small dkRhEmpty">No rolls yet.</div>';
-  const me = deckClaim();
-  return `<div class="dkRhList">${dkRollHist.map(h => `<div class="dkRh ${h.cid === me ? 'mine' : ''}">
+  const me = deckClaim(), list = dkRollHist.filter(h => dkRollShows({ ...h, enemy: h.enemy != null ? h.enemy : /evade/i.test(h.label) }, me));
+  if (!list.length) return `<div class="muted small dkRhEmpty">${dkRollHist.length ? 'No rolls match this filter yet.' : 'No rolls yet.'}</div>`;
+  return `<div class="dkRhList">${list.map(h => `<div class="dkRh ${h.cid === me ? 'mine' : ''}">
     <span class="dkRhNat ${h.nat === 20 ? 'n20' : h.nat === 1 ? 'n1' : ''}">${h.nat == null ? '–' : h.nat}</span>
     <span class="dkRhWhat"><b>${esc(h.who.split(' ')[0])}</b> ${esc(h.label)}${h.mode === 'adv' ? ' <i class="adv">▲</i>' : h.mode === 'dis' ? ' <i class="dis">▼</i>' : ''}${h.fav ? ' ★' : ''}</span>
     <span class="dkRhTot">${h.total == null ? '' : h.total}</span><span class="dkRhTier ${dkTierTone(h.tier)}">${esc(h.tier)}</span></div>`).join('')}</div>`;
@@ -45,10 +55,11 @@ function dkRollDock() {
   const anchor = app.querySelector('.dkStatus');
   const box = document.createElement('div'); box.className = `dkRollBox ${dkRollOpen ? 'open' : ''}`;
   box.innerHTML = `<div class="dkRollH" data-dkrolldock="1"><b>🎲 Rolls</b>${r ? '<span class="dkRollLive">Rolling</span>' : ''}${dkRollHist.length ? `<span class="muted small">${dkRollHist.length}</span>` : ''}<span class="grow"></span><span class="dkStChev">${dkRollOpen ? '▾' : '▸'}</span></div>
-    ${dkRollOpen ? `<div class="dkRollBody"><div class="dkRollSlot"></div>${dkRollHistHTML()}</div>` : ''}`;
+    ${dkRollOpen ? `<div class="dkRollBody"><div class="dkRfBar">${DK_RF.map(([k, l]) => `<button class="${dkRollFilter === k ? 'on' : ''}" data-dkrollf="${k}">${l}</button>`).join('')}</div><div class="dkRollSlot"></div>${dkRollHistHTML()}</div>` : ''}`;
   if (anchor) anchor.after(box); else { const tabs = app.querySelector('.subtabs'); if (tabs) tabs.before(box); else app.prepend(box); }
   const slot = box.querySelector('.dkRollSlot');
-  if (slot && r) { if (DK_RC.parentNode !== slot) slot.appendChild(DK_RC); DK_RC.classList.add('dkDocked'); DK_RC.classList.remove('dkParked'); }
+  const waiting = r && !r.batch && r.crawlerId === t.id && !r.revealed, liveShows = r && (waiting || dkRollShows({ cid: r.crawlerId, enemy: dkRollIsEnemy(r) }, t.id));
+  if (slot && r && liveShows) { if (DK_RC.parentNode !== slot) slot.appendChild(DK_RC); DK_RC.classList.add('dkDocked'); DK_RC.classList.remove('dkParked'); }
   else { park(); DK_RC.classList.add('dkDocked'); }
 }
 if (IS_DECK) {
@@ -61,6 +72,11 @@ if (IS_DECK) {
     const h = e.target.closest && e.target.closest('[data-dkrolldock]'); if (!h) return;
     e.stopImmediatePropagation(); e.preventDefault();
     dkRollOpen = !dkRollOpen; try { localStorage.setItem('dccvtt.rollDock', dkRollOpen ? '1' : '0'); } catch (x) {} renderDeck();
+  }, true);
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-dkrollf]'); if (!b) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    dkRollFilter = b.dataset.dkrollf; try { localStorage.setItem('dccvtt.rollFilter', dkRollFilter); } catch (x) {} renderDeck();
   }, true);
 }
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -84,4 +100,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .dkRhTot { font-weight: 800; font-size: 14px; color: #f8fafc }
   .dkRhTier { font-size: 11px; font-weight: 700 } .dkRhTier.great { color: #fbbf24 } .dkRhTier.ok { color: #4ade80 } .dkRhTier.near { color: #fb923c } .dkRhTier.bad { color: #f87171 }
   .dkRhEmpty { padding: 2px 2px 4px }
+  .dkRfBar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px }
+  .dkRfBar button { height: 28px; padding: 0 2px !important; font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; border-radius: 7px; border: 1px solid rgba(148,163,184,.3);
+    background: rgba(255,255,255,.04); color: #cbd5e1; opacity: .75 }
+  .dkRfBar button.on { opacity: 1; color: #1a1306; background: #fbbf24; border-color: #fbbf24; box-shadow: 0 0 8px rgba(251,191,36,.35) }
 </style>`);
