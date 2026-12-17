@@ -209,7 +209,36 @@
    "side": 0.246,
    "block": 0.5,
    "endL": 0.605,
-   "endR": 0.383
-  }
+   "endR": 0.383,
+   "bottom": 0.32
+  },
+  "innerBL": [
+   "wall_innerBL_1.webp",
+   "wall_innerBL_2.webp",
+   "wall_innerBL_3.webp",
+   "wall_innerBL_4.webp",
+   "wall_innerBL_5.webp"
+  ],
+  "innerBR": [
+   "wall_innerBR_1.webp",
+   "wall_innerBR_2.webp",
+   "wall_innerBR_3.webp",
+   "wall_innerBR_4.webp",
+   "wall_innerBR_5.webp"
+  ],
+  "innerTR": [
+   "wall_innerTR_1.webp",
+   "wall_innerTR_2.webp",
+   "wall_innerTR_3.webp",
+   "wall_innerTR_4.webp",
+   "wall_innerTR_5.webp"
+  ],
+  "outerX": [
+   "wall_outerX_1.webp",
+   "wall_outerX_2.webp",
+   "wall_outerX_3.webp",
+   "wall_outerX_4.webp",
+   "wall_outerX_5.webp"
+  ]
  }
 }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0418</title>
+<title>DCC VTT — Combat Core v.0419</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -26808,30 +26808,38 @@ const GEN_TEX_SQ = 6;
    art, outside corners (where a wall turns around a block of rock) get the corner block, so wall runs always meet cleanly. ---------- */
 const GEN_WALL_OUT = .45;
 function genWallPieces(g, L, set, ground, R) {
-  const s = GEN_PX, th = set.wthick, T = th.top * s, S = th.side * s, f = GEN_WALL_OUT, e = .07;
+  const s = GEN_PX, th = set.wthick, T = th.top * s, S = th.side * s, B = (th.bottom || th.side) * s, f = GEN_WALL_OUT, e = .07; // v.0419: bottom walls as thick as painted
   const st = genPick, img = set.wl_straight, inner = set.wl_inner, outer = set.wl_outer;
   const wall = (x, y, k) => { // one straight piece along side k (0 N, 1 E, 2 S, 3 W) of floor square x,y
-    const im = st(img, R), t = k === 0 ? T : S, x0 = x * s, y0 = y * s;
+    const im = st(img, R), t = k === 0 ? T : k === 2 ? B : S, x0 = x * s, y0 = y * s;
     const cx = k === 1 ? x0 + s - (1 - f) * t + t / 2 : k === 3 ? x0 - f * t + t / 2 : x0 + s / 2;
     const cy = k === 0 ? y0 - f * t + t / 2 : k === 2 ? y0 + s - (1 - f) * t + t / 2 : y0 + s / 2;
     g.save(); g.translate(cx, cy); g.rotate([0, 1, 2, -1][k] * Math.PI / 2); if (R() < .5) g.scale(-1, 1);
     g.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight * th.top, -s / 2, -t / 2, s, t); g.restore(); };
   for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y))
     [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dx, dy], k) => { if (!ground(x + dx, y + dy)) wall(x, y, k); });
-  // inside corners: both sides of a square's corner are walls
+  // inside corners: both sides of a square's corner are walls. v.0419: each direction uses the corner painted for it
+  // (second corner sheet: bottom-left, bottom-right, top-right); a direction with no art mirrors the top-left one.
+  const innerFor = { '-1,-1': set.wl_inner, '1,-1': set.wl_innerTR, '-1,1': set.wl_innerBL, '1,1': set.wl_innerBR };
+  const art = { top: th.top, side: th.side, bottom: th.bottom || th.side };
   if (inner) for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([mx, my]) => {
     if (ground(x + mx, y) || ground(x, y + my)) return;
-    const im = st(inner, R), vt = my < 0 ? T : S, cx = mx < 0 ? x * s - f * S : (x + 1) * s + f * S, cy = my < 0 ? y * s - f * T : (y + 1) * s + f * S;
-    g.save(); g.translate(cx, cy); g.scale(-mx, -my);
-    g.drawImage(im, 0, 0, im.naturalWidth * (th.side + e), im.naturalHeight * (th.top + e), 0, 0, S + e * s, vt + e * s); g.restore(); });
+    const own = innerFor[mx + ',' + my], pool = own || inner, im = st(pool, R), vt = my < 0 ? T : B;
+    const cx = mx < 0 ? x * s - f * S : (x + 1) * s + f * S, cy = my < 0 ? y * s - f * T : (y + 1) * s + f * B;
+    const W = im.naturalWidth, H = im.naturalHeight, aw = art.side + e, ah = (own ? (my < 0 ? art.top : art.bottom) : art.top) + e;
+    g.save(); g.translate(cx, cy);
+    if (own) { // painted for this corner: crop the corner of the art that sits on the outside corner point
+      g.drawImage(im, mx < 0 ? 0 : W * (1 - aw), my < 0 ? 0 : H * (1 - ah), W * aw, H * ah, mx < 0 ? 0 : -(S + e * s), my < 0 ? 0 : -(vt + e * s), S + e * s, vt + e * s);
+    } else { g.scale(-mx, -my); g.drawImage(im, 0, 0, W * aw, H * ah, 0, 0, S + e * s, vt + e * s); }
+    g.restore(); });
   // outside corners: three open squares around a corner point and one rock square. v.0418 (GM: the corner blocks looked
   // like patches): the wall running along the room carries on past the corner and stops with the finished wall end from
   // the sheet, drawn over the end of the side wall, like a real wall turning a corner. The block is only a fallback.
   const endL = set.wl_endL && set.wl_endL[0], endR = set.wl_endR && set.wl_endR[0];
   for (let vy = 1; vy < L.rows; vy++) for (let vx = 1; vx < L.cols; vx++) {
     const q = [ground(vx - 1, vy - 1), ground(vx, vy - 1), ground(vx - 1, vy), ground(vx, vy)]; if (q.filter(Boolean).length !== 3) continue;
-    const rockUp = !q[0] || !q[1], rockLeft = !q[0] || !q[2], X = vx * s, Y = vy * s, h = rockUp ? T : S;
-    const y0 = rockUp ? Y - f * T : Y - (1 - f) * S, im = rockLeft ? endL : endR;
+    const rockUp = !q[0] || !q[1], rockLeft = !q[0] || !q[2], X = vx * s, Y = vy * s, h = rockUp ? T : B;
+    const y0 = rockUp ? Y - f * T : Y - (1 - f) * B, im = rockLeft ? endL : endR;
     if (im && th.endL && th.endR) {
       const w = .4, sw = w * im.naturalWidth, sx = rockLeft ? th.endL * im.naturalWidth - sw : th.endR * im.naturalWidth; // art just before/after the finished end
       const xe = rockLeft ? X + (1 - f) * S : X - (1 - f) * S, dx = rockLeft ? xe - w * s : xe;
@@ -27092,7 +27100,7 @@ scenario('Maps', 'Generator layouts and set pieces: caves, maze, mixed; stairs, 
 });
 
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0418';
+const APP_VERSION = 'v.0419';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
