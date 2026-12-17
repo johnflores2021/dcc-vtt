@@ -35,13 +35,20 @@ const packsOf = t => { t.packs = t.packs || {}; for (const k of Object.keys(PACK
 const packHas = (t, id, kind) => !!(t && t.packs && Object.entries(t.packs).some(([k, a]) => (!kind || k === kind) && Array.isArray(a) && a.includes(id)));
 const inFight = () => { const c = state.combat; return !!(c.active && !c.quiet && c.round > 0); };
 function packClean(t) { if (!t.packs) return; for (const k of Object.keys(PACKS)) packsOf(t)[k] = t.packs[k].map(id => { const i = id && itemOf(t, id); return i && num(i.qty, 1) > 0 && packFits(k, i) ? id : null; }); }
+// v.0396 (GM rule): whatever goes into a pack (🧪 Satchel, 🏹 Quiver, 💣 Bomb Belt) also goes on the Hotlist, as part of the same
+// move, and the move costs exactly what putting it on the Hotlist costs: 1 Action (a Retrieve) in a fight, free out of combat or in
+// Setup, and nothing extra if it's already on the Hotlist. If the Hotlist is full it still goes in the pack (same cost).
 function packPut(t, kind, slot, itemId) {
   const P = PACKS[kind], it = itemOf(t, itemId); if (!P || !t) return 'Pick a crawler.';
   if (!packFits(kind, it)) return `${it ? it.name : 'That'} doesn't go on the ${P.label}.`;
   const a = packsOf(t)[kind]; if (a.includes(itemId)) return `${it.name} is already on the ${P.label}.`;
   if (slot == null || a[slot]) slot = a.indexOf(null); if (slot < 0) return `The ${P.label} is full (${P.n}).`;
-  if (inFight()) { if (num(t.actions) < 1) return `${t.name} has no Actions left (putting something on costs 1 Action).`; t.actions = num(t.actions) - 1; }
-  a[slot] = itemId; log(`${P.icon} ${t.name} puts ${it.name} on their ${P.label}${inFight() ? ' (1 Action)' : ''}.`); return '';
+  const bar = t.hotbar = Array.isArray(t.hotbar) ? t.hotbar : [], onHot = bar.some(x => x && x.type === 'item' && x.ref === itemId), free = bar.findIndex(x => !x);
+  const fight = !!state.combat.active, cost = fight && !onHot;
+  if (fight && typeof debuffBlock === 'function') { const why = debuffBlock(t, 'item'); if (why) return why; }
+  if (cost) { if (num(t.actions) < 1) return `${t.name} has no Actions left (putting ${it.name} on costs 1 Action, the same as Retrieving it to the Hotlist).`; t.actions = num(t.actions) - 1; }
+  a[slot] = itemId; if (!onHot && free >= 0) bar[free] = { type: 'item', ref: itemId };
+  log(`${P.icon} ${t.name} puts ${it.name} on their ${P.label}${onHot ? '' : free >= 0 ? ' and Hotlist' : ' (the Hotlist is full)'}${cost ? ' (1 Action)' : ''}.`); return '';
 }
 function packTake(t, kind, slot) { const a = packsOf(t)[kind]; if (!a || !a[slot]) return ''; const it = itemOf(t, a[slot]); a[slot] = null; if (it) log(`${PACKS[kind].icon} ${t.name} takes ${it.name} off their ${PACKS[kind].label}.`); return ''; }
 function beltUse(t, itemId) { // a potion or throwable that isn't an explosive: like using it from the Hotlist (1 Action in a fight)
@@ -71,7 +78,7 @@ function packStripHTML(t, kind, gm) {
   const P = PACKS[kind], a = packsOf(t)[kind], items = a.map(id => id && itemOf(t, id)), n = items.filter(Boolean).length, open = !!packOpen[kind];
   const can = (t.inventory || []).filter(i => packFits(kind, i) && !a.includes(i.id)), cid = gm ? `data-cid="${t.id}"` : '';
   const slots = items.map((it, s) => {
-    if (!it) return `<label class="packSlot empty" title="${can.length ? `Put something on the ${P.label}${inFight() ? ' (1 Action)' : ''}` : 'Nothing in the bag fits here'}"><span>＋</span>${can.length ? `<select data-packput="${kind}" data-slot="${s}" ${cid}><option value="">＋ Add…</option>${can.map(i => `<option value="${i.id}">${esc(i.name)}${num(i.qty, 1) > 1 ? ` ×${num(i.qty, 1)}` : ''}</option>`).join('')}</select>` : ''}</label>`;
+    if (!it) return `<label class="packSlot empty" title="${can.length ? `Put something on the ${P.label} and Hotlist${state.combat.active && !state.combat.setup ? ' (1 Action)' : ''}` : 'Nothing in the bag fits here'}"><span>＋</span>${can.length ? `<select data-packput="${kind}" data-slot="${s}" ${cid}><option value="">＋ Add…</option>${can.map(i => `<option value="${i.id}">${esc(i.name)}${num(i.qty, 1) > 1 ? ` ×${num(i.qty, 1)}` : ''}</option>`).join('')}</select>` : ''}</label>`;
     const nocked = kind === 'quiver' && t.nocked === it.id, e = kind === 'belt' && typeof explosiveOf === 'function' && explosiveOf(it);
     const tip = kind === 'quiver' ? (nocked ? `${it.name}: nocked. Your next shot fires it. Tap to put it back.` : `${it.name}: tap to nock it (free from the Quiver).`) : e ? `${it.name}: tap to throw it (1 Action from the belt). ${expDesc(e)}.` : `${it.name}: tap to use it (1 Action from the belt).`;
     return `<div class="packSlot ${nocked ? 'on' : ''}"><button class="abBtn ic" data-packuse="${kind}" data-slot="${s}" data-iid="${it.id}" ${cid} title="${esc(tip)}">${slotIcon(it, kind)}<span class="abL">${esc(String(it.name).replace(/^(Stick of |Rigged Arrow: )/, ''))}</span>${num(it.qty, 1) > 1 ? `<span class="abAmmo">×${num(it.qty, 1)}</span>` : ''}</button><button class="packX" data-packoff="${kind}" data-slot="${s}" ${cid} title="Take it off">×</button></div>`;
