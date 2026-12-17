@@ -166,5 +166,48 @@
   "floor": [
    "tex_floor_1.webp"
   ]
+ },
+ "walls": {
+  "straight": [
+   "wall_straight_1.webp",
+   "wall_straight_2.webp",
+   "wall_straight_3.webp",
+   "wall_straight_4.webp",
+   "wall_straight_5.webp"
+  ],
+  "inner": [
+   "wall_inner_1.webp",
+   "wall_inner_2.webp",
+   "wall_inner_3.webp",
+   "wall_inner_4.webp",
+   "wall_inner_5.webp"
+  ],
+  "outer": [
+   "wall_outer_1.webp",
+   "wall_outer_2.webp",
+   "wall_outer_3.webp",
+   "wall_outer_4.webp",
+   "wall_outer_5.webp"
+  ],
+  "endL": [
+   "wall_endL_1.webp"
+  ],
+  "endR": [
+   "wall_endR_1.webp"
+  ],
+  "door": [
+   "wall_door_1.webp"
+  ],
+  "broken": [
+   "wall_broken_1.webp"
+  ],
+  "torch": [
+   "wall_torch_1.webp"
+  ],
+  "thick": {
+   "top": 0.363,
+   "side": 0.246,
+   "block": 0.5
+  }
  }
 }

@@ -193,6 +193,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   square: one unbroken floor under all open ground (one texture spans 6 squares), wall strips cut from the wall tiles laid
   along every floor/rock edge (inside corners use the corner tile's join, outside corners a solid wall block; no corner
   caps), and soft-edged stickers for stairs, saferoom, pillars, rubble and a few decorated squares.
+  **Wall pieces (v.0417):** a walls-only Gemini sheet (5×4 on magenta: straight ×5, inside corner ×5, outside block ×5,
+  end, end, door frame, broken, torch; white or magenta gutters) cut with `tools/cut_walls.py SHEET THEME` replaces the
+  trimmed wall strips: drawn in three-quarter view (top walls thick, side/bottom walls thin, as painted), straddling the wall
+  line (45% in the rock). Stone has them; other biomes fall back to strips until their sheets come in.
   Rules and walls come from the same map data either way. All six biomes have textures (brick, tile and carpet ones shift by whole squares so their
   grid lines up with the map). Without any art a placeholder look is
   drawn in code. More sheets per theme = more variety. Biomes (Stone dungeon, Caves, Sewer, Office, Hellfire, Frozen) pick tile

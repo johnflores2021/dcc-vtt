@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0416</title>
+<title>DCC VTT — Combat Core v.0417</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -26764,7 +26764,8 @@ function genLoadArt(theme) { // assets/tiles/<theme>/manifest.json, written by t
     const got = m.tiles.map(() => null);
     const load = f => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = `assets/tiles/${theme}/${f}`; });
     const tex = Object.entries(m.textures || {}); // v.0412: seamless ground textures (tools/add_texture.py) for the continuous floor
-    return Promise.all([...m.tiles.map((t, i) => load(t.file).then(im => { got[i] = im; })), ...tex.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['tex_' + k] = ims; }))])
+    const wl = Object.entries(m.walls || {}).filter(([k]) => k !== 'thick'); if (m.walls && m.walls.thick) set.wthick = m.walls.thick; // v.0417: walls-only pieces (tools/cut_walls.py)
+    return Promise.all([...m.tiles.map((t, i) => load(t.file).then(im => { got[i] = im; })), ...tex.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['tex_' + k] = ims; })), ...wl.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['wl_' + k] = ims; }))])
       .then(() => { m.tiles.forEach((t, i) => { if (got[i]) (set[t.kind] = set[t.kind] || []).push(got[i]); }); return (GEN_ART.set = Object.keys(set).length ? set : null); }); // manifest order, so a seed always draws the same art
   }).catch(() => null);
 }
@@ -26799,6 +26800,38 @@ const genPick = (pool, R) => pool[Math.floor(R() * pool.length)];
       square (bones, puddles, cracks).
    Only the painting changes: walls, doors, line of sight and movement come from the same map data as before. ---------- */
 const GEN_TEX_SQ = 6;
+/* ---------- v.0417 (GM request): real wall pieces. The GM made a walls-only Gemini sheet (straight walls, inside corners,
+   outside corners on magenta), cut by tools/cut_walls.py into transparent pieces with their painted thickness measured.
+   They're drawn the way the art was painted, a three-quarter view: a wall along the top of a room shows its cap and face
+   (thicker, "top"), walls on the sides and bottom show their edge (thinner, "side"). Each wall straddles its wall line,
+   GEN_WALL_OUT of it sitting in the rock, so a 1-square hallway keeps most of its floor. Inside corners use the inside-corner
+   art, outside corners (where a wall turns around a block of rock) get the corner block, so wall runs always meet cleanly. ---------- */
+const GEN_WALL_OUT = .45;
+function genWallPieces(g, L, set, ground, R) {
+  const s = GEN_PX, th = set.wthick, T = th.top * s, S = th.side * s, f = GEN_WALL_OUT, e = .07;
+  const st = genPick, img = set.wl_straight, inner = set.wl_inner, outer = set.wl_outer;
+  const wall = (x, y, k) => { // one straight piece along side k (0 N, 1 E, 2 S, 3 W) of floor square x,y
+    const im = st(img, R), t = k === 0 ? T : S, x0 = x * s, y0 = y * s;
+    const cx = k === 1 ? x0 + s - (1 - f) * t + t / 2 : k === 3 ? x0 - f * t + t / 2 : x0 + s / 2;
+    const cy = k === 0 ? y0 - f * t + t / 2 : k === 2 ? y0 + s - (1 - f) * t + t / 2 : y0 + s / 2;
+    g.save(); g.translate(cx, cy); g.rotate([0, 1, 2, -1][k] * Math.PI / 2); if (R() < .5) g.scale(-1, 1);
+    g.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight * th.top, -s / 2, -t / 2, s, t); g.restore(); };
+  for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y))
+    [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dx, dy], k) => { if (!ground(x + dx, y + dy)) wall(x, y, k); });
+  // inside corners: both sides of a square's corner are walls
+  if (inner) for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([mx, my]) => {
+    if (ground(x + mx, y) || ground(x, y + my)) return;
+    const im = st(inner, R), vt = my < 0 ? T : S, cx = mx < 0 ? x * s - f * S : (x + 1) * s + f * S, cy = my < 0 ? y * s - f * T : (y + 1) * s + f * S;
+    g.save(); g.translate(cx, cy); g.scale(-mx, -my);
+    g.drawImage(im, 0, 0, im.naturalWidth * (th.side + e), im.naturalHeight * (th.top + e), 0, 0, S + e * s, vt + e * s); g.restore(); });
+  // outside corners: three open squares around a corner point and one rock square
+  if (outer) for (let vy = 1; vy < L.rows; vy++) for (let vx = 1; vx < L.cols; vx++) {
+    const q = [ground(vx - 1, vy - 1), ground(vx, vy - 1), ground(vx - 1, vy), ground(vx, vy)]; if (q.filter(Boolean).length !== 3) continue;
+    const rockUp = !q[0] || !q[1], rockLeft = !q[0] || !q[2], X = vx * s, Y = vy * s;
+    const x0 = rockLeft ? X - f * S : X - (1 - f) * S, y0 = rockUp ? Y - f * T : Y - (1 - f) * S, h = rockUp ? T : S, im = st(outer, R), b = th.block || .5;
+    g.drawImage(im, 0, 0, im.naturalWidth * b, im.naturalHeight * b, x0, y0, S, h);
+  }
+}
 function genLayered(g, L, theme, set, ground, fl) {
   const s = GEN_PX, R = genRng(L.seed + '|layers'), organic = !!(GEN_THEMES[theme] || {}).organic, band = (GEN_THEMES[theme] || {}).band || .24;
   // 1. the floor
@@ -26806,27 +26839,30 @@ function genLayered(g, L, theme, set, ground, fl) {
   const snap = organic ? 1 : s, pat = g.createPattern(pc, 'repeat'), ox = Math.floor(R() * GEN_TEX_SQ) * s * (organic ? 0 : 1) + (organic ? Math.floor(R() * P) : 0), oy = organic ? Math.floor(R() * P) : Math.floor(R() * GEN_TEX_SQ) * s; // v.0415: brick, tile and carpet shift by whole squares, so carpet squares and tile grout line up with the map grid
   g.save(); g.beginPath(); for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) g.rect(x * s, y * s, s, s);
   g.clip(); g.translate(-ox, -oy); g.fillStyle = pat; g.fillRect(ox, oy, L.cols * s, L.rows * s); g.restore();
+  // 2. walls
+  if (set.wl_straight && set.wthick) genWallPieces(g, L, set, ground, R); else {
   // 2. wall strips, cut from the top of each wall1 tile and faded out toward the room. Two passes: first every strip with its
-  //    fade, then only the solid wall part on top, so one wall's faded edge never smears over a neighbouring wall.
-  const deep = band * 1.4, bs = Math.round(s * band), cut = (im, h, fade) => { const c = document.createElement('canvas'); c.width = s; c.height = Math.ceil(s * h); const cg = c.getContext('2d');
-    cg.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight * h, 0, 0, s, c.height);
-    if (fade) { const gr = cg.createLinearGradient(0, s * band * .8, 0, c.height); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); cg.globalCompositeOperation = 'destination-in'; cg.fillStyle = gr; cg.fillRect(0, 0, s, c.height); }
-    return c; };
-  const strips = (set.wall1 || []).map(im => ({ full: cut(im, deep, true), solid: cut(im, band, false) }));
-  const runs = []; // [x, y, side, strip, mirrored]
-  if (strips.length) for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dx, dy], k) => { if (!ground(x + dx, y + dy)) runs.push([x, y, k, genPick(strips, R), R() < .5]); });
-  const put = (x, y, k, c, mir) => { g.save(); g.translate(x * s + s / 2, y * s + s / 2); g.rotate(k * Math.PI / 2); if (mir) g.scale(-1, 1); g.drawImage(c, -s / 2, -s / 2); g.restore(); };
-  runs.forEach(([x, y, k, st, mir]) => put(x, y, k, st.full, mir)); runs.forEach(([x, y, k, st, mir]) => put(x, y, k, st.solid, mir));
-  // v.0413 (GM request): clean corners. Inside corners (walls on both sides of a square's corner) get the real corner join cut
-  // from the biome's corner tile; outside corners (a rock square poking in diagonally) get a solid block of wall so the two
-  // wall ends meet instead of leaving a notch. These replace the old corner caps, which stuck out like posts.
-  const cornerArt = set.corner && set.corner[0], w1 = set.wall1 && set.wall1[0], patch = (x, y, q, draw) => { // q: 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left (quarter turns)
-    g.save(); g.translate(x * s + s / 2, y * s + s / 2); g.rotate(q * Math.PI / 2); g.translate(-s / 2, -s / 2); draw(); g.restore(); };
-  for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) for (let q = 0; q < 4; q++) {
-    const [ax, ay] = [[0, -1], [1, 0], [0, 1], [-1, 0]][q], [bx, by] = [[-1, 0], [0, -1], [1, 0], [0, 1]][q]; // the two sides that meet at corner q
-    const wa = !ground(x + ax, y + ay), wb = !ground(x + bx, y + by), diag = !ground(x + ax + bx, y + ay + by);
-    if (wa && wb && cornerArt) patch(x, y, q, () => g.drawImage(cornerArt, 0, 0, cornerArt.naturalWidth * band * 1.1, cornerArt.naturalHeight * band * 1.1, 0, 0, bs * 1.1, bs * 1.1));
-    else if (!wa && !wb && diag && w1) patch(x, y, q, () => g.drawImage(w1, w1.naturalWidth * .4, 0, w1.naturalWidth * band, w1.naturalHeight * band, 0, 0, bs, bs));
+    //    fade, then only the solid wall part on top, so one wall's faded edge never smears over a neighbouring wall.
+    const deep = band * 1.4, bs = Math.round(s * band), cut = (im, h, fade) => { const c = document.createElement('canvas'); c.width = s; c.height = Math.ceil(s * h); const cg = c.getContext('2d');
+      cg.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight * h, 0, 0, s, c.height);
+      if (fade) { const gr = cg.createLinearGradient(0, s * band * .8, 0, c.height); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); cg.globalCompositeOperation = 'destination-in'; cg.fillStyle = gr; cg.fillRect(0, 0, s, c.height); }
+      return c; };
+    const strips = (set.wall1 || []).map(im => ({ full: cut(im, deep, true), solid: cut(im, band, false) }));
+    const runs = []; // [x, y, side, strip, mirrored]
+    if (strips.length) for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dx, dy], k) => { if (!ground(x + dx, y + dy)) runs.push([x, y, k, genPick(strips, R), R() < .5]); });
+    const put = (x, y, k, c, mir) => { g.save(); g.translate(x * s + s / 2, y * s + s / 2); g.rotate(k * Math.PI / 2); if (mir) g.scale(-1, 1); g.drawImage(c, -s / 2, -s / 2); g.restore(); };
+    runs.forEach(([x, y, k, st, mir]) => put(x, y, k, st.full, mir)); runs.forEach(([x, y, k, st, mir]) => put(x, y, k, st.solid, mir));
+    // v.0413 (GM request): clean corners. Inside corners (walls on both sides of a square's corner) get the real corner join cut
+    // from the biome's corner tile; outside corners (a rock square poking in diagonally) get a solid block of wall so the two
+    // wall ends meet instead of leaving a notch. These replace the old corner caps, which stuck out like posts.
+    const cornerArt = set.corner && set.corner[0], w1 = set.wall1 && set.wall1[0], patch = (x, y, q, draw) => { // q: 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left (quarter turns)
+      g.save(); g.translate(x * s + s / 2, y * s + s / 2); g.rotate(q * Math.PI / 2); g.translate(-s / 2, -s / 2); draw(); g.restore(); };
+    for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) for (let q = 0; q < 4; q++) {
+      const [ax, ay] = [[0, -1], [1, 0], [0, 1], [-1, 0]][q], [bx, by] = [[-1, 0], [0, -1], [1, 0], [0, 1]][q]; // the two sides that meet at corner q
+      const wa = !ground(x + ax, y + ay), wb = !ground(x + bx, y + by), diag = !ground(x + ax + bx, y + ay + by);
+      if (wa && wb && cornerArt) patch(x, y, q, () => g.drawImage(cornerArt, 0, 0, cornerArt.naturalWidth * band * 1.1, cornerArt.naturalHeight * band * 1.1, 0, 0, bs * 1.1, bs * 1.1));
+      else if (!wa && !wb && diag && w1) patch(x, y, q, () => g.drawImage(w1, w1.naturalWidth * .4, 0, w1.naturalWidth * band, w1.naturalHeight * band, 0, 0, bs, bs));
+    }
   }
   // 3. stickers with soft edges
   const sticker = (im, x, y, r0, turn, mirror) => { const c = document.createElement('canvas'); c.width = c.height = s; const cg = c.getContext('2d');
@@ -27045,7 +27081,7 @@ scenario('Maps', 'Generator layouts and set pieces: caves, maze, mixed; stairs, 
 });
 
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0416';
+const APP_VERSION = 'v.0417';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
