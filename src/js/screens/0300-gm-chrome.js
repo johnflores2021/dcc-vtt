@@ -95,9 +95,7 @@ function renderMapTools() {
       ${t('select', '✋ Select', 'toolSelect', '', 'Select and move tokens (Esc)')}
       ${t('wall', '🧱 Wall', 'geomTool')}${t('window', '🪟 Window', 'geomTool', 'window', 'Window: blocks movement, not sight or light')}${t('sight', '👁 Sight line', 'geomTool', 'sight', 'Blocks sight and light only: tokens can walk through it')}${t('move', '🚧 Move line', 'geomTool', 'move', 'Blocks movement only: everyone can see past it')}${t('door', '🚪 Door', 'geomTool')}${t('light', '🔥 Light', 'geomTool')}
       <button class="mt-btn ${bm === 'props' ? 'on' : ''}" data-act="propsTool" title="Place art from your asset folder">🪨 Props</button>
-      ${t('ruler', '📏 Ruler', 'toolRuler', '', 'Measure distance')}
       <span class="mt-sep"></span>
-      <button class="mt-btn" data-act="fit" title="Fit the map to the window (F)">⌖ Fit</button>
       <button class="mt-btn ${state.map.showGrid ? 'on-soft' : ''}" data-act="gridToggle"># Grid</button>
       <button class="mt-btn ${f.on ? 'on-soft' : ''}" data-act="fogToggle" title="Fog of war">🌫️ Fog ${f.on ? 'on' : 'off'}</button>
       <select class="mt-sel" data-pbsel="fogr" title="Light radius around each crawler">${(state.mode === 'explore' ? [4, 6, 8, 10, 12, 16] : [2, 3, 4, 5, 6, 8]).map(n => `<option value="${n}" ${num(f.radius) === n ? 'selected' : ''}>Sight ${n} sq</option>`).join('')}</select>
