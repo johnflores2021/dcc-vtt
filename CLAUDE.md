@@ -197,7 +197,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   end, end, door frame, broken, torch; white or magenta gutters) cut with `tools/cut_walls.py SHEET THEME` replaces the
   trimmed wall strips: drawn in three-quarter view (top walls thick, side/bottom walls thin, as painted), straddling the wall
   line (45% in the rock). Outside corners: the room-side wall runs on past the corner and stops with the sheet's finished
-  wall end (v.0418; the corner blocks looked like patches). A second corner sheet (`--corners`: rows of bottom-left,
+  wall end (v.0418), and since v.0420 the painted corner whose arms run along both walls (GM: hallway joins looked bad);
+  the wall end is the fallback. A second corner sheet (`--corners`: rows of bottom-left,
   bottom-right, top-right inside corners, then blocks) gives each direction its own painted corner and the bottom-wall
   thickness (v.0419); directions without art mirror the top-left corner. Stone has them; other biomes fall back to strips until their sheets come in.
   Rules and walls come from the same map data either way. All six biomes have textures (brick, tile and carpet ones shift by whole squares so their

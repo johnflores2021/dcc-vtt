@@ -267,7 +267,13 @@ function genWallPieces(g, L, set, ground, R) {
     const q = [ground(vx - 1, vy - 1), ground(vx, vy - 1), ground(vx - 1, vy), ground(vx, vy)]; if (q.filter(Boolean).length !== 3) continue;
     const rockUp = !q[0] || !q[1], rockLeft = !q[0] || !q[2], X = vx * s, Y = vy * s, h = rockUp ? T : B;
     const y0 = rockUp ? Y - f * T : Y - (1 - f) * B, im = rockLeft ? endL : endR;
-    if (im && th.endL && th.endR) {
+    const cArt = rockUp ? (rockLeft ? set.wl_innerBR : set.wl_innerBL) : (rockLeft ? set.wl_innerTR : set.wl_inner);
+    if (cArt) { // v.0420 (GM request): where a hallway meets a room, use the painted corner whose two arms run along the two walls
+      const ci = st(cArt, R), W = ci.naturalWidth, H = ci.naturalHeight, ee = .14, aw = th.side + ee, ah = (rockUp ? (rockLeft || true ? (th.bottom || th.side) : 0) : th.top) + ee;
+      const xo = rockLeft ? X + (1 - f) * S : X - (1 - f) * S, yo = rockUp ? Y + (1 - f) * T : Y - (1 - f) * B, dw = S + ee * s, dh = h + ee * s;
+      // the art's corner sits on the floor side of the turn; its arms reach back toward the rock
+      g.drawImage(ci, rockLeft ? W * (1 - aw) : 0, rockUp ? H * (1 - ah) : 0, W * aw, H * ah, rockLeft ? xo - dw : xo, rockUp ? yo - dh : yo, dw, dh);
+    } else if (im && th.endL && th.endR) {
       const w = .4, sw = w * im.naturalWidth, sx = rockLeft ? th.endL * im.naturalWidth - sw : th.endR * im.naturalWidth; // art just before/after the finished end
       const xe = rockLeft ? X + (1 - f) * S : X - (1 - f) * S, dx = rockLeft ? xe - w * s : xe;
       g.save(); if (!rockUp) { g.translate(0, y0 + h / 2); g.scale(1, -1); g.translate(0, -(y0 + h / 2)); }
