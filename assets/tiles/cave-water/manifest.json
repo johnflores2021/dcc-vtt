@@ -1,0 +1,85 @@
+{
+ "theme": "cave-water",
+ "tiles": [
+  {
+   "kind": "pureA",
+   "file": "pureA_1.webp"
+  },
+  {
+   "kind": "pureA",
+   "file": "pureA_2.webp"
+  },
+  {
+   "kind": "pureB",
+   "file": "pureB_1.webp"
+  },
+  {
+   "kind": "pureB",
+   "file": "pureB_2.webp"
+  },
+  {
+   "kind": "edge",
+   "file": "edge_1.webp"
+  },
+  {
+   "kind": "edge",
+   "file": "edge_2.webp"
+  },
+  {
+   "kind": "edge",
+   "file": "edge_3.webp"
+  },
+  {
+   "kind": "edge",
+   "file": "edge_4.webp"
+  },
+  {
+   "kind": "edge",
+   "file": "edge_5.webp"
+  },
+  {
+   "kind": "outer",
+   "file": "outer_1.webp"
+  },
+  {
+   "kind": "outer",
+   "file": "outer_2.webp"
+  },
+  {
+   "kind": "outer",
+   "file": "outer_3.webp"
+  },
+  {
+   "kind": "outer",
+   "file": "outer_4.webp"
+  },
+  {
+   "kind": "inner",
+   "file": "inner_1.webp"
+  },
+  {
+   "kind": "cap",
+   "file": "inner_2.webp"
+  },
+  {
+   "kind": "inner",
+   "file": "inner_3.webp"
+  },
+  {
+   "kind": "inner",
+   "file": "strip_1.webp"
+  },
+  {
+   "kind": "strip",
+   "file": "strip_2.webp"
+  },
+  {
+   "kind": "strip",
+   "file": "cap_1.webp"
+  },
+  {
+   "kind": "cap",
+   "file": "cap_2.webp"
+  }
+ ]
+}
