@@ -186,6 +186,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - **Explore mode** is greyed out as "under construction" until combat is locked in. When it returns: a generated maze from
   labeled Gemini tile sheets (themes by color adjustment), very large (far beyond 100×100), built in chunks, with zones,
   landmarks, a minimap, auto-walk and fast travel.
+- **GM-less play (solo and co-op):** an auto-GM mode so the app runs without a human GM. Solo: one player crawler plus CPU
+  companions. Co-op: several players each claim a crawler on their own deck (or online), CPU crawlers fill empty seats. Staged:
+  (1) skirmish on existing battle maps with the GM steps automated (auto-advance, auto-approve Mob plans, formula DCs);
+  (2) a full crawl on the generated Explore maze (encounters, traps, saferooms, loot, floor timer); (3) a System AI narrator
+  (canned lines; any live-AI narrator must be optional, since no API keys can live in this public repo). Waits until combat
+  is locked in and Explore mode is back. Also a testbed for the later real-time DCC game.
 - Shops overhaul (incl. ammo packs like a box of 20 bullets).
 - Rework of the "?" encounter markers.
 - Video overlays for map effects (e.g. a real explosion clip).
