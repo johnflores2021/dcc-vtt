@@ -193,7 +193,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   art, default layout (Dungeon, Caves, Maze, Dungeon + caves), pool liquid and cover; set pieces: stairwell, a real saferoom,
   pools, flooded (knee-deep) and deep-water rooms (shallow rim, deep core), loot boxes, cover, light level. Border sheets
   (`--layout blend`, folder `A-B`) are for where two grounds meet; blending them into maps is the next step. Cut so far:
-  grass-dirt, stone-grass, stone-water, shallow-deep, rock-lava, brick-sludge, snow-ice, cave-water, stone-cave, cave-acid, carpet-tile. Gemini often
+  grass-dirt, stone-grass, stone-water, shallow-deep, rock-lava, brick-sludge, snow-ice, cave-water, stone-cave, cave-acid, carpet-tile, brick-stone. Gemini often
   swaps the last-row strip/cap/inner tiles, so check each sheet's labels by eye after cutting. The same tiles
   and rules are meant to grow into Explore-mode floors later.
 - Reset to start restores saved Mob positions and door states, returns crawlers to their start squares, and re-covers explored
