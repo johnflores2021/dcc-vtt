@@ -2,25 +2,26 @@
 """Cut a Gemini tile sheet (5 columns x 4 rows, magenta #FF00FF gutters) into labeled map tiles for the 🎲 generator.
 
 Usage:  python tools/cut_tiles.py SHEET.png THEME [--size 256] [--layout batch1]
-Writes: assets/tiles/THEME/<kind>_<n>.png and assets/tiles/THEME/manifest.json (merged with any tiles already there).
+Writes: assets/tiles/THEME/<kind>_<n>.webp and assets/tiles/THEME/manifest.json (merged with any tiles already there).
 
 Each tile's label (its "kind") comes from its position on the sheet, so the sheet must follow the prompt's order.
 Kinds the generator uses (walls are thick stone strips exactly on the tile's edges):
-  floor   open floor, no walls            wall1   one wall, on the TOP edge
+  floor   plain open floor, no walls (used most)    floorx  open floor with something on it (cracks, moss, bones)
+  wall1   one wall, on the TOP edge
   corner  walls on the TOP and LEFT edges  corr    walls on the TOP and BOTTOM edges (a corridor)
   dead    walls TOP, LEFT and BOTTOM (open to the right)    rock   solid rock filling the tile
   door    a closed wooden door seen from above, lying left to right across the middle
-Kept for later (stairs, saferooms, traps, pillars, rubble): stairs, safe, trap, pillar, rubble.
+Kept for later or for features: stairs, safe, trap, pillar, rubble, drain.
 The generator turns pieces to fit, so lighting on the sheet must come straight from above (no shadows to one side).
 """
 import json, os, sys
 from PIL import Image
 
 LAYOUTS = {
-    'batch1': ['floor', 'floor', 'floor', 'floor', 'rock',
+    'batch1': ['floor', 'floorx', 'floorx', 'floorx', 'rock',
                'wall1', 'wall1', 'corner', 'corner', 'corr',
                'corr', 'dead', 'dead', 'door', 'rubble',
-               'stairs', 'safe', 'trap', 'pillar', 'floor'],
+               'stairs', 'safe', 'trap', 'pillar', 'drain'],
 }
 
 
@@ -58,8 +59,8 @@ def cut(sheet_path, theme, size=256, layout='batch1'):
         sq = (cx - side // 2 + 2, cy - side // 2 + 2, cx + side // 2 - 2, cy + side // 2 - 2)  # 2 px in, so no magenta fringe
         tile = im.crop(sq).resize((size, size), Image.LANCZOS)
         count[kind] = count.get(kind, 0) + 1
-        name = f'{kind}_{count[kind]}.png'
-        tile.save(os.path.join(out_dir, name))
+        name = f'{kind}_{count[kind]}.webp'
+        tile.save(os.path.join(out_dir, name), 'WEBP', quality=88)
         man['tiles'].append({'kind': kind, 'file': name})
         print(f'cell {i + 1}: {kind} -> {name}')
     json.dump(man, open(man_path, 'w'), indent=1)

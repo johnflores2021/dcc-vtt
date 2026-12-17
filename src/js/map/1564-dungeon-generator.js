@@ -10,7 +10,10 @@
      assets/tiles/<theme>/), a built-in placeholder look is drawn in code. Themes tint the whole picture.
    • GM: ✏️ Edit → 🎲 Generate: size, rooms, loops, theme, seed → Generate. It replaces this battle board's picture and walls
      (props, traps and lights on it are cleared), puts the crawlers in the first room and spreads the Mobs over the far rooms.
-     Like everything in Edit mode, players don't see it until you publish, and ↩ Discard puts the old board back. */
+     Like everything in Edit mode, players don't see it until you publish, and ↩ Discard puts the old board back.
+   v.0406: the first real art: two Gemini stone sheets (40 tiles) in assets/tiles/stone. Plain floor ("floor") is used most,
+   decorated floor ("floorx": cracks, moss, bones) now and then; rock tiles turn at random and sit back in the dark; corner caps
+   only where walls actually turn. Other themes tint the stone set until they get sheets of their own. */
 const GEN_PX = 56; // pixels per square in the generated picture (kept modest so the picture fits in the browser's storage)
 const GEN_SIZES = { small: [22, 16], medium: [32, 22], large: [46, 32] };
 const GEN_THEMES = { stone: { label: 'Stone', filter: 'none' }, sewer: { label: 'Sewer', filter: 'sepia(.45) hue-rotate(50deg) saturate(1.3) brightness(.9)' },
@@ -76,13 +79,14 @@ function genWalls(L) {
 }
 // ---- art ----
 const GEN_ART = { theme: null, set: null }; // a cut Gemini tile set: { floor: [img], wall1: [img], corner: [img], corr: [img], dead: [img], rock: [img], door: [img] }
-function genLoadArt(theme) { // assets/tiles/<theme>/manifest.json, written by tools/cut_tiles.py; no manifest = placeholder art
+function genLoadArt(theme) { // assets/tiles/<theme>/manifest.json, written by tools/cut_tiles.py; a theme without its own sheets tints the stone set
   if (GEN_ART.theme === theme) return Promise.resolve(GEN_ART.set);
   GEN_ART.theme = theme; GEN_ART.set = null;
-  return fetch(`assets/tiles/${theme}/manifest.json`).then(r => r.ok ? r.json() : null).then(m => {
+  return fetch(`assets/tiles/${theme}/manifest.json`).then(r => r.ok ? r : fetch('assets/tiles/stone/manifest.json').then(x => (x.ok && (theme = 'stone'), x))).then(r => r.ok ? r.json() : null).then(m => {
     if (!m || !m.tiles) return null; const set = {};
-    return Promise.all(m.tiles.map(t => new Promise(res => { const im = new Image(); im.onload = () => { (set[t.kind] = set[t.kind] || []).push(im); res(); }; im.onerror = res; im.src = `assets/tiles/${theme}/${t.file}`; })))
-      .then(() => (GEN_ART.set = Object.keys(set).length ? set : null));
+    const got = m.tiles.map(() => null);
+    return Promise.all(m.tiles.map((t, i) => new Promise(res => { const im = new Image(); im.onload = () => { got[i] = im; res(); }; im.onerror = res; im.src = `assets/tiles/${theme}/${t.file}`; })))
+      .then(() => { m.tiles.forEach((t, i) => { if (got[i]) (set[t.kind] = set[t.kind] || []).push(got[i]); }); return (GEN_ART.set = Object.keys(set).length ? set : null); }); // manifest order, so a seed always draws the same art
   }).catch(() => null);
 }
 // which sides of a floor square are walled: N=1 E=2 S=4 W=8; the art piece and how far to turn it (quarter turns clockwise)
@@ -105,6 +109,7 @@ function genDrawPlaceholder(g, kind, s, R) { // built-in look: worn grey flagsto
   if (kind === 'corner' || kind === 'dead') wall(0, 0, T, s);
   if (kind === 'corr' || kind === 'dead') wall(0, s - T, s, T);
 }
+const genPick = (pool, R) => pool[Math.floor(R() * pool.length)];
 function genRender(L, theme) {
   const s = GEN_PX, cv = document.createElement('canvas'); cv.width = L.cols * s; cv.height = L.rows * s;
   const g = cv.getContext('2d'), R = genRng(L.seed + '|art'), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1, set = GEN_ART.theme === theme ? GEN_ART.set : null;
@@ -112,15 +117,21 @@ function genRender(L, theme) {
   for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) {
     const m = fl(x, y) ? (!fl(x, y - 1) ? 1 : 0) | (!fl(x + 1, y) ? 2 : 0) | (!fl(x, y + 1) ? 4 : 0) | (!fl(x - 1, y) ? 8 : 0) : 15, p = genPiece(m);
     tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, s, s);
-    tg.translate(s / 2, s / 2); tg.rotate(p.rot * Math.PI / 2); tg.translate(-s / 2, -s / 2);
-    const pool = set && set[p.kind]; if (pool && pool.length) tg.drawImage(pool[Math.floor(R() * pool.length)], 0, 0, s, s); else genDrawPlaceholder(tg, p.kind, s, R);
+    const turn = p.kind === 'rock' ? Math.floor(R() * 4) : p.rot; // rock has no walls to line up, so any turn breaks up the repeat
+    tg.translate(s / 2, s / 2); tg.rotate(turn * Math.PI / 2); tg.translate(-s / 2, -s / 2);
+    const kind = p.kind === 'floor' && set && set.floorx && R() < .18 ? 'floorx' : p.kind; // plain floor most of the time, a decorated one now and then
+    const pool = set && set[kind]; if (pool && pool.length) tg.drawImage(genPick(pool, R), 0, 0, s, s); else genDrawPlaceholder(tg, p.kind, s, R);
     g.drawImage(tile, x * s, y * s);
+    if (p.kind === 'rock' && set) { g.fillStyle = 'rgba(8,8,10,.55)'; g.fillRect(x * s, y * s, s, s); } // solid rock sits back in the dark
   }
-  const T = Math.max(3, Math.round(s / 6)); g.fillStyle = '#3a3640'; // pillar caps where walls meet at a corner
-  for (let y = 0; y <= L.rows; y++) for (let x = 0; x <= L.cols; x++) { const q = [fl(x - 1, y - 1), fl(x, y - 1), fl(x - 1, y), fl(x, y)], n = q.filter(Boolean).length; if (n && n < 4) g.fillRect(x * s - T / 2, y * s - T / 2, T, T); }
+  const T = Math.max(3, Math.round(s / (set ? 5 : 6))); g.fillStyle = set ? '#3b3a3d' : '#3a3640'; // pillar caps where walls meet at a corner
+  for (let y = 0; y <= L.rows; y++) for (let x = 0; x <= L.cols; x++) { const q = [fl(x - 1, y - 1), fl(x, y - 1), fl(x - 1, y), fl(x, y)], n = q.filter(Boolean).length;
+    const straight = n === 2 && (q[0] === q[1] || q[0] === q[2]); // a straight wall passes through: no cap needed
+    if (n && n < 4 && !(set && straight)) g.fillRect(x * s - T / 2, y * s - T / 2, T, T); }
   for (const d of L.doors) { const pool = set && set.door; // doors: a wooden plank across the doorway
     const hz = d.d === 'N' || d.d === 'S', ex = d.d === 'E' ? d.x + 1 : d.x, ey = d.d === 'S' ? d.y + 1 : d.y, x0 = ex * s, y0 = ey * s;
-    if (pool && pool.length) { g.save(); g.translate(x0 + (hz ? s / 2 : 0), y0 + (hz ? 0 : s / 2)); if (!hz) g.rotate(Math.PI / 2); g.drawImage(pool[0], -s / 2, -T, s, T * 2); g.restore(); continue; }
+    if (pool && pool.length) { const im = pool[0], sh = im.naturalHeight * .26; // the door tile's middle band (door and posts), laid across the doorway
+      g.save(); g.translate(x0 + (hz ? s / 2 : 0), y0 + (hz ? 0 : s / 2)); if (!hz) g.rotate(Math.PI / 2); g.drawImage(im, 0, im.naturalHeight * .37, im.naturalWidth, sh, -s / 2, -s * .13, s, s * .26); g.restore(); continue; }
     g.fillStyle = '#6b4423'; if (hz) g.fillRect(x0 + 2, y0 - T / 2, s - 4, T); else g.fillRect(x0 - T / 2, y0 + 2, T, s - 4);
     g.fillStyle = '#3d2614'; if (hz) g.fillRect(x0 + s / 2 - 2, y0 - T / 2, 4, T); else g.fillRect(x0 - T / 2, y0 + s / 2 - 2, T, 4); }
   const th = GEN_THEMES[theme]; if (th && th.filter !== 'none') { const out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height; const og = out.getContext('2d'); og.filter = th.filter; og.drawImage(cv, 0, 0); return out.toDataURL('image/jpeg', .82); }
