@@ -178,6 +178,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - Maps live in `maps/` as a **read-only library**: the app imports a map onto the board being edited; users don't add or remove
   library maps from the app. Separately, a neighborhood → board selection loads saved, already-set-up boards (several versions
   of the same battle map allowed) without changing the library.
+- **🎲 Generated battle spaces** (`src/js/map/1564-dungeon-generator.js`): ✏️ Edit → 🎲 Generate builds rooms, corridors,
+  doors and real walls from a seed (same seed + settings = same map). Art comes from labeled square tiles: Gemini sheets
+  (5×4, magenta gutters, straight-overhead flat light) cut with `tools/cut_tiles.py SHEET THEME` into `assets/tiles/THEME/`
+  with a `manifest.json`; walls sit exactly on tile edges and pieces are rotated to fit (base pieces: wall on top; corner
+  top+left; corridor top+bottom; dead end top+left+bottom). Without art, a placeholder look is drawn in code. The same tiles
+  and rules are meant to grow into Explore-mode floors later.
 - Reset to start restores saved Mob positions and door states, returns crawlers to their start squares, and re-covers explored
   fog so only what crawlers currently see is revealed.
 
