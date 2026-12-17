@@ -33,8 +33,8 @@ function deckActionBox() {
   // --- Skills row: hotkeys (minus explosives) + non-attack Skills ---
   const tmp = document.createElement('div'); tmp.innerHTML = typeof skillsBarHTML === 'function' ? skillsBarHTML(t, true) : '';
   let sk = tmp.querySelector('.abWrap'); const skBar = sk && sk.querySelector('.abBar');
-  const exp = hk ? [...hk.querySelectorAll('.abBtn[data-exthrow]')] : [];
-  const hkBtns = hk ? [...hk.querySelectorAll('.abBtn')].filter(b => !b.hasAttribute('data-exthrow')) : [];
+  const exp = hk ? [...hk.querySelectorAll('.abBtn[data-exthrow], .abBtn[data-inv="form"]')] : []; // explosives and weapon form switches are attack-side
+  const hkBtns = hk ? [...hk.querySelectorAll('.abBtn')].filter(b => !b.hasAttribute('data-exthrow') && b.dataset.inv !== 'form') : [];
   if (!sk) { sk = document.createElement('div'); sk.className = 'abWrap icWrap'; sk.innerHTML = '<div class="abBar"></div>'; }
   const bar = sk.querySelector('.abBar') || sk;
   hkBtns.reverse().forEach(b => bar.prepend(b));
