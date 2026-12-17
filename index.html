@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0412</title>
+<title>DCC VTT — Combat Core v.0413</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -26806,13 +26806,28 @@ function genLayered(g, L, theme, set, ground, fl) {
   const pat = g.createPattern(pc, 'repeat'), ox = Math.floor(R() * P), oy = Math.floor(R() * P);
   g.save(); g.beginPath(); for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) g.rect(x * s, y * s, s, s);
   g.clip(); g.translate(-ox, -oy); g.fillStyle = pat; g.fillRect(ox, oy, L.cols * s, L.rows * s); g.restore();
-  // 2. wall strips, cut from the top of each wall1 tile and faded out toward the room
-  const deep = band * 1.4, strips = (set.wall1 || []).map(im => { const c = document.createElement('canvas'); c.width = s; c.height = Math.ceil(s * deep); const cg = c.getContext('2d');
-    cg.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight * deep, 0, 0, s, c.height);
-    const gr = cg.createLinearGradient(0, s * band * .8, 0, c.height); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    cg.globalCompositeOperation = 'destination-in'; cg.fillStyle = gr; cg.fillRect(0, 0, s, c.height); return c; });
-  const side = (x, y, k, im) => { g.save(); g.translate(x * s + s / 2, y * s + s / 2); g.rotate(k * Math.PI / 2); if (R() < .5) g.scale(-1, 1); g.drawImage(im, -s / 2, -s / 2); g.restore(); };
-  if (strips.length) for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dx, dy], k) => { if (!ground(x + dx, y + dy)) side(x, y, k, genPick(strips, R)); });
+  // 2. wall strips, cut from the top of each wall1 tile and faded out toward the room. Two passes: first every strip with its
+  //    fade, then only the solid wall part on top, so one wall's faded edge never smears over a neighbouring wall.
+  const deep = band * 1.4, bs = Math.round(s * band), cut = (im, h, fade) => { const c = document.createElement('canvas'); c.width = s; c.height = Math.ceil(s * h); const cg = c.getContext('2d');
+    cg.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight * h, 0, 0, s, c.height);
+    if (fade) { const gr = cg.createLinearGradient(0, s * band * .8, 0, c.height); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); cg.globalCompositeOperation = 'destination-in'; cg.fillStyle = gr; cg.fillRect(0, 0, s, c.height); }
+    return c; };
+  const strips = (set.wall1 || []).map(im => ({ full: cut(im, deep, true), solid: cut(im, band, false) }));
+  const runs = []; // [x, y, side, strip, mirrored]
+  if (strips.length) for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dx, dy], k) => { if (!ground(x + dx, y + dy)) runs.push([x, y, k, genPick(strips, R), R() < .5]); });
+  const put = (x, y, k, c, mir) => { g.save(); g.translate(x * s + s / 2, y * s + s / 2); g.rotate(k * Math.PI / 2); if (mir) g.scale(-1, 1); g.drawImage(c, -s / 2, -s / 2); g.restore(); };
+  runs.forEach(([x, y, k, st, mir]) => put(x, y, k, st.full, mir)); runs.forEach(([x, y, k, st, mir]) => put(x, y, k, st.solid, mir));
+  // v.0413 (GM request): clean corners. Inside corners (walls on both sides of a square's corner) get the real corner join cut
+  // from the biome's corner tile; outside corners (a rock square poking in diagonally) get a solid block of wall so the two
+  // wall ends meet instead of leaving a notch. These replace the old corner caps, which stuck out like posts.
+  const cornerArt = set.corner && set.corner[0], w1 = set.wall1 && set.wall1[0], patch = (x, y, q, draw) => { // q: 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left (quarter turns)
+    g.save(); g.translate(x * s + s / 2, y * s + s / 2); g.rotate(q * Math.PI / 2); g.translate(-s / 2, -s / 2); draw(); g.restore(); };
+  for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) for (let q = 0; q < 4; q++) {
+    const [ax, ay] = [[0, -1], [1, 0], [0, 1], [-1, 0]][q], [bx, by] = [[-1, 0], [0, -1], [1, 0], [0, 1]][q]; // the two sides that meet at corner q
+    const wa = !ground(x + ax, y + ay), wb = !ground(x + bx, y + by), diag = !ground(x + ax + bx, y + ay + by);
+    if (wa && wb && cornerArt) patch(x, y, q, () => g.drawImage(cornerArt, 0, 0, cornerArt.naturalWidth * band * 1.1, cornerArt.naturalHeight * band * 1.1, 0, 0, bs * 1.1, bs * 1.1));
+    else if (!wa && !wb && diag && w1) patch(x, y, q, () => g.drawImage(w1, w1.naturalWidth * .4, 0, w1.naturalWidth * band, w1.naturalHeight * band, 0, 0, bs, bs));
+  }
   // 3. stickers with soft edges
   const sticker = (im, x, y, r0, turn, mirror) => { const c = document.createElement('canvas'); c.width = c.height = s; const cg = c.getContext('2d');
     cg.translate(s / 2, s / 2); cg.rotate(turn * Math.PI / 2); if (mirror) cg.scale(-1, 1); cg.drawImage(im, -s / 2, -s / 2, s, s); cg.setTransform(1, 0, 0, 1, 0, 0);
@@ -26857,7 +26872,7 @@ function genRender(L, theme) {
   const T = Math.max(3, Math.round(s / (set ? 5 : 6))); g.fillStyle = set ? '#3b3a3d' : '#3a3640'; // pillar caps where walls meet at a corner
   for (let y = 0; y <= L.rows; y++) for (let x = 0; x <= L.cols; x++) { const q = [fl(x - 1, y - 1), fl(x, y - 1), fl(x - 1, y), fl(x, y)], n = q.filter(Boolean).length;
     const straight = n === 2 && (q[0] === q[1] || q[0] === q[2]); // a straight wall passes through: no cap needed
-    if (n && n < 4 && !(set && straight)) { const w1 = set && set.wall1 && set.wall1[0]; // v.0410: caps cut from the biome's own wall art, so they match it
+    if (n && n < 4 && !(set && straight) && !TX) { const w1 = set && set.wall1 && set.wall1[0]; // v.0410: caps cut from the biome's own wall art, so they match it
       if (w1) g.drawImage(w1, w1.naturalWidth * .4, w1.naturalHeight * .02, w1.naturalWidth * .2, w1.naturalHeight * .2, x * s - T / 2, y * s - T / 2, T, T); else g.fillRect(x * s - T / 2, y * s - T / 2, T, T); } }
   for (const d of L.doors) { const pool = set && set.door; // doors: a wooden plank across the doorway
     const hz = d.d === 'N' || d.d === 'S', ex = d.d === 'E' ? d.x + 1 : d.x, ey = d.d === 'S' ? d.y + 1 : d.y, x0 = ex * s, y0 = ey * s;
@@ -27030,7 +27045,7 @@ scenario('Maps', 'Generator layouts and set pieces: caves, maze, mixed; stairs, 
 });
 
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0412';
+const APP_VERSION = 'v.0413';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

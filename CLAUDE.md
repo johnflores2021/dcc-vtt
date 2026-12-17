@@ -191,7 +191,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   so their seams stay straight. **Continuous floor (v.0412):** a biome with a seamless floor texture (one big Gemini image,
   added with `tools/add_texture.py IMAGE THEME floor`, which mends leftover seams) is painted in layers instead of square by
   square: one unbroken floor under all open ground (one texture spans 6 squares), wall strips cut from the wall tiles laid
-  along every floor/rock edge, and soft-edged stickers for stairs, saferoom, pillars, rubble and a few decorated squares.
+  along every floor/rock edge (inside corners use the corner tile's join, outside corners a solid wall block; no corner
+  caps), and soft-edged stickers for stairs, saferoom, pillars, rubble and a few decorated squares.
   Rules and walls come from the same map data either way. Stone has a texture; other biomes use squares until theirs come
   in. Without any art a placeholder look is
   drawn in code. More sheets per theme = more variety. Biomes (Stone dungeon, Caves, Sewer, Office, Hellfire, Frozen) pick tile
