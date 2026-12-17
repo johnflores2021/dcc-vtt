@@ -1,0 +1,191 @@
+# DCC VTT: development contract
+
+Standing rules for any work on this app (Claude Code, the Claude app, or anyone else). These were set by the GM (the app's
+owner) over many sessions. **Follow them without being asked.** If a request conflicts with one of these rules, point out the
+conflict and ask before going ahead. If the GM sets a new standing rule, add it here in the same change.
+
+The README covers the folder layout and how the code fits together; read it too.
+
+---
+
+## 1. Workflow
+
+1. **Edit `src/`, never `index.html`.** `index.html` and `version.json` are built: `python build.py`.
+2. **One version per shipped change.** Bump `v.NNNN` by one in both places:
+   - `src/page.html` (the `<title>`)
+   - `src/js/boot/9990-boot.js` (`const APP_VERSION`)
+   Several requests handled together can share one version. Never skip or reuse a number.
+3. **Mark new code with its version** in a header comment, saying what the GM asked for and the rule it follows:
+   `/* ---------- v.0402 (GM request): … ---------- */`. Explain *why* in plain words, not just what.
+4. **Test before shipping:**
+   - `python build.py --check` must pass.
+   - `python tests/run_scenarios.py` must pass in full (it needs Playwright + Chrome). Never ship with a failing scenario.
+   - Test the actual feature in a headless browser too: open the GM page and a deck (`#deck`, with a claimed crawler) in the
+     same browser context, do the thing, and look at a screenshot. GM and decks talk over BroadcastChannel, so serve the folder
+     over `http://localhost` (not `file://`) for two-window tests.
+   - For a new rule or mechanic, add a 🧪 Scenario (`src/js/tests/`). The GM uses the scenarios to *watch* rules play out,
+     so make them readable.
+5. **Push without asking.** Once it's built and tested, commit and push to `main` on GitHub. GitHub Pages
+   (johnflores2021.github.io/dcc-vtt) is the live app. Commit message: `v.NNNN: what changed, in plain words`.
+6. **Report back briefly:** the version, what changed, anything decided on the GM's behalf (say so, so it can be changed),
+   and screenshots for anything visual.
+7. **Ask before guessing** when a request is ambiguous and a wrong guess would be costly to undo (a new rule, a removed
+   feature). For small UI details, pick the sensible option and say which.
+
+## 2. Code rules
+
+- **All `src/js` files run as one script, in number order.** Add features as new numbered files between their neighbours.
+  File numbers must be unique across every folder.
+- **Layering:** later files wrap earlier functions (`fn = (orig => function () { … orig.apply(this, arguments) … })(fn)`).
+  Before changing a behaviour, search all of `src/js` for the function's name and find every layer.
+- **Cleanup as you go:** when touching a heavily layered function, prefer merging the change into the original over adding
+  yet another layer (the old Gemini build died of spaghetti; don't repeat it).
+- **Generic parts over one-offs:** item mechanics, skill effects and animations should be reusable building blocks any item,
+  skill or spell can use, so new content is data, not new code.
+- **The GM screen holds the real state.** Players only receive `playerState()`. Player actions arrive as requests and are
+  checked on the GM side in `handleRequest` (`deckClaimOK` for deck requests). Never trust the deck to enforce a rule.
+- **Every rule applies to every screen:** GM screen, TV (`#player`), decks (`#deck`) and online rooms.
+- **This repo is public.** No licensed map art, no rulebook text dumps, no tokens, passwords or keys.
+
+## 3. What players may know (information rules)
+
+These are the most important rules in the app. Players must never learn more than their crawlers could.
+
+- **Filter in `playerState()`.** Anything secret is removed there, not just hidden in the deck's UI.
+- **Mob stats and DCs stay with the GM.** Players see a Mob's name, type, size, Health %, distance, line of sight, and only
+  the Debuffs the party put on it. A 📚 Lore check on that Mob type (per floor, party-wide) reveals more, and higher Lore
+  Ranks reveal more (`src/js/rules/1560-mob-lore.js`).
+- **Line of sight:** crawlers can't target, inspect or learn about Mobs they have no line of sight to. Mobs stay known once
+  seen or peeked at; out of every crawler's sight they show as the red ping token.
+- **Hidden rolls:** any roll the players don't see must call
+  `hiddenLog(cat, { who, label, total, dc, nat, ok, dis, detail })` so it shows in the GM's 🙈 Hidden rolls list under the
+  right subtab (`HIDDEN_CATS` in `1435-hidden-rolls.js`). Add a category if none fits.
+- **Trap rolls** (Spot, Disarm) stay GM-only until the trap no longer matters: disarmed, sprung, or spotted. Passive Detect
+  Trap rolls are always hidden.
+- **No early reveals:** never show the damage or outcome of any attack or trap until its animation has played out.
+- **Mob numbers:** ordinary Mobs get first names (Tim, Skat…) with their type on top; no numbers on token bases.
+
+## 4. Rules authority
+
+1. **Table rulings** (section 5) win over the book.
+2. **The DCC RPG books** (Core Rulebook, GM's Toolkit, Atlas; PDFs in `C:\DCC`) for everything else. Cite the page in code
+   comments when a rule comes from the book.
+3. Where the book is silent, pick something simple, keep it light, and tell the GM it was your call.
+
+Data sources: skills, spells and debuffs come from the GM's Home Brew Skills sheet (`src/data/catalog.json`); Mobs from the
+books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable only:** no crawler starts with home-brew content.
+
+## 5. Table rulings
+
+**Combat flow**
+- Rounds only count while Mobs are engaged: no fight, the counter sits at 0; Round 1 starts when Mobs engage.
+- A combat map can hold several separate fights. Crawlers can fight without engaging unseen Mobs: a Mob that sees a crawler
+  engages, plus the Mobs that can see it.
+- Walking into a Mob's view: spotted, movement stops with a "Spotted" callout. Out of combat the fight starts with Mobs
+  acting first; mid-fight the newly alerted Mobs get a free move-only scramble, then the crawler keeps their remaining Actions.
+- When Mobs notice crawlers out of combat they engage automatically and the fight jumps to Declare with Mob actions queued.
+- The GM dragging a Mob into view outside a fight triggers nothing.
+- A crawler's 10 ft Step taken during Evade happens after the Mob attacks resolve (Mobs keep their declared move).
+- Mob attack Debuffs apply automatically. A crawler who doesn't roll an Evade counts as hit: "On a Fail" Debuffs apply,
+  Major/Critical Fail ones don't.
+- The Dying countdown uses Con **Mod**, not the Con score.
+
+**Mobs and AI**
+- Mobs auto-plan their turns in Declare; the GM approves just by moving on.
+- Mobs almost always prefer a crawler not currently engaged, unless they can't reach another in one turn.
+- Ordinary Mobs get a 10 ft Step with each Action, like crawlers.
+- Bosses: Actions = number of crawlers on the battle map; a free 10 ft Step between Actions; switch targets after each hit
+  when someone else is within a Step; spend a full Move at the start of each turn to go after a new crawler (anti-tank
+  cheese); never go after Dying crawlers (Hunters may). Each Boss attack plays as its own animation.
+- Mob door logic: open and bash only. A bashed door breaks apart (pieces fly in the bash direction) and stays an open doorway.
+- Swarms: one Mob shown as a cloud of small tokens; footprint and reach = every square its creatures occupy; they squeeze
+  through gaps with no penalty (moving like a pack, 2 abreast in a 1-wide hall, 4 in a 2-wide), move through crawlers' spaces,
+  can't be blocked by one crawler, try to hit several crawlers, can't spill past the lead token once it used its full move.
+  A swarm of 2×2 creatures can't fit a 1×1 gap.
+- Mobs can't set off traps, but take damage from a trap a crawler sets off while they're in its range.
+
+**Stealth, spotting, doors, noise**
+- Sneaking starts with no check; every Mob that gets line of sight on a sneaking crawler rolls (Surprise vs Stealth). Starting
+  to sneak in a Mob's view takes a roll and an Action (failure shown in a banner), at Disadvantage while engaged.
+- Once a Mob detects a sneaking crawler, stealth is broken for everyone; only a new successful Stealth makes Mobs roll again.
+- Out of combat, crawlers get two spot checks per hidden Mob: one at first, one more within 10 ft.
+- Peeking through a door (or opening one quietly) is high risk: about 90% to be spotted with no Stealth, better with it. Mobs
+  can't spot a peek in darkness without darkvision. A failed peek forfeits any surprise round.
+- Door actions out of combat don't cost Explore clock time. Simultaneous door actions: first come, first served.
+- Barricading needs something: a movable object in range (difficulty by size) or an item. A Fabricate-crafted door brace
+  (quality levels) takes 2 full Actions. Crawlers breaking a barricade add the Floor; Mobs roll vs door + barricade.
+- Noise (house rule, kept light): very loud noise pulls Mobs in aggressively; quieter noise makes them investigate the source
+  without knowing exactly where it came from.
+
+**Traps**
+- Trap detection is automatic only (no manual Search): every crawler gets one passive roll per trap, untrained at
+  Disadvantage, no skill marks from passive rolls, no rerolls from moving around.
+- A sprung trap shows its damage dice rolling in the normal damage layout.
+
+**Items, Hotlist and packs**
+- Putting something on the Hotlist mid-fight costs 1 Action; free out of combat and in the Setup phase.
+- Sneak, Hide and Unarmed are fundamental: never on the Hotlist. Unarmed Combat is always a 1 AP attack.
+- Any non-fundamental Skill or ability (utility Skills too) can go on the Hotlist.
+- Packs: 🧪 Potion Satchel (potions), 🏹 Quiver (3 special arrows/bolts; plain arrows never use it), 💣 Bomb Belt (4
+  explosives/throwables). Adding to a pack also adds it to the Hotlist, at the Hotlist's cost. Using an item from a pack costs
+  the same as from the Hotlist. Potions, bombs and special arrows must be on the action bar to be used normally in combat.
+- Spells innate to an item cost no Mana, are cast separately from a learned copy, and can't be leveled.
+- Switching a weapon's form (e.g. sword cane) costs 1 Action in combat, free outside; players do it from their deck.
+- Spent arrows and bolts can be recovered after a fight; bullets and shells can't.
+- Rigged/heavy special arrows fire at Disadvantage (Donny's bow's Payload Rigging negates it); rigging takes a roll
+  (Fabricate, or Explosives Handling for explosives) and uses Misc. Junk.
+- Explosives: thrown at a spot; dynamite is 1d6 at the point of impact; Blast radius = full damage, Splash = half. Base dice,
+  blast and splash are separate values (crafting builds up from 1d6). Explosives Handling covers throwing, crafting and
+  disarming, never looting. Crawlers caught in an ally's blast outside the Evade window may spend an Action to Evade. At
+  Throwing Rank 10 the thrower picks the bounce direction.
+- Loot boxes open only in a saferoom. No intelligent weapons unless the GM overrides.
+
+**Crawlers**
+- New crawlers from the wizard start at Level 1; the GM gifts levels.
+- The real campaign crawlers live in `crawlers/roster.json`. When a crawler's gear or inventory is set up in chat, update that
+  file too so they load with their gear.
+
+## 6. UI rules
+
+- **Look and feel:** a polished game with the System AI game-show vibe: textured art buttons and frames (the `skinShow`
+  skin), not plain web forms or the rusty-metal look. Custom art comes from Gemini, cut with the scripts in `tools/`.
+- **Icon batches for Gemini art:** sheets of 20 on a fixed 5×4 grid, same prompt template each time, sliced automatically.
+- **Action bar:** World of Warcraft–style icon buttons with a hover pop-up (effects, cost). Any Skill or Spell with firing
+  options (e.g. Magic Missile's Mana) pops up a required choice when its icon is clicked.
+- **Player deck, Combat tab:** the Hotlist and Skills section always sits right below the hotkey icons (Sneak, Dynamite…). The
+  three packs are columns that unfold from their buttons' frames. New additions to the crawler screen are hotkeys, not boxes.
+- **Player deck, side bar:** the roll card is docked in a collapsible 🎲 Rolls box (below Status effects, above the tabs) with
+  a history and Self / Allies / System / All filters. Nothing should float over the map.
+- **Player deck, Inspect:** information only, no action buttons. It opens on the crawler's current or last target. Tapping
+  your own token never jumps to Inspect; tapping any other token does.
+- **Tokens:** friend/foe base colours (blue crawlers, red Mobs). Crawler tokens show Health as a red overlay on the portrait
+  (no HP/Mana rings). The deck Health bar stays green until 2 or fewer slots, then red.
+- **GM toolbar:** collapsed to a single ✏️ Edit button; opening it starts Edit mode and slides out the tools, Select always
+  picked; closing slides them back and goes live. Fog tools live in the edit bar. No Ruler or Fit buttons.
+- **Animations:** each spell and skill gets its own animation over time (Magic Missile: two red laser beams from the eyes,
+  sized by Mana spent).
+
+## 7. Maps and content
+
+- Maps live in `maps/` as a **read-only library**: the app imports a map onto the board being edited; users don't add or remove
+  library maps from the app. Separately, a neighborhood → board selection loads saved, already-set-up boards (several versions
+  of the same battle map allowed) without changing the library.
+- Reset to start restores saved Mob positions and door states, returns crawlers to their start squares, and re-covers explored
+  fog so only what crawlers currently see is revealed.
+
+## 8. Parked and planned (don't build unless asked)
+
+- **Explore mode** is greyed out as "under construction" until combat is locked in. When it returns: a generated maze from
+  labeled Gemini tile sheets (themes by color adjustment), very large (far beyond 100×100), built in chunks, with zones,
+  landmarks, a minimap, auto-walk and fast travel.
+- Shops overhaul (incl. ammo packs like a box of 20 bullets).
+- Rework of the "?" encounter markers.
+- Video overlays for map effects (e.g. a real explosion clip).
+- An organizing pass on the app (scope to be agreed with the GM).
+- Possibly offering the app to other groups later (each downloads or imports their own maps).
+
+## 9. Local copy
+
+The GM's PC keeps an older copy in `C:\DCC` (`dcc_vtt_core.html`, versions backed up in `C:\DCC\backups`). It does not update
+itself and lacks the `assets/` folder, so the GitHub Pages link is the up-to-date version. Don't overwrite files there
+without asking; if asked to update it, move the old file to `backups/` under its version number first.
