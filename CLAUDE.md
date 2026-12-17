@@ -168,8 +168,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   your own token never jumps to Inspect; tapping any other token does.
 - **Tokens:** friend/foe base colours (blue crawlers, red Mobs). Crawler tokens show Health as a red overlay on the portrait
   (no HP/Mana rings). The deck Health bar stays green until 2 or fewer slots, then red.
-- **GM toolbar:** collapsed to a single ✏️ Edit button; opening it starts Edit mode and slides out the tools, Select always
-  picked; closing slides them back and goes live. Fog tools live in the edit bar. No Ruler or Fit buttons.
+- **GM toolbar:** collapsed to a single ✏️ Edit button; opening it starts Edit mode, Select always picked; closing goes live.
+  Edit opens on the 🎲 generator (sliders: width, height, rooms, room size, hallway width, extra hallways, doors, features,
+  treasure, traps, torches; theme; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
+  (walls, doors, lights, props, fog and brushes) sit behind 🛠 Advanced edit. No Ruler or Fit buttons.
 - **Animations:** each spell and skill gets its own animation over time (Magic Missile: two red laser beams from the eyes,
   sized by Mana spent).
 
@@ -178,8 +180,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - Maps live in `maps/` as a **read-only library**: the app imports a map onto the board being edited; users don't add or remove
   library maps from the app. Separately, a neighborhood → board selection loads saved, already-set-up boards (several versions
   of the same battle map allowed) without changing the library.
-- **🎲 Generated battle spaces** (`src/js/map/1564-dungeon-generator.js`): ✏️ Edit → 🎲 Generate builds rooms, corridors,
-  doors and real walls from a seed (same seed + settings = same map). Art comes from labeled square tiles: Gemini sheets
+- **🎲 Generated battle spaces** (`src/js/map/1564-dungeon-generator.js`): ✏️ Edit builds rooms, corridors, doors and real
+  walls from a seed (same seed + settings = same map), plus features (pillars, rubble as Difficult Terrain), treasure piles,
+  hidden traps and wall torches; nothing is placed in the first room, where the crawlers start. Art comes from labeled square tiles: Gemini sheets
   (5×4, magenta gutters, straight-overhead flat light) cut with `tools/cut_tiles.py SHEET THEME` into `assets/tiles/THEME/`
   with a `manifest.json`; walls sit exactly on tile edges and pieces are rotated to fit (base pieces: wall on top; corner
   top+left; corridor top+bottom; dead end top+left+bottom). Plain floor is `floor`, decorated floor `floorx` (used less). The
