@@ -193,7 +193,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   square: one unbroken floor under all open ground (one texture spans 6 squares), wall strips cut from the wall tiles laid
   along every floor/rock edge (inside corners use the corner tile's join, outside corners a solid wall block; no corner
   caps), and soft-edged stickers for stairs, saferoom, pillars, rubble and a few decorated squares.
-  Rules and walls come from the same map data either way. Stone, Caves and Sewer have textures; other biomes use squares until theirs come
+  Rules and walls come from the same map data either way. Stone, Caves, Sewer, Office and Hellfire have textures (brick, tile and carpet ones shift by whole squares so their
+  grid lines up with the map); Frozen uses squares until its texture comes
   in. Without any art a placeholder look is
   drawn in code. More sheets per theme = more variety. Biomes (Stone dungeon, Caves, Sewer, Office, Hellfire, Frozen) pick tile
   art, default layout (Dungeon, Caves, Maze, Dungeon + caves), pool liquid and cover; set pieces: stairwell, a real saferoom,

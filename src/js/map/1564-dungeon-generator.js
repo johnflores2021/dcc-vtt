@@ -230,7 +230,7 @@ function genLayered(g, L, theme, set, ground, fl) {
   const s = GEN_PX, R = genRng(L.seed + '|layers'), organic = !!(GEN_THEMES[theme] || {}).organic, band = (GEN_THEMES[theme] || {}).band || .24;
   // 1. the floor
   const P = s * GEN_TEX_SQ, pc = document.createElement('canvas'); pc.width = pc.height = P; pc.getContext('2d').drawImage(genPick(set.tex_floor, R), 0, 0, P, P);
-  const pat = g.createPattern(pc, 'repeat'), ox = Math.floor(R() * P), oy = Math.floor(R() * P);
+  const snap = organic ? 1 : s, pat = g.createPattern(pc, 'repeat'), ox = Math.floor(R() * GEN_TEX_SQ) * s * (organic ? 0 : 1) + (organic ? Math.floor(R() * P) : 0), oy = organic ? Math.floor(R() * P) : Math.floor(R() * GEN_TEX_SQ) * s; // v.0415: brick, tile and carpet shift by whole squares, so carpet squares and tile grout line up with the map grid
   g.save(); g.beginPath(); for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) g.rect(x * s, y * s, s, s);
   g.clip(); g.translate(-ox, -oy); g.fillStyle = pat; g.fillRect(ox, oy, L.cols * s, L.rows * s); g.restore();
   // 2. wall strips, cut from the top of each wall1 tile and faded out toward the room. Two passes: first every strip with its
