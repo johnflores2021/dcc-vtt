@@ -41,6 +41,7 @@ function placeOnHotbar(t, i, type, ref, item) {
   if (!t || t.hotbar[i]) return false;
   if (t.hotbar.some(x => x && x.type === type && low(x.ref) === low(ref) && (x.item || '') === (item || ''))) { toast('Already on the Hotlist.'); return false; }
   if (type === 'spell' && state.combat.active) { if (t.actions < 1) { toast(`${t.name} has no Actions left to ready a Spell.`); return false; } t.actions--; log(`${t.name} readies ${ref} on the Hotlist (1 Action).`); }
+  if (type === 'item' && state.combat.active) { const it = itemOf(t, ref); if (t.actions < 1) { toast(`${t.name} has no Actions left to Retrieve${it ? ' ' + it.name : ''}.`); return false; } t.actions--; log(`${t.name} Retrieves ${it ? it.name : 'an item'} to the Hotlist (1 Action).`); } // v.0390: same Retrieve cost from any Hotlist slot
   t.hotbar[i] = item ? { type, ref, item } : { type, ref };
 }
 const hotPickParse = v => { const [type, ref, item] = String(v || '').split('|'); return { type, ref, item: item || '' }; };
