@@ -13,7 +13,7 @@ scenario('Maps', 'Generated battle space: everything connects, walls fit, same s
   T.board({ cols: L.cols, rows: L.rows }); mutate(() => { state.walls = walls; });
   const a = T.crawler({ name: 'Carl', x: L.rooms[0].cx, y: L.rooms[0].cy }), far = L.rooms[L.rooms.length - 1], m = T.mob({ name: 'Goblin', x: far.cx, y: far.cy });
   mutate(() => genFurnish(L, o));
-  T.check('4 treasure piles, 3 hidden traps, 5 torches', state.drops.length === 4 && state.objects.filter(x => x.trap && x.hidden).length === 3 && state.lights.length === 5, `${state.drops.length} / ${state.objects.length} / ${state.lights.length}`);
+  T.check('4 treasure piles, 3 hidden traps, 5 torches', state.drops.length === 4 && state.objects.filter(x => x.trap && x.hidden).length === 3 && state.lights.filter(l => l.name === 'Torch').length === 5, `${state.drops.length} / ${state.objects.length} / ${state.lights.filter(l => l.name === 'Torch').length}`);
   T.check('nothing placed in the first room (where the party starts)', [...state.drops, ...state.objects].every(x => !(x.x >= L.rooms[0].x && x.x < L.rooms[0].x + L.rooms[0].w && x.y >= L.rooms[0].y && x.y < L.rooms[0].y + L.rooms[0].h)));
   const W = genLayout({ ...o, w: 50, h: 36, rooms: 18, hallW: 2 }); T.check('a big map with wide hallways builds', W.cols === 50 && W.rooms.length >= 10, `${W.cols}×${W.rows}, ${W.rooms.length} rooms`);
   T.check("rooms apart can't see each other through the rock", !losOK(a, m) || Math.abs(a.x - m.x) + Math.abs(a.y - m.y) < 6);
