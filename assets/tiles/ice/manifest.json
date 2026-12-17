@@ -1,0 +1,85 @@
+{
+ "theme": "ice",
+ "tiles": [
+  {
+   "kind": "floor",
+   "file": "floor_1.webp"
+  },
+  {
+   "kind": "floorx",
+   "file": "floorx_1.webp"
+  },
+  {
+   "kind": "floorx",
+   "file": "floorx_2.webp"
+  },
+  {
+   "kind": "floorx",
+   "file": "floorx_3.webp"
+  },
+  {
+   "kind": "rock",
+   "file": "rock_1.webp"
+  },
+  {
+   "kind": "wall1",
+   "file": "wall1_1.webp"
+  },
+  {
+   "kind": "wall1",
+   "file": "wall1_2.webp"
+  },
+  {
+   "kind": "corner",
+   "file": "corner_1.webp"
+  },
+  {
+   "kind": "corner",
+   "file": "corner_2.webp"
+  },
+  {
+   "kind": "corr",
+   "file": "corr_1.webp"
+  },
+  {
+   "kind": "corr",
+   "file": "corr_2.webp"
+  },
+  {
+   "kind": "dead",
+   "file": "dead_1.webp"
+  },
+  {
+   "kind": "dead",
+   "file": "dead_2.webp"
+  },
+  {
+   "kind": "door",
+   "file": "door_1.webp"
+  },
+  {
+   "kind": "rubble",
+   "file": "rubble_1.webp"
+  },
+  {
+   "kind": "stairs",
+   "file": "stairs_1.webp"
+  },
+  {
+   "kind": "safe",
+   "file": "safe_1.webp"
+  },
+  {
+   "kind": "trap",
+   "file": "trap_1.webp"
+  },
+  {
+   "kind": "pillar",
+   "file": "pillar_1.webp"
+  },
+  {
+   "kind": "drain",
+   "file": "drain_1.webp"
+  }
+ ]
+}

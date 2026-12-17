@@ -186,13 +186,15 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   (5×4, magenta gutters, straight-overhead flat light) cut with `tools/cut_tiles.py SHEET THEME` into `assets/tiles/THEME/`
   with a `manifest.json`; walls sit exactly on tile edges and pieces are rotated to fit (base pieces: wall on top; corner
   top+left; corridor top+bottom; dead end top+left+bottom). Plain floor is `floor`, decorated floor `floorx` (used less). The
-  stone set is two Gemini sheets (40 tiles); Caves, Sewer, Office and Hellfire have one sheet each; Frozen still tints stone.
+  stone set is two Gemini sheets (40 tiles); Caves, Sewer, Office, Hellfire and Frozen have one sheet each.
   Organic biomes (caves, hellfire, frozen) crop, turn and mirror open floor at random; brick/tile/carpet biomes only mirror it,
   so their seams stay straight. Without any art a placeholder look is
   drawn in code. More sheets per theme = more variety. Biomes (Stone dungeon, Caves, Sewer, Office, Hellfire, Frozen) pick tile
   art, default layout (Dungeon, Caves, Maze, Dungeon + caves), pool liquid and cover; set pieces: stairwell, a real saferoom,
   pools, flooded (knee-deep) and deep-water rooms (shallow rim, deep core), loot boxes, cover, light level. Border sheets
-  (`--layout blend`, folder `A-B`) are for where two grounds meet; blending them into maps is the next step. The same tiles
+  (`--layout blend`, folder `A-B`) are for where two grounds meet; blending them into maps is the next step. Cut so far:
+  grass-dirt, stone-grass, stone-water, shallow-deep, rock-lava, brick-sludge, snow-ice, cave-water, stone-cave. Gemini often
+  swaps the last-row strip/cap/inner tiles, so check each sheet's labels by eye after cutting. The same tiles
   and rules are meant to grow into Explore-mode floors later.
 - Reset to start restores saved Mob positions and door states, returns crawlers to their start squares, and re-covers explored
   fog so only what crawlers currently see is revealed.
