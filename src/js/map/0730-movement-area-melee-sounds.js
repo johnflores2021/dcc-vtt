@@ -120,6 +120,7 @@ nextStep = (orig => function () { // leaving Act: a Step used early whose Action
 function hasReaction(c) {
   if (incomingFor(c).length) return true; // something is aimed at them: Evade
   if (rankOf(c, 'Taunt') > 0 && tauntable(c).length) return true; // a trained Taunt (untrained is still possible: unlock)
+  if (F() <= 2 && tauntable(c).length) return true; // v.0404: on the Tutorial Floors an untrained Taunt is worth offering (trying it can teach it)
   return healSources(c).some(h => h.spell && !h.self) && state.tokens.some(a => a.kind === 'crawler' && a.id !== c.id && !a.dead && inScene(a) && incomingFor(a).length); // a healing spell for an ally under attack
 }
 function autoLocked(c) {

@@ -142,6 +142,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 
 **Crawlers**
 - New crawlers from the wizard start at Level 1; the GM gifts levels.
+- Untrained Skills (Core p. 58): any Attack or Utility Skill can be tried untrained (Disadvantage, Stat Mod, no Ranks); Passive
+  Skills (e.g. Catcher) and Spells can't. **Tutorial Floors (1–2) only:** at each 2-hour Skill Advancement a crawler may learn
+  ONE Skill they tried untrained since the last one, at Rank 1 (success not needed). Floor 3+: trying never teaches a Skill.
+  Source: the Starter Set as described in reviews (its rules booklet isn't in `C:\DCC`); swap in the exact wording if found.
 - The real campaign crawlers live in `crawlers/roster.json`. When a crawler's gear or inventory is set up in chat, update that
   file too so they load with their gear.
 
@@ -158,7 +162,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   a history and Self / Allies / System / All filters. Nothing should float over the map.
 - **Player deck, reacting:** in Step 2 (React) an "Incoming!" banner drops in at the top of the map listing the attacks, with
   🛡️ Evade (1 Action) and Pass (take it). Picking either closes it for that step; the Evade roll goes to the 🎲 Rolls box.
-  🦶 Step 10 ft sits in the banner as an optional extra. Not docked: it's meant to grab attention.
+  🦶 Step 10 ft and 📢 Taunt (trained, or untrained at Disadvantage) sit in the banner as optional extras. On the Tutorial
+  Floors an untrained Taunt is enough to keep a crawler from auto-locking. Not docked: it's meant to grab attention.
 - **Player deck, Inspect:** information only, no action buttons. It opens on the crawler's current or last target. Tapping
   your own token never jumps to Inspect; tapping any other token does.
 - **Tokens:** friend/foe base colours (blue crawlers, red Mobs). Crawler tokens show Health as a red overlay on the portrait

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0403</title>
+<title>DCC VTT — Combat Core v.0404</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -9817,6 +9817,7 @@ nextStep = (orig => function () { // leaving Act: a Step used early whose Action
 function hasReaction(c) {
   if (incomingFor(c).length) return true; // something is aimed at them: Evade
   if (rankOf(c, 'Taunt') > 0 && tauntable(c).length) return true; // a trained Taunt (untrained is still possible: unlock)
+  if (F() <= 2 && tauntable(c).length) return true; // v.0404: on the Tutorial Floors an untrained Taunt is worth offering (trying it can teach it)
   return healSources(c).some(h => h.spell && !h.self) && state.tokens.some(a => a.kind === 'crawler' && a.id !== c.id && !a.dead && inScene(a) && incomingFor(a).length); // a healing spell for an ally under attack
 }
 function autoLocked(c) {
@@ -17042,21 +17043,35 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 /* v.0403 (GM request): the card is now a banner across the top of the map: what's coming at you, then 🛡️ Evade (1 Action) or
    Pass (take it, no Evade). Picking either sends it and the banner closes for this React step; the Evade roll lands in the
    🎲 Rolls box like any other roll (shown once React ends, as Evades are locked in). 🦶 Step 10 ft stays as a small extra
-   that doesn't close it. With nothing aimed at you it's just a slim "Nothing's coming at you · Done" strip. */
-let dkEvp = { round: null, done: false };
+   that doesn't close it. With nothing aimed at you it's just a slim "Nothing's coming at you · Done" strip.
+   v.0404 (GM request): 📢 Taunt in the banner too, whenever a Mob attack on an ally is within Taunt range: it opens the list of
+   attacks to pull onto you. Untrained it's rolled at Disadvantage (p. 58), and on the Tutorial Floors trying it counts toward
+   learning it (see 1562). It doesn't close the banner: you still pick Evade or Pass. Catcher stays out (a Passive Skill can't
+   be tried untrained, p. 58; crawlers who have it get the 🧤 Catch prompt in Step 3 as before). */
+let dkEvp = { round: null, done: false, taunt: false };
+function dkEvbTaunt(t) { // the Taunt picker inside the banner
+  if (typeof tauntable !== 'function') return { btn: '', box: '' }; const tl = tauntable(t); if (!tl.length) return { btn: '', box: '' };
+  const tr = rankOf(t, 'Taunt'), busy = state.roll && !state.roll.revealed;
+  const btn = `<button class="${dkEvp.taunt ? 'on' : ''}" data-dkevt="1" title="Pull a Mob attack off an ally and onto you">📢 Taunt${tr ? '' : ' <small>(untrained)</small>'}</button>`;
+  if (!dkEvp.taunt) return { btn, box: '' };
+  const box = `<div class="rxBox dkEvbTaunt"><div class="muted small">1 Action · ${tr ? `Rank ${tr}` : 'untrained: Disadvantage'} · Int-Opposed · tick in order of priority</div>
+    ${tl.map(d => { const m = tok(d.mobId), v = tok(d.targetId); return `<label class="rxPick"><input type="checkbox" data-rx="taunt" value="${d.id}"> ${esc(m ? poss(m.name) : 'A Mob\'s')} <b>${esc(d.attackName || 'attack')}</b> on ${esc(v ? v.name : '?')}</label>`; }).join('')}
+    <div class="row"><span class="grow"></span><button class="pri" data-deck="rx" data-a="rxTaunt" data-id="${t.id}" ${busy || t.actions < 1 ? 'disabled' : ''}>📢 Taunt them</button></div></div>`;
+  return { btn, box };
+}
 function dkEvpHTML(t) {
-  const inc = incomingFor(t), step = deckStepBtn(t, false);
+  const inc = incomingFor(t), step = deckStepBtn(t, false), ta = dkEvbTaunt(t);
   const rows = inc.map(({ d, zone }) => { const m = tok(d.mobId);
     return `<span class="dkEvbAtk"><b>${esc(m ? m.name : d.unseen ? 'Something unseen' : 'A Mob')}</b> ${esc(d.attackName || (d.unseen ? 'unknown attack' : 'attack'))}${zone && zone !== 'single' ? ` <i>${zone === 'splash' ? 'Splash' : 'area'}</i>` : ''}</span>`; }).join('');
-  if (!inc.length) return `<div class="dkEvb slim"><span class="dkEvbT">🛡️ React</span><span class="grow muted">Nothing's coming at you.</span>${step}<button class="pri" data-dkevb="pass">Done</button></div>`;
+  if (!inc.length) return `<div class="dkEvb slim"><div class="dkEvbRow"><span class="dkEvbT">🛡️ React</span><span class="grow muted">Nothing's coming at you.</span>${ta.btn}${step}<button class="pri" data-dkevb="pass">Done</button></div>${ta.box}</div>`;
   return `<div class="dkEvb"><div class="dkEvbHead"><span class="dkEvbT">⚔️ Incoming!</span><span class="dkEvbList">${rows}</span></div>
-    <div class="dkEvbBtns"><button class="pri big" data-dkevb="evade" ${t.actions < 1 ? 'disabled title="No Actions left"' : ''}>🛡️ Evade <small>(1 Action)</small></button><button class="big" data-dkevb="pass" title="Take it: no Evade roll">Pass</button>${step}</div>
+    <div class="dkEvbBtns"><button class="pri big" data-dkevb="evade" ${t.actions < 1 ? 'disabled title="No Actions left"' : ''}>🛡️ Evade <small>(1 Action)</small></button><button class="big" data-dkevb="pass" title="Take it: no Evade roll">Pass</button>${ta.btn}${step}</div>${ta.box}
     <div class="dkEvbFoot muted small">Actions left: ${t.actions}${t.actions < 1 ? ' · no Action to Evade with' : ''}</div></div>`;
 }
 function renderDeckEvadePop() {
   if (!IS_DECK) return; let el = document.getElementById('dkEvadePop');
   const t = tok(deckClaim()), c = state.combat;
-  if (t && c.active && dkEvp.round !== c.round) dkEvp = { round: c.round, done: false }; // a new React step opens it again
+  if (t && c.active && dkEvp.round !== c.round) dkEvp = { round: c.round, done: false, taunt: false }; // a new React step opens it again
   const show = t && t.kind === 'crawler' && !t.dead && t.dying == null && c.active && c.round > 0 && c.step === 1 && !c.setup && !dkEvp.done && !isLocked(t);
   if (!show) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'dkEvadePop'; document.body.appendChild(el); }
@@ -17065,6 +17080,8 @@ function renderDeckEvadePop() {
 }
 renderDeck = (orig => function () { const r = orig.apply(this, arguments); try { renderDeckEvadePop(); } catch (e) { console.warn('deck evade banner', e); } return r; })(renderDeck);
 if (IS_DECK) document.addEventListener('click', e => {
+  if (e.target.closest && e.target.closest('[data-dkevt]')) { dkEvp.taunt = !dkEvp.taunt; return renderDeckEvadePop(); }
+  if (e.target.closest && e.target.closest('#dkEvadePop [data-a="rxTaunt"]')) setTimeout(() => { dkEvp.taunt = false; renderDeckEvadePop(); }, 0);
   const b = e.target.closest && e.target.closest('[data-dkevb]'); if (!b || b.disabled) return;
   const t = tok(deckClaim()); if (!t) return;
   if (b.dataset.dkevb === 'evade') deckSend('rx', { a: 'rxEvade', P: {} });
@@ -17077,7 +17094,10 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #dkEvadePop > * { pointer-events: auto }
   #dkEvadePop .dkEvb { padding: 10px 14px 8px; border-radius: 12px; background: linear-gradient(180deg, rgba(60,14,10,.97), rgba(22,10,10,.97));
     border: 2px solid rgba(248,113,113,.8); box-shadow: 0 10px 36px rgba(0,0,0,.65), 0 0 24px rgba(239,68,68,.25); animation: dkEvbIn .28s cubic-bezier(.2,.9,.3,1.2) }
-  #dkEvadePop .dkEvb.slim { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: rgba(12,16,26,.96); border-color: rgba(148,163,184,.45); box-shadow: 0 8px 24px rgba(0,0,0,.5) }
+  #dkEvadePop .dkEvbRow { display: flex; align-items: center; gap: 10px }
+  #dkEvadePop .dkEvbTaunt { margin-top: 8px } #dkEvadePop .dkEvbTaunt .rxPick { display: block; padding: 3px 0 }
+  #dkEvadePop button.on { border-color: #fbbf24 !important; color: #fde68a }
+  #dkEvadePop .dkEvb.slim { gap: 10px; padding: 8px 12px; background: rgba(12,16,26,.96); border-color: rgba(148,163,184,.45); box-shadow: 0 8px 24px rgba(0,0,0,.5) }
   @keyframes dkEvbIn { from { transform: translateY(-24px) scale(.96); opacity: 0 } }
   #dkEvadePop .dkEvbHead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px }
   #dkEvadePop .dkEvbT { font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: #fca5a5; font-size: 15px }
@@ -26446,8 +26466,113 @@ if (IS_DECK) renderDeck = (orig => function () {
   }); } catch (e) {}
   return orig.apply(this, arguments);
 })(renderDeck);
+/* ---------- v.0404 (GM request): learning Skills by trying them, on the Tutorial Floors only ----------
+   Book: anyone can try an Attack or Utility Skill untrained (Disadvantage, Stat Mod, no Ranks; Core p. 58). On the Third Floor
+   and below that never teaches the Skill (p. 58). On the Tutorial Floors (1–2) it does: after two hours of play a crawler gains
+   Rank 1 in ONE Skill they attempted untrained. The Starter Set booklet with this rule (Rules for Survival) isn't in the GM's
+   folder; this follows the Starter Set as described in PostRoll's review. Swap in the booklet's exact wording if it differs.
+   • Floors 1–2: every untrained Skill Check or attack (success or not) adds the Skill to the crawler's "tried" list.
+     Passive Skills (can't be tried untrained) and Race/Class/item-only Skills never count; Spells aren't Skills.
+   • Skill Advancement "every 2 hours" (GM Tools → Advancement) turns each crawler's tried list into a choice: the crawler's deck
+     shows 📘 Learn one, and the GM can pick for them in the Advancement tool. The pick is added at Rank 1. Tries after that
+     start a new list for the next two hours. An unpicked choice waits and merges with the next one.
+   • Floor 3 and below: nothing is tracked or offered. */
+const tutFloor = () => F() <= 2;
+const TUT_SKILLS = () => (TUT_SKILLS.c = TUT_SKILLS.c || CATALOG.skills.slice().sort((a, b) => b.n.length - a.n.length));
+function tutSkillOfRoll(r) { // the catalog Skill an untrained roll was for, or null
+  if (!r || r.batch || !r.crawlerId) return null;
+  const lbl = String(r.label || ''), untrained = /\(untrained\)/i.test(lbl) || /\(untrained\)/i.test(String(r.modText || ''));
+  if (!untrained) return null;
+  const d = TUT_SKILLS().find(x => low(lbl).startsWith(low(x.n))); if (!d) return null;
+  if (d.passive || LIMITED_RX.test(`${d.lim || ''} ${d.r1 || ''}`)) return null;
+  return d;
+}
+const tutKnows = (c, n) => effectiveSkills(c).some(s => low(s.name) === low(n) && num(s.rank) > 0);
+revealRoll = (orig => function () {
+  const res = orig.apply(this, arguments), r = state.roll;
+  try { if (r && r.revealed && tutFloor() && !(r.ctx && r.ctx.tutDone)) { const d = tutSkillOfRoll(r), c = tok(r.crawlerId);
+    if (d && c && c.kind === 'crawler' && !tutKnows(c, d.n)) { r.ctx = { ...(r.ctx || {}), tutDone: true }; c.tutTried = c.tutTried || [];
+      if (!c.tutTried.includes(d.n) && !(c.learnOffer || []).includes(d.n)) { c.tutTried.push(d.n); log(`📘 ${c.name} tried ${d.n} untrained. On the Tutorial Floors that counts: they can learn it at the next 2-hour Skill Advancement.`); } } } } catch (e) { console.warn('tutorial learning', e); }
+  return res;
+})(revealRoll);
+advChecks = (orig => function (which) {
+  const out = orig.apply(this, arguments);
+  if (which === 'two' && tutFloor()) for (const c of state.tokens.filter(x => x.kind === 'crawler' && !x.dead)) {
+    const tried = (c.tutTried || []).filter(n => !tutKnows(c, n)); c.tutTried = [];
+    if (!tried.length) continue;
+    c.learnOffer = [...new Set([...(c.learnOffer || []), ...tried])];
+    const line = `${c.name} · 📘 can learn one Skill they tried: ${c.learnOffer.join(', ')}`; out.push(line); log(`📘 ${line}.`);
+  }
+  return out;
+})(advChecks);
+function tutLearn(c, name) {
+  if (!c || !(c.learnOffer || []).includes(name)) return `${name} isn't one of ${c ? c.name : 'their'} choices.`;
+  if (tutKnows(c, name)) { c.learnOffer = c.learnOffer.filter(n => n !== name); return `${c.name} already has ${name}.`; }
+  const s = (c.skills || []).find(x => low(x.name) === low(name)); if (s) s.rank = Math.max(1, num(s.rank)); else c.skills.push({ name, rank: 1 });
+  delete c.learnOffer; log(`📘 ${c.name} learns ${name} (Rank 1) from trying it on the Tutorial Floor.`); return '';
+}
+// GM: the choices show in the Advancement tool
+if (!IS_PLAYER) {
+  advHTML = (orig => function () {
+    const h = orig.apply(this, arguments), offers = state.tokens.filter(c => c.kind === 'crawler' && !c.dead && (c.learnOffer || []).length);
+    const tried = state.tokens.filter(c => c.kind === 'crawler' && !c.dead && (c.tutTried || []).length);
+    if (!tutFloor() && !offers.length) return h;
+    return h + `<div class="sec"><h3>📘 Tutorial Floor learning</h3>
+      <div class="muted small">Floors 1–2: a crawler gains Rank 1 in one Skill they tried untrained, at each 2-hour Skill Advancement. Their deck asks them to pick; you can pick here too.</div>
+      ${offers.map(c => `<div class="row small" style="margin-top:6px"><b>${esc(c.name)}</b><span class="muted">learn one:</span>${c.learnOffer.map(n => `<button class="sm" data-act="tutLearn" data-id="${esc(c.id + '|' + n)}">${esc(n)}</button>`).join('')}</div>`).join('')}
+      ${tried.map(c => `<div class="muted small" style="margin-top:4px">${esc(c.name)} has tried: ${c.tutTried.map(esc).join(', ')} (counts at the next 2-hour check)</div>`).join('')}
+      ${!offers.length && !tried.length ? '<div class="muted small" style="margin-top:4px">Nobody has tried a Skill untrained yet.</div>' : ''}</div>`;
+  })(advHTML);
+  act = (orig => function (name, id, el) {
+    if (name !== 'tutLearn') return orig.apply(this, arguments);
+    const [cid, n] = String(id).split('|'); let why = ''; mutate(() => { why = tutLearn(tok(cid), n); if (why) return false; }); if (why) toast(why); renderTool(); return true;
+  })(act);
+}
+handleRequest = (orig => function (m) {
+  if (!m || m.kind !== 'deckTutLearn') return orig.apply(this, arguments);
+  const t = deckClaimOK(m); if (!t) return; let why = ''; mutate(() => { why = tutLearn(t, m.name); if (why) return false; }); if (why) { deckNote(t, why); commit(); }
+})(handleRequest);
+// deck: the choice, right under the crawler's bars; and a note on untrained Skills while on a Tutorial Floor
+if (IS_DECK) {
+  renderDeck = (orig => function () {
+    const res = orig.apply(this, arguments);
+    try { const t = tok(deckClaim()), app = document.getElementById('deckApp'); if (t && app && (t.learnOffer || []).length) {
+      const box = document.createElement('div'); box.className = 'sec dkTutLearn';
+      box.innerHTML = `<h3>📘 Learn one Skill</h3><div class="muted small">Tutorial Floor: you tried these untrained. Pick one to learn at Rank 1.</div>
+        <div class="row" style="margin-top:6px;flex-wrap:wrap;gap:6px">${t.learnOffer.map(n => `<button class="pri" data-dktut="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+      const at = app.querySelector('.dkStatus'); if (at) at.before(box); else app.prepend(box); }
+      if (tutFloor()) app && app.querySelectorAll('[data-dkuntrained]').forEach(b => { const row = b.closest('.row'); const note = row && row.querySelector('.muted');
+        if (note && !note.dataset.tut) { note.dataset.tut = 1; note.textContent += ' Tutorial Floor: trying it lets you learn it at the next 2-hour advancement.'; } });
+    } catch (e) { console.warn('tutorial learn box', e); }
+    return res;
+  })(renderDeck);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-dktut]'); if (!b) return; deckSend('deckTutLearn', { name: b.dataset.dktut }); });
+}
+document.head.insertAdjacentHTML('beforeend', `<style>.dkTutLearn { border-color: rgba(96,165,250,.6) !important; box-shadow: 0 0 14px rgba(96,165,250,.2) } .dkTutLearn h3 { color: #93c5fd }</style>`);
+/* ---------- v.0404: 🧪 learning Skills by trying them on the Tutorial Floors ---------- */
+scenario('Crawlers', 'Tutorial Floors: try a Skill untrained, learn it at the 2-hour advancement', 'On Floor 1 Cody tries Lore untrained (and fails). At the 2-hour Skill Advancement he gets to pick it and learns it at Rank 1. On Floor 3 the same try teaches nothing (Core p. 58).', async T => {
+  T.board(); mutate(() => { state.floor = 1; });
+  const c = T.crawler({ name: 'Cody', x: 5, y: 5, int: 4, skills: [] });
+  T.roll(2); mutate(() => { startRoll({ crawlerId: c.id, label: 'Lore (untrained)', kind: 'check', dc: 12, mod: 2, modes: ['dis'] }); revealRoll(); });
+  T.check('trying it untrained counts, even on a fail', (c.tutTried || []).includes('Lore'), JSON.stringify(c.tutTried));
+  if (state.roll) mutate(() => closeRoll());
+  T.roll(5); mutate(() => { startRoll({ crawlerId: c.id, label: 'Catcher (untrained)', kind: 'check', dc: 12, mod: 2, modes: ['dis'] }); revealRoll(); });
+  T.check("a Passive Skill (Catcher) doesn't count", !(c.tutTried || []).includes('Catcher'));
+  if (state.roll) mutate(() => closeRoll());
+  await T.say('Two hours of play later: Skill Advancement.');
+  mutate(() => advChecks('two'));
+  T.check('Cody is offered Lore', (c.learnOffer || []).includes('Lore'), JSON.stringify(c.learnOffer));
+  mutate(() => tutLearn(c, 'Lore'));
+  T.check('Cody knows Lore at Rank 1', rankOf(c, 'Lore') === 1, rankOf(c, 'Lore'));
+  T.check('the choice is used up', !(c.learnOffer || []).length);
+  await T.say('Now on Floor 3: trying a Skill untrained teaches nothing.');
+  mutate(() => { state.floor = 3; });
+  T.roll(15); mutate(() => { startRoll({ crawlerId: c.id, label: 'Streetwise (untrained)', kind: 'check', dc: 16, mod: 0, modes: ['dis'] }); revealRoll(); });
+  T.check('nothing tracked on Floor 3', !(c.tutTried || []).includes('Streetwise'), JSON.stringify(c.tutTried));
+  if (state.roll) mutate(() => closeRoll());
+});
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0403';
+const APP_VERSION = 'v.0404';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
