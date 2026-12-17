@@ -18,3 +18,18 @@ scenario('Maps', 'Generated battle space: everything connects, walls fit, same s
   const W = genLayout({ ...o, w: 50, h: 36, rooms: 18, hallW: 2 }); T.check('a big map with wide hallways builds', W.cols === 50 && W.rooms.length >= 10, `${W.cols}×${W.rows}, ${W.rooms.length} rooms`);
   T.check("rooms apart can't see each other through the rock", !losOK(a, m) || Math.abs(a.x - m.x) + Math.abs(a.y - m.y) < 6);
 });
+scenario('Maps', 'Generator layouts and set pieces: caves, maze, mixed; stairs, saferoom, flooded and deep rooms', 'Every layout keeps all its floor connected. A dungeon with a stairwell, saferoom, flooded and deep-water rooms gets a stairwell object, saferoom squares, knee-deep water and deep water with a shallow rim.', async T => {
+  const base = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), theme: 'stone', stairs: true, safe: true };
+  for (const lay of ['dungeon', 'caves', 'maze', 'mixed']) {
+    const L = genLayout({ ...base, seed: 'donut', layout: lay, shapes: 100 }), floor = L.cell.reduce((a, v) => a + (v === 1 ? 1 : 0), 0), st = L.rooms[0];
+    let sx = st.cx, sy = st.cy; if (L.cell[sy * L.cols + sx] !== 1) { const k = L.cell.indexOf(1); sx = k % L.cols; sy = (k / L.cols) | 0; }
+    T.check(`${lay}: all ${floor} floor squares connected, ${L.rooms.length} areas`, genFlood(L.cell, L.cols, L.rows, sx, sy).size === floor && L.rooms.length >= 2);
+  }
+  const o = { ...base, seed: 'flood', layout: 'dungeon', rooms: 12, w: 40, h: 28, flood: 50, deep: 50, water: 0 }, L = genLayout(o);
+  T.board({ cols: L.cols, rows: L.rows }); mutate(() => { state.walls = genWalls(L); genFurnish(L, o); });
+  const W = Object.values(state.fog.water || {});
+  T.check('a stairwell is placed', state.objects.some(x => x.name === 'Stairwell down'));
+  T.check('the saferoom counts as a saferoom', (state.safe || []).length > 0, (state.safe || []).length + ' squares');
+  T.check('knee-deep and deep water both appear', W.includes('water') && W.includes('deep'), `${W.filter(v => v === 'water').length} shallow, ${W.filter(v => v === 'deep').length} deep`);
+});
+

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cut a Gemini tile sheet (5 columns x 4 rows, magenta #FF00FF gutters) into labeled map tiles for the 🎲 generator.
 
-Usage:  python tools/cut_tiles.py SHEET.png THEME [--size 256] [--layout batch1]
+Usage:  python tools/cut_tiles.py SHEET.png THEME [--size 256] [--layout batch1|blend]
 Writes: assets/tiles/THEME/<kind>_<n>.webp and assets/tiles/THEME/manifest.json (merged with any tiles already there).
 
 Each tile's label (its "kind") comes from its position on the sheet, so the sheet must follow the prompt's order.
@@ -22,6 +22,12 @@ LAYOUTS = {
                'wall1', 'wall1', 'corner', 'corner', 'corr',
                'corr', 'dead', 'dead', 'door', 'rubble',
                'stairs', 'safe', 'trap', 'pillar', 'drain'],
+    # v.0409: border sheets, ground A meeting ground B (e.g. stone meets grass). "B" is always on the named edges; the generator
+    # turns pieces to fit, same as walls. Cut into a folder named A-B, e.g. assets/tiles/stone-grass/.
+    'blend': ['pureA', 'pureA', 'pureB', 'pureB', 'edge',
+              'edge', 'edge', 'edge', 'edge', 'outer',
+              'outer', 'outer', 'outer', 'inner', 'inner',
+              'inner', 'strip', 'strip', 'cap', 'cap'],
 }
 
 

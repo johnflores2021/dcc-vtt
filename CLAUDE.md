@@ -187,7 +187,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   with a `manifest.json`; walls sit exactly on tile edges and pieces are rotated to fit (base pieces: wall on top; corner
   top+left; corridor top+bottom; dead end top+left+bottom). Plain floor is `floor`, decorated floor `floorx` (used less). The
   stone set is two Gemini sheets (40 tiles); themes without their own sheets tint it. Without any art a placeholder look is
-  drawn in code. More sheets per theme = more variety. The same tiles
+  drawn in code. More sheets per theme = more variety. Biomes (Stone dungeon, Caves, Sewer, Office, Hellfire, Frozen) pick tile
+  art, default layout (Dungeon, Caves, Maze, Dungeon + caves), pool liquid and cover; set pieces: stairwell, a real saferoom,
+  pools, flooded (knee-deep) and deep-water rooms (shallow rim, deep core), loot boxes, cover, light level. Border sheets
+  (`--layout blend`, folder `A-B`) are for where two grounds meet; blending them into maps is the next step. The same tiles
   and rules are meant to grow into Explore-mode floors later.
 - Reset to start restores saved Mob positions and door states, returns crawlers to their start squares, and re-covers explored
   fog so only what crawlers currently see is revealed.

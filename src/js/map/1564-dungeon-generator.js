@@ -16,13 +16,22 @@
    only where walls actually turn. Other themes tint the stone set until they get sheets of their own. */
 const GEN_PX = 56; // pixels per square in the generated picture (kept modest so the picture fits in the browser's storage)
 // v.0407 (GM request): every setting is a slider: [key, label, min, max, step, default, unit]
+// v.0407 (GM request): every setting is a slider: [key, label, min, max, step, default, unit]. v.0409 adds shapes, pools, loot boxes, cover.
 const GEN_SLIDERS = [['w', 'Width', 14, 60, 1, 32, 'sq'], ['h', 'Height', 10, 44, 1, 22, 'sq'], ['rooms', 'Rooms', 2, 24, 1, 8, ''], ['roomMax', 'Room size', 4, 12, 1, 7, 'sq'],
-  ['hallW', 'Hallway width', 1, 3, 1, 1, 'sq'], ['loops', 'Extra hallways', 0, 100, 5, 30, '%'], ['doors', 'Doors', 0, 100, 5, 70, '%'], ['features', 'Features', 0, 100, 5, 30, '%'],
-  ['treasure', 'Treasure', 0, 12, 1, 3, ''], ['traps', 'Traps', 0, 12, 1, 2, ''], ['torches', 'Torches', 0, 20, 1, 6, '']];
-const GEN_THEMES = { stone: { label: 'Stone', filter: 'none' }, sewer: { label: 'Sewer', filter: 'sepia(.45) hue-rotate(50deg) saturate(1.3) brightness(.9)' },
-  ice: { label: 'Ice', filter: 'hue-rotate(170deg) saturate(.7) brightness(1.15)' }, hell: { label: 'Hellfire', filter: 'sepia(.6) hue-rotate(-35deg) saturate(2.2) brightness(.85)' },
-  office: { label: 'Office', filter: 'sepia(.25) saturate(.6) brightness(1.1)' } };
-let genUI = { adv: false, min: false, theme: 'stone', seed: '', ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])) };
+  ['shapes', 'Odd room shapes', 0, 100, 5, 40, '%'], ['hallW', 'Hallway width', 1, 3, 1, 1, 'sq'], ['loops', 'Extra hallways', 0, 100, 5, 30, '%'], ['doors', 'Doors', 0, 100, 5, 70, '%'],
+  ['features', 'Pillars & rubble', 0, 100, 5, 30, '%'], ['water', 'Pools', 0, 100, 5, 20, '%'], ['flood', 'Flooded rooms', 0, 100, 5, 0, '%'], ['deep', 'Deep water', 0, 100, 5, 0, '%'], ['treasure', 'Treasure', 0, 12, 1, 3, ''], ['boxes', 'Loot boxes', 0, 6, 1, 1, ''],
+  ['traps', 'Traps', 0, 12, 1, 2, ''], ['cover', 'Cover', 0, 12, 1, 3, ''], ['torches', 'Torches', 0, 20, 1, 6, '']];
+/* v.0409 (GM request): biomes. Each picks its tile art (assets/tiles/<tiles>/; until a biome has its own Gemini sheets it tints the
+   stone set), its default layout, its liquid for pools, and the cover objects it scatters. */
+const GEN_THEMES = {
+  stone: { label: 'Stone dungeon', tiles: 'stone', filter: 'none', layout: 'dungeon', liquid: 'water', cover: ['Stone Sarcophagus'] },
+  caves: { label: 'Caves', tiles: 'caves', filter: 'sepia(.35) saturate(.75) brightness(.85)', layout: 'caves', liquid: 'water', cover: [] },
+  sewer: { label: 'Sewer', tiles: 'sewer', filter: 'sepia(.45) hue-rotate(50deg) saturate(1.3) brightness(.9)', layout: 'mixed', liquid: 'murky', cover: ['Industrial Cable Reel'] },
+  office: { label: 'Office', tiles: 'office', filter: 'sepia(.25) saturate(.6) brightness(1.1)', layout: 'dungeon', liquid: 'water', cover: ['Industrial Cable Reel'] },
+  hell: { label: 'Hellfire', tiles: 'hell', filter: 'sepia(.6) hue-rotate(-35deg) saturate(2.2) brightness(.85)', layout: 'caves', liquid: 'lava', cover: ['Stone Sarcophagus'] },
+  ice: { label: 'Frozen', tiles: 'ice', filter: 'hue-rotate(170deg) saturate(.7) brightness(1.15)', layout: 'mixed', liquid: 'deep', cover: [] } };
+const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves', 'Caves'], ['maze', 'Maze'], ['mixed', 'Dungeon + caves']];
+let genUI = { adv: false, min: false, theme: 'stone', layout: 'auto', light: 'bright', stairs: true, safe: true, seed: '', ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])) };
 function genRng(seed) { // seeded random numbers (mulberry32 on a hash of the seed text)
   let h = 1779033703 ^ String(seed).length; for (const ch of String(seed)) { h = Math.imul(h ^ ch.charCodeAt(0), 3432918353); h = h << 13 | h >>> 19; }
   let a = h >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -30,7 +39,7 @@ function genRng(seed) { // seeded random numbers (mulberry32 on a hash of the se
 const genNewSeed = () => Math.random().toString(36).slice(2, 8);
 // ---- layout ----
 // cell values: 0 rock, 1 floor, 2 pillar (a blocked square inside a room). L.rubble: floor squares with rubble (difficult terrain).
-function genLayout(o) {
+function genDungeon(o) {
   const cols = clamp(num(o.w, 32), 8, 80), rows = clamp(num(o.h, 22), 8, 60), R = genRng(`${o.seed}|${cols}x${rows}|${o.rooms}|${o.roomMax}|${o.hallW}|${o.loops}|${o.doors}|${o.features}`), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
   const cell = new Uint8Array(cols * rows), at = (x, y) => y * cols + x, inside = (x, y) => x >= 1 && y >= 1 && x < cols - 1 && y < rows - 1;
   const want = clamp(num(o.rooms, 8), 2, 40), big = clamp(num(o.roomMax, 7), 3, 16), rooms = [];
@@ -40,7 +49,9 @@ function genLayout(o) {
     rooms.push({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1) });
   }
   if (rooms.length < 2) { rooms.length = 0; rooms.push({ x: 1, y: 1, w: 3, h: 3, cx: 2, cy: 2 }, { x: cols - 4, y: rows - 4, w: 3, h: 3, cx: cols - 3, cy: rows - 3 }); }
-  rooms.forEach(r => { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) cell[at(x, y)] = 1; });
+  const oddP = clamp(num(o.shapes, 0), 0, 100) / 100;
+  rooms.forEach(r => { r.shape = r.w >= 5 && r.h >= 5 && R() < oddP ? ['round', 'cross', 'L', 'oct'][ri(0, 3)] : 'rect'; r.q = ri(0, 3);
+    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (genInShape(r, x, y)) cell[at(x, y)] = 1; });
   const roomAt = (x, y) => rooms.findIndex(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
   const d2 = (a, b) => (a.cx - b.cx) ** 2 + (a.cy - b.cy) ** 2, linked = [0], links = [];
   while (linked.length < rooms.length) { let best = null; for (const i of linked) rooms.forEach((r, j) => { if (linked.includes(j)) return; const d = d2(rooms[i], r); if (!best || d < best.d) best = { i, j, d }; }); links.push([best.i, best.j]); linked.push(best.j); }
@@ -73,10 +84,89 @@ function genLayout(o) {
   rooms.forEach((r, i) => { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) roomOf.set(at(x, y), i); });
   rooms.forEach((r, i) => {
     if (r.w >= 5 && r.h >= 5 && R() < feat) for (const [x, y] of [[r.x + 1, r.y + 1], [r.x + r.w - 2, r.y + 1], [r.x + 1, r.y + r.h - 2], [r.x + r.w - 2, r.y + r.h - 2]])
-      if (x !== r.cx && y !== r.cy && [[0, 1], [1, 0], [0, -1], [-1, 0]].every(([dx, dy]) => roomOf.get(at(x + dx, y + dy)) === i)) cell[at(x, y)] = 2;
+      if (r.shape === 'rect' && x !== r.cx && y !== r.cy && cell[at(x, y)] === 1 && [[0, 1], [1, 0], [0, -1], [-1, 0]].every(([dx, dy]) => roomOf.get(at(x + dx, y + dy)) === i && cell[at(x + dx, y + dy)] === 1)) cell[at(x, y)] = 2;
     if (i && R() < feat) { const n = ri(1, 3); for (let k = 0; k < n; k++) { const x = ri(r.x, r.x + r.w - 1), y = ri(r.y, r.y + r.h - 1); if (cell[at(x, y)] === 1) rubble.add(`${x},${y}`); } }
   });
   return { cols, rows, cell, rooms, doors: out, rubble, seed: o.seed };
+}
+function genInShape(r, x, y) { // room shapes (v.0409); every shape keeps the centre square, where hallways arrive
+  const dx = x - r.x, dy = y - r.y, w = r.w, h = r.h;
+  if (r.shape === 'round') { const ex = (dx - (w - 1) / 2) / (w / 2), ey = (dy - (h - 1) / 2) / (h / 2); return ex * ex + ey * ey <= 1.08; }
+  if (r.shape === 'cross') { const bw = Math.max(1, Math.round(w / 3)), bh = Math.max(1, Math.round(h / 3)); return Math.abs(dx - (w - 1) / 2) < bw / 2 + .6 || Math.abs(dy - (h - 1) / 2) < bh / 2 + .6; }
+  if (r.shape === 'L') { const qx = r.q & 1 ? dx < Math.floor(w / 2) : dx > Math.floor(w / 2), qy = r.q & 2 ? dy < Math.floor(h / 2) : dy > Math.floor(h / 2); return !(qx && qy && x !== r.cx && y !== r.cy); }
+  if (r.shape === 'oct') { const k = Math.floor(Math.min(w, h) / 3); return Math.min(dx, w - 1 - dx) + Math.min(dy, h - 1 - dy) >= k; }
+  return true;
+}
+function genFlood(cell, cols, rows, sx, sy) { // the floor squares reachable from one square
+  const seen = new Set([sy * cols + sx]), q = [sy * cols + sx];
+  while (q.length) { const k = q.pop(), x = k % cols, y = (k / cols) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy, n = Y * cols + X; if (X >= 0 && Y >= 0 && X < cols && Y < rows && cell[n] === 1 && !seen.has(n)) { seen.add(n); q.push(n); } } }
+  return seen;
+}
+function genPseudoRooms(cell, cols, rows, size) { // for caves and mazes: open areas in blocks, used to place the party, stairs and loot
+  const out = [];
+  for (let by = 1; by < rows - 2; by += size) for (let bx = 1; bx < cols - 2; bx += size) {
+    const w = Math.min(size, cols - 1 - bx), h = Math.min(size, rows - 1 - by), cx0 = bx + w / 2, cy0 = by + h / 2; let n = 0, best = null;
+    for (let y = by; y < by + h; y++) for (let x = bx; x < bx + w; x++) if (cell[y * cols + x] === 1) { n++; const d = (x - cx0) ** 2 + (y - cy0) ** 2; if (!best || d < best.d) best = { x, y, d }; }
+    if (n >= size * size / 4 && best) out.push({ x: bx, y: by, w, h, cx: best.x, cy: best.y, shape: 'area' });
+  }
+  return out;
+}
+function genTunnel(cell, cols, a, b, hw) { let x = a[0], y = a[1]; const put = () => { for (let k = 0; k < hw; k++) { cell[y * cols + x + k] = 1; cell[(y + k) * cols + x] = 1; } };
+  put(); while (x !== b[0]) { x += Math.sign(b[0] - x); put(); } while (y !== b[1]) { y += Math.sign(b[1] - y); put(); } }
+function genConnect(cell, cols, rows, hw) { // join every open pocket to the biggest one with a tunnel; drop pockets too small to matter
+  const regions = [], done = new Set();
+  for (let k = 0; k < cell.length; k++) if (cell[k] === 1 && !done.has(k)) { const r = genFlood(cell, cols, rows, k % cols, (k / cols) | 0); r.forEach(v => done.add(v)); regions.push([...r]); }
+  regions.sort((a, b) => b.length - a.length); if (!regions.length) return;
+  regions.slice(1).filter(r => r.length < 6).forEach(r => r.forEach(k => { cell[k] = 0; })); // drop tiny pockets first, so no tunnel runs through one that's later erased
+  const main = new Set(regions[0]);
+  for (const r of regions.slice(1)) {
+    if (r.length < 6) continue;
+    let best = null; for (const k of r) { if (best && best.d < 3) break; const x = k % cols, y = (k / cols) | 0; for (const m of main) { const d = Math.abs(m % cols - x) + Math.abs(((m / cols) | 0) - y); if (!best || d < best.d) best = { a: [x, y], b: [m % cols, (m / cols) | 0], d }; } }
+    genTunnel(cell, cols, best.a, best.b, hw); genFlood(cell, cols, rows, best.b[0], best.b[1]).forEach(v => main.add(v));
+  }
+}
+function genCaves(o, base) { // cellular automaton caves: random rock, smoothed into organic chambers, pockets joined by tunnels
+  const cols = clamp(num(o.w, 32), 8, 80), rows = clamp(num(o.h, 22), 8, 60), R = genRng(`${o.seed}|caves|${cols}x${rows}|${o.rooms}|${o.roomMax}`);
+  let cell = base ? Uint8Array.from(base.cell) : new Uint8Array(cols * rows); const fill = .56 + clamp(num(o.roomMax, 7), 4, 12) * .006 + clamp(num(o.rooms, 8), 2, 24) * .002; // more and bigger chambers = more open floor
+  const cave = new Uint8Array(cols * rows); for (let y = 1; y < rows - 1; y++) for (let x = 1; x < cols - 1; x++) cave[y * cols + x] = R() < fill ? 1 : 0;
+  for (let it = 0; it < 5; it++) { const nx = new Uint8Array(cols * rows); for (let y = 1; y < rows - 1; y++) for (let x = 1; x < cols - 1; x++) { let walls = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && !cave[(y + j) * cols + x + i]) walls++; nx[y * cols + x] = walls >= 5 ? 0 : walls <= 3 ? 1 : cave[y * cols + x]; } cave.set(nx); }
+  if (base) { // dungeon + caves: grow only the cave pockets that touch the dungeon, so everything stays connected
+    let q = []; for (let k = 0; k < cell.length; k++) if (cell[k] === 1) q.push(k);
+    for (let depth = 0; depth < 3; depth++) { const nx = []; // pockets grow at most 3 squares out from the dungeon, so rooms and halls stay readable
+      for (const k of q) { const x = k % cols, y = (k / cols) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = (y + dy) * cols + x + dx; if (x + dx > 0 && y + dy > 0 && x + dx < cols - 1 && y + dy < rows - 1 && !cell[n] && cave[n] && R() < .55) { cell[n] = 1; nx.push(n); } } }
+      q = nx; }
+    return { ...base, cell };
+  }
+  cell = cave; genConnect(cell, cols, rows, clamp(num(o.hallW, 1), 1, 3));
+  const rooms = genPseudoRooms(cell, cols, rows, 7); if (!rooms.length) rooms.push({ x: 1, y: 1, w: cols - 2, h: rows - 2, cx: Math.floor(cols / 2), cy: Math.floor(rows / 2), shape: 'area' });
+  const rubble = new Set(), feat = clamp(num(o.features, 30), 0, 100) / 100; for (let k = 0; k < cell.length; k++) if (cell[k] === 1 && R() < feat * .08) rubble.add(`${k % cols},${(k / cols) | 0}`);
+  return { cols, rows, cell, rooms, doors: [], rubble, seed: o.seed };
+}
+function genMaze(o) { // a maze of 1-wide passages, braided by "Extra hallways", with a few rooms cut into it
+  const cols = clamp(num(o.w, 32), 8, 80), rows = clamp(num(o.h, 22), 8, 60), R = genRng(`${o.seed}|maze|${cols}x${rows}|${o.rooms}|${o.loops}`), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+  const cell = new Uint8Array(cols * rows), mw = Math.floor((cols - 1) / 2), mh = Math.floor((rows - 1) / 2), seen = new Set(), st = [[0, 0]]; seen.add('0,0'); cell[cols + 1] = 1;
+  while (st.length) { const [x, y] = st[st.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [x + dx, y + dy, dx, dy]).filter(([X, Y]) => X >= 0 && Y >= 0 && X < mw && Y < mh && !seen.has(X + ',' + Y));
+    if (!nb.length) { st.pop(); continue; } const [X, Y, dx, dy] = nb[ri(0, nb.length - 1)]; seen.add(X + ',' + Y); cell[(2 * y + 1 + dy) * cols + 2 * x + 1 + dx] = 1; cell[(2 * Y + 1) * cols + 2 * X + 1] = 1; st.push([X, Y]); }
+  const braid = clamp(num(o.loops, 30), 0, 100) / 100; for (let y = 1; y < rows - 1; y++) for (let x = 1; x < cols - 1; x++) if (!cell[y * cols + x] && (x + y) % 2 === 1 && R() < braid * .25) { const h = cell[y * cols + x - 1] && cell[y * cols + x + 1], v = cell[(y - 1) * cols + x] && cell[(y + 1) * cols + x]; if (h || v) cell[y * cols + x] = 1; }
+  const rooms = [], want = Math.max(2, Math.round(clamp(num(o.rooms, 8), 2, 24) / 2));
+  for (let t = 0; t < want * 30 && rooms.length < want; t++) { const w = ri(3, Math.min(6, num(o.roomMax, 7))), h = ri(3, Math.min(6, num(o.roomMax, 7))), x = ri(1, cols - w - 1), y = ri(1, rows - h - 1);
+    if (rooms.some(r => x < r.x + r.w + 1 && x + w + 1 > r.x && y < r.y + r.h + 1 && y + h + 1 > r.y)) continue; rooms.push({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1), shape: 'rect' });
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) cell[j * cols + i] = 1; }
+  return { cols, rows, cell, rooms, doors: [], rubble: new Set(), seed: o.seed };
+}
+function genSpecials(L, o) { // the stairwell (the far end) and the saferoom (a mid-way room with a wall on top for its glowing doorway)
+  L.special = new Map(); L.safeRoom = -1; const fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
+  const mask = (x, y) => (!fl(x, y - 1) ? 1 : 0) | (!fl(x + 1, y) ? 2 : 0) | (!fl(x, y + 1) ? 4 : 0) | (!fl(x - 1, y) ? 8 : 0);
+  const d = (r) => (r.cx - L.rooms[0].cx) ** 2 + (r.cy - L.rooms[0].cy) ** 2, order = L.rooms.map((r, i) => i).slice(1).sort((a, b) => d(L.rooms[b]) - d(L.rooms[a]));
+  const cellsOf = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y)) out.push([x, y]); return out; };
+  if (o.stairs && order.length) { const r = L.rooms[order[0]], c = cellsOf(r).find(([x, y]) => !mask(x, y)) || [r.cx, r.cy]; L.special.set(c.join(','), 'stairs'); L.stairsAt = c; L.stairRoom = order[0]; }
+  if (o.safe && order.length > 1) { for (const i of order.slice(1).reverse()) { const c = cellsOf(L.rooms[i]).find(([x, y]) => mask(x, y) === 1); if (c) { L.special.set(c.join(','), 'safe'); L.safeRoom = i; break; } } }
+  return L;
+}
+function genLayout(o) { // v.0409: pick the layout (the biome's own unless the GM chose one)
+  const lay = o.layout && o.layout !== 'auto' ? o.layout : (GEN_THEMES[o.theme] || GEN_THEMES.stone).layout;
+  const L = lay === 'caves' ? genCaves(o) : lay === 'maze' ? genMaze(o) : lay === 'mixed' ? genCaves(o, genDungeon(o)) : genDungeon(o);
+  L.layout = lay; return genSpecials(L, o);
 }
 // ---- walls: floor/rock edges merged into long segments, doors as door segments ----
 function genWalls(L) {
@@ -92,11 +182,11 @@ function genWalls(L) {
   return walls;
 }
 // ---- art ----
-const GEN_ART = { theme: null, set: null }; // a cut Gemini tile set: { floor: [img], wall1: [img], corner: [img], corr: [img], dead: [img], rock: [img], door: [img] }
+const GEN_ART = { theme: null, set: null, borrowed: false }; // a cut Gemini tile set: { floor: [img], wall1: [img], corner: [img], corr: [img], dead: [img], rock: [img], door: [img] }
 function genLoadArt(theme) { // assets/tiles/<theme>/manifest.json, written by tools/cut_tiles.py; a theme without its own sheets tints the stone set
   if (GEN_ART.theme === theme) return Promise.resolve(GEN_ART.set);
-  GEN_ART.theme = theme; GEN_ART.set = null;
-  return fetch(`assets/tiles/${theme}/manifest.json`).then(r => r.ok ? r : fetch('assets/tiles/stone/manifest.json').then(x => (x.ok && (theme = 'stone'), x))).then(r => r.ok ? r.json() : null).then(m => {
+  const want = theme; GEN_ART.theme = theme; GEN_ART.set = null; GEN_ART.borrowed = false; theme = (GEN_THEMES[theme] || {}).tiles || theme;
+  return fetch(`assets/tiles/${theme}/manifest.json`).then(r => r.ok ? r : fetch('assets/tiles/stone/manifest.json').then(x => (x.ok && (theme = 'stone', GEN_ART.borrowed = want !== 'stone'), x))).then(r => r.ok ? r.json() : null).then(m => {
     if (!m || !m.tiles) return null; const set = {};
     const got = m.tiles.map(() => null);
     return Promise.all(m.tiles.map((t, i) => new Promise(res => { const im = new Image(); im.onload = () => { got[i] = im; res(); }; im.onerror = res; im.src = `assets/tiles/${theme}/${t.file}`; })))
@@ -130,7 +220,8 @@ function genRender(L, theme) {
   const tile = document.createElement('canvas'); tile.width = tile.height = s; const tg = tile.getContext('2d');
   for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) {
     const m = fl(x, y) ? (!fl(x, y - 1) ? 1 : 0) | (!fl(x + 1, y) ? 2 : 0) | (!fl(x, y + 1) ? 4 : 0) | (!fl(x - 1, y) ? 8 : 0) : 15, p = genPiece(m);
-    if (L.cell[y * L.cols + x] === 2) p.kind = set && set.pillar ? 'pillar' : 'rock'; else if (m === 0 && L.rubble && L.rubble.has(`${x},${y}`) && set && set.rubble) p.kind = 'rubble';
+    const sp = L.special && L.special.get(`${x},${y}`);
+    if (sp && set && set[sp]) p.kind = sp, p.rot = 0; else if (L.cell[y * L.cols + x] === 2) p.kind = set && set.pillar ? 'pillar' : 'rock'; else if (m === 0 && L.rubble && L.rubble.has(`${x},${y}`) && set && set.rubble) p.kind = 'rubble';
     tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, s, s);
     const turn = p.kind === 'rock' ? Math.floor(R() * 4) : p.rot; // rock has no walls to line up, so any turn breaks up the repeat
     tg.translate(s / 2, s / 2); tg.rotate(turn * Math.PI / 2); tg.translate(-s / 2, -s / 2);
@@ -149,14 +240,15 @@ function genRender(L, theme) {
       g.save(); g.translate(x0 + (hz ? s / 2 : 0), y0 + (hz ? 0 : s / 2)); if (!hz) g.rotate(Math.PI / 2); g.drawImage(im, 0, im.naturalHeight * .37, im.naturalWidth, sh, -s / 2, -s * .13, s, s * .26); g.restore(); continue; }
     g.fillStyle = '#6b4423'; if (hz) g.fillRect(x0 + 2, y0 - T / 2, s - 4, T); else g.fillRect(x0 - T / 2, y0 + 2, T, s - 4);
     g.fillStyle = '#3d2614'; if (hz) g.fillRect(x0 + s / 2 - 2, y0 - T / 2, 4, T); else g.fillRect(x0 - T / 2, y0 + s / 2 - 2, T, 4); }
-  const th = GEN_THEMES[theme]; if (th && th.filter !== 'none') { const out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height; const og = out.getContext('2d'); og.filter = th.filter; og.drawImage(cv, 0, 0); return out.toDataURL('image/jpeg', .82); }
+  const th = GEN_THEMES[theme]; if (th && th.filter !== 'none' && (!set || GEN_ART.borrowed)) { // tint only stone art standing in for this biome
+    const out = document.createElement('canvas'); out.width = cv.width; out.height = cv.height; const og = out.getContext('2d'); og.filter = th.filter; og.drawImage(cv, 0, 0); return out.toDataURL('image/jpeg', .82); }
   return cv.toDataURL('image/jpeg', .82);
 }
 // ---- put it on the board ----
-function genFreeSpots(L, room, n) { const out = []; for (let y = room.y; y < room.y + room.h && out.length < n; y++) for (let x = room.x; x < room.x + room.w && out.length < n; x++) out.push([x, y]); return out; }
+function genFreeSpots(L, room, n) { const out = []; for (let y = room.y; y < room.y + room.h && out.length < n; y++) for (let x = room.x; x < room.x + room.w && out.length < n; x++) if (L.cell[y * L.cols + x] === 1) out.push([x, y]); return out.length ? out : [[room.cx, room.cy]]; }
 function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, from the same seed
   const R = genRng(L.seed + '|stuff'), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
-  const used = new Set(), pickIn = r => { for (let k = 0; k < 30; k++) { const x = ri(r.x, r.x + r.w - 1), y = ri(r.y, r.y + r.h - 1), key = x + ',' + y; if (fl(x, y) && !used.has(key)) { used.add(key); return [x, y]; } } return null; };
+  const used = new Set(L.special ? [...L.special.keys()] : []), pickIn = r => { for (let k = 0; k < 30; k++) { const x = ri(r.x, r.x + r.w - 1), y = ri(r.y, r.y + r.h - 1), key = x + ',' + y; if (fl(x, y) && !used.has(key)) { used.add(key); return [x, y]; } } return null; };
   const later = L.rooms.slice(1); if (!later.length) return;
   state.fog.difficult = [...(L.rubble || [])];
   const gx = MOB_GOLD[Math.min(5, F())];
@@ -165,6 +257,32 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
   const hall = []; for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (fl(x, y) && !L.rooms.some(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)) hall.push([x, y]);
   const traps = OBJECT_TEMPLATES.filter(t => t.trap), spots = hall.length ? hall : later.flatMap(r => [[r.cx, r.cy]]);
   for (let i = 0; i < num(o.traps) && traps.length && spots.length; i++) { const p = spots[ri(0, spots.length - 1)], key = p.join(','); if (used.has(key)) continue; used.add(key); placeObject(traps[ri(0, traps.length - 1)], p[0], p[1]); }
+  const B = GEN_THEMES[o.theme] || GEN_THEMES.stone, cellsOf = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y)) out.push([x, y]); return out; };
+  if (L.safeRoom >= 0) { state.safe = cellsOf(L.rooms[L.safeRoom]).map(([x, y]) => CK(x, y)); }
+  if (L.stairsAt) placeObject({ name: 'Stairwell down', icon: '🪜', color: '#93c5fd', light: 0, cat: 'Object', notes: 'Stairs down to the next floor.' }, L.stairsAt[0], L.stairsAt[1]);
+  const box = OBJECT_TEMPLATES.find(t => t.name === 'Dungeon Loot Box'); for (let i = 0; i < num(o.boxes) && box; i++) { const r = L.rooms[L.safeRoom >= 0 && i === 0 ? L.safeRoom : ri(1, L.rooms.length - 1)], p = pickIn(r); if (p) placeObject(box, p[0], p[1]); }
+  const covers = OBJECT_TEMPLATES.filter(t => t.cat === 'Cover' && (!B.cover.length || B.cover.includes(t.name))); for (let i = 0; i < num(o.cover) && covers.length; i++) { const p = pickIn(later[ri(0, later.length - 1)]); if (p) placeObject(covers[ri(0, covers.length - 1)], p[0], p[1]); }
+  // v.0409 (GM request): flooded rooms (knee-deep water everywhere) and deep-water rooms (a shallow rim you can wade, deep in the
+  // middle). Painted like the Liquid brush, so the liquid rules (difficult terrain, swimming in deep water) apply as usual.
+  const Fm = {}, paint = (x, y, kind) => { for (let j = 0; j < WSUB; j++) for (let k = 0; k < WSUB; k++) Fm[CK(x * WSUB + k, y * WSUB + j)] = kind; };
+  const floodP = clamp(num(o.flood, 0), 0, 100) / 100, deepP = clamp(num(o.deep, 0), 0, 100) / 100;
+  if ((floodP || deepP) && typeof WSUB !== 'undefined') later.forEach((r, i) => {
+    if (i + 1 === L.safeRoom || i + 1 === L.stairRoom) return; const roll = R(); let cs = cellsOf(r); if (!cs.length) return;
+    if (r.shape === 'area') { // caves: the water spreads out from a point through the cave, so its edge is organic
+      const want = 10 + Math.floor(R() * 22), got = new Set([`${r.cx},${r.cy}`]), front = [[r.cx, r.cy]];
+      while (front.length && got.size < want) { const [x, y] = front.splice(Math.floor(R() * front.length), 1)[0]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + dx},${y + dy}`; if (fl(x + dx, y + dy) && !got.has(k) && got.size < want) { got.add(k); front.push([x + dx, y + dy]); } } }
+      cs = [...got].map(k => k.split(',').map(Number)); }
+    const inSet = new Set(cs.map(c => c.join(',')));
+    if (roll < deepP) { const inner = new Set(cs.filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].every(([dx, dy]) => fl(x + dx, y + dy) && inSet.has(`${x + dx},${y + dy}`))).map(c => c.join(',')));
+      cs.forEach(([x, y]) => paint(x, y, inner.has(`${x},${y}`) ? 'deep' : 'water')); }
+    else if (roll < deepP + floodP) cs.forEach(([x, y]) => paint(x, y, 'water'));
+  });
+  const poolP = clamp(num(o.water, 0), 0, 100) / 100; if (typeof WSUB !== 'undefined') { // pools of the biome's liquid
+    later.forEach((r, i) => { if (!poolP || i + 1 === L.safeRoom || R() >= poolP) return; const c = pickIn(r); if (!c) return; const rad = 1 + Math.floor(R() * 2);
+      for (let y = c[1] - rad; y <= c[1] + rad; y++) for (let x = c[0] - rad; x <= c[0] + rad; x++) if (fl(x, y) && (x - c[0]) ** 2 + (y - c[1]) ** 2 <= rad * rad + .5 && !(L.special && L.special.has(`${x},${y}`)))
+        paint(x, y, B.liquid); });
+    state.fog.waterFine = Fm; syncWaterSquares(); }
+  state.fog.ambient = o.light || 'bright';
   const wallSpots = []; L.rooms.forEach(r => { for (let x = r.x; x < r.x + r.w; x++) if (!fl(x, r.y - 1)) wallSpots.push([x + .5, r.y + .2]); });
   for (let i = 0; i < num(o.torches) && wallSpots.length; i++) { const [x, y] = wallSpots.splice(ri(0, wallSpots.length - 1), 1)[0]; state.lights.push({ id: 'gen' + uid(), x, y, r: 4, color: '#ffb057', name: 'Torch', fx: 'flicker' }); }
 }
@@ -177,13 +295,13 @@ function genApply(o) {
       mapImage = img;
       mutate(() => {
         Object.assign(state.map, { cell: GEN_PX, offX: 0, offY: 0, cols: L.cols, rows: L.rows, width: im.naturalWidth, height: im.naturalHeight, gen: { ...o } });
-        state.walls = walls; state.lights = []; state.props = []; state.objects = []; state.safe = []; state.drops = []; state.fog.explored = [];
+        state.walls = walls; state.lights = []; state.props = []; state.objects = []; state.safe = []; state.drops = []; state.fog.explored = []; state.fog.waterFine = {}; state.fog.water = {};
         genFurnish(L, o);
         const here = state.tokens.filter(t => inScene(t) && !t.dead), crew = here.filter(t => t.kind === 'crawler'), mobs = here.filter(t => t.kind === 'mob');
         genFreeSpots(L, L.rooms[0], crew.length).forEach(([x, y], i) => { crew[i].x = x; crew[i].y = y; });
         const far = L.rooms.slice(1).sort((a, b) => ((b.cx - L.rooms[0].cx) ** 2 + (b.cy - L.rooms[0].cy) ** 2) - ((a.cx - L.rooms[0].cx) ** 2 + (a.cy - L.rooms[0].cy) ** 2));
         mobs.forEach((m, i) => { const r = far[i % Math.max(1, far.length)] || L.rooms[0], spots = genFreeSpots(L, r, 1 + Math.floor(i / Math.max(1, far.length))), p = spots[spots.length - 1]; m.x = p[0]; m.y = p[1]; });
-        log(`🎲 Generated a ${L.cols}×${L.rows} ${GEN_THEMES[o.theme].label.toLowerCase()} battle space (seed ${o.seed}): ${L.rooms.length} rooms, ${L.doors.length} doors, ${state.drops.length} treasure, ${state.objects.length} traps, ${state.lights.length} torches.`);
+        log(`🎲 Generated a ${L.cols}×${L.rows} ${GEN_THEMES[o.theme].label.toLowerCase()} battle space (${L.layout}) (seed ${o.seed}): ${L.rooms.length} rooms, ${L.doors.length} doors, ${state.drops.length} treasure, ${state.objects.filter(x => x.trap).length} traps, ${state.lights.filter(x => x.name === 'Torch').length} torches${L.stairsAt ? ', a stairwell' : ''}${L.safeRoom >= 0 ? ', a saferoom' : ''}.`);
       });
       saveMap(); broadcast({ t: 'map', img: mapImage }); renderBoard(); fitView();
     };
@@ -193,12 +311,16 @@ function genApply(o) {
 // ---- GM UI (v.0407): Edit opens on the generator; the hand-building tools are behind 🛠 Advanced edit ----
 function genPanelHTML() {
   if (state.mode === 'explore') return `<div class="mt-bar mt-sub gen-ins gen-panel"><b class="mt-note">🎲 Floor generator: Explore mode is under construction. Switch to the battle map to generate a battle space, or use 🛠 Advanced edit.</b></div>`;
-  if (genUI.min) return `<div class="mt-bar mt-sub gen-ins gen-panel gen-min"><b class="genHeadB">🎲 Generator</b><span class="mt-note">seed ${esc(genUI.seed || '–')} · ${genUI.w}×${genUI.h} · ${genUI.rooms} rooms</span><span class="grow"></span>
+  if (genUI.min) return `<div class="mt-bar mt-sub gen-ins gen-panel gen-min"><b class="genHeadB">🎲 Generator</b><span class="mt-note">${esc((GEN_THEMES[genUI.theme] || {}).label || '')} · seed ${esc(genUI.seed || '–')} · ${genUI.w}×${genUI.h} · ${genUI.rooms} rooms</span><span class="grow"></span>
     <button class="mt-btn" data-act="genReroll" title="New seed, same settings, generate">🔀 Reroll</button><button class="mt-btn" data-act="genMin" title="Show the settings">▾ Settings</button></div>`;
   const sl = ([k, label, min, max, step, , unit]) => `<label class="genSl"><span>${label}<b data-genval="${k}">${genUI[k]}${unit ? ' ' + unit : ''}</b></span><input type="range" min="${min}" max="${max}" step="${step}" value="${genUI[k]}" data-gensl="${k}"></label>`;
   return `<div class="mt-bar mt-sub gen-ins gen-panel"><div class="genHead"><b>🎲 Generate a battle space</b><span class="mt-note">Same seed + same settings = the same map.</span><span class="grow"></span><button class="mt-btn" data-act="genMin" title="Fold the settings away">▴ Hide</button></div>
     <div class="genGrid">${GEN_SLIDERS.map(sl).join('')}</div>
-    <div class="genFoot"><select class="mt-sel" data-gensel="theme" title="Theme">${Object.entries(GEN_THEMES).map(([k, t]) => `<option value="${k}" ${genUI.theme === k ? 'selected' : ''}>${t.label}</option>`).join('')}</select>
+    <div class="genFoot"><label class="genLbl">Biome <select class="mt-sel" data-gensel="theme">${Object.entries(GEN_THEMES).map(([k, t]) => `<option value="${k}" ${genUI.theme === k ? 'selected' : ''}>${t.label}</option>`).join('')}</select></label>
+      <label class="genLbl">Layout <select class="mt-sel" data-gensel="layout">${GEN_LAYOUTS.map(([k, l]) => `<option value="${k}" ${genUI.layout === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="genLbl">Light <select class="mt-sel" data-gensel="light">${[['bright', 'Lit'], ['dim', 'Dim'], ['dark', 'Dark']].map(([k, l]) => `<option value="${k}" ${genUI.light === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk"><input type="checkbox" data-genchk="safe" ${genUI.safe ? 'checked' : ''}> ⛺ Saferoom</label></div>
+    <div class="genFoot">
       <input class="mt-sel" data-genseed="1" value="${esc(genUI.seed)}" placeholder="seed" size="9" title="Same seed + same settings = the same map"><button class="mt-btn" data-act="genReseed" title="New random seed">🔀 New seed</button>
       <button class="mt-btn" data-act="genReset" title="Back to the default settings">↺ Defaults</button><span class="grow"></span><button class="mt-btn edit-go gen-go" data-act="genGo">🎲 Generate</button></div></div>`;
 }
@@ -232,7 +354,8 @@ if (!IS_PLAYER) {
     if (r) { const k = r.dataset.gensl, d = GEN_SLIDERS.find(x => x[0] === k); genUI[k] = num(r.value); const v = document.querySelector(`[data-genval="${k}"]`); if (v) v.textContent = genUI[k] + (d[6] ? ' ' + d[6] : ''); return; }
     const s = e.target.closest && e.target.closest('[data-genseed]'); if (s) genUI.seed = s.value.trim();
   });
-  document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('[data-gensel]'); if (s) genUI[s.dataset.gensel] = s.value; });
+  document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('[data-gensel]'); if (s) genUI[s.dataset.gensel] = s.value;
+    const c = e.target.closest && e.target.closest('[data-genchk]'); if (c) genUI[c.dataset.genchk] = c.checked; });
 }
 document.head.insertAdjacentHTML('beforeend', `<style>
   body.gm.gm-edit:not(.gm-adv) #maptools .mt-bar:not(.edit-banner):not(.gen-panel) { display: none !important }
@@ -243,5 +366,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #maptools .genSl { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #cbd5e1 }
   #maptools .genSl span { display: flex; justify-content: space-between } #maptools .genSl b { color: #fde68a; font-variant-numeric: tabular-nums }
   #maptools .genSl input[type=range] { width: 100%; accent-color: #f59e0b }
-  #maptools .genFoot { display: flex; align-items: center; gap: 8px; margin-top: 10px } #maptools .gen-go { font-size: 15px; padding: 0 18px !important }
+  #maptools .genFoot { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap }
+  #maptools .genLbl, #maptools .genChk { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #cbd5e1 } #maptools .genChk input { accent-color: #f59e0b } #maptools .gen-go { font-size: 15px; padding: 0 18px !important }
 </style>`);
