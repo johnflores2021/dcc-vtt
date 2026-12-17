@@ -188,7 +188,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   top+left; corridor top+bottom; dead end top+left+bottom). Plain floor is `floor`, decorated floor `floorx` (used less). The
   stone set is two Gemini sheets (40 tiles); Caves, Sewer, Office, Hellfire and Frozen have one sheet each.
   Organic biomes (caves, hellfire, frozen) crop, turn and mirror open floor at random; brick/tile/carpet biomes only mirror it,
-  so their seams stay straight. Without any art a placeholder look is
+  so their seams stay straight. **Continuous floor (v.0412):** a biome with a seamless floor texture (one big Gemini image,
+  added with `tools/add_texture.py IMAGE THEME floor`, which mends leftover seams) is painted in layers instead of square by
+  square: one unbroken floor under all open ground (one texture spans 6 squares), wall strips cut from the wall tiles laid
+  along every floor/rock edge, and soft-edged stickers for stairs, saferoom, pillars, rubble and a few decorated squares.
+  Rules and walls come from the same map data either way. Stone has a texture; other biomes use squares until theirs come
+  in. Without any art a placeholder look is
   drawn in code. More sheets per theme = more variety. Biomes (Stone dungeon, Caves, Sewer, Office, Hellfire, Frozen) pick tile
   art, default layout (Dungeon, Caves, Maze, Dungeon + caves), pool liquid and cover; set pieces: stairwell, a real saferoom,
   pools, flooded (knee-deep) and deep-water rooms (shallow rim, deep core), loot boxes, cover, light level. Border sheets

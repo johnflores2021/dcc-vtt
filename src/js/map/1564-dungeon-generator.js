@@ -189,7 +189,9 @@ function genLoadArt(theme) { // assets/tiles/<theme>/manifest.json, written by t
   return fetch(`assets/tiles/${theme}/manifest.json`).then(r => r.ok ? r : fetch('assets/tiles/stone/manifest.json').then(x => (x.ok && (theme = 'stone', GEN_ART.borrowed = want !== 'stone'), x))).then(r => r.ok ? r.json() : null).then(m => {
     if (!m || !m.tiles) return null; const set = {};
     const got = m.tiles.map(() => null);
-    return Promise.all(m.tiles.map((t, i) => new Promise(res => { const im = new Image(); im.onload = () => { got[i] = im; res(); }; im.onerror = res; im.src = `assets/tiles/${theme}/${t.file}`; })))
+    const load = f => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = `assets/tiles/${theme}/${f}`; });
+    const tex = Object.entries(m.textures || {}); // v.0412: seamless ground textures (tools/add_texture.py) for the continuous floor
+    return Promise.all([...m.tiles.map((t, i) => load(t.file).then(im => { got[i] = im; })), ...tex.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['tex_' + k] = ims; }))])
       .then(() => { m.tiles.forEach((t, i) => { if (got[i]) (set[t.kind] = set[t.kind] || []).push(got[i]); }); return (GEN_ART.set = Object.keys(set).length ? set : null); }); // manifest order, so a seed always draws the same art
   }).catch(() => null);
 }
@@ -214,11 +216,50 @@ function genDrawPlaceholder(g, kind, s, R) { // built-in look: worn grey flagsto
   if (kind === 'corr' || kind === 'dead') wall(0, s - T, s, T);
 }
 const genPick = (pool, R) => pool[Math.floor(R() * pool.length)];
+/* ---------- v.0412 (GM request): continuous floor. Gemini paints every square tile as its own little picture, so open floor
+   built from tiles looked like a patchwork: cracks and stone patterns stopped at every square. When a biome has a seamless
+   floor texture (tools/add_texture.py), the map is painted in layers instead:
+   1. one continuous floor under every open square (the texture spans GEN_TEX_SQ squares, then repeats);
+   2. walls: only the wall strip of the biome's wall tiles, laid along each side where floor meets rock, its inner edge faded
+      into the floor so no tile edge shows;
+   3. details as stickers with soft round edges: stairs, the saferoom tile, pillars, rubble, and now and then a decorated floor
+      square (bones, puddles, cracks).
+   Only the painting changes: walls, doors, line of sight and movement come from the same map data as before. ---------- */
+const GEN_TEX_SQ = 6;
+function genLayered(g, L, theme, set, ground, fl) {
+  const s = GEN_PX, R = genRng(L.seed + '|layers'), organic = !!(GEN_THEMES[theme] || {}).organic, band = (GEN_THEMES[theme] || {}).band || .24;
+  // 1. the floor
+  const P = s * GEN_TEX_SQ, pc = document.createElement('canvas'); pc.width = pc.height = P; pc.getContext('2d').drawImage(genPick(set.tex_floor, R), 0, 0, P, P);
+  const pat = g.createPattern(pc, 'repeat'), ox = Math.floor(R() * P), oy = Math.floor(R() * P);
+  g.save(); g.beginPath(); for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) g.rect(x * s, y * s, s, s);
+  g.clip(); g.translate(-ox, -oy); g.fillStyle = pat; g.fillRect(ox, oy, L.cols * s, L.rows * s); g.restore();
+  // 2. wall strips, cut from the top of each wall1 tile and faded out toward the room
+  const deep = band * 1.4, strips = (set.wall1 || []).map(im => { const c = document.createElement('canvas'); c.width = s; c.height = Math.ceil(s * deep); const cg = c.getContext('2d');
+    cg.drawImage(im, 0, 0, im.naturalWidth, im.naturalHeight * deep, 0, 0, s, c.height);
+    const gr = cg.createLinearGradient(0, s * band * .8, 0, c.height); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    cg.globalCompositeOperation = 'destination-in'; cg.fillStyle = gr; cg.fillRect(0, 0, s, c.height); return c; });
+  const side = (x, y, k, im) => { g.save(); g.translate(x * s + s / 2, y * s + s / 2); g.rotate(k * Math.PI / 2); if (R() < .5) g.scale(-1, 1); g.drawImage(im, -s / 2, -s / 2); g.restore(); };
+  if (strips.length) for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) [[0, -1], [1, 0], [0, 1], [-1, 0]].forEach(([dx, dy], k) => { if (!ground(x + dx, y + dy)) side(x, y, k, genPick(strips, R)); });
+  // 3. stickers with soft edges
+  const sticker = (im, x, y, r0, turn, mirror) => { const c = document.createElement('canvas'); c.width = c.height = s; const cg = c.getContext('2d');
+    cg.translate(s / 2, s / 2); cg.rotate(turn * Math.PI / 2); if (mirror) cg.scale(-1, 1); cg.drawImage(im, -s / 2, -s / 2, s, s); cg.setTransform(1, 0, 0, 1, 0, 0);
+    const gr = cg.createRadialGradient(s / 2, s / 2, s * r0, s / 2, s / 2, s * .5); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    cg.globalCompositeOperation = 'destination-in'; cg.fillStyle = gr; cg.fillRect(0, 0, s, s); g.drawImage(c, x * s, y * s); };
+  for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) {
+    if (!ground(x, y)) continue; const key = x + ',' + y, sp = L.special && L.special.get(key), open = [[0, -1], [1, 0], [0, 1], [-1, 0]].every(([dx, dy]) => ground(x + dx, y + dy));
+    if (sp && set[sp]) sticker(set[sp][0], x, y, .4, 0, false);
+    else if (L.cell[y * L.cols + x] === 2 && set.pillar) sticker(genPick(set.pillar, R), x, y, .36, 0, false);
+    else if (L.rubble && L.rubble.has(key) && set.rubble) sticker(genPick(set.rubble, R), x, y, .3, Math.floor(R() * 4), R() < .5);
+    else if (open && set.floorx && R() < .07) sticker(genPick(set.floorx, R), x, y, .22, organic ? Math.floor(R() * 4) : 0, R() < .5);
+  }
+}
 function genRender(L, theme) {
   const s = GEN_PX, cv = document.createElement('canvas'); cv.width = L.cols * s; cv.height = L.rows * s;
   const g = cv.getContext('2d'), R = genRng(L.seed + '|art'), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1, set = GEN_ART.theme === theme ? GEN_ART.set : null;
   const tile = document.createElement('canvas'); tile.width = tile.height = s; const tg = tile.getContext('2d');
+  const TX = set && set.tex_floor ? set.tex_floor : null, ground = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] > 0; // floor and pillar squares
   for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) {
+    if (TX && ground(x, y)) continue; // v.0412: open ground is painted afterwards as one continuous floor (genLayered)
     const m = fl(x, y) ? (!fl(x, y - 1) ? 1 : 0) | (!fl(x + 1, y) ? 2 : 0) | (!fl(x, y + 1) ? 4 : 0) | (!fl(x - 1, y) ? 8 : 0) : 15, p = genPiece(m);
     const sp = L.special && L.special.get(`${x},${y}`);
     if (sp && set && set[sp]) p.kind = sp, p.rot = 0; else if (L.cell[y * L.cols + x] === 2) p.kind = set && set.pillar ? 'pillar' : 'rock'; else if (m === 0 && L.rubble && L.rubble.has(`${x},${y}`) && set && set.rubble) p.kind = 'rubble';
@@ -239,6 +280,7 @@ function genRender(L, theme) {
     g.drawImage(tile, x * s, y * s);
     if (p.kind === 'rock' && set) { g.fillStyle = 'rgba(8,8,10,.55)'; g.fillRect(x * s, y * s, s, s); } // solid rock sits back in the dark
   }
+  if (TX) genLayered(g, L, theme, set, ground, fl);
   const T = Math.max(3, Math.round(s / (set ? 5 : 6))); g.fillStyle = set ? '#3b3a3d' : '#3a3640'; // pillar caps where walls meet at a corner
   for (let y = 0; y <= L.rows; y++) for (let x = 0; x <= L.cols; x++) { const q = [fl(x - 1, y - 1), fl(x, y - 1), fl(x - 1, y), fl(x, y)], n = q.filter(Boolean).length;
     const straight = n === 2 && (q[0] === q[1] || q[0] === q[2]); // a straight wall passes through: no cap needed
