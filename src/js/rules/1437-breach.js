@@ -20,7 +20,7 @@ function breachImpact(by, w, total, holder) { // the door just burst open toward
   const behind = state.tokens.filter(t => isFoe(by, t) && tokenCells(t).includes(farK));
   for (const t of behind) {
     const isHolder = holder && holder.id === t.id; let hit = true, txt = '';
-    if (!isHolder) { const r = throwD20('normal'), mod = statMod(st(t, 'dex')) + (t.kind === 'crawler' ? gearMod(t, 'evade') : 0), tot = r.kept + mod;
+    if (!isHolder) { const r = throwD20(stunMode(t, 'normal')), mod = statMod(st(t, 'dex')) + (t.kind === 'crawler' ? gearMod(t, 'evade') : 0), tot = r.kept + mod;
       hit = r.kept === 1 || (r.kept !== 20 && tot < total); txt = ` (Evade ${tot} vs ${total})`; }
     else txt = ' (holding it, no Evade)';
     if (hit) { const d = rollExpr(`1d6${strM ? (strM > 0 ? '+' : '') + strM : ''}`), amt = Math.max(0, d ? d.total : 1);
@@ -53,7 +53,7 @@ doorAct = (orig => function (c, w, how) {
   if (fight && num(c.actions) < 1) return `${name} has no Actions left. That takes 1 Action.`;
   pushUndo(JSON.stringify(state)); if (fight) c.actions--;
   const i = dInfo(w), holder = doorHold(w), dc = (i.locked ? 15 : 10) + (i.barricade ? barBonus(i.barricade) : 0) + F(), mod = statMod(st(c, 'str'));
-  const r = throwD20('normal'), tot = r.kept + mod; let ok = r.kept !== 1 && (r.kept === 20 || tot >= dc), hold = null;
+  const r = throwD20(stunMode(c, 'normal')), tot = r.kept + mod; let ok = r.kept !== 1 && (r.kept === 20 || tot >= dc), hold = null;
   if (ok && holder && holder.id !== c.id) { const hr = throwD20('normal'), hm = statMod(st(holder, 'str')), ht = hr.kept + hm; hold = { name: holder.name, nat: hr.kept, mod: hm, tot: ht }; if (tot <= ht) ok = false; }
   const mid = doorMid(w); if (inScene(c)) { c.bumpAt = Date.now(); c.bumpTo = { x: mid.x, y: mid.y }; }
   (state.bashq = (state.bashq || []).filter(e => Date.now() - e.t < 8000)).push({ id: uid(), t: Date.now(), name, nat: r.kept, mod, tot, dc, why: i.barricade ? 'barricaded' : i.locked ? 'locked' : '', hold, ok, door: [w[0], w[1], w[2], w[3]] });

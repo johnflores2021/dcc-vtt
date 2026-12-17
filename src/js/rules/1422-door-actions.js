@@ -102,7 +102,7 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
   if (how === 'open' || how === 'close') { const open = doorFlip(w); delete i.held; log(`🚪 ${name} ${open ? 'opens' : 'closes'} a door${cost}.`); return ''; }
   if (how === 'listen') {
     const rk = rankOf(c, 'Perception'), ears = rankOf(c, 'Acute Ears') > 0, mode = !rk && !ears ? 'dis' : rk && ears ? 'adv' : !rk && ears ? 'normal' : 'normal';
-    const r = throwD20(mode), tot = r.kept + rk + statMod(st(c, 'int')), near = doorBeyond(c, w, 40);
+    const r = throwD20(stunMode(c, mode)), tot = r.kept + rk + statMod(st(c, 'int')), near = doorBeyond(c, w, 40);
     const heard = near.filter(m => r.kept === 20 || (r.kept !== 1 && tot >= surpriseOf(m)));
     doorBlips(c, heard.map(m => blip(m, tot >= surpriseOf(m) + 5, '👂')));
     heard.forEach(m => { m.crewKnows = 1; }); // v.0305 (GM note): Mobs you heard stay on the map as red pings, like ones you've seen

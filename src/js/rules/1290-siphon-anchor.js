@@ -17,7 +17,7 @@ function doSiphon(t, declId) {
   if (t.siphonUsed && t.siphonUsed === combatKey()) { toast('Spell Siphon is once per fight.'); return false; }
   if (num(t.actions) < 1) { toast(`${t.name} has no Actions left.`); return false; }
   const x = incomingMagic(t).find(y => y.d.id === declId) || incomingMagic(t)[0]; if (!x) { toast('No magic coming at them to siphon.'); return false; }
-  const m = tok(x.d.mobId), a = m.attacks[x.d.atkIdx], im = statMod(st(t, 'int')), mod = rk + im, r = throwD20('normal'), total = r.kept + mod, dc = atkDC(m, a), tier = tierOf(r.kept, total, dc);
+  const m = tok(x.d.mobId), a = m.attacks[x.d.atkIdx], im = statMod(st(t, 'int')), mod = rk + im, r = throwD20(stunMode(t, 'normal')), total = r.kept + mod, dc = atkDC(m, a), tier = tierOf(r.kept, total, dc);
   t.actions--; t.siphonUsed = combatKey(); state.siphons = state.siphons || {};
   const ok = SUCCESS_TIERS.includes(tier), dice = rk >= 15 ? 4 : rk >= 10 ? 3 : rk >= 5 ? 2 : 1, cap = ok ? (rollExpr(`${dice}d8`) || { total: 0 }).total + im : 0;
   state.siphons[`${x.d.id}:${t.id}`] = { ok, cap, nat: r.kept, rank: rk, tier };

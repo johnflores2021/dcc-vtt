@@ -59,7 +59,7 @@ function hideStart(t) {
   const c = state.combat; if (c.active && !c.quiet && c.round > 0) t.actions = num(t.actions) - 1;
   const rk = rankOf(t, HIS), helped = !rk && state.tokens.some(o => o.kind === 'crawler' && o !== t && !o.dead && rankOf(o, HIS) >= 10);
   const mobs = state.tokens.filter(m => m.kind === 'mob' && !m.dead && !m.hidden && !m.mindControl && inScene(m) && m.x != null);
-  const r = throwD20(!rk && !helped ? 'dis' : 'normal'), total = r.kept + rk + statMod(st(t, 'dex'));
+  const r = throwD20(stunMode(t, !rk && !helped ? 'dis' : 'normal')), total = r.kept + rk + statMod(st(t, 'dex'));
   const beat = m => r.kept !== 1 && (r.kept === 20 || total >= surpriseOf(m));
   const seers = mobs.filter(m => mobSeesCrawler(m, { ...t, sneak: false })), caught = seers.filter(m => !beat(m));
   if (typeof hiddenLog === 'function') hiddenLog('stealth', { who: t, label: `Hide In Shadows (Dex${rk ? ' + Rank ' + rk : ' untrained'} vs Surprise)`, total, nat: r.kept, ok: !caught.length, dis: !rk && !helped,

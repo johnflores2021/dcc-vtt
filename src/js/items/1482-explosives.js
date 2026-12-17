@@ -79,7 +79,7 @@ function expThrow(t, itemId, x, y) { // GM side: spends, handles, and opens the 
   const name = it.name; it.qty = num(it.qty, 1) - 1; if (it.qty <= 0) removeFromBag(t, it.id);
   // handling: only a failure is called out
   const sk = expSkill(e), rk = rankOf(t, sk), mod = rk + statMod(st(t, 'int')), dc = expDC();
-  const h = throwD20(rk ? 'normal' : 'dis'), tot = h.kept + mod;
+  const h = throwD20(stunMode(t, rk ? 'normal' : 'dis')), tot = h.kept + mod;
   const critAt = e.goblin ? (rk >= 15 ? 1 : rk >= 10 ? 2 : rk >= 5 ? 3 : 4) : 1, crit = h.kept <= critAt, ok = !crit && (h.kept === 20 || tot >= dc);
   if (rk) markSkill(t, sk);
   log(`🧨 ${t.name} lights ${name}: ${sk} ${tot} vs ${dc}${rk ? '' : ' (untrained, Disadvantage)'} → ${crit ? 'Critical Fail' : ok ? 'handled' : 'Fail'}.`);
@@ -116,7 +116,7 @@ revealRoll = (orig => function () {
 })(revealRoll);
 function crawlerEvadeVs(t, dc) {
   const woozy = (t.debuffs || []).some(x => x.name === 'Woozy'), fx = debuffEffects(t);
-  const mod = (woozy ? 0 : statMod(st(t, 'dex'))) + gearMod(t, 'evade') + num(fx.pen), roll = throwD20(fx.dis ? 'dis' : 'normal');
+  const mod = (woozy ? 0 : statMod(st(t, 'dex'))) + gearMod(t, 'evade') + num(fx.pen), roll = throwD20(stunMode(t, fx.dis ? 'dis' : 'normal'));
   const total = roll.kept + mod, tier = tierOf(roll.kept, total, dc); return { ok: SUCCESS_TIERS.includes(tier), total, tier, nat: roll.kept };
 }
 function expBoom(src, at, e, dc, name, aim) { // aim: where it was thrown (it bounced to `at`); used by the animation (1485)

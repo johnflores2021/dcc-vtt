@@ -95,7 +95,7 @@ function trapSpring(o, who) {
   let card = null;
   for (const t of victims) {
     const woozy = (t.debuffs || []).some(x => x.name === 'Woozy'), fx = debuffEffects(t);
-    const mod = (woozy ? 0 : statMod(st(t, 'dex'))) + gearMod(t, 'evade') + num(fx.pen), roll = throwD20(fx.dis ? 'dis' : 'normal');
+    const mod = (woozy ? 0 : statMod(st(t, 'dex'))) + gearMod(t, 'evade') + num(fx.pen), roll = throwD20(stunMode(t, fx.dis ? 'dis' : 'normal'));
     const total = roll.kept + mod, tier = tierOf(roll.kept, total, dc), ok = SUCCESS_TIERS.includes(tier);
     let mult = zone === 'single' ? (ok ? 0 : 1) : (ok ? .5 : 1), add = 0, injury = '';
     if (tier === 'Major Fail') { add = F(); injury = 'Minor Injury'; }

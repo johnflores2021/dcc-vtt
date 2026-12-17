@@ -43,7 +43,7 @@ function walkSneakCheck(t, pos) {
 function stealthVs(t, m, label, close, forceDis) { // one Stealth Check against one Mob's Surprise, logged in 🙈 Hidden rolls; true = unnoticed
   const rk = rankOf(t, 'Stealth'), mod = rk + statMod(st(t, 'dex'));
   const helped = !rk && state.tokens.some(o => o.kind === 'crawler' && o !== t && !o.dead && rankOf(o, 'Stealth') >= 10);
-  const dis = (!rk && !helped) || !!forceDis, r = throwD20(dis ? 'dis' : 'normal'), total = r.kept + mod, dc = surpriseOf(m), ok = r.kept !== 1 && (r.kept === 20 || total >= dc);
+  const dis = (!rk && !helped) || !!forceDis, r = throwD20(stunMode(t, dis ? 'dis' : 'normal')), total = r.kept + mod, dc = surpriseOf(m), ok = r.kept !== 1 && (r.kept === 20 || total >= dc);
   if (typeof hiddenLog === 'function') hiddenLog('stealth', { who: t, label: `${label} (Stealth vs Surprise${close ? ', within 10 ft' : ''}${forceDis ? ', Disadvantage: in the thick of a fight' : ''})`, total, nat: r.kept, ok, dc, dis, detail: ok ? `unnoticed by ${m.name}` : `noticed by ${m.name}` });
   return ok;
 }

@@ -4,7 +4,7 @@ const ENCH_TYPES = [['stat', 'Stat bonus', 2], ['skill', 'Non-passive Skill or S
 const CRAFT_SKILLS = ['Smithing', 'Alchemy', 'Calligraphy', 'Arcane', 'Tattoo Artistry', 'Explosives Handling', 'Goblin Explosives', 'Engineering', 'Fabricate'];
 function craftRoll(t, skillName, dc, bonus) { // d20 + Rank + Stat Mod (+ table tier); Rank 0 = Disadvantage
   const s = (effectiveSkills(t) || []).find(x => low(x.name) === low(skillName)), rank = s ? num(s.rank) : 0, d = skillDef(skillName), sk = statKey(d && d.mod) || 'int';
-  const r = throwD20(rank ? 'normal' : 'dis'), pen = debuffEffects(t).pen || 0, tot = r.kept + rank + statMod(st(t, sk)) + num(bonus) + pen;
+  const r = throwD20(stunMode(t, rank ? 'normal' : 'dis')), pen = debuffEffects(t).pen || 0, tot = r.kept + rank + statMod(st(t, sk)) + num(bonus) + pen;
   markSkill(t, skillName);
   return { nat: r.kept, tot, ok: r.kept !== 1 && tot >= dc, crit: r.kept === 1, miss: Math.max(0, dc - tot), text: `d20 ${r.kept}${rank ? ` + Rank ${rank}` : ' (untrained, Disadvantage)'} + ${sk.toUpperCase()} ${statMod(st(t, sk))}${bonus ? ` + table ${bonus}` : ''}${pen ? ` ${pen}` : ''} = ${tot} vs DC ${dc}` };
 }
