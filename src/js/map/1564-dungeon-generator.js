@@ -251,12 +251,23 @@ function genWallPieces(g, L, set, ground, R) {
     const im = st(inner, R), vt = my < 0 ? T : S, cx = mx < 0 ? x * s - f * S : (x + 1) * s + f * S, cy = my < 0 ? y * s - f * T : (y + 1) * s + f * S;
     g.save(); g.translate(cx, cy); g.scale(-mx, -my);
     g.drawImage(im, 0, 0, im.naturalWidth * (th.side + e), im.naturalHeight * (th.top + e), 0, 0, S + e * s, vt + e * s); g.restore(); });
-  // outside corners: three open squares around a corner point and one rock square
-  if (outer) for (let vy = 1; vy < L.rows; vy++) for (let vx = 1; vx < L.cols; vx++) {
+  // outside corners: three open squares around a corner point and one rock square. v.0418 (GM: the corner blocks looked
+  // like patches): the wall running along the room carries on past the corner and stops with the finished wall end from
+  // the sheet, drawn over the end of the side wall, like a real wall turning a corner. The block is only a fallback.
+  const endL = set.wl_endL && set.wl_endL[0], endR = set.wl_endR && set.wl_endR[0];
+  for (let vy = 1; vy < L.rows; vy++) for (let vx = 1; vx < L.cols; vx++) {
     const q = [ground(vx - 1, vy - 1), ground(vx, vy - 1), ground(vx - 1, vy), ground(vx, vy)]; if (q.filter(Boolean).length !== 3) continue;
-    const rockUp = !q[0] || !q[1], rockLeft = !q[0] || !q[2], X = vx * s, Y = vy * s;
-    const x0 = rockLeft ? X - f * S : X - (1 - f) * S, y0 = rockUp ? Y - f * T : Y - (1 - f) * S, h = rockUp ? T : S, im = st(outer, R), b = th.block || .5;
-    g.drawImage(im, 0, 0, im.naturalWidth * b, im.naturalHeight * b, x0, y0, S, h);
+    const rockUp = !q[0] || !q[1], rockLeft = !q[0] || !q[2], X = vx * s, Y = vy * s, h = rockUp ? T : S;
+    const y0 = rockUp ? Y - f * T : Y - (1 - f) * S, im = rockLeft ? endL : endR;
+    if (im && th.endL && th.endR) {
+      const w = .4, sw = w * im.naturalWidth, sx = rockLeft ? th.endL * im.naturalWidth - sw : th.endR * im.naturalWidth; // art just before/after the finished end
+      const xe = rockLeft ? X + (1 - f) * S : X - (1 - f) * S, dx = rockLeft ? xe - w * s : xe;
+      g.save(); if (!rockUp) { g.translate(0, y0 + h / 2); g.scale(1, -1); g.translate(0, -(y0 + h / 2)); }
+      g.drawImage(im, sx, 0, sw, im.naturalHeight * th.top, dx, y0, w * s, h); g.restore();
+    } else if (outer) {
+      const x0 = rockLeft ? X - f * S : X - (1 - f) * S, imb = st(outer, R), b = th.block || .5;
+      g.drawImage(imb, 0, 0, imb.naturalWidth * b, imb.naturalHeight * b, x0, y0, S, h);
+    }
   }
 }
 function genLayered(g, L, theme, set, ground, fl) {

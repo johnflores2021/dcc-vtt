@@ -66,6 +66,8 @@ def cut(sheet, theme):
         if k == 'straight': meas['top'].append(solid(al, 0, .5))
         if k == 'inner': meas['side'].append(solid(al, 1, .8))
         if k == 'outer': meas['block'].append((solid(al, 0, .1) + solid(al, 1, .1)) / 2)
+        if k == 'endL': meas['endL'] = [solid(al, 1, .12)]  # v.0418: where the finished end of a left-hand wall stops
+        if k == 'endR': row = al[int(.12 * SIZE), :]; meas['endR'] = [float(np.where(row >= 128)[0][0]) / SIZE]  # where a right-hand wall starts
         n = len(walls.get(k, [])) + 1; name = f'wall_{k}_{n}.webp'
         im.save(os.path.join(root, name), quality=90, lossless=False); walls.setdefault(k, []).append(name)
     walls['thick'] = {k: round(float(np.median(v)), 3) for k, v in meas.items() if v}
