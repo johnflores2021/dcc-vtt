@@ -133,7 +133,9 @@ slotIcon = (orig => function (it, kind) {
 // box completely (for crawlers who don't use one). Lit = shown. Remembered per device. The ▾ inside each box still folds its slots.
 // v.0394 (GM request): on the player deck the three are columns instead: each button opens and closes its own column of slots
 // right beneath it (art and count on top, slots stacked downward). No folding inside a column; the button is the only switch.
-// The GM's crawler panel keeps the full-width strips.
+// v.0395 (GM request): each column is one framed piece. Closed, it's just the button. Opening it lights the frame (the button's
+// own gold frame) and the frame grows downward to show the slots, so the button looks like it unfolds into the box; closing
+// slides it back up into a button. The GM's crawler panel keeps the full-width strips.
 let packHidden = (() => { try { return JSON.parse(localStorage.getItem('dccvtt.packsHidden')) || {}; } catch (e) { return {}; } })();
 const PACK_ORDER = ['potions', 'quiver', 'belt'];
 let packJustOpened = '';
@@ -142,46 +144,64 @@ function packVisRow(root) {
   (root || document).querySelectorAll('.packsRow').forEach(row => {
     if (row.querySelector(':scope > .packVis, :scope > .packCol')) return;
     const btn = k => `<button class="${packHidden[k] ? '' : 'on'}" data-packvis="${k}" title="${packHidden[k] ? 'Open' : 'Close'} the ${PACKS[k].label}">${PACKS[k].icon} ${PACKS[k].label}</button>`;
-    const strips = {}; row.querySelectorAll(':scope > .packStrip').forEach(s => { strips[s.dataset.pack] = s; s.hidden = !!packHidden[s.dataset.pack]; });
+    const strips = {}; row.querySelectorAll(':scope > .packStrip').forEach(s => { strips[s.dataset.pack] = s; if (!IS_DECK) s.hidden = !!packHidden[s.dataset.pack]; });
     if (!IS_DECK) { row.insertAdjacentHTML('afterbegin', `<div class="packVis">${PACK_ORDER.map(btn).join('')}</div>`); return; }
     row.classList.add('packCols');
     for (const k of PACK_ORDER) {
-      const col = document.createElement('div'); col.className = 'packCol'; col.dataset.packcol = k;
-      col.insertAdjacentHTML('afterbegin', `<div class="packVis">${btn(k)}</div>`);
+      const open = !packHidden[k], grow = open && k === packJustOpened;
+      const col = document.createElement('div'); col.className = `packCol${open && !grow ? ' open' : ''}`; col.dataset.packcol = k;
+      col.innerHTML = `${btn(k).replace('<button class="', '<button class="packColBtn ')}<div class="packBody"></div>`;
       const s = strips[k];
       if (s) {
         const head = s.querySelector('.packHead'); if (head) head.removeAttribute('data-packtoggle');
         const sub = s.querySelector('.packTitle .muted'); if (sub) sub.textContent = sub.textContent.split('·')[0].trim();
-        if (k === packJustOpened && !s.hidden) s.classList.add('packIn');
-        col.appendChild(s);
+        col.querySelector('.packBody').appendChild(s);
       }
       row.appendChild(col);
+      if (grow) requestAnimationFrame(() => requestAnimationFrame(() => col.classList.add('open'))); // starts as a button, then unfolds
     }
     packJustOpened = '';
   });
 }
 if (IS_DECK) renderDeck = (orig => function () { const r = orig.apply(this, arguments); try { packVisRow(document.getElementById('deckApp')); } catch (e) {} return r; })(renderDeck);
 renderSide = (orig => function () { const r = orig.apply(this, arguments); try { if (!IS_PLAYER) packVisRow(document.getElementById('side')); } catch (e) {} return r; })(renderSide);
+function packVisSet(k, hide) {
+  packHidden[k] = hide; packJustOpened = hide ? '' : k; try { localStorage.setItem('dccvtt.packsHidden', JSON.stringify(packHidden)); } catch (x) {}
+  if (IS_DECK) renderDeck(); else renderSide();
+}
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-packvis]'); if (!b) return;
   e.stopImmediatePropagation(); e.preventDefault();
-  const k = b.dataset.packvis; packHidden[k] = !packHidden[k]; packJustOpened = packHidden[k] ? '' : k; try { localStorage.setItem('dccvtt.packsHidden', JSON.stringify(packHidden)); } catch (x) {}
-  if (IS_DECK) renderDeck(); else renderSide();
+  const k = b.dataset.packvis, hide = !packHidden[k], col = b.closest('.packCol');
+  if (!(hide && col && col.classList.contains('open'))) return packVisSet(k, hide);
+  if (col.dataset.closing) return; col.dataset.closing = '1'; // fold back up into the button, then save it as closed
+  col.classList.remove('open'); let done = false; const fin = () => { if (done) return; done = true; packVisSet(k, true); };
+  col.querySelector('.packBody').addEventListener('transitionend', ev => { if (ev.propertyName === 'grid-template-rows') fin(); }, { once: true }); setTimeout(fin, 400);
 }, true);
 document.head.insertAdjacentHTML('beforeend', `<style>
   .packVis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
-  .packVis button { height: 34px; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 2px !important }
+  .packVis button, .packColBtn { height: 34px; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 2px !important }
   .packVis button:not(.on) { opacity: .6 }
-  .packVis button img { width: 16px !important; height: 16px !important; margin: 0 !important }
+  :is(.packVis button, .packColBtn) img { width: 16px !important; height: 16px !important; margin: 0 !important }
   .packStrip[hidden] { display: none !important }
-  /* v.0394: deck columns */
+  /* v.0394/v.0395: deck columns, each one frame that unfolds from its button */
   .packsRow.packCols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: start }
-  .packCol { display: flex; flex-direction: column; gap: 6px; min-width: 0 }
-  .packCol > .packVis { grid-template-columns: 1fr }
+  .packCol { display: flex; flex-direction: column; min-width: 0; border: 1px solid rgba(148,163,184,.3); border-radius: 10px; background: rgba(255,255,255,.03);
+    transition: border-color .25s, background-color .25s, box-shadow .25s }
+  .packCol.open { border-color: rgba(251,191,36,.55); background: rgba(40,34,18,.55); box-shadow: 0 0 12px rgba(251,191,36,.12) }
+  .packCol:not(.open) .packColBtn { opacity: .65 }
+  .packCol .packColBtn, body.skinShow .packCol .packColBtn { width: 100%; margin: 0; border: 0 !important; border-image: none !important; background: transparent !important; box-shadow: none !important; transform: none !important }
+  .packCol.open .packColBtn { color: #fff1c2 !important; text-shadow: 0 0 8px rgba(252,191,36,.55), 0 1px 2px #000 }
+  .packBody { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s cubic-bezier(.2,.8,.2,1) }
+  .packCol.open .packBody { grid-template-rows: 1fr }
+  .packBody > .packStrip { min-height: 0; overflow: hidden; border: 0 !important; border-image: none !important; background: transparent !important; border-radius: 0 !important; margin: 0 6px;
+    border-top: 1px solid rgba(251,191,36,.25) !important; opacity: 0; transition: opacity .2s }
+  .packCol.open .packBody > .packStrip { opacity: 1; transition: opacity .25s .08s }
+  body.skinShow .packCol { border-color: transparent; border-radius: 0; background: transparent; border-image: url(assets/skin/show-btn.png) 40 fill / 9px stretch }
+  body.skinShow .packCol.open { border-color: transparent; background: linear-gradient(180deg, rgba(58,48,22,.0) 0, rgba(28,24,13,.92) 40px, rgba(18,16,10,.95) 100%) padding-box;
+    border-image: url(assets/skin/show-btn-primary.png) 40 / 9px stretch; box-shadow: 0 0 14px rgba(251,191,36,.18) }
   .packCol .packHead { flex-direction: column; gap: 0; padding: 6px 4px 2px; cursor: default; text-align: center }
   .packCol .packArt { width: 60px; height: 60px }
   .packCol .packTitle b, .packCol .packChev, .packCol .packHead > .grow { display: none }
   .packCol .packSlots { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 10px; padding: 4px 4px 12px }
-  .packStrip.packIn { animation: packDrop .22s ease-out; transform-origin: top center }
-  @keyframes packDrop { from { opacity: 0; transform: translateY(-8px) scaleY(.92) } to { opacity: 1; transform: none } }
 </style>`);
