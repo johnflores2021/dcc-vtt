@@ -25,11 +25,11 @@ const GEN_SLIDERS = [['w', 'Width', 14, 60, 1, 32, 'sq'], ['h', 'Height', 10, 44
    stone set), its default layout, its liquid for pools, and the cover objects it scatters. */
 const GEN_THEMES = {
   stone: { label: 'Stone dungeon', tiles: 'stone', filter: 'none', layout: 'dungeon', liquid: 'water', cover: ['Stone Sarcophagus'] },
-  caves: { label: 'Caves', tiles: 'caves', filter: 'sepia(.35) saturate(.75) brightness(.85)', layout: 'caves', liquid: 'water', cover: [] },
+  caves: { label: 'Caves', organic: true, tiles: 'caves', filter: 'sepia(.35) saturate(.75) brightness(.85)', layout: 'caves', liquid: 'water', cover: [] },
   sewer: { label: 'Sewer', tiles: 'sewer', filter: 'sepia(.45) hue-rotate(50deg) saturate(1.3) brightness(.9)', layout: 'mixed', liquid: 'murky', cover: ['Industrial Cable Reel'] },
   office: { label: 'Office', tiles: 'office', filter: 'sepia(.25) saturate(.6) brightness(1.1)', layout: 'dungeon', liquid: 'water', cover: ['Industrial Cable Reel'] },
-  hell: { label: 'Hellfire', tiles: 'hell', filter: 'sepia(.6) hue-rotate(-35deg) saturate(2.2) brightness(.85)', layout: 'caves', liquid: 'lava', cover: ['Stone Sarcophagus'] },
-  ice: { label: 'Frozen', tiles: 'ice', filter: 'hue-rotate(170deg) saturate(.7) brightness(1.15)', layout: 'mixed', liquid: 'deep', cover: [] } };
+  hell: { label: 'Hellfire', organic: true, tiles: 'hell', filter: 'sepia(.6) hue-rotate(-35deg) saturate(2.2) brightness(.85)', layout: 'caves', liquid: 'lava', cover: ['Stone Sarcophagus'] },
+  ice: { label: 'Frozen', organic: true, tiles: 'ice', filter: 'hue-rotate(170deg) saturate(.7) brightness(1.15)', layout: 'mixed', liquid: 'deep', cover: [] } };
 const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves', 'Caves'], ['maze', 'Maze'], ['mixed', 'Dungeon + caves']];
 let genUI = { adv: false, min: false, theme: 'stone', layout: 'auto', light: 'bright', stairs: true, safe: true, seed: '', ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])) };
 function genRng(seed) { // seeded random numbers (mulberry32 on a hash of the seed text)
@@ -223,17 +223,27 @@ function genRender(L, theme) {
     const sp = L.special && L.special.get(`${x},${y}`);
     if (sp && set && set[sp]) p.kind = sp, p.rot = 0; else if (L.cell[y * L.cols + x] === 2) p.kind = set && set.pillar ? 'pillar' : 'rock'; else if (m === 0 && L.rubble && L.rubble.has(`${x},${y}`) && set && set.rubble) p.kind = 'rubble';
     tg.setTransform(1, 0, 0, 1, 0, 0); tg.clearRect(0, 0, s, s);
-    const turn = p.kind === 'rock' ? Math.floor(R() * 4) : p.rot; // rock has no walls to line up, so any turn breaks up the repeat
+    const organic = !!(GEN_THEMES[theme] || {}).organic && !GEN_ART.borrowed; // natural ground can be turned and cropped; brick, tile and carpet keep their pattern
+    const turn = p.kind === 'rock' || organic && m === 0 && p.kind === 'floor' ? Math.floor(R() * 4) : p.rot; // rock and open floor have no walls to line up, so any turn breaks up the repeat
     tg.translate(s / 2, s / 2); tg.rotate(turn * Math.PI / 2); tg.translate(-s / 2, -s / 2);
     const kind = p.kind === 'floor' && set && !(p.kind === 'pillar' || p.kind === 'rubble') && set.floorx && R() < .18 ? 'floorx' : p.kind; // plain floor most of the time, a decorated one now and then
-    const pool = set && set[kind]; if (pool && pool.length) tg.drawImage(genPick(pool, R), 0, 0, s, s); else genDrawPlaceholder(tg, p.kind, s, R);
+    const pool = set && set[kind];
+    if (pool && pool.length) { const im = genPick(pool, R);
+      if (organic && (kind === 'floor' || kind === 'floorx' || kind === 'rock')) { // v.0410: open ground is cropped, mirrored and turned at random, so a tile's own border never shows up as a grid
+        const W = im.naturalWidth, H = im.naturalHeight, c = .62, sx = R() * W * (1 - c), sy = R() * H * (1 - c); if (R() < .5) { tg.translate(s, 0); tg.scale(-1, 1); }
+        tg.drawImage(im, sx, sy, W * c, H * c, 0, 0, s, s);
+      } else if (m === 0 && (kind === 'floor' || kind === 'floorx')) { // brick, tile and carpet: mirror at random (keeps the pattern's seams straight, hides the repeat)
+        if (R() < .5) { tg.translate(s, 0); tg.scale(-1, 1); } if (R() < .5) { tg.translate(0, s); tg.scale(1, -1); } tg.drawImage(im, 0, 0, s, s);
+      } else tg.drawImage(im, 0, 0, s, s); }
+    else genDrawPlaceholder(tg, p.kind, s, R);
     g.drawImage(tile, x * s, y * s);
     if (p.kind === 'rock' && set) { g.fillStyle = 'rgba(8,8,10,.55)'; g.fillRect(x * s, y * s, s, s); } // solid rock sits back in the dark
   }
   const T = Math.max(3, Math.round(s / (set ? 5 : 6))); g.fillStyle = set ? '#3b3a3d' : '#3a3640'; // pillar caps where walls meet at a corner
   for (let y = 0; y <= L.rows; y++) for (let x = 0; x <= L.cols; x++) { const q = [fl(x - 1, y - 1), fl(x, y - 1), fl(x - 1, y), fl(x, y)], n = q.filter(Boolean).length;
     const straight = n === 2 && (q[0] === q[1] || q[0] === q[2]); // a straight wall passes through: no cap needed
-    if (n && n < 4 && !(set && straight)) g.fillRect(x * s - T / 2, y * s - T / 2, T, T); }
+    if (n && n < 4 && !(set && straight)) { const w1 = set && set.wall1 && set.wall1[0]; // v.0410: caps cut from the biome's own wall art, so they match it
+      if (w1) g.drawImage(w1, w1.naturalWidth * .4, w1.naturalHeight * .02, w1.naturalWidth * .2, w1.naturalHeight * .2, x * s - T / 2, y * s - T / 2, T, T); else g.fillRect(x * s - T / 2, y * s - T / 2, T, T); } }
   for (const d of L.doors) { const pool = set && set.door; // doors: a wooden plank across the doorway
     const hz = d.d === 'N' || d.d === 'S', ex = d.d === 'E' ? d.x + 1 : d.x, ey = d.d === 'S' ? d.y + 1 : d.y, x0 = ex * s, y0 = ey * s;
     if (pool && pool.length) { const im = pool[0], sh = im.naturalHeight * .26; // the door tile's middle band (door and posts), laid across the doorway
@@ -245,7 +255,7 @@ function genRender(L, theme) {
   return cv.toDataURL('image/jpeg', .82);
 }
 // ---- put it on the board ----
-function genFreeSpots(L, room, n) { const out = []; for (let y = room.y; y < room.y + room.h && out.length < n; y++) for (let x = room.x; x < room.x + room.w && out.length < n; x++) if (L.cell[y * L.cols + x] === 1) out.push([x, y]); return out.length ? out : [[room.cx, room.cy]]; }
+function genFreeSpots(L, room, n) { const out = []; for (let y = room.y; y < room.y + room.h && out.length < n; y++) for (let x = room.x; x < room.x + room.w && out.length < n; x++) if (L.cell[y * L.cols + x] === 1) out.push([x, y]); return out.length || !n ? out : [[room.cx, room.cy]]; }
 function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, from the same seed
   const R = genRng(L.seed + '|stuff'), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
   const used = new Set(L.special ? [...L.special.keys()] : []), pickIn = r => { for (let k = 0; k < 30; k++) { const x = ri(r.x, r.x + r.w - 1), y = ri(r.y, r.y + r.h - 1), key = x + ',' + y; if (fl(x, y) && !used.has(key)) { used.add(key); return [x, y]; } } return null; };
@@ -298,7 +308,7 @@ function genApply(o) {
         state.walls = walls; state.lights = []; state.props = []; state.objects = []; state.safe = []; state.drops = []; state.fog.explored = []; state.fog.waterFine = {}; state.fog.water = {};
         genFurnish(L, o);
         const here = state.tokens.filter(t => inScene(t) && !t.dead), crew = here.filter(t => t.kind === 'crawler'), mobs = here.filter(t => t.kind === 'mob');
-        genFreeSpots(L, L.rooms[0], crew.length).forEach(([x, y], i) => { crew[i].x = x; crew[i].y = y; });
+        genFreeSpots(L, L.rooms[0], crew.length).forEach(([x, y], i) => { if (crew[i]) { crew[i].x = x; crew[i].y = y; } });
         const far = L.rooms.slice(1).sort((a, b) => ((b.cx - L.rooms[0].cx) ** 2 + (b.cy - L.rooms[0].cy) ** 2) - ((a.cx - L.rooms[0].cx) ** 2 + (a.cy - L.rooms[0].cy) ** 2));
         mobs.forEach((m, i) => { const r = far[i % Math.max(1, far.length)] || L.rooms[0], spots = genFreeSpots(L, r, 1 + Math.floor(i / Math.max(1, far.length))), p = spots[spots.length - 1]; m.x = p[0]; m.y = p[1]; });
         log(`🎲 Generated a ${L.cols}×${L.rows} ${GEN_THEMES[o.theme].label.toLowerCase()} battle space (${L.layout}) (seed ${o.seed}): ${L.rooms.length} rooms, ${L.doors.length} doors, ${state.drops.length} treasure, ${state.objects.filter(x => x.trap).length} traps, ${state.lights.filter(x => x.name === 'Torch').length} torches${L.stairsAt ? ', a stairwell' : ''}${L.safeRoom >= 0 ? ', a saferoom' : ''}.`);
