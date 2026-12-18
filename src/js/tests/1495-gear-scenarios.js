@@ -133,3 +133,14 @@ scenario('Crawlers', '🎒 Items on the deck (no more packs)', 'Donny has Dynami
   mutate(() => { usePower(c, itemOf(c, 'wz')); }); T.check('nocking the Hotlist arrow is free', c.nocked === 'wz' && c.actions === 2, `${c.nocked} ${c.actions}`);
   mutate(() => { c.nocked = null; usePower(c, itemOf(c, 'w4')); }); T.check('nocking from the bag is 1 Action', c.nocked === 'w4' && c.actions === 1, `${c.nocked} ${c.actions}`);
 });
+/* ---------- v.0459 (GM report / ruling) ---------- */
+scenario('Crawlers', 'Hotlist: no armour, no dead slots', 'Testy can’t put his helmet on the Hotlist (worn gear stays off; the Spells or Skills it grants can go on). A Hotlist slot whose item is gone (here, the torches were traded away) empties itself instead of sitting there as “(gone)”.', async T => {
+  T.board({ cols: 12 }); const c = T.crawler({ name: 'Testy', x: 2, y: 5 }); T.show();
+  mutate(() => { c.inventory.push(normItem({ id: 'hm', name: 'Baseball Helmet', slot: 'head', mods: {} }), normItem({ id: 'tc', name: 'Torches', slot: 'none', consumable: true, qty: 3 }));
+    c.hotbar = [null, null, null, null, null, null, null, null, null, null]; });
+  T.check('the helmet isn’t offered', !Object.values(hotOptions(c)).some(v => Array.isArray(v) && v.some(i => i && i.id === 'hm')));
+  mutate(() => placeOnHotbar(c, 0, 'item', 'hm')); T.check('and can’t be placed', !c.hotbar[0]);
+  mutate(() => placeOnHotbar(c, 1, 'item', 'tc')); T.check('the torches can', !!c.hotbar[1]);
+  mutate(() => { c.inventory = c.inventory.filter(i => i.id !== 'tc'); }); await T.wait(100);
+  T.check('their slot empties once they’re gone', !c.hotbar[1], JSON.stringify(c.hotbar[1]));
+});

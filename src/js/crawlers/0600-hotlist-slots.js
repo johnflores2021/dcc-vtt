@@ -1,11 +1,14 @@
 /* ----- Hotlist slots: click an empty slot to put a Skill, Spell or item on it (grouped: attacks, utility, Spells, consumables, weapons, gear, other); ✕ in the corner clears it ----- */
+/* v.0459 (GM ruling): worn gear (armour, clothes, rings, cloaks… anything equipped in a slot other than the hands) never goes on the
+   Hotlist itself; the Spells and Skills it grants can. */
+const wornGear = i => !!i && !!i.slot && i.slot !== 'none' && i.slot !== 'hand';
 function hotOptions(t) { // what can go on the Hotlist and isn't there yet, sorted into groups
   const on = (type, ref) => t.hotbar.some(x => x && x.type === type && low(x.ref) === low(ref));
   const sk = effectiveSkills(t).filter(s => { const d = skillDef(s.name); return !(d && d.passive) && !on('skill', s.name); });
   const sp = effectiveSpells(t).filter(s => !t.hotbar.some(x => x && x.type === 'spell' && low(x.ref) === low(s.name) && (x.item || '') === (s.itemId || '')));
   const isAtk = s => { const d = skillDef(s.name); return d && d.kind === 'attack'; };
   const plainAmmo = i => !i.ammo && i.slot === 'none' && typeof AMMO_RX !== 'undefined' && Object.values(AMMO_RX).some(rx => rx.test(i.name || '')); // fired automatically by the weapon
-  const items = (t.inventory || []).filter(i => !i.lootBox && !on('item', i.id) && !plainAmmo(i)), held = new Set(equippedIds(t));
+  const items = (t.inventory || []).filter(i => !i.lootBox && !on('item', i.id) && !plainAmmo(i) && !wornGear(i)), held = new Set(equippedIds(t));
   const weap = i => i.slot === 'hand' && (i.skill || i.shield);
   return { sk, sp, atk: sk.filter(isAtk), util: sk.filter(s => !isAtk(s)),
     cons: items.filter(i => i.consumable || i.ammo || (i.use && i.use.kind)),
@@ -39,6 +42,7 @@ function hotSlotHTML(t, x, i) {
 }
 function placeOnHotbar(t, i, type, ref, item) {
   if (!t || t.hotbar[i]) return false;
+  if (type === 'item' && wornGear(itemOf(t, ref))) { toast(`${(itemOf(t, ref) || {}).name || 'Worn gear'} can't go on the Hotlist: put the Spells or Skills it gives you there instead.`); return false; }
   if (t.hotbar.some(x => x && x.type === type && low(x.ref) === low(ref) && (x.item || '') === (item || ''))) { toast('Already on the Hotlist.'); return false; }
   if (type === 'spell' && state.combat.active) { if (t.actions < 1) { toast(`${t.name} has no Actions left to ready a Spell.`); return false; } t.actions--; log(`${t.name} readies ${ref} on the Hotlist (1 Action).`); }
   if (type === 'item' && state.combat.active) { const it = itemOf(t, ref); if (t.actions < 1) { toast(`${t.name} has no Actions left to Retrieve${it ? ' ' + it.name : ''}.`); return false; } t.actions--; log(`${t.name} Retrieves ${it ? it.name : 'an item'} to the Hotlist (1 Action).`); } // v.0390: same Retrieve cost from any Hotlist slot

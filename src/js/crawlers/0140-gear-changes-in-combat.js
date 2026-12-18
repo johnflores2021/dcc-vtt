@@ -33,6 +33,7 @@ function useHotbar(t, i) {
   }
 }
 function toHotbar(t, entry) { // Retrieve: Inventory → Hotlist = 1 Action in combat; can't be used in that same Action (p. 86)
+  if (entry && entry.type === 'item' && typeof wornGear === 'function' && wornGear(itemOf(t, entry.ref))) { toast(`${itemOf(t, entry.ref).name} can't go on the Hotlist: put the Spells or Skills it gives you there instead.`); return false; } // v.0459
   const free = t.hotbar.findIndex(x => !x); if (free < 0) { toast('Hotlist is full (10 slots). Clear a slot first.'); return false; }
   if (t.hotbar.some(x => x && x.type === entry.type && x.ref === entry.ref && (x.item || '') === (entry.item || ''))) { toast('Already on the Hotlist.'); return false; }
   if (state.combat.active && entry.type === 'item') { if (t.actions < 1) { toast(`${t.name} has no Actions left to Retrieve.`); return false; } t.actions--; log(`${t.name} Retrieves an item to the Hotlist (1 Action).`); }

@@ -19,7 +19,13 @@ function packsToHotlist(t) { // the old packs' contents go onto the Hotlist (fre
   }
   delete t.packs;
 }
-tidy = (orig => function () { const r = orig.apply(this, arguments); if (!IS_PLAYER) for (const t of state.tokens) if (t.kind === 'crawler' && t.packs) try { packsToHotlist(t); } catch (e) {} return r; })(tidy);
+/* v.0459 (GM report: a Hotlist slot said "(gone)" and couldn't be used or cleared): a slot whose item no longer exists (used up,
+   traded, or the crawler reloaded with new item ids) is emptied, and worn gear that was put there before is taken off. */
+function hotClean(t) {
+  if (!Array.isArray(t.hotbar)) return;
+  t.hotbar.forEach((h, i) => { if (h && h.type === 'item') { const it = itemOf(t, h.ref); if (!it || (typeof wornGear === 'function' && wornGear(it))) t.hotbar[i] = null; } });
+}
+tidy = (orig => function () { const r = orig.apply(this, arguments); if (!IS_PLAYER) for (const t of state.tokens) if (t.kind === 'crawler') try { if (t.packs) packsToHotlist(t); hotClean(t); } catch (e) {} return r; })(tidy);
 function hotItems(t) { return (t.hotbar || []).map((h, i) => [h, i]).filter(([h]) => h && h.type === 'item').map(([h, i]) => [itemOf(t, h.ref), i]).filter(([it]) => it && num(it.qty, 1) > 0); }
 function itemsBarHTML(t) {
   const list = hotItems(t); if (!list.length) return '<div class="muted small">Nothing on your Hotlist. Put potions, bombs, special arrows or torches on it from the 🎒 Inventory tab.</div>';

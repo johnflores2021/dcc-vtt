@@ -34,7 +34,7 @@ if (IS_DECK) {
 }
 handleRequest = (orig => function (m) {
   if (m && (m.kind === 'deckHotSet' || m.kind === 'deckHotClear')) {
-    const t = deckClaimOK(m); if (!t || t.kind !== 'crawler') return; const i = num(m.k); if (i < 0 || i >= (t.hotbar || []).length) return;
+    const t = deckClaimOK(m); if (!t || t.kind !== 'crawler') return; const i = num(m.k); if (i < 0 || i >= 10) return; t.hotbar = t.hotbar || []; while (t.hotbar.length <= i) t.hotbar.push(null); // v.0459: the deck shows 10 slots even if the list is shorter
     if (m.kind === 'deckHotClear') { if (t.hotbar[i]) mutate(() => { t.hotbar[i] = null; }); return; }
     const { type, ref, item } = hotPickParse(m.v); if (!['skill', 'spell', 'item'].includes(type) || !ref) return;
     const ok = type === 'item' ? !!itemOf(t, ref) : type === 'spell' ? effectiveSpells(t).some(s => low(s.name) === low(ref) && (s.itemId || '') === item) : effectiveSkills(t).some(s => low(s.name) === low(ref));

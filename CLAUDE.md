@@ -148,6 +148,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - Putting something on the Hotlist mid-fight costs 1 Action; free out of combat and in the Setup phase.
 - Sneak, Hide and Unarmed are fundamental: never on the Hotlist. Unarmed Combat is always a 1 AP attack.
 - Any non-fundamental Skill or ability (utility Skills too) can go on the Hotlist.
+- Worn gear (armour, clothes, rings, cloaks: anything equipped outside the hands) never goes on the Hotlist; the Spells and
+  Skills it grants can (v.0459). A slot whose item no longer exists empties itself (no "(gone)" slots).
 - **No packs (v.0457, GM):** the 🧪 Potion Satchel, 🏹 Quiver and 💣 Bomb Belt are gone; the Hotlist is the one action bar.
   Potions, bombs and special arrows must be on the Hotlist to be used normally in a fight (from the bag: +1 Action, a
   Retrieve). Nocking a special arrow from the Hotlist is free; a potion on it can also be drunk in React as an Interrupt.
