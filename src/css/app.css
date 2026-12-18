@@ -1037,12 +1037,21 @@ body.pg-on #wrap{outline:3px dashed rgba(167,139,250,.55);outline-offset:-3px}
 .rcSpin .rc-eq{visibility:hidden}
 .rcTally .rc-tier,.rcTally .rc-tier ~ div:not(.rc-gm){visibility:hidden}
 .tPulse{animation:tallyPulse 1s ease-out both}
+/* v.0454 (GM request): the count is one quick sweep. Pulses last about one step (--tp), and a shine slides across the die,
+   the chips and the total over the whole count (--sw), started where the count is (--swd) so a redraw doesn't restart it. */
+.rcTally .tPulse,.dSweep .tPulse{animation-duration:var(--tp,.42s)}
+.rcTally .rc-dice,.rc-dice.dSweep{position:relative;isolation:isolate}
+.rcTally .rc-dice::after,.rc-dice.dSweep::after{content:'';position:absolute;top:-6px;bottom:-6px;left:0;width:34%;pointer-events:none;z-index:3;
+  background:linear-gradient(100deg,transparent 0%,rgba(255,244,214,0) 20%,rgba(255,244,214,.55) 50%,rgba(255,244,214,0) 80%,transparent 100%);
+  mix-blend-mode:screen;filter:blur(2px);transform:translateX(-110%);animation:rcShine var(--sw,0ms) linear var(--swd,0ms) both}
+.rcTally .rc-dice.nat20Fin::after{display:none}
+@keyframes rcShine{0%{transform:translateX(-30%);opacity:0}12%{opacity:1}88%{opacity:1}100%{transform:translateX(220%);opacity:0}}
 .rc-total.tPulse{animation-name:tallyPlate}
 @keyframes tallyPulse{0%{transform:scale(1)}18%{transform:scale(1.22);filter:drop-shadow(0 0 14px rgba(253,230,138,.95)) brightness(1.25)}55%,100%{transform:scale(1)}}
 @keyframes tallyPlate{0%{transform:scale(1)}18%{transform:scale(1.14);box-shadow:inset 0 2px 10px rgba(0,0,0,.55),0 0 30px rgba(253,230,138,.85)}55%,100%{transform:scale(1)}}
 .rcp.tPulse{border-color:#fde68a;background:rgba(253,230,138,.16)}
 .die.kept.tPulse{filter:drop-shadow(0 0 14px rgba(253,230,138,.95))}
-@media (prefers-reduced-motion: reduce){.tPulse,.rc-total.crit{animation:none!important}}
+@media (prefers-reduced-motion: reduce){.tPulse,.rc-total.crit{animation:none!important}.rcTally .rc-dice::after,.rc-dice.dSweep::after{display:none}}
 /* ---------- v.0138: chips greyed until the count adds them (then they stay lit); the unused Advantage/Disadvantage die falls away ---------- */
 .rcp{border-color:rgba(244,185,64,.7);background:rgba(244,185,64,.11);box-shadow:0 0 10px rgba(244,185,64,.28);transition:border-color .3s,background .3s,box-shadow .3s}
 .rcp b{color:#fde68a;transition:color .3s} .rcp i{color:#d6c08e;transition:color .3s}

@@ -188,12 +188,20 @@ function lightReach(L, R) {
    The glow now has its own layer (#glowLayer) placed under the fog canvas, so fog hides it like everything else on the map. */
 function lightGlowSVG() {
   const m = state.map, c = m.cell; let g = '';
+  /* v.0454 (GM report: a light pool stayed glowing after the crawlers lost sight of it): on players' screens the glow is clipped
+     to the squares a crawler can see right now, like the darkness layer. Explored squares out of sight keep no light. */
+  let clip = '';
+  if (IS_PLAYER && state.fog && state.fog.on) { let seen = null; try { seen = litCells(); } catch (e) {}
+    const d = [...(seen || [])].map(k => { const [x, y] = k.split(',').map(Number); return `M${(m.offX + (x - .25) * c).toFixed(1)} ${(m.offY + (y - .25) * c).toFixed(1)}h${(c * 1.5).toFixed(1)}v${(c * 1.5).toFixed(1)}h${(-c * 1.5).toFixed(1)}Z`; }).join('');
+    g += `<defs><clipPath id="glowSeen"><path d="${d || 'M0 0'}"/></clipPath></defs>`; clip = ' clip-path="url(#glowSeen)"'; }
+  g += `<g${clip}>`;
   for (const L of state.lights || []) { // a soft glow everyone sees (v.0429: a warmer, brighter core, for more dramatic light)
     const id = 'lg' + String(L.id || L.x + '_' + L.y).replace(/[^\w]/g, ''), r = num(L.r, 4) * c;
     const poly = lightReach(L, num(L.r, 4)).map(([px, py]) => `${(m.offX + px * c).toFixed(1)},${(m.offY + py * c).toFixed(1)}`).join(' '); // v.0260: the glow stops at walls
     g += `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${esc(L.color)}" stop-opacity=".34"/><stop offset=".35" stop-color="${esc(L.color)}" stop-opacity=".16"/><stop offset="1" stop-color="${esc(L.color)}" stop-opacity="0"/></radialGradient><clipPath id="${id}c"><polygon points="${poly}"/></clipPath></defs>
       <g clip-path="url(#${id}c)"><circle cx="${m.offX + L.x * c}" cy="${m.offY + L.y * c}" r="${r}" fill="url(#${id})">${lightAnimSVG(L, r)}</circle></g>`;
   }
+  g += '</g>';
   return g;
 }
 function geomSVG() {

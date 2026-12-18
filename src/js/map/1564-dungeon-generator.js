@@ -653,6 +653,9 @@ function genApply(o) {
         mobs.forEach((m, i) => { if (!far.length) return; const r = far[i % far.length], spots = genFreeSpots(L, r, 1 + Math.floor(i / Math.max(1, far.length))), p = spots[spots.length - 1]; m.x = p[0]; m.y = p[1]; });
         log(`🎲 Generated a ${L.cols}×${L.rows} ${GEN_THEMES[o.theme].label.toLowerCase()} battle space (${L.layout}) (seed ${o.seed}): ${L.rooms.length} rooms, ${L.doors.length} doors, ${state.drops.length} treasure, ${state.objects.filter(x => x.trap).length} traps, ${state.lights.filter(x => x.name === 'Torch').length} torches${L.stairsAt ? ', a stairwell' : ''}${L.safeRoom >= 0 ? ', a saferoom' : ''}.`);
       });
+      /* v.0454 (GM report: after generating, a crawler could see light all over the new map): once the crawlers stand on their
+         start spots the fog closes in again, so only what they can see from there is uncovered (and again when Edit goes live). */
+      mutate(() => { state.fog.explored = []; if (typeof editOn === 'function' && editOn()) state.edit.gen = 1; });
       saveMap(); broadcast({ t: 'map', img: mapImage }); renderBoard(); fitView();
     };
     im.src = img; return L;

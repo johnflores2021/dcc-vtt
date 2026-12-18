@@ -358,6 +358,34 @@
       "mods": {},
       "grantSkills": [],
       "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 3,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Bright light 20 ft. Burns about an hour.",
+      "skill": "",
+      "broken": false,
+      "id": "t98000n",
+      "name": "Torches",
+      "mods": {},
+      "skillMods": {},
+      "use": {
+       "kind": "fx",
+       "fx": [
+        {
+         "k": "light",
+         "ft": 20,
+         "hours": 1
+        }
+       ]
+      },
+      "grantSkills": [],
+      "grantSpells": []
      }
     ],
     "equip": {
@@ -781,6 +809,34 @@
       "mods": {},
       "grantSkills": [],
       "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 3,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Bright light 20 ft. Burns about an hour.",
+      "skill": "",
+      "broken": false,
+      "id": "teya2ok",
+      "name": "Torches",
+      "mods": {},
+      "skillMods": {},
+      "use": {
+       "kind": "fx",
+       "fx": [
+        {
+         "k": "light",
+         "ft": 20,
+         "hours": 1
+        }
+       ]
+      },
+      "grantSkills": [],
+      "grantSpells": []
      }
     ],
     "equip": {
@@ -1064,6 +1120,34 @@
       "id": "x577djy",
       "name": "Rope (50 feet)",
       "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 3,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Bright light 20 ft. Burns about an hour.",
+      "skill": "",
+      "broken": false,
+      "id": "tmcylm7",
+      "name": "Torches",
+      "mods": {},
+      "skillMods": {},
+      "use": {
+       "kind": "fx",
+       "fx": [
+        {
+         "k": "light",
+         "ft": 20,
+         "hours": 1
+        }
+       ]
+      },
       "grantSkills": [],
       "grantSpells": []
      }
@@ -1617,6 +1701,34 @@
       "mods": {},
       "grantSkills": [],
       "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 3,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Bright light 20 ft. Burns about an hour.",
+      "skill": "",
+      "broken": false,
+      "id": "t8mnkr0",
+      "name": "Torches",
+      "mods": {},
+      "skillMods": {},
+      "use": {
+       "kind": "fx",
+       "fx": [
+        {
+         "k": "light",
+         "ft": 20,
+         "hours": 1
+        }
+       ]
+      },
+      "grantSkills": [],
+      "grantSpells": []
      }
     ],
     "equip": {
@@ -2067,6 +2179,34 @@
       "id": "j5c3f0m",
       "name": "Crawler Biscuits",
       "mods": {},
+      "grantSkills": [],
+      "grantSpells": []
+     },
+     {
+      "slot": "none",
+      "qty": 3,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": true,
+      "notes": "Bright light 20 ft. Burns about an hour.",
+      "skill": "",
+      "broken": false,
+      "id": "tz3trz3",
+      "name": "Torches",
+      "mods": {},
+      "skillMods": {},
+      "use": {
+       "kind": "fx",
+       "fx": [
+        {
+         "k": "light",
+         "ft": 20,
+         "hours": 1
+        }
+       ]
+      },
       "grantSkills": [],
       "grantSpells": []
      }

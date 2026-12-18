@@ -41,6 +41,7 @@ function editStart() {
 }
 function editPublish(leave) {
   if (!editOn()) return;
+  if (state.edit.gen && state.fog) { state.fog.explored = []; if (leave) delete state.edit.gen; } // v.0454: a map generated in this Edit session starts fogged from the crawlers' start spots
   if (leave) { boardMode = null; state.edit = { on: false }; editLive = null; editSnap = null; if (EDIT_TABS.includes(tab)) tab = 'inspect'; }
   else { editLive = null; }
   log(leave ? '✅ Edit mode off: everything is live.' : '📢 Published: players now see your changes.');

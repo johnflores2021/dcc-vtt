@@ -8,7 +8,7 @@ function rollCardHTML(r, gm) {
     // v.0156: every Evade row gets the attack card's show — chips, a Total plate, the count-up, and the Natural 20 finish
     return `<div class="rc-head"><span class="rc-kind">Evade</span><span class="rc-who" style="--cc:${esc((c && c.color) || '#f4b940')}"><b>${esc(c ? c.name : '?')}</b></span><span class="rc-what">Evade ×${recs.length}</span>${r.mode === 'dis' ? '<span class="rc-mode dis">▼ Disadvantage</span>' : ''}</div>` +
       recs.map(e => {
-        const chips = evadeRowChips(c, e), nat = (e.nat === 20 || e.nat === 1) && !spinning, since = tn ? tn.step * TALLY_STEP_MS + tn.into : 0;
+        const chips = evadeRowChips(c, e), nat = (e.nat === 20 || e.nat === 1) && !spinning, since = tn ? tn.el : 0;
         const dice = e.dice.map((d, i) => favDieWrap(`<span class="die ${e.dice.length === 1 || (d === e.nat && e.dice.indexOf(e.nat) === i) ? 'kept' : ''} ${favKeep(r, (r.items || []).indexOf(e.key || ''), i, e)}" style="font-size:17px;min-width:30px">${d}</span>`, favEvadeBtn(r, e, i, gm))).join('');
         let parts, plate, cls = '';
         if (nat && !(tn && tn.step < 0)) {
@@ -20,7 +20,7 @@ function rollCardHTML(r, gm) {
           plate = tn.step < 0 ? `<span class="rc-total sm wait"><i>Total</i><b>–</b></span>` : `<span class="rc-total sm${pulsing ? ' tPulse' : ''}"${pulsing ? ` style="animation-delay:-${tn.into}ms"` : ''}><i>Total</i><b>${shown}</b></span>`;
           cls = ' counting';
         } else { parts = chipsHTML(chips) + '<span class="rc-eq">=</span>'; plate = `<span class="rc-total sm ${rowTone(e)}"><i>Total</i><b>${e.total}</b></span>`; }
-        return `<div class="rc-row${cls}" style="--nd:-${since}ms"><span class="rc-rl small">${esc(e.label)}${e.rerolled ? ' ★' : ''}</span><span class="rc-dice">${dice}${parts}${plate}</span>
+        return `<div class="rc-row${cls}" style="--nd:-${since}ms"><span class="rc-rl small">${esc(e.label)}${e.rerolled ? ' ★' : ''}</span><span class="rc-dice${cls === ' counting' && tn.step >= 0 ? ' dSweep' : ''}"${cls === ' counting' && tn.step >= 0 ? ` style="${sweepVars(tn)}"` : ''}>${dice}${parts}${plate}</span>
           <span class="rc-rt small ${!gm && r.sealed ? 'flag' : SUCCESS_TIERS.includes(e.tier) ? 'ok' : 'bad'}">${!gm && r.sealed ? 'Locked in' : esc(e.tier)}${gm ? ` <span class="muted">DC ${e.dc}</span>` : ''}</span></div>`;
       }).join('') +
       (r.sealed ? `<div class="muted small">${gm ? 'Locked in — players see results in Phase 3' : 'Results revealed in Phase 3'}</div>` : '');

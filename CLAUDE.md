@@ -197,6 +197,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   treasure, traps, torches, darkness, monsters; biome, Mobs from; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
   (walls, doors, lights, props, fog and brushes) sit behind 🛠 Advanced edit. No Ruler or Fit buttons.
   The Edit bar has 📢 Publish, ✅ Done: go live, ↩ Discard and 🗑️ Clear canvas (v.0449: same as Blank canvas; Mobs go, crawlers stay).
+  v.0454: after a map is generated (crawlers on their start spots) and again when Edit goes live, the fog closes in again.
   v.0451: nothing is explored (fog uncovered) while in Edit mode, so generating a map or dragging crawlers around while
   editing doesn't reveal anything; exploring starts from where the crawlers stand once it's live.
 - **Lighting look (v.0429):** smooth darkness with soft light pools (full light to a light's radius, dim to twice it, the
@@ -205,6 +206,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   only, the rules still say Lit); library maps keep their own painted light. Combat mode only, as before.
   v.0432: light glow and darkness sit under the fog, and players only see light where a crawler can currently see; a torch in
   a room they've only explored shows as a dim, unlit body with no flame.
+  v.0454: the light glow on players' screens is clipped to the squares a crawler sees right now; out of sight, no light.
   v.0433: the move-area overlay fades with each square's light (full in light, ~half in dim, faint in darkness) so the
   ground stays visible; outlines stay readable. Water is drawn still (`WATER_ANIM = false` in `0740-liquids.js`): the animated
   WebGL water made the GM's laptop spin up; parked until asked for.
@@ -218,6 +220,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   step; a finished card closes after 1.5 s, an Evade card 2.5 s). Door bash cards play slower: the d20 tumbles ~1.6 s, a
   holder's Str die then rolls on its own, and the card stays ~4.5 s. Decks no
   longer flash "📣 Sent to the GM". A swarm's creatures wait for the hit to land like its Health Bar does.
+- **Roll pace (v.0454, GM: turns felt slow):** the die spins 1.2 s and lands with its flash; after a short beat a shine sweeps
+  across the die and every bonus/penalty chip in about 1 s, each one pulsing as the shine passes and its value landing on the
+  Total (`ROLL_SWEEP_MS`, `rollSweepStep`; the step is the sweep split over the pieces). Damage dice use the same pace;
+  everything that waits for the dice (the hit landing, Auto, CPU crawlers) follows `dmgShowMs` / `tallyNow`.
 - **Mob hits on the deck (v.0439):** when a Mob's attack lands on a crawler (Evaded or not), the deck's 🎲 Rolls box gets a
   damage entry: the Mob's damage dice (tumbling in), any flat bonus, the total, and what that crawler took. Recorded only when
   the damage lands (`state.mobHits`, `1570-mob-hit-dice.js`); a 🤖 System roll for the filter; unseen attackers stay unnamed.
