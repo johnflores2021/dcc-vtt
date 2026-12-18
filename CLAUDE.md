@@ -190,6 +190,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   same numbers as `lightLevelAt`), each pool cut off by walls so corners and the far side of walls stay in shadow; warm
   glow with a brighter core. Players see it darker than the GM. Generated maps get a light mood shade even when Lit (look
   only, the rules still say Lit); library maps keep their own painted light. Combat mode only, as before.
+  v.0432: light glow and darkness sit under the fog, and players only see light where a crawler can currently see; a torch in
+  a room they've only explored shows as a dim, unlit body with no flame.
 - **Animations:** each spell and skill gets its own animation over time (Magic Missile: two red laser beams from the eyes,
   sized by Mana spent).
 

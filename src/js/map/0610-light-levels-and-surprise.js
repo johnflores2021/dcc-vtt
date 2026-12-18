@@ -114,11 +114,12 @@ function envFlagsHTML(t) {
 let darkSig = '';
 function renderDarkness() {
   const board = $('#board'), tokensEl = $('#tokens'); if (!board || !tokensEl) return;
-  let cv = $('#darkLayer'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'darkLayer'; ($('#fxUnder') || tokensEl).before(cv); }
+  let cv = $('#darkLayer'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'darkLayer'; } if (cv.nextSibling !== $('#glowLayer') && $('#glowLayer')) $('#glowLayer').before(cv); else if (!cv.parentNode) ($('#fog') || tokensEl).before(cv); // v.0432: under the fog
   const m = state.map, W = boardW(), H = boardH(), amb = state.mode === 'combat' ? ambientLight() : 'bright';
   const pct = state.fog && state.fog.darkPct != null ? num(state.fog.darkPct) : null; // v.0430: the Darkness slider (generated maps)
   const mood = amb === 'bright' && m.gen && (pct == null ? (state.lights || []).length : pct > 0) && state.mode === 'combat';
-  const sig = JSON.stringify([amb, mood, pct, state.lights, state.walls, m.cell, m.offX, m.offY, W, H, state.fog && state.fog.elev]); if (sig === darkSig) return; darkSig = sig;
+  const seen = IS_PLAYER && state.fog && state.fog.on ? litCells() : null; // v.0432: players only see light where their crawlers can see
+  const sig = JSON.stringify([amb, mood, pct, seen ? [...seen].sort() : 0, state.lights, state.walls, m.cell, m.offX, m.offY, W, H, state.fog && state.fog.elev]); if (sig === darkSig) return; darkSig = sig;
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H); if (amb === 'bright' && !mood) return;
   const P = IS_PLAYER; let base = amb === 'dark' ? (P ? .82 : .55) : amb === 'dim' ? (P ? .42 : .3) : (P ? .3 : .18), dimLv = amb === 'bright' ? base * .5 : (P ? .42 : .3);
@@ -136,5 +137,10 @@ function renderDarkness() {
     ctx.fillStyle = g; ctx.fillRect(X(L.x - 2 * r), Y(L.y - 2 * r), 4 * r * c, 4 * r * c); ctx.restore();
   }
   ctx.globalCompositeOperation = 'source-over';
+  if (seen) { // v.0432: squares no crawler can see keep the map's full darkness, so a light pool never shows past their line of sight
+    const { cols, rows } = gridDims(); ctx.save(); ctx.beginPath();
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!seen.has(CK(x, y))) ctx.rect(X(x), Y(y), c, c);
+    ctx.clip(); ctx.clearRect(0, 0, W, H); ctx.fillStyle = `rgba(3,3,9,${base})`; ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
 }
 

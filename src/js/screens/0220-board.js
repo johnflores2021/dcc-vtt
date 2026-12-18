@@ -59,6 +59,8 @@ function renderBoard() {
 
   renderFog();
   const svg = $('#overlay'); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  { let gl = $('#glowLayer'); if (!gl) { gl = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); gl.id = 'glowLayer'; $('#fog').before(gl); } // v.0432: light glow under the fog
+    gl.setAttribute('width', W); gl.setAttribute('height', H); const gh = lightGlowSVG(); if (gl.dataset.h !== gh) { gl.innerHTML = gh; gl.dataset.h = gh; } }
   checkAnnounce();
   let s = safeSVG() + geomSVG() + rulerSVG() + ((!IS_PLAYER || (state.combat.active && state.combat.step >= 1)) ? declsSVG() : '');
   s += moveRingsSVG();

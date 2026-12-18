@@ -8,14 +8,16 @@
 function genLightsHTML() {
   const m = state.map; if (!m || !m.gen) return '';
   const c = m.cell; let vis = null;
-  if (IS_PLAYER && state.fog && state.fog.on) { vis = new Set(state.fog.explored || []); try { litCells().forEach(k => vis.add(k)); } catch (e) {} }
+  let now = null; // v.0432: squares crawlers see right now; a torch in a room they've only explored shows as a dim, unlit body
+  if (IS_PLAYER && state.fog && state.fog.on) { vis = new Set(state.fog.explored || []); try { now = litCells(); now.forEach(k => vis.add(k)); } catch (e) {} }
   return (state.lights || []).map((l, i) => {
     const sp = l.sprite; if (!sp || !sp.f) return '';
     if (vis && !vis.has(CK(Math.floor(l.x), Math.floor(l.y)))) return '';
+    const live = !now || now.has(CK(Math.floor(l.x), Math.floor(l.y)));
     const url = f => `assets/tiles/${sp.dir}/${f}`, x = m.offX + sp.x * c, y = m.offY + sp.y * c, S = sp.s || 1, [ax, ay] = sp.a || [.5, .5], fs = c * .85 * S;
     // v.0428: the square turns to face the wall; inside it the sprite is drawn at size S, held at its anchor (wall edge, corner or middle)
-    const body = `<div class="genLightSq" style="left:${x}px;top:${y}px;width:${c}px;height:${c}px;transform:rotate(${(sp.k || 0) * 90}deg)"><img src="${url(sp.f)}" alt="" draggable="false" style="left:${ax * c * (1 - S)}px;top:${ay * c * (1 - S)}px;width:${c * S}px;height:${c * S}px"></div>`;
-    const flame = sp.fl ? `<img class="genFlame" src="${url(sp.fl)}" alt="" draggable="false" style="left:${m.offX + l.x * c - fs / 2}px;top:${m.offY + l.y * c - fs * .62}px;width:${fs}px;height:${fs}px;animation-delay:${-(i * 0.37) % 2}s">` : '';
+    const body = `<div class="genLightSq" style="left:${x}px;top:${y}px;width:${c}px;height:${c}px;transform:rotate(${(sp.k || 0) * 90}deg)${live ? '' : ';filter:brightness(.35)'}"><img src="${url(sp.f)}" alt="" draggable="false" style="left:${ax * c * (1 - S)}px;top:${ay * c * (1 - S)}px;width:${c * S}px;height:${c * S}px"></div>`;
+    const flame = sp.fl && live ? `<img class="genFlame" src="${url(sp.fl)}" alt="" draggable="false" style="left:${m.offX + l.x * c - fs / 2}px;top:${m.offY + l.y * c - fs * .62}px;width:${fs}px;height:${fs}px;animation-delay:${-(i * 0.37) % 2}s">` : '';
     return body + flame;
   }).join('');
 }

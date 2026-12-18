@@ -39,6 +39,7 @@
   #wrap.propmode .prop.sel{outline:2px dashed var(--gold);outline-offset:3px}
   .wallskin{position:absolute;transform-origin:50% 50%;background-repeat:repeat-x;pointer-events:none;filter:drop-shadow(2px 4px 3px rgba(0,0,0,.6))}
   #overlay{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+  #glowLayer{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
   #tokens{position:absolute;left:0;top:0}
   #hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--muted);text-align:center;pointer-events:none;font-size:15px}
 

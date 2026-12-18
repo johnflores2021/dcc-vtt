@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0431</title>
+<title>DCC VTT — Combat Core v.0432</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -47,6 +47,7 @@
   #wrap.propmode .prop.sel{outline:2px dashed var(--gold);outline-offset:3px}
   .wallskin{position:absolute;transform-origin:50% 50%;background-repeat:repeat-x;pointer-events:none;filter:drop-shadow(2px 4px 3px rgba(0,0,0,.6))}
   #overlay{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+  #glowLayer{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
   #tokens{position:absolute;left:0;top:0}
   #hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--muted);text-align:center;pointer-events:none;font-size:15px}
 
@@ -2015,7 +2016,10 @@ function lightReach(L, R) {
     return [ox + dx * t, oy + dy * t]; });
   lightReachMemo.set(key, pts); return pts;
 }
-function geomSVG() {
+/* ---------- v.0432 (GM report: crawlers saw light effects in places they have no line of sight to) ----------
+   The light glow used to sit in #overlay, which is drawn above the fog, so a torch's glow showed through unexplored fog.
+   The glow now has its own layer (#glowLayer) placed under the fog canvas, so fog hides it like everything else on the map. */
+function lightGlowSVG() {
   const m = state.map, c = m.cell; let g = '';
   for (const L of state.lights || []) { // a soft glow everyone sees (v.0429: a warmer, brighter core, for more dramatic light)
     const id = 'lg' + String(L.id || L.x + '_' + L.y).replace(/[^\w]/g, ''), r = num(L.r, 4) * c;
@@ -2023,6 +2027,10 @@ function geomSVG() {
     g += `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${esc(L.color)}" stop-opacity=".34"/><stop offset=".35" stop-color="${esc(L.color)}" stop-opacity=".16"/><stop offset="1" stop-color="${esc(L.color)}" stop-opacity="0"/></radialGradient><clipPath id="${id}c"><polygon points="${poly}"/></clipPath></defs>
       <g clip-path="url(#${id}c)"><circle cx="${m.offX + L.x * c}" cy="${m.offY + L.y * c}" r="${r}" fill="url(#${id})">${lightAnimSVG(L, r)}</circle></g>`;
   }
+  return g;
+}
+function geomSVG() {
+  const m = state.map, c = m.cell; let g = '';
   const tool = boardMode && [...LINE_KINDS, 'door', 'light'].includes(boardMode.kind);
   if (IS_PLAYER || !(showGeom || tool)) return g;
   for (const w of state.walls || []) {
@@ -3100,6 +3108,8 @@ function renderBoard() {
 
   renderFog();
   const svg = $('#overlay'); svg.setAttribute('width', W); svg.setAttribute('height', H);
+  { let gl = $('#glowLayer'); if (!gl) { gl = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); gl.id = 'glowLayer'; $('#fog').before(gl); } // v.0432: light glow under the fog
+    gl.setAttribute('width', W); gl.setAttribute('height', H); const gh = lightGlowSVG(); if (gl.dataset.h !== gh) { gl.innerHTML = gh; gl.dataset.h = gh; } }
   checkAnnounce();
   let s = safeSVG() + geomSVG() + rulerSVG() + ((!IS_PLAYER || (state.combat.active && state.combat.step >= 1)) ? declsSVG() : '');
   s += moveRingsSVG();
@@ -7997,11 +8007,12 @@ function envFlagsHTML(t) {
 let darkSig = '';
 function renderDarkness() {
   const board = $('#board'), tokensEl = $('#tokens'); if (!board || !tokensEl) return;
-  let cv = $('#darkLayer'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'darkLayer'; ($('#fxUnder') || tokensEl).before(cv); }
+  let cv = $('#darkLayer'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'darkLayer'; } if (cv.nextSibling !== $('#glowLayer') && $('#glowLayer')) $('#glowLayer').before(cv); else if (!cv.parentNode) ($('#fog') || tokensEl).before(cv); // v.0432: under the fog
   const m = state.map, W = boardW(), H = boardH(), amb = state.mode === 'combat' ? ambientLight() : 'bright';
   const pct = state.fog && state.fog.darkPct != null ? num(state.fog.darkPct) : null; // v.0430: the Darkness slider (generated maps)
   const mood = amb === 'bright' && m.gen && (pct == null ? (state.lights || []).length : pct > 0) && state.mode === 'combat';
-  const sig = JSON.stringify([amb, mood, pct, state.lights, state.walls, m.cell, m.offX, m.offY, W, H, state.fog && state.fog.elev]); if (sig === darkSig) return; darkSig = sig;
+  const seen = IS_PLAYER && state.fog && state.fog.on ? litCells() : null; // v.0432: players only see light where their crawlers can see
+  const sig = JSON.stringify([amb, mood, pct, seen ? [...seen].sort() : 0, state.lights, state.walls, m.cell, m.offX, m.offY, W, H, state.fog && state.fog.elev]); if (sig === darkSig) return; darkSig = sig;
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H); if (amb === 'bright' && !mood) return;
   const P = IS_PLAYER; let base = amb === 'dark' ? (P ? .82 : .55) : amb === 'dim' ? (P ? .42 : .3) : (P ? .3 : .18), dimLv = amb === 'bright' ? base * .5 : (P ? .42 : .3);
@@ -8019,6 +8030,11 @@ function renderDarkness() {
     ctx.fillStyle = g; ctx.fillRect(X(L.x - 2 * r), Y(L.y - 2 * r), 4 * r * c, 4 * r * c); ctx.restore();
   }
   ctx.globalCompositeOperation = 'source-over';
+  if (seen) { // v.0432: squares no crawler can see keep the map's full darkness, so a light pool never shows past their line of sight
+    const { cols, rows } = gridDims(); ctx.save(); ctx.beginPath();
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!seen.has(CK(x, y))) ctx.rect(X(x), Y(y), c, c);
+    ctx.clip(); ctx.clearRect(0, 0, W, H); ctx.fillStyle = `rgba(3,3,9,${base})`; ctx.fillRect(0, 0, W, H); ctx.restore();
+  }
 }
 
 /* ---------- Movement rules (Core Rulebook p. 69): walls, windows, closed doors, enemies, Difficult Terrain, planned Steps ---------- */
@@ -27314,14 +27330,16 @@ doorMarksHTML = (orig => function () { const h = orig.apply(this, arguments); re
 function genLightsHTML() {
   const m = state.map; if (!m || !m.gen) return '';
   const c = m.cell; let vis = null;
-  if (IS_PLAYER && state.fog && state.fog.on) { vis = new Set(state.fog.explored || []); try { litCells().forEach(k => vis.add(k)); } catch (e) {} }
+  let now = null; // v.0432: squares crawlers see right now; a torch in a room they've only explored shows as a dim, unlit body
+  if (IS_PLAYER && state.fog && state.fog.on) { vis = new Set(state.fog.explored || []); try { now = litCells(); now.forEach(k => vis.add(k)); } catch (e) {} }
   return (state.lights || []).map((l, i) => {
     const sp = l.sprite; if (!sp || !sp.f) return '';
     if (vis && !vis.has(CK(Math.floor(l.x), Math.floor(l.y)))) return '';
+    const live = !now || now.has(CK(Math.floor(l.x), Math.floor(l.y)));
     const url = f => `assets/tiles/${sp.dir}/${f}`, x = m.offX + sp.x * c, y = m.offY + sp.y * c, S = sp.s || 1, [ax, ay] = sp.a || [.5, .5], fs = c * .85 * S;
     // v.0428: the square turns to face the wall; inside it the sprite is drawn at size S, held at its anchor (wall edge, corner or middle)
-    const body = `<div class="genLightSq" style="left:${x}px;top:${y}px;width:${c}px;height:${c}px;transform:rotate(${(sp.k || 0) * 90}deg)"><img src="${url(sp.f)}" alt="" draggable="false" style="left:${ax * c * (1 - S)}px;top:${ay * c * (1 - S)}px;width:${c * S}px;height:${c * S}px"></div>`;
-    const flame = sp.fl ? `<img class="genFlame" src="${url(sp.fl)}" alt="" draggable="false" style="left:${m.offX + l.x * c - fs / 2}px;top:${m.offY + l.y * c - fs * .62}px;width:${fs}px;height:${fs}px;animation-delay:${-(i * 0.37) % 2}s">` : '';
+    const body = `<div class="genLightSq" style="left:${x}px;top:${y}px;width:${c}px;height:${c}px;transform:rotate(${(sp.k || 0) * 90}deg)${live ? '' : ';filter:brightness(.35)'}"><img src="${url(sp.f)}" alt="" draggable="false" style="left:${ax * c * (1 - S)}px;top:${ay * c * (1 - S)}px;width:${c * S}px;height:${c * S}px"></div>`;
+    const flame = sp.fl && live ? `<img class="genFlame" src="${url(sp.fl)}" alt="" draggable="false" style="left:${m.offX + l.x * c - fs / 2}px;top:${m.offY + l.y * c - fs * .62}px;width:${fs}px;height:${fs}px;animation-delay:${-(i * 0.37) % 2}s">` : '';
     return body + flame;
   }).join('');
 }
@@ -27338,7 +27356,7 @@ renderBoard = (orig => function (...a) {
   return r;
 })(renderBoard);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0431';
+const APP_VERSION = 'v.0432';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

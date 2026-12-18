@@ -157,7 +157,10 @@ function lightReach(L, R) {
     return [ox + dx * t, oy + dy * t]; });
   lightReachMemo.set(key, pts); return pts;
 }
-function geomSVG() {
+/* ---------- v.0432 (GM report: crawlers saw light effects in places they have no line of sight to) ----------
+   The light glow used to sit in #overlay, which is drawn above the fog, so a torch's glow showed through unexplored fog.
+   The glow now has its own layer (#glowLayer) placed under the fog canvas, so fog hides it like everything else on the map. */
+function lightGlowSVG() {
   const m = state.map, c = m.cell; let g = '';
   for (const L of state.lights || []) { // a soft glow everyone sees (v.0429: a warmer, brighter core, for more dramatic light)
     const id = 'lg' + String(L.id || L.x + '_' + L.y).replace(/[^\w]/g, ''), r = num(L.r, 4) * c;
@@ -165,6 +168,10 @@ function geomSVG() {
     g += `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${esc(L.color)}" stop-opacity=".34"/><stop offset=".35" stop-color="${esc(L.color)}" stop-opacity=".16"/><stop offset="1" stop-color="${esc(L.color)}" stop-opacity="0"/></radialGradient><clipPath id="${id}c"><polygon points="${poly}"/></clipPath></defs>
       <g clip-path="url(#${id}c)"><circle cx="${m.offX + L.x * c}" cy="${m.offY + L.y * c}" r="${r}" fill="url(#${id})">${lightAnimSVG(L, r)}</circle></g>`;
   }
+  return g;
+}
+function geomSVG() {
+  const m = state.map, c = m.cell; let g = '';
   const tool = boardMode && [...LINE_KINDS, 'door', 'light'].includes(boardMode.kind);
   if (IS_PLAYER || !(showGeom || tool)) return g;
   for (const w of state.walls || []) {
