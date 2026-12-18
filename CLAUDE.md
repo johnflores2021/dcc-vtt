@@ -63,7 +63,9 @@ These are the most important rules in the app. Players must never learn more tha
 - **Trap rolls** (Spot, Disarm) stay GM-only until the trap no longer matters: disarmed, sprung, or spotted. Passive Detect
   Trap rolls are always hidden.
 - **No early reveals:** never show the damage or outcome of any attack or trap until its animation has played out.
-- **Mob numbers:** ordinary Mobs get first names (Tim, Skat…) with their type on top; no numbers on token bases.
+- **Mob names:** no numbers anywhere (v.0466, GM): an ordinary Mob's name is its plain type ("Goblin Bomb Bard") in the log,
+  roll cards, banners and lists; where it's described (Hostile cards, Inspect) it also gets a first name (Tim, Skat…) under
+  the type. No numbers on token bases.
 
 ## 4. Rules authority
 
@@ -85,6 +87,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   square until the drop is accepted (v.0464), like the TV and the fog already did.
 - Walking into a Mob's view: spotted, movement stops with a "Spotted" callout. Out of combat the fight starts with Mobs
   acting first; mid-fight the newly alerted Mobs just join (no free scramble since v.0452) and the crawler keeps their remaining Actions.
+- Attacking a Mob openly (v.0466, GM): any unaware Mob that can see it happen joins (out of a fight, the fight starts, Mobs
+  first); the Mob that was attacked always knows, if it's still standing, even in the dark. A one-hit kill that nobody
+  saw starts nothing.
 - When Mobs notice crawlers out of combat they engage automatically and the fight jumps to Declare with Mob actions queued.
 - The GM dragging a Mob into view outside a fight triggers nothing.
 - During combat Setup (Step 0) players can't move their crawlers from the deck; the GM places everyone (v.0440). Nor in

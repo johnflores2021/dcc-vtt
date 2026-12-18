@@ -116,3 +116,21 @@ scenario('Crawlers', '🛡 Shield Block from the Skills bar in React', 'A Goblin
   T.check('one Action spent', t.actions === a0 - 1, `${a0} → ${t.actions}`);
   T.check('the Block is rolled against the attack', Object.keys(state.blocks || {}).some(k => k.endsWith(':' + t.id)));
 });
+/* ---------- v.0466 (GM ruling) ---------- */
+scenario('Seeing', 'Attacking a Mob in the open starts a fight', 'Out of a fight, Testy clubs one of two Goblins in a lit room. The other Goblin sees it happen, so the fight starts (Mobs first). In a dark room with no darkvision, nobody sees, and nothing starts.', async T => {
+  T.board({ cols: 16, rows: 10 }); const c = T.crawler({ name: 'Testy', x: 5, y: 5, str: 14, attacks: [{ name: 'Club', hit: 4, dmg: '1d6', type: 'Bludgeoning', range: 5 }] });
+  const g1 = T.mob({ name: 'Goblin', x: 6, y: 5, unaware: true }), g2 = T.mob({ name: 'Goblin', x: 10, y: 5, unaware: true });
+  mutate(() => { state.mode = 'combat'; state.fog.ambient = 'bright'; state.fog.darkPct = 0; state.lights = []; }); T.show();
+  T.check('no fight yet', !state.combat.active);
+  T.roll(15, 3); mutate(() => { state.sel.attacker = c.id; state.sel.target = g1.id; }); act('inspAttack', c.id, { dataset: { k: '0', tgt: g1.id } }); await T.wait(300);
+  if (state.roll && !state.roll.revealed) mutate(() => revealRoll()); await T.wait(600);
+  T.check('the other Goblin saw it: the fight is on', state.combat.active && !g2.unaware, state.log.slice(-2).join(' | '));
+});
+scenario('Seeing', 'A Mob that survives an attack fights back', 'In a pitch-dark room Testy swings at a lone Goblin and misses. Nobody else saw, but the Goblin itself knows it was attacked: the fight starts.', async T => {
+  T.board({ cols: 16, rows: 10 }); const c = T.crawler({ name: 'Testy', x: 5, y: 5, attacks: [{ name: 'Club', hit: 0, dmg: '1d6', type: 'Bludgeoning', range: 5 }] });
+  const g = T.mob({ name: 'Goblin', x: 6, y: 5, unaware: true, hp: 20, maxHp: 20 });
+  mutate(() => { state.mode = 'combat'; state.fog.ambient = 'dark'; state.fog.darkPct = 100; state.lights = []; }); T.show();
+  T.roll(2, 2); act('inspAttack', c.id, { dataset: { k: '0', tgt: g.id } }); await T.wait(300);
+  if (state.roll && !state.roll.revealed) mutate(() => revealRoll()); await T.wait(600);
+  T.check('the Goblin is in the fight', state.combat.active && !g.unaware, state.log.slice(-3).join(' | '));
+});

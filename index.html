@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0465</title>
+<title>DCC VTT — Combat Core v.0466</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -19555,8 +19555,11 @@ doorAct = (orig => function (c, w, how) {
    Now every ordinary Mob (not Bosses) gets a random number that no other Mob of the same name is using, even when it's the
    only one: three Barflies might be Barflie 7, Barflie 14 and Barflie 3. The number is still on the token base, the short
    target buttons and the log, so the table can still call them out. Mobs already on a board are renumbered once. */
+/* v.0466 (GM request): no numbers in Mob names at all any more ("Goblin Bomb Bard", not "Goblin Bomb Bard 14"): the number
+   showed in the log, roll cards and lists and didn't match the first name on the Hostile cards. The plain type name is the
+   Mob's name; ordinary Mobs still get a first name (1548) where they're described. Old saves lose their numbers once. */
 function mobNumName(base, skip) {
-  base = String(base || 'Mob').replace(/\s+\d+$/, '');
+  base = String(base || 'Mob').replace(/\s+\d+$/, ''); if (base) return base;
   const used = new Set(state.tokens.filter(o => o !== skip && o.kind === 'mob' && mobKin(o) === base)
     .map(o => (/\s(\d+)$/.exec(o.name || '') || [])[1]).filter(Boolean).map(Number));
   const top = Math.max(20, used.size * 2 + 6), free = [];
@@ -19565,9 +19568,10 @@ function mobNumName(base, skip) {
 }
 function renumberMobs() {
   if (IS_PLAYER) return;
+  for (const t of state.tokens) if (t.kind === 'mob' && t.rnum && !t.numless && !isBoss(t)) { t.name = String(t.name || '').replace(/\s+\d+$/, ''); t.numless = true; } // v.0466: old numbered names lose the number once
   for (const t of state.tokens) {
     if (t.kind !== 'mob' || t.rnum || t.ghost || t.pet || isBoss(t)) continue;
-    const n = /\s(\d+)$/.exec(mobNumName(mobKin(t), t))[1]; t.name = `${String(t.name || '').replace(/\s+\d+$/, '')} ${n}`; t.rnum = true; // v.0233: a swarm keeps its "Swarm"
+    t.rnum = true; // v.0466: no number added (an ordinary Mob is just its type name)
   }
 }
 mutate = (orig => function (fn) { return orig(() => { const r = fn(); if (r !== false) { try { renumberMobs(); } catch (e) { console.error(e); } } return r; }); })(mutate);
@@ -21324,15 +21328,14 @@ scenario('Swarms', 'Big Mobs can’t squeeze through a 5 ft door', 'A 2×2 Ogre 
   T.check('the Ogre still moves in the open', !!findPath(og, { x: 6, y: 8 }, { x: 4, y: 2 }));
   T.check('the swarm gets through', !!findPath(sw, { x: 6, y: 3 }, { x: 13, y: 5 }));
 });
-scenario('Swarms', 'Swarm names and Mob numbers', 'Copies of a Mob get random numbers; a swarm is called a Swarm, and loses the word when it’s back to one.', async T => {
+scenario('Swarms', 'Swarm names, no Mob numbers', 'Copies of a Mob share their plain type name, no numbers (v.0466); each still gets its own first name on its card. A swarm is called a Swarm, and loses the word when it’s back to one.', async T => {
   T.board();
   const a = T.mob({ name: 'Barflie', rnum: false, x: 2, y: 2 }), b = T.mob({ name: 'Barflie', rnum: false, x: 4, y: 2 }); T.show();
-  const nums = [a, b].map(t => (/\s(\d+)$/.exec(t.name) || [])[1]);
-  T.check('every copy gets a number', nums.every(Boolean), `${a.name}, ${b.name}`);
-  T.check('no two share a number', nums[0] !== nums[1]);
+  T.check('no numbers in the names', a.name === 'Barflie' && b.name === 'Barflie', `${a.name}, ${b.name}`);
+  T.check('each has its own first name', mobNick(a) && mobNick(b) && mobNick(a) !== mobNick(b), `${mobNick(a)}, ${mobNick(b)}`);
   const sw = T.mob({ name: 'Pack Rat 7', x: 8, y: 4, sizeClass: 2 }); T.show(); mutate(() => setSwarm(sw, 6));
-  T.check('a swarm says Swarm', /Pack Rat Swarm \d+$/.test(sw.name), sw.name);
-  mutate(() => setSwarm(sw, 1)); T.check('back to one, it drops the word', /^Pack Rat \d+$/.test(sw.name), sw.name);
+  T.check('a swarm says Swarm (and an old number is dropped)', sw.name === 'Pack Rat Swarm', sw.name);
+  mutate(() => setSwarm(sw, 1)); T.check('back to one, it drops the word', sw.name === 'Pack Rat', sw.name);
 });
 
 // ===== Doors =====
@@ -24194,16 +24197,19 @@ function mobSeesSpot(m, t) {
 function witnessAttack(c, target) {
   if (IS_PLAYER || !c || !target || target.kind !== 'mob' || state.mode !== 'combat') return;
   if (typeof checksPaused === 'function' && checksPaused()) return;
-  const saw = state.tokens.filter(m => m.kind === 'mob' && m !== target && !m.dead && !m.hidden && inScene(m) && (!state.combat.active || m.unaware) && mobSeesSpot(m, target));
+  /* v.0466 (GM ruling: attacking a Mob openly starts a fight with any unaware Mob that sees it): the Mob that was attacked always
+     knows, if it's still standing, even in the dark; the others join if they can see it happen. */
+  const saw = state.tokens.filter(m => m.kind === 'mob' && !m.dead && !m.hidden && inScene(m) && (!state.combat.active || m.unaware) && (m === target || mobSeesSpot(m, target)));
   if (!saw.length) return;
-  const names = `${saw[0].name}${saw.length > 1 ? ` and ${saw.length - 1} more` : ''}`;
+  const others = saw.filter(m => m !== target), names = `${(others[0] || saw[0]).name}${others.length > 1 ? ` and ${others.length - 1} more` : ''}`;
+  const what = !others.length ? `${target.name} fights back` : `${names} saw ${target.name} attacked`; // v.0466
   if (state.combat.active) {
     saw.forEach(m => { delete m.unaware; delete m.engFresh; delete m.investigate; m.aiGrudge = c.id; m.crewKnows = m.crewKnows || (losOK(c, m) ? 1 : 0); });
-    log(`👀 ${saw.map(m => m.name).join(', ')} ${saw.length === 1 ? 'sees' : 'see'} ${target.name} attacked and ${saw.length === 1 ? 'joins' : 'join'} the fight.`);
-    toast(`👀 ${names} saw ${target.name} get attacked.`);
+    log(`👀 ${what} and ${saw.length === 1 ? 'joins' : 'join'} the fight.`);
+    toast(`👀 ${what}.`);
   } else {
     const id = c.id; setTimeout(() => { if (state.combat.active) return; const cc = tok(id); if (!cc) return;
-      mutate(() => { noticedFight(cc, saw.map(m => tok(m.id)).filter(Boolean), `${names} saw ${target.name} attacked`); celebrate('👀 SEEN!', [`${names} saw ${target.name} attacked`, 'Round 1 · Mobs act first'], '#ef4444'); }); }, 0);
+      mutate(() => { noticedFight(cc, saw.map(m => tok(m.id)).filter(Boolean), what); celebrate(others.length ? '👀 SEEN!' : '⚔️ IT FIGHTS BACK', [what, 'Round 1 · Mobs act first'], '#ef4444'); }); }, 0);
   }
 }
 revealRoll = (orig => function () {
@@ -25779,7 +25785,7 @@ function mobGetsNick(t) {
   if (!t || t.kind !== 'mob' || t.swarmOf) return false;
   if (t.nick) return true;
   if (/boss/i.test(t.tier || '')) return false;
-  return !!mobNum(t) || state.tokens.some(o => o !== t && o.kind === 'mob' && (mobNum(o) || {}).type === t.name);
+  return !!t.rnum || !!mobNum(t) || state.tokens.some(o => o !== t && o.kind === 'mob' && (mobNum(o) || {}).type === t.name); // v.0466: ordinary Mobs (rnum) have no number now
 }
 const mobTypeOf = t => (mobNum(t) || {}).type || t.name;
 function nickHash(s) { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -27686,6 +27692,24 @@ scenario('Crawlers', '🛡 Shield Block from the Skills bar in React', 'A Goblin
   T.check('one Action spent', t.actions === a0 - 1, `${a0} → ${t.actions}`);
   T.check('the Block is rolled against the attack', Object.keys(state.blocks || {}).some(k => k.endsWith(':' + t.id)));
 });
+/* ---------- v.0466 (GM ruling) ---------- */
+scenario('Seeing', 'Attacking a Mob in the open starts a fight', 'Out of a fight, Testy clubs one of two Goblins in a lit room. The other Goblin sees it happen, so the fight starts (Mobs first). In a dark room with no darkvision, nobody sees, and nothing starts.', async T => {
+  T.board({ cols: 16, rows: 10 }); const c = T.crawler({ name: 'Testy', x: 5, y: 5, str: 14, attacks: [{ name: 'Club', hit: 4, dmg: '1d6', type: 'Bludgeoning', range: 5 }] });
+  const g1 = T.mob({ name: 'Goblin', x: 6, y: 5, unaware: true }), g2 = T.mob({ name: 'Goblin', x: 10, y: 5, unaware: true });
+  mutate(() => { state.mode = 'combat'; state.fog.ambient = 'bright'; state.fog.darkPct = 0; state.lights = []; }); T.show();
+  T.check('no fight yet', !state.combat.active);
+  T.roll(15, 3); mutate(() => { state.sel.attacker = c.id; state.sel.target = g1.id; }); act('inspAttack', c.id, { dataset: { k: '0', tgt: g1.id } }); await T.wait(300);
+  if (state.roll && !state.roll.revealed) mutate(() => revealRoll()); await T.wait(600);
+  T.check('the other Goblin saw it: the fight is on', state.combat.active && !g2.unaware, state.log.slice(-2).join(' | '));
+});
+scenario('Seeing', 'A Mob that survives an attack fights back', 'In a pitch-dark room Testy swings at a lone Goblin and misses. Nobody else saw, but the Goblin itself knows it was attacked: the fight starts.', async T => {
+  T.board({ cols: 16, rows: 10 }); const c = T.crawler({ name: 'Testy', x: 5, y: 5, attacks: [{ name: 'Club', hit: 0, dmg: '1d6', type: 'Bludgeoning', range: 5 }] });
+  const g = T.mob({ name: 'Goblin', x: 6, y: 5, unaware: true, hp: 20, maxHp: 20 });
+  mutate(() => { state.mode = 'combat'; state.fog.ambient = 'dark'; state.fog.darkPct = 100; state.lights = []; }); T.show();
+  T.roll(2, 2); act('inspAttack', c.id, { dataset: { k: '0', tgt: g.id } }); await T.wait(300);
+  if (state.roll && !state.roll.revealed) mutate(() => revealRoll()); await T.wait(600);
+  T.check('the Goblin is in the fight', state.combat.active && !g.unaware, state.log.slice(-3).join(' | '));
+});
 /* ---------- v.0439 (GM request): crawlers see the dice for the damage a Mob does to them ----------
    Until now only a crawler's own attacks (and traps) showed damage dice; a Mob's hit just changed the Health Bar. Now, when a
    Mob's attack lands on a crawler in Resolve (Evaded or not), the hit goes into the 🎲 Rolls box on the decks as a damage
@@ -27913,7 +27937,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #tokens .dragMarker { opacity: .55; pointer-events: none; filter: saturate(.7) drop-shadow(0 0 6px rgba(56,189,248,.7)); z-index: 50 }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0465';
+const APP_VERSION = 'v.0466';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

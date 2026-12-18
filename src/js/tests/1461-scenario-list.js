@@ -35,15 +35,14 @@ scenario('Swarms', 'Big Mobs can’t squeeze through a 5 ft door', 'A 2×2 Ogre 
   T.check('the Ogre still moves in the open', !!findPath(og, { x: 6, y: 8 }, { x: 4, y: 2 }));
   T.check('the swarm gets through', !!findPath(sw, { x: 6, y: 3 }, { x: 13, y: 5 }));
 });
-scenario('Swarms', 'Swarm names and Mob numbers', 'Copies of a Mob get random numbers; a swarm is called a Swarm, and loses the word when it’s back to one.', async T => {
+scenario('Swarms', 'Swarm names, no Mob numbers', 'Copies of a Mob share their plain type name, no numbers (v.0466); each still gets its own first name on its card. A swarm is called a Swarm, and loses the word when it’s back to one.', async T => {
   T.board();
   const a = T.mob({ name: 'Barflie', rnum: false, x: 2, y: 2 }), b = T.mob({ name: 'Barflie', rnum: false, x: 4, y: 2 }); T.show();
-  const nums = [a, b].map(t => (/\s(\d+)$/.exec(t.name) || [])[1]);
-  T.check('every copy gets a number', nums.every(Boolean), `${a.name}, ${b.name}`);
-  T.check('no two share a number', nums[0] !== nums[1]);
+  T.check('no numbers in the names', a.name === 'Barflie' && b.name === 'Barflie', `${a.name}, ${b.name}`);
+  T.check('each has its own first name', mobNick(a) && mobNick(b) && mobNick(a) !== mobNick(b), `${mobNick(a)}, ${mobNick(b)}`);
   const sw = T.mob({ name: 'Pack Rat 7', x: 8, y: 4, sizeClass: 2 }); T.show(); mutate(() => setSwarm(sw, 6));
-  T.check('a swarm says Swarm', /Pack Rat Swarm \d+$/.test(sw.name), sw.name);
-  mutate(() => setSwarm(sw, 1)); T.check('back to one, it drops the word', /^Pack Rat \d+$/.test(sw.name), sw.name);
+  T.check('a swarm says Swarm (and an old number is dropped)', sw.name === 'Pack Rat Swarm', sw.name);
+  mutate(() => setSwarm(sw, 1)); T.check('back to one, it drops the word', sw.name === 'Pack Rat', sw.name);
 });
 
 // ===== Doors =====

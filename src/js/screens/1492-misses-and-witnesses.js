@@ -26,16 +26,19 @@ function mobSeesSpot(m, t) {
 function witnessAttack(c, target) {
   if (IS_PLAYER || !c || !target || target.kind !== 'mob' || state.mode !== 'combat') return;
   if (typeof checksPaused === 'function' && checksPaused()) return;
-  const saw = state.tokens.filter(m => m.kind === 'mob' && m !== target && !m.dead && !m.hidden && inScene(m) && (!state.combat.active || m.unaware) && mobSeesSpot(m, target));
+  /* v.0466 (GM ruling: attacking a Mob openly starts a fight with any unaware Mob that sees it): the Mob that was attacked always
+     knows, if it's still standing, even in the dark; the others join if they can see it happen. */
+  const saw = state.tokens.filter(m => m.kind === 'mob' && !m.dead && !m.hidden && inScene(m) && (!state.combat.active || m.unaware) && (m === target || mobSeesSpot(m, target)));
   if (!saw.length) return;
-  const names = `${saw[0].name}${saw.length > 1 ? ` and ${saw.length - 1} more` : ''}`;
+  const others = saw.filter(m => m !== target), names = `${(others[0] || saw[0]).name}${others.length > 1 ? ` and ${others.length - 1} more` : ''}`;
+  const what = !others.length ? `${target.name} fights back` : `${names} saw ${target.name} attacked`; // v.0466
   if (state.combat.active) {
     saw.forEach(m => { delete m.unaware; delete m.engFresh; delete m.investigate; m.aiGrudge = c.id; m.crewKnows = m.crewKnows || (losOK(c, m) ? 1 : 0); });
-    log(`👀 ${saw.map(m => m.name).join(', ')} ${saw.length === 1 ? 'sees' : 'see'} ${target.name} attacked and ${saw.length === 1 ? 'joins' : 'join'} the fight.`);
-    toast(`👀 ${names} saw ${target.name} get attacked.`);
+    log(`👀 ${what} and ${saw.length === 1 ? 'joins' : 'join'} the fight.`);
+    toast(`👀 ${what}.`);
   } else {
     const id = c.id; setTimeout(() => { if (state.combat.active) return; const cc = tok(id); if (!cc) return;
-      mutate(() => { noticedFight(cc, saw.map(m => tok(m.id)).filter(Boolean), `${names} saw ${target.name} attacked`); celebrate('👀 SEEN!', [`${names} saw ${target.name} attacked`, 'Round 1 · Mobs act first'], '#ef4444'); }); }, 0);
+      mutate(() => { noticedFight(cc, saw.map(m => tok(m.id)).filter(Boolean), what); celebrate(others.length ? '👀 SEEN!' : '⚔️ IT FIGHTS BACK', [what, 'Round 1 · Mobs act first'], '#ef4444'); }); }, 0);
   }
 }
 revealRoll = (orig => function () {

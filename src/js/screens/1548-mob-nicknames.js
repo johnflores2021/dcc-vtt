@@ -19,7 +19,7 @@ function mobGetsNick(t) {
   if (!t || t.kind !== 'mob' || t.swarmOf) return false;
   if (t.nick) return true;
   if (/boss/i.test(t.tier || '')) return false;
-  return !!mobNum(t) || state.tokens.some(o => o !== t && o.kind === 'mob' && (mobNum(o) || {}).type === t.name);
+  return !!t.rnum || !!mobNum(t) || state.tokens.some(o => o !== t && o.kind === 'mob' && (mobNum(o) || {}).type === t.name); // v.0466: ordinary Mobs (rnum) have no number now
 }
 const mobTypeOf = t => (mobNum(t) || {}).type || t.name;
 function nickHash(s) { let h = 2166136261; for (const c of String(s)) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
