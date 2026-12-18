@@ -4,6 +4,7 @@
 const HALL = [[10, 0, 10, 5, 'wall'], [10, 6, 10, 12, 'wall'], [10, 5, 20, 5, 'wall'], [10, 6, 20, 6, 'wall'], [20, 0, 20, 5, 'wall'], [20, 6, 20, 12, 'wall']]; // two rooms joined by a 1-wide hallway (y = 5)
 const ONE_DOOR = (x = 8, y = 4) => [[x, 0, x, y, 'wall'], [x, y, x, y + 1, 'door', 'dA'], [x, y + 1, x, 12, 'wall']]; // a wall at x with one door
 const doorW = () => state.walls.find(w => w[5] === 'dA');
+const nearlyBroken = () => { const w = doorW(); dInfo(w).dmg = doorHpMax(w) - 1; }; // v.0431: doors take several blows; these scenarios are about what happens when one gives
 
 // ===== Swarms =====
 scenario('Swarms', 'A swarm pours down a 1-wide hallway', 'A ×20 Pack Rat Swarm chases Testy through a long hallway: it goes in, strings out behind its lead, and fans out in the next room.', async T => {
@@ -55,28 +56,48 @@ scenario('Doors', 'A basher goes for the crawler, not the side doors', 'Testy is
 });
 scenario('Doors', 'An Ogre smashes the only door in', 'Testy hides behind a closed door; the Ogre bashes it, the door bursts into pieces and stays an open doorway.', async T => {
   T.board({ walls: ONE_DOOR(10, 5) });
-  const og = T.mob({ name: 'Ogre', x: 13, y: 5, str: 40, doorMode: 'bash' }), cody = T.crawler({ name: 'Testy', x: 6, y: 5 }); T.show();
-  await T.say('Testy is behind the door. The Ogre knows he’s there.'); await T.fight(og);
+  const og = T.mob({ name: 'Ogre', x: 13, y: 5, str: 40, doorMode: 'bash' }), cody = T.crawler({ name: 'Testy', x: 6, y: 5 }); nearlyBroken(); T.show();
+  await T.say('Testy is behind the door, which is already splintered. The Ogre knows he’s there.'); await T.fight(og);
   const d = T.mine(og)[0]; T.check('the Ogre plans to bash the door', d && d.bashDoor, d && JSON.stringify(d));
   T.roll(18); await T.say('Step 3: the bash.'); await T.next(2); await T.wait(1500);
   const w = doorW(); T.check('the door is open', w && w[4] === 'open');
   T.check('the door is smashed for good', w && doorBroken(w));
   T.check('nobody can close it', w && doorActsFor(cody, w).length === 0);
 });
-scenario('Doors', 'Barricades: a chair, then a Door Brace', 'A chair makes the Ogre need 13; a Sturdy Door Brace makes it 20, and snaps when it’s bashed open.', async T => {
+scenario('Doors', 'Barricades: a chair, then a Door Brace', 'A wooden plank door has 3 pips. A chair piled against it adds 1; a Sturdy Door Brace adds 3, and snaps when the door finally gives.', async T => {
   T.board({ walls: ONE_DOOR(8, 4) });
   const cody = T.crawler({ name: 'Testy', x: 7, y: 4 }), og = T.mob({ name: 'Ogre', x: 9, y: 4, str: 1 });
   const chair = placeObject(OBJECT_TEMPLATES.find(t => t.name === 'Chair'), 5, 4); cody.inventory.push(normItem({ id: 'brace', name: 'Door Brace (Sturdy)', brace: 2, size: 1 })); T.show();
   await T.say('A chair nearby, and a Door Brace in Testy’s pack.');
   T.check('the chair and the brace are both on offer', barSources(cody, doorW()).length === 2, barSources(cody, doorW()).map(s => s.label).join(', '));
+  T.check('the bare door has 3 pips (15 HP)', doorHpMax(doorW()) === 15, doorHpMax(doorW()));
   mutate(() => doorAct(cody, doorW(), 'barricade|obj:' + chair.id)); await T.wait(2400);
+  T.check('with a chair it has 4 pips', doorHpMax(doorW()) === 20, doorHpMax(doorW()));
   T.roll(10); let r; mutate(() => { r = doorBash(og, doorW()); });
-  T.check('with a chair the Ogre needs 13', r.dc === 13, r.dc); T.check('a 10 doesn’t do it', !r.ok);
+  T.check('one weak blow doesn’t do it', !r.ok && doorW()[4] === 'door', r.looks);
   mutate(() => doorAct(cody, doorW(), 'unbar')); T.check('clearing it frees the chair', !chair.barricadedIn);
   mutate(() => doorAct(cody, doorW(), 'barricade|item:brace')); await T.wait(2400);
+  T.check('with the brace it has 6 pips', doorHpMax(doorW()) === 30, doorHpMax(doorW()));
+  await T.say('The door is nearly gone now. One more good blow.'); mutate(() => { dInfo(doorW()).dmg = doorHpMax(doorW()) - 1; });
   T.roll(20); mutate(() => { r = doorBash(og, doorW()); }); await T.wait(1500);
-  T.check('with the brace it needs 20', r.dc === 20, r.dc); T.check('a natural 20 still bursts it', r.ok);
+  T.check('it bursts', r.ok && doorW()[4] === 'open');
   T.check('the brace snapped (gone from the pack)', !cody.inventory.some(i => /Door Brace/.test(i.name)));
+});
+scenario('Doors', 'Wearing a door down', 'Doors have health pips and DR. Testy shoulders a wooden plank door (3 pips, DR 3) until it gives; a heavy iron door (7 pips, DR 8) shrugs off the same blows; dynamite gets through half its DR.', async T => {
+  T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
+  const t = T.crawler({ name: 'Testy', x: 9, y: 5, str: 16 }); T.show(); const w = doorW();
+  T.check('a plain door is a wooden plank door: 3 pips, DR 3', doorType(w).pips === 3 && doorType(w).dr === 3 && doorHpMax(w) === 15);
+  await T.say('Testy throws himself at the door, again and again.');
+  let n = 0; while (w[4] === 'door' && n < 20) { mutate(() => doorAct(t, w, 'breach')); n++; await T.wait(250); }
+  T.check('it takes more than one blow', n > 1, n); T.check('and it gives in the end', w[4] === 'open', n);
+  T.check('the players only ever saw how it looked', state.log.slice(-n - 2).some(l => /damaged|splintered/.test(l)) || n <= 2);
+  await T.say('Now a heavy iron door.');
+  T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) }); const t2 = T.crawler({ name: 'Testy', x: 9, y: 5, str: 16 }); T.show(); const w2 = doorW(); mutate(() => { dInfo(w2).kind = 'iron'; });
+  T.check('heavy iron: 7 pips, DR 8', doorHpMax(w2) === 35 && doorType(w2).dr === 8);
+  T.roll(15); let r; mutate(() => { r = doorHit(t2, w2); });
+  T.check('a normal shoulder charge barely dents it', r.dealt <= 3, r.dealt);
+  const d = doorDamage(w2, 20, { explosive: true });
+  T.check('a 20-damage explosion only meets DR 4', d.dealt === 16, d.dealt);
 });
 scenario('Doors', 'Peeking in the dark', 'Testy peeks through a door in a dark dungeon: only the Mob with Darkvision can notice him; the far one is out of range.', async T => {
   T.board({ cols: 60, rows: 10, walls: ONE_DOOR(5, 2), ambient: 'dark' });
@@ -454,7 +475,7 @@ scenario('Doors', 'A peek rolls against each Mob', 'Two Mobs watch the door. Tes
 scenario('Doors', 'Ambush at the door: the Ogre comes through', 'Testy stands right behind the door, Proxy waits close by, a Pack Rat sleeps down the hall. The Ogre bashes: the door slams Testy (or he dodges), Proxy is Staggered, the noise wakes the rat. With nobody right behind it, the Ogre bursts through into the doorway.', async T => {
   T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
   const og = T.mob({ name: 'Ogre', x: 11, y: 5, str: 40, doorMode: 'bash', aiPersona: 'brute' }), cody = T.crawler({ name: 'Testy', x: 9, y: 5 }), al = T.crawler({ name: 'Proxy', x: 8, y: 6 });
-  const rat = T.mob({ name: 'Pack Rat', x: 22, y: 5, unaware: true }); T.show();
+  const rat = T.mob({ name: 'Pack Rat', x: 22, y: 5, unaware: true }); nearlyBroken(); T.show();
   await T.fight(og);
   const d = T.mine(og)[0]; T.check('the Ogre plans to bash', d && d.bashDoor, d && d.aiWhy);
   T.roll(19); T.roll(2); mutate(() => mobBashNow(d)); await T.wait(600);
@@ -466,7 +487,7 @@ scenario('Doors', 'Ambush at the door: the Ogre comes through', 'Testy stands ri
   T.check('Testy’s in the doorway square, so the Ogre stays put', og.x === 11 && og.y === 5, `${og.x},${og.y}`);
   await T.say('Again, with nobody right behind the door.');
   T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
-  const og2 = T.mob({ name: 'Ogre', x: 11, y: 5, str: 40, doorMode: 'bash', aiPersona: 'brute' }); T.crawler({ name: 'Testy', x: 6, y: 5 }); T.show();
+  const og2 = T.mob({ name: 'Ogre', x: 11, y: 5, str: 40, doorMode: 'bash', aiPersona: 'brute' }); T.crawler({ name: 'Testy', x: 6, y: 5 }); nearlyBroken(); T.show();
   await T.fight(og2); const d2 = T.mine(og2)[0]; T.roll(19); mutate(() => mobBashNow(d2)); await T.wait(600);
   T.check('the Ogre bursts through into the doorway', og2.x === 9 && og2.y === 5, `${og2.x},${og2.y}`);
 });
@@ -488,7 +509,7 @@ scenario('Doors', 'A cunning Mob won’t walk into an ambush', 'Testy waits righ
 // v.0277: 🌫 debris cloud for whoever breaks a door in
 scenario('Doors', 'Debris cloud: breaking in pays off', 'The Ogre bashes the door in: Testy’s Attacks on it this round have Disadvantage. Then Testy breaks a door in himself: the Goblin’s Attacks on him have Disadvantage, so his Evade is free.', async T => {
   T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
-  const og = T.mob({ name: 'Ogre', x: 11, y: 5, str: 40, doorMode: 'bash', aiPersona: 'brute', hbSlots: 40, hb: 40 }), cody = T.crawler({ name: 'Testy', x: 6, y: 5, skills: [{ name: 'Unarmed Combat', rank: 3 }] }); T.show();
+  const og = T.mob({ name: 'Ogre', x: 11, y: 5, str: 40, doorMode: 'bash', aiPersona: 'brute', hbSlots: 40, hb: 40 }), cody = T.crawler({ name: 'Testy', x: 6, y: 5, skills: [{ name: 'Unarmed Combat', rank: 3 }] }); nearlyBroken(); T.show();
   await T.fight(og); const d = T.mine(og)[0]; T.roll(19); mutate(() => mobBashNow(d)); await T.wait(400);
   T.check('the Ogre is in a debris cloud', debrisOn(og) && (og.buffs || []).some(b => b.name === 'Debris Cloud'));
   mutate(() => { state.combat.step = 3; cody.actions = 2; og.x = 7; og.y = 5; });
@@ -498,7 +519,7 @@ scenario('Doors', 'Debris cloud: breaking in pays off', 'The Ogre bashes the doo
   T.check('the cloud is gone next round', !debrisOn(og) && !(og.buffs || []).some(b => b.debris));
   await T.say('Now Testy breaks a door in.');
   T.board({ cols: 30, rows: 12, walls: ONE_DOOR(10, 5) });
-  const t2 = T.crawler({ name: 'Testy', x: 9, y: 5, str: 40 }), gob = T.mob({ name: 'Goblin', x: 12, y: 5 }); T.show();
+  const t2 = T.crawler({ name: 'Testy', x: 9, y: 5, str: 40 }), gob = T.mob({ name: 'Goblin', x: 12, y: 5 }); nearlyBroken(); T.show();
   await T.fight(gob); mutate(() => { state.combat.step = 3; t2.actions = 2; }); T.roll(19);
   mutate(() => doorAct(t2, doorW(), 'breach')); await T.wait(300);
   T.check('Testy is in a debris cloud', debrisOn(t2));

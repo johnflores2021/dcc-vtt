@@ -131,6 +131,11 @@ function expBoom(src, at, e, dc, name, aim) { // aim: where it was thrown (it bo
     else log(`${o.name} takes no damage.`);
     lines.push(`${o.name}: ${amt}${zone === 'half' ? ' (splash)' : ''}`);
   }
+  try { // v.0431 (GM request): closed doors in the blast take the damage too, through only half their DR (1422 doorDamage)
+    const cells = expCells(at, e);
+    for (const w of (state.walls || []).filter(w => w[4] === 'door')) { const z = doorCells(w).map(k => cells[k]).filter(Boolean); if (!z.length) continue;
+      const d = doorDamage(w, z.includes('full') ? r.total : Math.floor(r.total / 2), { explosive: true, by: src, what: name });
+      if (d && d.ok) { try { doorSmash(w, src); } catch (x) {} log(`🚪💥 The blast blows the door in!`); } else if (d && d.dealt) log(`🚪 The blast leaves the door ${d.looks.toLowerCase()}.`); } } catch (x) { console.warn('door blast', x); }
   if (held.length) areaHoldStart({ label: `${src.name}'s ${name}`, srcId: src.id, dc, type: e.type, hits: held });
   try { pushVfx(src, { x: at.x, y: at.y, size: 1 }, { type: 'burst', color: '#f97316' }); } catch (x) {}
   state.boom = { id: uid(), t: Date.now(), x: at.x, y: at.y, e: { blast: e.blast, splash: e.splash } };

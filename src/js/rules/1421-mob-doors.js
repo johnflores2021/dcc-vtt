@@ -129,7 +129,7 @@ function mobBashNow(d) { // the Str roll, with a dice card on every screen
   const m = tok(d.mobId), w = d.bashDoor && doorByKey(d.bashDoor); if (!m || m.dead || !w || w[4] !== 'door' || d.bashDone) return; d.bashDone = true;
   const r = doorBash(m, w), mid = doorMid(w);
   m.bumpAt = Date.now(); m.bumpTo = { x: mid.x, y: mid.y }; // v.0215: the token lunges into the door
-  log(`💥 ${m.name} bashes the door: ${r.txt} → ${r.ok ? 'it bursts open!' : 'it holds.'}`);
+  log(`💥 ${m.name} bashes the door: ${r.txt} → ${r.ok ? 'it bursts open!' : r.blocked ? 'it\'s held shut.' : `the door is ${String(r.looks || 'battered').toLowerCase()}.`}`); // v.0431: blows wear the door down (1422)
   (state.bashq = (state.bashq || []).filter(e => Date.now() - e.t < 8000)).push({ id: uid(), t: Date.now(), name: m.name, nat: r.nat, mod: r.mod, tot: r.tot, dc: r.dc, why: r.why, hold: r.hold, ok: r.ok, door: [w[0], w[1], w[2], w[3]] });
 }
 resolveDecl = (orig => function (d) {

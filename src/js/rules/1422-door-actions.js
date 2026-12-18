@@ -34,13 +34,50 @@ function doorHold(w) { // the crawler holding it shut right now, if any
   return c;
 }
 function doorBlocked(w) { const i = dInfoPeek(w); return !!(i.locked || i.barricade || doorHold(w)); }
-function doorBash(m, w) { // a Mob forcing a door: Str vs 10 (stuck), 15 (locked / barricaded), and against whoever holds it
-  const i = dInfoPeek(w), dc = (i.locked ? 15 : 10) + (i.barricade ? barBonus(i.barricade) : 0), holder = doorHold(w), mod = statMod(st(m, 'str'));
-  const r = throwD20('normal'), tot = r.kept + mod; let ok = r.kept !== 1 && (r.kept === 20 || tot >= dc), txt = `d20 ${r.kept} ${mod >= 0 ? '+' : '−'} ${Math.abs(mod)} Str = ${tot} vs ${dc}${i.barricade ? ' (barricaded)' : i.locked ? ' (locked)' : ''}`;
-  let hold = null;
-  if (ok && holder) { const hr = throwD20('normal'), hm = statMod(st(holder, 'str')), ht = hr.kept + hm; hold = { name: holder.name, nat: hr.kept, mod: hm, tot: ht }; if (tot <= ht) ok = false; txt += `; ${holder.name} holds with ${ht}`; }
-  if (ok) { w[4] = 'open'; delete i.barricade; delete i.held; const k = doorKey(w); if (state.doorInfo && state.doorInfo[k]) { delete state.doorInfo[k].barricade; delete state.doorInfo[k].held; } }
-  return { ok, txt, nat: r.kept, mod, tot, dc, hold, why: i.barricade ? 'barricaded' : i.locked ? 'locked' : '' };
+/* ---------- v.0431 (GM request): doors have health pips and heavy DR ----------
+   Breaking a door was one Str roll against 10 (or 15) + the Floor: too easy for a strong crawler, all-or-nothing. Now a door
+   has health pips like everything else (5 HP each) and a Damage Reduction, by the kind of door:
+     rough wooden 2 pips DR 2 · wooden plank 3 pips DR 3 · double doors 4 pips DR 4 · iron-banded 5 pips DR 5 · heavy iron 7 pips DR 8
+   A barricade adds pips (about 1 per 3 points of the old barricade bonus: a chair +1, a Sturdy Door Brace +3); a lock +1.
+   Each blow (a crawler's 💥 Break through or a Mob's bash): d20 + Str Mod against 10. Made it: full damage; missed: half;
+   a natural 1: nothing (and a crawler bounces off, Staggered); a natural 20: the dice count as their maximum. Damage is 1d6
+   (2d6 for a Large creature, 3d6 Huge or bigger) + Str Mod, minus the door's DR. Explosives only meet half the DR.
+   Someone holding the door shut still opposes with Str: if they win, the blow does nothing. At 0 HP the door bursts in
+   (1437-breach: the slam, the knockdown, the Stagger) and is smashed for good (1449).
+   Players only see how the door looks (Intact, Damaged, Splintered); the GM's 🙈 Hidden rolls (🚪 Doors) show the numbers. */
+const DOOR_PIP = 5;
+const DOOR_TYPES = {
+  rough: { label: 'Rough wooden door', pips: 2, dr: 2 }, plank: { label: 'Wooden plank door', pips: 3, dr: 3 },
+  double: { label: 'Double doors', pips: 4, dr: 4 }, banded: { label: 'Iron-banded door', pips: 5, dr: 5 }, iron: { label: 'Heavy iron door', pips: 7, dr: 8 } };
+const doorType = w => DOOR_TYPES[dInfoPeek(w).kind] || DOOR_TYPES.plank;
+const barPips = b => b ? Math.max(1, Math.round(barBonus(b) / 3)) : 0;
+function doorHpMax(w) { const i = dInfoPeek(w); return (doorType(w).pips + barPips(i.barricade) + (i.locked ? 1 : 0)) * DOOR_PIP; }
+function doorHpLeft(w) { return Math.max(0, doorHpMax(w) - num(dInfoPeek(w).dmg, 0)); }
+function doorLooks(w) { const f = doorHpLeft(w) / doorHpMax(w); return f >= 1 ? 'Intact' : f > .5 ? 'Damaged' : 'Splintered'; }
+const BIG_DICE = { L: 2, Large: 2, H: 3, Huge: 3, G: 3, Gargantuan: 3, C: 3, Colossal: 3 };
+function doorHit(by, w, o = {}) { // one blow on a closed door by a crawler or a Mob
+  const i = dInfo(w), type = doorType(w), holder = doorHold(w), mod = statMod(st(by, 'str')), max = doorHpMax(w);
+  const r = throwD20(by.kind === 'crawler' ? stunMode(by, 'normal') : 'normal'), tot = r.kept + mod, made = r.kept === 20 || (r.kept !== 1 && tot >= 10);
+  let hold = null, blocked = false;
+  if (r.kept !== 1 && holder && holder.id !== by.id) { const hr = throwD20('normal'), hm = statMod(st(holder, 'str')), ht = hr.kept + hm; hold = { name: holder.name, nat: hr.kept, mod: hm, tot: ht }; if (tot <= ht) blocked = true; }
+  const nd = BIG_DICE[by.sizeClass] || ((by.size || 1) >= 3 ? 3 : (by.size || 1) >= 2 ? 2 : 1);
+  const roll = r.kept === 20 ? { total: nd * 6 } : rollExpr(`${nd}d6`), raw = Math.max(0, (roll ? roll.total : 3) + mod);
+  const dmg = r.kept === 1 || blocked ? 0 : made ? raw : Math.floor(raw / 2), dr = o.explosive ? Math.floor(type.dr / 2) : type.dr, dealt = Math.max(0, dmg - dr);
+  i.dmg = num(i.dmg, 0) + dealt; const left = Math.max(0, max - i.dmg), ok = left <= 0;
+  if (ok) { w[4] = 'open'; delete i.barricade; delete i.held; delete i.locked; }
+  const why = i.barricade ? 'barricaded' : i.locked ? 'locked' : '';
+  try { hiddenLog('door', { who: by, label: `${type.label}: ${by.name}'s blow`, total: tot, dc: 10, nat: r.kept, ok,
+    detail: `${made ? 'full' : r.kept === 1 ? 'no' : 'half'} damage ${dmg}${blocked ? ` (held shut by ${hold.name})` : ''} − DR ${dr}${o.explosive ? ' (halved: explosive)' : ''} = ${dealt} · door ${left}/${max} HP (${Math.ceil(left / DOOR_PIP)}/${max / DOOR_PIP} pips)` }); } catch (e) {}
+  const txt = `d20 ${r.kept} ${mod >= 0 ? '+' : '−'} ${Math.abs(mod)} Str = ${tot}${hold ? `; ${hold.name} holds with ${hold.tot}` : ''}`;
+  return { ok, txt, nat: r.kept, mod, tot, dc: 10, hold, why, dmg, dealt, left, max, looks: ok ? 'Smashed' : doorLooks(w), blocked, made };
+}
+function doorBash(m, w) { return doorHit(m, w); } // a Mob's bash is the same blow
+function doorDamage(w, amt, o = {}) { // damage from something other than a blow (an explosion): DR applies (half for explosives)
+  if (!w || w[4] !== 'door') return null; const i = dInfo(w), type = doorType(w), max = doorHpMax(w), dr = o.explosive ? Math.floor(type.dr / 2) : type.dr, dealt = Math.max(0, num(amt) - dr);
+  i.dmg = num(i.dmg, 0) + dealt; const left = Math.max(0, max - i.dmg), ok = left <= 0;
+  if (ok) { w[4] = 'open'; delete i.barricade; delete i.held; delete i.locked; }
+  try { hiddenLog('door', { who: o.by || {}, label: `${type.label}: ${o.what || 'damage'}`, total: amt, dc: dr, nat: null, ok, detail: `${amt} − DR ${dr} = ${dealt} · door ${left}/${max} HP` }); } catch (e) {}
+  return { ok, dealt, left, max, looks: ok ? 'Smashed' : doorLooks(w) };
 }
 const doorEye = c => (exploringParty() && state.party && state.party.set) ? { ...c, x: state.party.x, y: state.party.y, size: 1 } : c;
 const doorSpot = w => { const p = doorMid(w); return { x: p.x - .5, y: p.y - .5, size: 1 }; };

@@ -23,7 +23,8 @@ function genDoorsHTML() {
     if (!isDoorW(w) || (vis && !doorCells(w).some(k => vis.has(k)))) return '';
     let ax = num(w[0]), ay = num(w[1]), bx = num(w[2]), by = num(w[3]);
     if (bx < ax || by < ay) [ax, ay, bx, by] = [bx, by, ax, ay]; // always left-to-right or top-to-bottom
-    const info = (typeof dInfoPeek === 'function' ? dInfoPeek(w) : {}) || {}, pick = (list) => list[Math.abs(Math.round(ax * 7 + ay * 13)) % list.length];
+    const info = (typeof dInfoPeek === 'function' ? dInfoPeek(w) : {}) || {}, ki = { plank: 0, banded: 1, double: 2, iron: 3, rough: 4 }[info.kind]; // v.0431: the art shows the door's kind (sheet row order)
+    const pick = (list) => list[ki != null && ki < list.length ? ki : Math.abs(Math.round(ax * 7 + ay * 13)) % list.length];
     const f = info.barricade && A.barricade ? A.barricade : info.broken ? pick(A.broken) : w[4] === 'open' ? pick(A.open) : pick(A.closed);
     const ang = Math.round(Math.atan2(by - ay, bx - ax) * 180 / Math.PI), ox = G.outer0 * Wi, oy = G.y * Wi;
     return `<img class="genDoor" src="${url(f)}" alt="" draggable="false" style="left:${m.offX + ax * c - ox}px;top:${m.offY + ay * c - oy}px;width:${Wi}px;height:${Wi}px;transform-origin:${ox}px ${oy}px;transform:rotate(${ang}deg)">`;

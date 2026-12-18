@@ -9,7 +9,7 @@
      open it. 🪓 Brutes, 🧟 Mindless Mobs and 👑 Bosses bash anyway.
    • Bashing is loud: every attempt, burst or not, is heard by unaware Mobs within 60 ft (around walls, through doors at half),
      and they join the fight. */
-const DOOR_CUNNING = ['hunter', 'skirmisher', 'guard', 'coward'], AMBUSH_FT = 15, BASH_NOISE_FT = 60;
+const DOOR_CUNNING = ['hunter', 'skirmisher', 'guard', 'coward'], AMBUSH_FT = 15;
 const doorSide = (w, p) => Math.sign((w[2] - w[0]) * (p.y - w[1]) - (w[3] - w[1]) * (p.x - w[0])); // which side of the door line a point is on
 const tokMid = t => ({ x: t.x + (t.size || 1) / 2, y: t.y + (t.size || 1) / 2 });
 function doorAmbushers(m, w) { // crawlers waiting on the far side, close to the door
@@ -36,9 +36,7 @@ aiPlanOne = (orig => function (m, reserved) {
 mobBashNow = (orig => function (d) {
   const m = tok(d.mobId), w = d.bashDoor && doorByKey(d.bashDoor), tried = m && !m.dead && w && w[4] === 'door' && !d.bashDone;
   const r = orig.apply(this, arguments); if (!tried) return r;
-  // loud: unaware Mobs that hear it join the fight
-  try { const f = soundField(doorSoundOrigins(w), BASH_NOISE_FT), heard = state.tokens.filter(o => o.kind === 'mob' && o !== m && !o.dead && inScene(o) && o.unaware && soundHears(f, o));
-    if (heard.length && state.combat.active) { heard.forEach(o => { delete o.unaware; delete o.engFresh; }); log(`👂 The pounding on the door brings ${heard.map(o => o.name).join(', ')} into the fight.`); } } catch (e) { console.warn('bash noise', e); }
+  // v.0431: no separate 'pounding pulls everyone in' here any more: each blow is ordinary noise and the crash is heard 30 ft (1480)
   // through: it bursts in and steps into the doorway
   if (w[4] === 'open' && !m.dead && num(m.size, 1) <= 1) {
     const [fx, fy] = doorFarCell(m, w), k = CK(fx, fy);

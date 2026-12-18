@@ -111,6 +111,13 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - Out of combat, crawlers get two spot checks per hidden Mob: one at first, one more within 10 ft.
 - Peeking through a door (or opening one quietly) is high risk: about 90% to be spotted with no Stealth, better with it. Mobs
   can't spot a peek in darkness without darkvision. A failed peek forfeits any surprise round.
+- **Door health (v.0431):** doors have health pips of 5 HP each plus DR: weak rough wooden door 2 pips/DR 2, wooden plank
+  3/3, double 4/4, iron-banded 5/5, heavy iron 7/8. A barricade adds pips (about its bonus ÷ 3, at least 1); a lock adds 1.
+  A blow is d20 + Str Mod vs 10: made it = full damage, missed = half, nat 1 = none, nat 20 = max (Nd6 + Str Mod; N = 1,
+  Large 2, Huge+ 3, for Mobs too). DR is subtracted each blow; explosives meet half the DR. Players only see Intact /
+  Damaged / Splintered; the rolls go to 🙈 Hidden rolls (🚪 Doors). Generated maps mix door kinds (mostly wooden).
+- **Door noise (v.0431):** each blow is ordinary noise (40 ft, Mobs investigate); only the door giving way is a loud crash,
+  and that carries just 30 ft. Breaking in no longer pulls the whole map in.
 - Door actions out of combat don't cost Explore clock time. Simultaneous door actions: first come, first served.
 - Barricading needs something: a movable object in range (difficulty by size) or an item. A Fabricate-crafted door brace
   (quality levels) takes 2 full Actions. Crawlers breaking a barricade add the Floor; Mobs roll vs door + barricade.

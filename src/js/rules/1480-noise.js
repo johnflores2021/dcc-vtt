@@ -1,7 +1,8 @@
 /* ---------- v.0296 (house rule, GM request): fights make noise ----------
    Not in the book: a light rule so a loud fight can pull in the room next door. It uses the same sound spreading as ✊ Knock
    (around walls, halved through closed doors and windows, stopped by 🧱 thick doors). Two levels:
-   • 🔊 Loud, 120 ft: gunshots, explosive/boom attacks and Spells, a door being bashed or broken through.
+   • 🔊 Loud, 120 ft: gunshots, explosive/boom attacks and Spells. (v.0431: a door giving way is loud but only 30 ft; each
+     blow on a door is ordinary noise.)
      An unaware Mob that hears it joins the fight and goes after whoever made the noise (like being spotted).
    • 🔉 Noise, 40 ft: ordinary fighting — any other attack (crawler or Mob), a trap going off.
      An unaware Mob that hears it investigates: in the next Declare it moves (one Move + Step) toward where it thinks the
@@ -11,13 +12,13 @@
    ⚙️ Toggles → 🔊 Noise wakes Mobs turns it off. You can still bring any Mob in (or leave it out) by hand. */
 const noiseOn = () => !state.noiseOff;
 const LOUD_RX = /gun|pistol|rifle|shotgun|flintlock|musket|revolver|firearm|blunderbuss|cannon|explo|boom|bomb|grenade|dynamite|thunder|fireball|blast/i;
-const NOISE_FT = { loud: 120, noise: 40 };
+const NOISE_FT = { loud: 120, noise: 40, crash: 30 }; // v.0431: crash = a door giving way: loud, but only 30 ft (GM: a broken door was pulling in the whole map)
 function makeNoise(level, at, by, what) { // at: {x, y, size?}; by: the token that made it (or null)
   if (IS_PLAYER || !noiseOn() || state.mode !== 'combat' || !at || at.x == null) return [];
   if (typeof checksPaused === 'function' && checksPaused()) return [];
   const s = Math.max(1, num(at.size, 1)), origins = [];
   for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) origins.push({ x: Math.round(at.x) + i, y: Math.round(at.y) + j });
-  const field = soundField(origins, NOISE_FT[level] || 40);
+  const field = soundField(origins, NOISE_FT[level] || 40); if (level === 'crash') level = 'loud'; // carries 30 ft, then acts like loud
   const heard = state.tokens.filter(m => m.kind === 'mob' && !m.dead && !m.hidden && inScene(m) && m.x != null && m !== by
     && (!state.combat.active || m.unaware) && soundHears(field, m));
   if (!heard.length) return [];
@@ -63,12 +64,12 @@ resolveDecl = (orig => function (d) {
 // doors being bashed (Mobs) or broken through (crawlers): loud
 doorBash = (orig => function (m, w) {
   const r = orig.apply(this, arguments);
-  try { const [x, y] = doorCells(w)[0].split(',').map(Number); makeNoise('loud', { x, y }, m, 'a door being bashed'); } catch (e) {}
+  try { const [x, y] = doorCells(w)[0].split(',').map(Number); makeNoise(r && r.ok ? 'crash' : 'noise', { x, y }, m, r && r.ok ? 'a door crashing in' : 'a door being battered'); } catch (e) {} // v.0431: each blow is ordinary noise (40 ft, Mobs investigate); the crash is loud but 30 ft
   return r;
 })(doorBash);
 doorAct = (orig => function (c, w, how) {
   const r = orig.apply(this, arguments);
-  try { if (how === 'breach' && !r) { const [x, y] = doorCells(w)[0].split(',').map(Number); makeNoise('loud', { x, y }, c, `${c.name} breaking through a door`); } } catch (e) {}
+  try { if (how === 'breach' && !r) { const [x, y] = doorCells(w)[0].split(',').map(Number), gave = w[4] === 'open'; makeNoise(gave ? 'crash' : 'noise', { x, y }, c, gave ? `${c.name} crashing through a door` : `${c.name} battering a door`); } } catch (e) {} // v.0431
   return r;
 })(doorAct);
 trapSpring = (orig => function (o, who) { const r = orig.apply(this, arguments); try { makeNoise('noise', o, who, `${o.name} going off`); } catch (e) {} return r; })(trapSpring);

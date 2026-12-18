@@ -6,7 +6,7 @@
    screen only (never the TV or decks, so a miss doesn't give a trap away):
    • a small "🔍 14 vs 13" tag floats up over the crawler (green spotted, grey missed), plus a short toast;
    • the 🔍 button on the top bar lists every roll: who, passive or search, the dice, the trap, spotted or missed, and when. */
-const HIDDEN_CATS = [['trap', '🔍 Traps'], ['listen', '👂 Listening'], ['stealth', '🤫 Stealth'], ['spot', '👁 Spotting']];
+const HIDDEN_CATS = [['trap', '🔍 Traps'], ['listen', '👂 Listening'], ['stealth', '🤫 Stealth'], ['spot', '👁 Spotting'], ['door', '🚪 Doors']]; // v.0431: door HP, DR and blows
 function hiddenLog(cat, x) { // x: { who: token, label, total, dc, nat, ok, dis, detail }
   if (IS_PLAYER) return; const c = x.who || {};
   const L = state.gmHidden = state.gmHidden || [];

@@ -488,6 +488,9 @@ function genApply(o) {
       mutate(() => {
         Object.assign(state.map, { cell: GEN_PX, offX: 0, offY: 0, cols: L.cols, rows: L.rows, width: im.naturalWidth, height: im.naturalHeight, gen: { ...o, doorArt: GEN_ART.set && GEN_ART.set.doorArt ? { ...GEN_ART.set.doorArt } : null, sig: (img || '').length } });
         state.walls = walls; state.lights = []; state.props = []; state.objects = []; state.safe = []; state.drops = []; state.fog.explored = []; state.fog.waterFine = {}; state.fog.water = {};
+        state.doorInfo = {}; // v.0431: each generated door is a kind (pips + DR, 1422); its art matches (1566). Floor 1-ish mix: mostly wood
+        { const R2 = genRng(L.seed + '|doorkinds'), mix = [['rough', 30], ['plank', 40], ['double', 12], ['banded', 13], ['iron', 5]], tot = mix.reduce((a, x) => a + x[1], 0);
+          state.walls.filter(w => w[4] === 'door').forEach(w => { let v = R2() * tot, k = 'plank'; for (const [kk, n] of mix) { if ((v -= n) < 0) { k = kk; break; } } dInfo(w).kind = k; }); }
         genFurnish(L, o);
         const here = state.tokens.filter(t => inScene(t) && !t.dead), crew = here.filter(t => t.kind === 'crawler'), mobs = here.filter(t => t.kind === 'mob');
         genFreeSpots(L, L.rooms[0], crew.length).forEach(([x, y], i) => { if (crew[i]) { crew[i].x = x; crew[i].y = y; } });
