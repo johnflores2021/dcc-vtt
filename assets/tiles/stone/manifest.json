@@ -328,50 +328,22 @@
    {
     "file": "light_wall_1.webp",
     "fx": 0.496,
-    "fy": 0.721,
-    "flame": "light_wall_1_flame.webp",
-    "fbox": [
-     0.414,
-     0.52,
-     0.586,
-     0.848
-    ]
+    "fy": 0.721
    },
    {
     "file": "light_wall_2.webp",
     "fx": 0.501,
-    "fy": 0.651,
-    "flame": "light_wall_2_flame.webp",
-    "fbox": [
-     0.41,
-     0.461,
-     0.59,
-     0.852
-    ]
+    "fy": 0.651
    },
    {
     "file": "light_wall_3.webp",
     "fx": 0.502,
-    "fy": 0.678,
-    "flame": "light_wall_3_flame.webp",
-    "fbox": [
-     0.414,
-     0.488,
-     0.586,
-     0.824
-    ]
+    "fy": 0.678
    },
    {
     "file": "light_wall_4.webp",
     "fx": 0.499,
-    "fy": 0.679,
-    "flame": "light_wall_4_flame.webp",
-    "fbox": [
-     0.406,
-     0.477,
-     0.598,
-     0.836
-    ]
+    "fy": 0.679
    }
   ],
   "wallx": [

@@ -1,4 +1,6 @@
 /* ---------- v.0427 (GM request): torches and braziers drawn on 🎲 generated maps ----------
+   v.0444 (GM request): the wall torches are back to the GM's original images, flame and all (no separate upright flame);
+   older boards that still name a split-off flame just skip it.
    Lights the generator places carry a `sprite` (1564-dungeon-generator, genFurnish): the art from the biome's light sheet
    (tools/cut_lights.py), the square it sits in and which way it faces (k quarter-turns; a wall torch's bracket is on the
    wall side of its square). The torch body turns to face its wall; the flame is a separate sprite that is always drawn
@@ -17,7 +19,7 @@ function genLightsHTML() {
     const url = f => `assets/tiles/${sp.dir}/${f}`, x = m.offX + sp.x * c, y = m.offY + sp.y * c, S = sp.s || 1, [ax, ay] = sp.a || [.5, .5], fs = c * .85 * S;
     // v.0428: the square turns to face the wall; inside it the sprite is drawn at size S, held at its anchor (wall edge, corner or middle)
     const body = `<div class="genLightSq" style="left:${x}px;top:${y}px;width:${c}px;height:${c}px;transform:rotate(${(sp.k || 0) * 90}deg)${live ? '' : ';filter:brightness(.35)'}"><img src="${url(sp.f)}" alt="" draggable="false" style="left:${ax * c * (1 - S)}px;top:${ay * c * (1 - S)}px;width:${c * S}px;height:${c * S}px"></div>`;
-    const flame = sp.fl && live ? `<img class="genFlame" src="${url(sp.fl)}" alt="" draggable="false" style="left:${m.offX + (sp.h ? sp.h[0] : l.x) * c - fs / 2}px;top:${m.offY + (sp.h ? sp.h[1] : l.y) * c - fs * (sp.h ? .64 : .62)}px;width:${fs}px;height:${fs}px;animation-delay:${-(i * 0.37) % 2}s">` : ''; // v.0440: with sp.h, the flame's base sits on the torch head
+    const flame = sp.fl && live ? `<img class="genFlame" src="${url(sp.fl)}" alt="" draggable="false" onerror="this.remove()" style="left:${m.offX + (sp.h ? sp.h[0] : l.x) * c - fs / 2}px;top:${m.offY + (sp.h ? sp.h[1] : l.y) * c - fs * (sp.h ? .64 : .62)}px;width:${fs}px;height:${fs}px;animation-delay:${-(i * 0.37) % 2}s">` : ''; // v.0440: with sp.h, the flame's base sits on the torch head
     return body + flame;
   }).join('');
 }

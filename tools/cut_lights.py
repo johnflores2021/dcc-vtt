@@ -81,7 +81,7 @@ def cut(sheet, theme):
     print(theme, {k: [(d['fx'], d['fy']) for d in v] for k, v in out.items()})
 
 
-def cut_row(sheet, theme, kind='wall', skip=()):
+def cut_row(sheet, theme, kind='wall', skip=(), whole=False):
     """v.0427: a single row of 5 wall torches (the GM's second, better torch sheet), replacing that kind's sprites.
     Cells are the row split in five; each is made square (padded at the bottom) so the bracket stays on the top edge."""
     im = np.asarray(Image.open(sheet).convert('RGB')); H, W = im.shape[:2]; cw = W / 5
@@ -93,6 +93,11 @@ def cut_row(sheet, theme, kind='wall', skip=()):
         sq = np.zeros((side, side, 4), np.uint8); sq[:h, (side - w) // 2:(side - w) // 2 + w] = cell
         px = np.asarray(Image.fromarray(sq, 'RGBA').resize((SIZE, SIZE), Image.LANCZOS))
         name = f'light_{kind}_{len(lst) + 1}.webp'; fx, fy = flame(px)
+        if whole:  # v.0444 (GM request): keep the painted flame on the torch (no separate upright flame)
+            Image.fromarray(px, 'RGBA').save(os.path.join(root, name), quality=90)
+            ff = os.path.join(root, name.replace('.webp', '_flame.webp'))
+            if os.path.exists(ff): os.remove(ff)
+            lst.append({'file': name, 'fx': fx, 'fy': fy}); continue
         body, fl, box = split_flame(px, fx, fy, flip=True)
         Image.fromarray(body, 'RGBA').save(os.path.join(root, name), quality=90)
         fname = name.replace('.webp', '_flame.webp'); Image.fromarray(fl, 'RGBA').save(os.path.join(root, fname), quality=90)
@@ -103,6 +108,6 @@ def cut_row(sheet, theme, kind='wall', skip=()):
 if __name__ == '__main__':
     if '--row' in sys.argv:  # python tools/cut_lights.py SHEET THEME --row [--skip 4]  (skip is 1-based)
         a = [x for x in sys.argv[1:] if not x.startswith('--')]; sk = {int(sys.argv[sys.argv.index('--skip') + 1]) - 1} if '--skip' in sys.argv else set()
-        cut_row(a[0], a[1], skip=sk); sys.exit(0)
+        cut_row(a[0], a[1], skip=sk, whole='--whole' in sys.argv); sys.exit(0)  # --whole: flame stays on the torch
     if len(sys.argv) < 3: print(__doc__); sys.exit(1)
     cut(sys.argv[1], sys.argv[2])

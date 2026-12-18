@@ -260,6 +260,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   bracket, `sprite.h`), so sideways torches no longer have fire floating beside them.
   v.0443: only the GM's four newest wall torches are used (`GEN_TORCH_ONLY`; no fire basket, corner torches, braziers or
   candle pieces; a corner spot gets a wall torch). The painted flame is a still image; the flicker comes from the light.
+  v.0444: the four torches are the GM's original images with the flame still on them (`cut_lights.py --row --skip 4
+  --whole`), no split-off flame.
   **Puddles (v.0434):** pools of water on generated maps are the GM's painted puddles (`tools/cut_puddles.py SHEET THEME`:
   a 5x4 magenta sheet; rows 1-3 free-standing puddles, row 4 straight-edged pieces for walls, not used yet). The cutter makes
   the water body see-through (floor shows) and keeps the rim bright, and writes each puddle's 32x32 shape mask. The generator
