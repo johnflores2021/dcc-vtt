@@ -85,7 +85,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   acting first; mid-fight the newly alerted Mobs get a free move-only scramble, then the crawler keeps their remaining Actions.
 - When Mobs notice crawlers out of combat they engage automatically and the fight jumps to Declare with Mob actions queued.
 - The GM dragging a Mob into view outside a fight triggers nothing.
-- During combat Setup (Step 0) players can't move their crawlers from the deck; the GM places everyone (v.0440).
+- During combat Setup (Step 0) players can't move their crawlers from the deck; the GM places everyone (v.0440). Nor in
+  Clean Up (v.0451): crawlers move in Act (and plan a 10 ft Step in React).
 - A crawler's 10 ft Step taken during Evade happens after the Mob attacks resolve (Mobs keep their declared move).
 - Mob attack Debuffs apply automatically. A crawler who doesn't roll an Evade counts as hit: "On a Fail" Debuffs apply,
   Major/Critical Fail ones don't.
@@ -112,6 +113,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - Out of combat, crawlers get two spot checks per hidden Mob: one at first, one more within 10 ft.
 - Peeking through a door (or opening one quietly) is high risk: about 90% to be spotted with no Stealth, better with it. Mobs
   can't spot a peek in darkness without darkvision. A failed peek forfeits any surprise round.
+  What a peek reveals depends on the light in the room beyond (a Mob in light is seen even from a dark hall; v.0451);
+  whether Mobs notice the peeker depends on the light where the peeker stands.
 - **Door health (v.0431):** doors have health pips of 5 HP each plus DR: weak rough wooden door 2 pips/DR 2, wooden plank
   3/3, double 4/4, iron-banded 5/5, heavy iron 7/8. A barricade adds pips (about its bonus ÷ 3, at least 1); a lock adds 1.
   A blow is d20 + Str Mod vs 10: made it = full damage, missed = half, nat 1 = none, nat 20 = max (Nd6 + Str Mod; N = 1,
@@ -188,6 +191,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   treasure, traps, torches, darkness, monsters; biome, Mobs from; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
   (walls, doors, lights, props, fog and brushes) sit behind 🛠 Advanced edit. No Ruler or Fit buttons.
   The Edit bar has 📢 Publish, ✅ Done: go live, ↩ Discard and 🗑️ Clear canvas (v.0449: same as Blank canvas; Mobs go, crawlers stay).
+  v.0451: nothing is explored (fog uncovered) while in Edit mode, so generating a map or dragging crawlers around while
+  editing doesn't reveal anything; exploring starts from where the crawlers stand once it's live.
 - **Lighting look (v.0429):** smooth darkness with soft light pools (full light to a light's radius, dim to twice it, the
   same numbers as `lightLevelAt`), each pool cut off by walls so corners and the far side of walls stay in shadow; warm
   glow with a brighter core. Players see it darker than the GM. Generated maps get a light mood shade even when Lit (look

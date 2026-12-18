@@ -75,3 +75,21 @@ scenario('Maps', 'Raised and sunken floor shows on the map', 'The GM paints a ra
   T.check('flat floor far away is untouched', px(12.5, 8.5)[3] === 0);
   mutate(() => { state.fog.elev = {}; }); await T.wait(200); T.check('flattened: the layer goes', document.getElementById('heightLayer').style.display === 'none');
 });
+/* ---------- v.0451 (GM reports) ---------- */
+scenario('Doors', 'Peeking into a lit room from a dark hall', 'Testy stands in a dark hallway and peeks into a torch-lit room with a Goblin in it: he sees the Goblin, because the light that matters is over there. With the room dark too, he makes out nothing.', async T => {
+  T.board({ cols: 20, rows: 12, walls: ONE_DOOR(8, 4) }); const c = T.crawler({ name: 'Testy', x: 7, y: 4 }), g = T.mob({ name: 'Goblin', x: 12, y: 4, unaware: true });
+  mutate(() => { state.mode = 'combat'; state.fog.ambient = 'dark'; state.fog.darkPct = 100; state.lights = [{ id: 'L1', x: 12.5, y: 4.5, r: 3, color: '#ffb057', name: 'Torch' }]; }); T.show();
+  T.check('Testy stands in the dark', lightOf(c) === 'dark'); T.check('the Goblin stands in light', lightOf(g) !== 'dark');
+  mutate(() => doorAct(c, doorW(), 'peek')); await T.wait(300);
+  T.check('he sees the Goblin through the gap', /sees Goblin/.test(state.log.slice(-6).join(' | ')), state.log.slice(-3).join(' | '));
+  T.board({ cols: 20, rows: 12, walls: ONE_DOOR(8, 4) }); const c2 = T.crawler({ name: 'Testy', x: 7, y: 4 }); T.mob({ name: 'Goblin', x: 12, y: 4, unaware: true });
+  mutate(() => { state.mode = 'combat'; state.fog.ambient = 'dark'; state.fog.darkPct = 100; state.lights = []; }); T.show(); mutate(() => doorAct(c2, doorW(), 'peek')); await T.wait(300);
+  T.check('with the room dark, nothing (too dark)', /too dark/.test(state.log.slice(-6).join(' | ')), state.log.slice(-3).join(' | '));
+});
+scenario('Rounds & board', 'No moving from the deck in Clean Up', 'In Clean Up (the last step of a round) Testy’s player tries to walk him from the deck: he stays put. Moving is for Act.', async T => {
+  T.board({ cols: 16, rows: 10 }); const c = T.crawler({ name: 'Testy', x: 2, y: 5 }), g = T.mob({ name: 'Goblin', x: 13, y: 5 }); T.show();
+  mutate(() => { state.claims = state.claims || {}; state.claims[c.id] = { dev: 'scn' }; }); await T.fight(g);
+  while (state.combat.step !== 4) await T.next(1);
+  handleRequest({ kind: 'deckMove', crawlerId: c.id, dev: 'scn', x: 2, y: 3 }); await T.wait(200);
+  T.check('Testy stays put in Clean Up', c.y === 5, `${c.x},${c.y}`);
+});

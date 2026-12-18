@@ -153,8 +153,14 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
     w[4] = 'open'; const eye = doorEye(c);
     // v.0270 (GM note): darkness works both ways. Standing in the dark, too dark for the Mobs to see you, you can't make them
     // out either, unless you see in the dark (Darkvision and the like). A Mob standing in the dark stays unseen too.
-    const tooDark = !seesInDark(c) && lightOf(eye) === 'dark';
-    const seen = tooDark ? [] : state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && distFt(eye, m) <= 120 && losOK(eye, m) && (lightOf(m) !== 'dark' || seesInDark(c)));
+    /* v.0451 (GM report: a peek was decided by the light where the crawler stood, not the room they looked into): what you make
+       out through the gap depends on the light over there. A Mob standing in light is seen even if you're in a dark hallway; one
+       standing in the dark isn't, unless you see in the dark. "Too dark" means the floor just past the door is dark. (Whether
+       the Mobs notice YOU still depends on the light where you stand, below.) */
+    const L = Math.hypot(w[2] - w[0], w[3] - w[1]) || 1, nx = -(w[3] - w[1]) / L, ny = (w[2] - w[0]) / L, mid = doorMid(w), cx = eye.x + (eye.size || 1) / 2, cy = eye.y + (eye.size || 1) / 2;
+    const sgn = ((cx - mid.x) * nx + (cy - mid.y) * ny) > 0 ? -1 : 1, farLight = lightLevelAt(mid.x + nx * sgn * .7, mid.y + ny * sgn * .7);
+    const seen = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && distFt(eye, m) <= 120 && losOK(eye, m) && (lightOf(m) !== 'dark' || seesInDark(c)));
+    const tooDark = !seen.length && !seesInDark(c) && farLight === 'dark';
     // v.0238 (GM request): a Mob only notices a peek or a quiet open if it could actually see you: within 120 ft, and not if
     // you're in darkness, unless it sees in the dark (Darkvision and the like). Same sight rule as Mobs joining a fight.
     const watchers = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && losOK(m, eye) && (!state.combat.active || m.unaware)

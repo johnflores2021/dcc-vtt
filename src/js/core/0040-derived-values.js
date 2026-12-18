@@ -39,6 +39,8 @@ function tidy() {
   state.tokens.forEach(clampTok);
   if (state.log.length > 80) state.log = state.log.slice(-80);
   if (exploringParty() && !state.party.set) gatherParty();
-  if (state.fog && state.fog.on) { const ex = new Set(state.fog.explored), n = ex.size; litCells().forEach(k => ex.add(k)); if (ex.size !== n) state.fog.explored = [...ex]; }
+  // v.0451 (GM report: after generating a new map the crawlers had uncovered far too much): while the GM is in ✏️ Edit mode
+  // (dragging tokens anywhere, generating maps) nothing gets explored; it starts again from where the crawlers stand once live.
+  if (state.fog && state.fog.on && !(typeof editOn === 'function' && editOn())) { const ex = new Set(state.fog.explored), n = ex.size; litCells().forEach(k => ex.add(k)); if (ex.size !== n) state.fog.explored = [...ex]; }
 }
 

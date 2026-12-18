@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0450</title>
+<title>DCC VTT — Combat Core v.0451</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1510,7 +1510,9 @@ function tidy() {
   state.tokens.forEach(clampTok);
   if (state.log.length > 80) state.log = state.log.slice(-80);
   if (exploringParty() && !state.party.set) gatherParty();
-  if (state.fog && state.fog.on) { const ex = new Set(state.fog.explored), n = ex.size; litCells().forEach(k => ex.add(k)); if (ex.size !== n) state.fog.explored = [...ex]; }
+  // v.0451 (GM report: after generating a new map the crawlers had uncovered far too much): while the GM is in ✏️ Edit mode
+  // (dragging tokens anywhere, generating maps) nothing gets explored; it starts again from where the crawlers stand once live.
+  if (state.fog && state.fog.on && !(typeof editOn === 'function' && editOn())) { const ex = new Set(state.fog.explored), n = ex.size; litCells().forEach(k => ex.add(k)); if (ex.size !== n) state.fog.explored = [...ex]; }
 }
 
 /* ---------- Dice ---------- */
@@ -13375,7 +13377,9 @@ moveRules = (orig => function (t, d, alt) { if (setupOn()) return true; return o
 trapsCheck = (orig => function () { if (setupOn()) { (state.objects || []).forEach(o => { if (o.trap) delete o.trap.inside; }); for (const k of Object.keys(trapLast)) delete trapLast[k]; return; } return orig(); })(trapsCheck);
 /* v.0440 (GM report: crawlers could move their pieces in the combat Setup step, before the fight had started): decks can't move
    a crawler while the GM is setting up (Edit, 🧩 Setup, or combat Step 0 Setup); the GM still places everyone. */
-deckMoveCrawler = (orig => function (t, x, y) { if (setupOn() || (state.combat.active && state.combat.setup)) return deckNote(t, 'The GM is setting up the battle map. Hang on.'); return orig(t, x, y); })(deckMoveCrawler);
+deckMoveCrawler = (orig => function (t, x, y) { if (setupOn() || (state.combat.active && state.combat.setup)) return deckNote(t, 'The GM is setting up the battle map. Hang on.');
+  if (state.combat.active && state.combat.round > 0 && state.combat.step === 4) return deckNote(t, 'Clean Up: no moving now. Crawlers move in Step 4 (Act).'); // v.0451 (GM report: crawlers could still move outside their phase)
+  return orig(t, x, y); })(deckMoveCrawler);
 act = (orig => function (name, id, el) {
   if (name === 'setupToggle') { mutate(() => { state.setupMode = !state.setupMode; log(state.setupMode ? '🧩 Setup: tokens go anywhere (walls don\'t block, traps don\'t fire).' : '🧩 Setup done.'); }); toast(state.setupMode ? '🧩 Setup on: drag tokens anywhere. Click Setup again when you\'re done.' : '🧩 Setup off: walls block again.'); return; }
   if ((name === 'startCombat' || name === 'startSurprise') && state.setupMode) { state.setupMode = false; log('🧩 Setup done.'); }
@@ -18575,8 +18579,14 @@ function doorAct(c, w, how) { // GM side; returns a message for the deck, or '' 
     w[4] = 'open'; const eye = doorEye(c);
     // v.0270 (GM note): darkness works both ways. Standing in the dark, too dark for the Mobs to see you, you can't make them
     // out either, unless you see in the dark (Darkvision and the like). A Mob standing in the dark stays unseen too.
-    const tooDark = !seesInDark(c) && lightOf(eye) === 'dark';
-    const seen = tooDark ? [] : state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && distFt(eye, m) <= 120 && losOK(eye, m) && (lightOf(m) !== 'dark' || seesInDark(c)));
+    /* v.0451 (GM report: a peek was decided by the light where the crawler stood, not the room they looked into): what you make
+       out through the gap depends on the light over there. A Mob standing in light is seen even if you're in a dark hallway; one
+       standing in the dark isn't, unless you see in the dark. "Too dark" means the floor just past the door is dark. (Whether
+       the Mobs notice YOU still depends on the light where you stand, below.) */
+    const L = Math.hypot(w[2] - w[0], w[3] - w[1]) || 1, nx = -(w[3] - w[1]) / L, ny = (w[2] - w[0]) / L, mid = doorMid(w), cx = eye.x + (eye.size || 1) / 2, cy = eye.y + (eye.size || 1) / 2;
+    const sgn = ((cx - mid.x) * nx + (cy - mid.y) * ny) > 0 ? -1 : 1, farLight = lightLevelAt(mid.x + nx * sgn * .7, mid.y + ny * sgn * .7);
+    const seen = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && distFt(eye, m) <= 120 && losOK(eye, m) && (lightOf(m) !== 'dark' || seesInDark(c)));
+    const tooDark = !seen.length && !seesInDark(c) && farLight === 'dark';
     // v.0238 (GM request): a Mob only notices a peek or a quiet open if it could actually see you: within 120 ft, and not if
     // you're in darkness, unless it sees in the dark (Darkvision and the like). Same sight rule as Mobs joining a fight.
     const watchers = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && losOK(m, eye) && (!state.combat.active || m.unaware)
@@ -27807,6 +27817,24 @@ scenario('Maps', 'Raised and sunken floor shows on the map', 'The GM paints a ra
   T.check('flat floor far away is untouched', px(12.5, 8.5)[3] === 0);
   mutate(() => { state.fog.elev = {}; }); await T.wait(200); T.check('flattened: the layer goes', document.getElementById('heightLayer').style.display === 'none');
 });
+/* ---------- v.0451 (GM reports) ---------- */
+scenario('Doors', 'Peeking into a lit room from a dark hall', 'Testy stands in a dark hallway and peeks into a torch-lit room with a Goblin in it: he sees the Goblin, because the light that matters is over there. With the room dark too, he makes out nothing.', async T => {
+  T.board({ cols: 20, rows: 12, walls: ONE_DOOR(8, 4) }); const c = T.crawler({ name: 'Testy', x: 7, y: 4 }), g = T.mob({ name: 'Goblin', x: 12, y: 4, unaware: true });
+  mutate(() => { state.mode = 'combat'; state.fog.ambient = 'dark'; state.fog.darkPct = 100; state.lights = [{ id: 'L1', x: 12.5, y: 4.5, r: 3, color: '#ffb057', name: 'Torch' }]; }); T.show();
+  T.check('Testy stands in the dark', lightOf(c) === 'dark'); T.check('the Goblin stands in light', lightOf(g) !== 'dark');
+  mutate(() => doorAct(c, doorW(), 'peek')); await T.wait(300);
+  T.check('he sees the Goblin through the gap', /sees Goblin/.test(state.log.slice(-6).join(' | ')), state.log.slice(-3).join(' | '));
+  T.board({ cols: 20, rows: 12, walls: ONE_DOOR(8, 4) }); const c2 = T.crawler({ name: 'Testy', x: 7, y: 4 }); T.mob({ name: 'Goblin', x: 12, y: 4, unaware: true });
+  mutate(() => { state.mode = 'combat'; state.fog.ambient = 'dark'; state.fog.darkPct = 100; state.lights = []; }); T.show(); mutate(() => doorAct(c2, doorW(), 'peek')); await T.wait(300);
+  T.check('with the room dark, nothing (too dark)', /too dark/.test(state.log.slice(-6).join(' | ')), state.log.slice(-3).join(' | '));
+});
+scenario('Rounds & board', 'No moving from the deck in Clean Up', 'In Clean Up (the last step of a round) Testy’s player tries to walk him from the deck: he stays put. Moving is for Act.', async T => {
+  T.board({ cols: 16, rows: 10 }); const c = T.crawler({ name: 'Testy', x: 2, y: 5 }), g = T.mob({ name: 'Goblin', x: 13, y: 5 }); T.show();
+  mutate(() => { state.claims = state.claims || {}; state.claims[c.id] = { dev: 'scn' }; }); await T.fight(g);
+  while (state.combat.step !== 4) await T.next(1);
+  handleRequest({ kind: 'deckMove', crawlerId: c.id, dev: 'scn', x: 2, y: 3 }); await T.wait(200);
+  T.check('Testy stays put in Clean Up', c.y === 5, `${c.x},${c.y}`);
+});
 /* ---------- v.0439 (GM request): crawlers see the dice for the damage a Mob does to them ----------
    Until now only a crawler's own attacks (and traps) showed damage dice; a Mob's hit just changed the Health Bar. Now, when a
    Mob's attack lands on a crawler in Resolve (Evaded or not), the hit goes into the 🎲 Rolls box on the decks as a damage
@@ -27923,7 +27951,7 @@ function renderHeightShade() {
 renderBoard = (orig => function (...a) { const r = orig(...a); try { renderHeightShade(); } catch (x) { console.warn('height shading', x); } return r; })(renderBoard);
 document.head.insertAdjacentHTML('beforeend', `<style>#heightLayer{position:absolute;left:0;top:0;pointer-events:none}</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0450';
+const APP_VERSION = 'v.0451';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
