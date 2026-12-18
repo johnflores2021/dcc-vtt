@@ -85,6 +85,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   acting first; mid-fight the newly alerted Mobs get a free move-only scramble, then the crawler keeps their remaining Actions.
 - When Mobs notice crawlers out of combat they engage automatically and the fight jumps to Declare with Mob actions queued.
 - The GM dragging a Mob into view outside a fight triggers nothing.
+- During combat Setup (Step 0) players can't move their crawlers from the deck; the GM places everyone (v.0440).
 - A crawler's 10 ft Step taken during Evade happens after the Mob attacks resolve (Mobs keep their declared move).
 - Mob attack Debuffs apply automatically. A crawler who doesn't roll an Evade counts as hit: "On a Fail" Debuffs apply,
   Major/Critical Fail ones don't.

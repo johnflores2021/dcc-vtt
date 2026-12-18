@@ -3,7 +3,9 @@
 const setupOn = () => editOn() || (!!state.setupMode && state.mode === 'combat' && !state.combat.active); // v.0098: ✏️ Edit mode does this too
 moveRules = (orig => function (t, d, alt) { if (setupOn()) return true; return orig(t, d, alt); })(moveRules);
 trapsCheck = (orig => function () { if (setupOn()) { (state.objects || []).forEach(o => { if (o.trap) delete o.trap.inside; }); for (const k of Object.keys(trapLast)) delete trapLast[k]; return; } return orig(); })(trapsCheck);
-deckMoveCrawler = (orig => function (t, x, y) { if (setupOn()) return deckNote(t, 'The GM is setting up the battle map. Hang on.'); return orig(t, x, y); })(deckMoveCrawler);
+/* v.0440 (GM report: crawlers could move their pieces in the combat Setup step, before the fight had started): decks can't move
+   a crawler while the GM is setting up (Edit, 🧩 Setup, or combat Step 0 Setup); the GM still places everyone. */
+deckMoveCrawler = (orig => function (t, x, y) { if (setupOn() || (state.combat.active && state.combat.setup)) return deckNote(t, 'The GM is setting up the battle map. Hang on.'); return orig(t, x, y); })(deckMoveCrawler);
 act = (orig => function (name, id, el) {
   if (name === 'setupToggle') { mutate(() => { state.setupMode = !state.setupMode; log(state.setupMode ? '🧩 Setup: tokens go anywhere (walls don\'t block, traps don\'t fire).' : '🧩 Setup done.'); }); toast(state.setupMode ? '🧩 Setup on: drag tokens anywhere. Click Setup again when you\'re done.' : '🧩 Setup off: walls block again.'); return; }
   if ((name === 'startCombat' || name === 'startSurprise') && state.setupMode) { state.setupMode = false; log('🧩 Setup done.'); }

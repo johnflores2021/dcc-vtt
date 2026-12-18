@@ -53,3 +53,14 @@ scenario('Crawlers', 'A Mob’s damage dice reach the crawler it hits', 'A Gobli
   T.check('and what she took (no Evade: all of it)', h && h.took === h.rolled && h.tier === 'no Evade');
   const ps = playerState(); T.check('decks get it, without the Mob’s to-hit', (ps.mobHits || []).some(x => x.id === h.id) && !('hit' in (ps.mobHits || [])[0]));
 });
+/* ---------- v.0440 (GM report): crawlers moved their own pieces during combat Setup ---------- */
+scenario('Rounds & board', 'No moving from the deck during Setup', 'The GM starts a fight: in Step 0 (Setup) Testy’s player tries to drag him from the deck and he stays put (the GM places everyone). Once Round 1 is on, in Act, he can walk.', async T => {
+  T.board({ cols: 16, rows: 10 }); const c = T.crawler({ name: 'Testy', x: 2, y: 5 }), g = T.mob({ name: 'Goblin', x: 13, y: 5 }); T.show();
+  mutate(() => { state.claims = state.claims || {}; state.claims[c.id] = { dev: 'scn' }; startCombat(false); });
+  T.check('the fight is in Setup', state.combat.active && !!state.combat.setup);
+  handleRequest({ kind: 'deckMove', crawlerId: c.id, dev: 'scn', x: 4, y: 5 }); await T.wait(200);
+  T.check('Testy stays put in Setup', c.x === 2 && c.y === 5, `${c.x},${c.y}`);
+  delete g.unaware; mutate(() => nextStep()); mobAiPlanAll(); while (state.combat.step !== 3) await T.next(1);
+  handleRequest({ kind: 'deckMove', crawlerId: c.id, dev: 'scn', x: 2, y: 3 }); await T.wait(200);
+  T.check('in Act he can move', c.y === 3, `${c.x},${c.y} step ${state.combat.step} setup ${state.combat.setup} note ${JSON.stringify((state.deckNotes || {})[c.id])} act ${c.actions}`);
+});
