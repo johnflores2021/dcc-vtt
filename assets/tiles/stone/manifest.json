@@ -286,5 +286,41 @@
     "lu": "flat_crumbling_lu.webp"
    }
   }
+ },
+ "doors": {
+  "closed": [
+   "door_closed_1.webp",
+   "door_closed_2.webp",
+   "door_closed_3.webp",
+   "door_closed_4.webp",
+   "door_closed_5.webp"
+  ],
+  "open": [
+   "door_open_1.webp",
+   "door_open_2.webp",
+   "door_open_3.webp",
+   "door_open_4.webp",
+   "door_open_5.webp"
+  ],
+  "broken": [
+   "door_broken_1.webp",
+   "door_broken_2.webp",
+   "door_broken_3.webp",
+   "door_broken_4.webp",
+   "door_broken_5.webp"
+  ],
+  "portcullis": "door_portcullis.webp",
+  "portcullisUp": "door_portcullisUp.webp",
+  "arch": "door_arch.webp",
+  "barricade": "door_barricade.webp",
+  "secret": "door_secret.webp",
+  "geom": {
+   "y": 0.5,
+   "gap0": 0.3359,
+   "gap1": 0.668,
+   "post": 0.2031,
+   "outer0": 0.1016,
+   "outer1": 0.9023
+  }
  }
 }

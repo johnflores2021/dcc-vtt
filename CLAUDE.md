@@ -208,6 +208,11 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   the wall end is the fallback. A second corner sheet (`--corners`: rows of bottom-left,
   bottom-right, top-right inside corners, then blocks) gives each direction its own painted corner and the bottom-wall
   thickness (v.0419); directions without art mirror the top-left corner. Stone has them; other biomes fall back to strips until their sheets come in.
+  **Live doors (v.0426):** generated maps don't paint doors into the picture; `src/js/map/1566-gen-doors.js` draws each
+  door on top from a flat door sheet (`tools/cut_doors.py SHEET THEME`: rows closed ×5, open ×5, smashed ×5, then
+  portcullis down/up, archway, barricade, secret), showing closed / open / smashed / barricaded from the real door state on
+  every screen, under the fog. The art's wall stubs sit on the doorway's corners; the door markers go see-through over it.
+  Biomes without a door sheet borrow Stone's. Library maps are untouched.
   Solid rock between rooms: `tools/add_texture.py IMAGE THEME rock` paints it as one continuous darkened texture too
   (v.0425, spans 8 squares; Stone has one, other biomes still use rock tiles).
   Rules and walls come from the same map data either way. All six biomes have textures (brick, tile and carpet ones shift by whole squares so their
@@ -236,6 +241,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - **Focus: the Stone dungeon (first-floor) look first.** New map art and features (doors, torches, details) are built and
   polished on Stone only until the look and the process are ironed out; other biomes get their sheets afterwards and borrow
   Stone's pieces meanwhile (GM, Dec 2026).
+- Remake the floor stickers (rubble, bones, puddles, stairs, saferoom tile…) as cut-out objects with no background, so they
+  sit on any floor without a halo (GM, later).
 - Make each biome's walls look more distinct (GM: the six flat-wall sets are a bit samey; fine for now, revisit once the
   generator is fully in the game).
 - Shops overhaul (incl. ammo packs like a box of 20 bullets).

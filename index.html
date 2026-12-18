@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0425</title>
+<title>DCC VTT — Combat Core v.0426</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -26772,10 +26772,12 @@ function genLoadArt(theme) { // assets/tiles/<theme>/manifest.json, written by t
     const tex = Object.entries(m.textures || {}); // v.0412: seamless ground textures (tools/add_texture.py) for the continuous floor
     const fw = m.flatwalls, fwl = fw ? [...fw.straight.map((f, i) => ['s', i, f]), ...Object.entries(fw.corners).flatMap(([st, ds]) => Object.entries(ds).map(([d, f]) => [st, d, f]))] : []; // v.0421: flat top-down walls
     if (fw) set.fw = { thick: fw.thick, centre: fw.centre, straight: [], corners: {} };
+    if (m.doors) set.doorArt = { ...m.doors, dir: theme }; // v.0426: live door pieces (tools/cut_doors.py), drawn by 1566-gen-doors
     const wl = Object.entries(m.walls || {}).filter(([k]) => k !== 'thick'); if (m.walls && m.walls.thick) set.wthick = m.walls.thick; // v.0417: walls-only pieces (tools/cut_walls.py)
     return Promise.all([...m.tiles.map((t, i) => load(t.file).then(im => { got[i] = im; })), ...tex.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['tex_' + k] = ims; })), ...fwl.map(([a, b, f]) => load(f).then(im => { if (!im) return; if (a === 's') set.fw.straight.push(im); else (set.fw.corners[a] = set.fw.corners[a] || {})[b] = im; })), ...wl.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['wl_' + k] = ims; }))])
       .then(() => { m.tiles.forEach((t, i) => { if (got[i]) (set[t.kind] = set[t.kind] || []).push(got[i]); }); return (GEN_ART.set = Object.keys(set).length ? set : null); }); // manifest order, so a seed always draws the same art
-  }).catch(() => null);
+  }).then(set => { if (!set || set.doorArt || theme === 'stone') return set; // v.0426: biomes without door art borrow Stone's (GM: polish Stone first)
+    return fetch('assets/tiles/stone/manifest.json').then(r => r.json()).then(m => { if (m.doors) set.doorArt = { ...m.doors, dir: 'stone' }; return set; }).catch(() => set); }).catch(() => null);
 }
 // which sides of a floor square are walled: N=1 E=2 S=4 W=8; the art piece and how far to turn it (quarter turns clockwise)
 const genRot = (m, r) => { for (let i = 0; i < r; i++) m = ((m << 1) | (m >> 3)) & 15; return m; };
@@ -26982,7 +26984,7 @@ function genRender(L, theme) {
     const straight = n === 2 && (q[0] === q[1] || q[0] === q[2]); // a straight wall passes through: no cap needed
     if (n && n < 4 && !(set && straight) && !TX) { const w1 = set && set.wall1 && set.wall1[0]; // v.0410: caps cut from the biome's own wall art, so they match it
       if (w1) g.drawImage(w1, w1.naturalWidth * .4, w1.naturalHeight * .02, w1.naturalWidth * .2, w1.naturalHeight * .2, x * s - T / 2, y * s - T / 2, T, T); else g.fillRect(x * s - T / 2, y * s - T / 2, T, T); } }
-  for (const d of L.doors) { const pool = set && set.door; // doors: a wooden plank across the doorway
+  for (const d of (set && set.doorArt ? [] : L.doors)) { const pool = set && set.door; // doors: a wooden plank across the doorway (v.0426: only when there's no live door art)
     const hz = d.d === 'N' || d.d === 'S', ex = d.d === 'E' ? d.x + 1 : d.x, ey = d.d === 'S' ? d.y + 1 : d.y, x0 = ex * s, y0 = ey * s;
     if (pool && pool.length) { const im = pool[0], sh = im.naturalHeight * .26; // the door tile's middle band (door and posts), laid across the doorway
       g.save(); g.translate(x0 + (hz ? s / 2 : 0), y0 + (hz ? 0 : s / 2)); if (!hz) g.rotate(Math.PI / 2); g.drawImage(im, 0, im.naturalHeight * .37, im.naturalWidth, sh, -s / 2, -s * .13, s, s * .26); g.restore(); continue; }
@@ -27042,7 +27044,7 @@ function genApply(o) {
     im.onload = () => {
       mapImage = img;
       mutate(() => {
-        Object.assign(state.map, { cell: GEN_PX, offX: 0, offY: 0, cols: L.cols, rows: L.rows, width: im.naturalWidth, height: im.naturalHeight, gen: { ...o } });
+        Object.assign(state.map, { cell: GEN_PX, offX: 0, offY: 0, cols: L.cols, rows: L.rows, width: im.naturalWidth, height: im.naturalHeight, gen: { ...o, doorArt: GEN_ART.set && GEN_ART.set.doorArt ? { ...GEN_ART.set.doorArt } : null, sig: (img || '').length } });
         state.walls = walls; state.lights = []; state.props = []; state.objects = []; state.safe = []; state.drops = []; state.fog.explored = []; state.fog.waterFine = {}; state.fog.water = {};
         genFurnish(L, o);
         const here = state.tokens.filter(t => inScene(t) && !t.dead), crew = here.filter(t => t.kind === 'crawler'), mobs = here.filter(t => t.kind === 'mob');
@@ -27153,8 +27155,53 @@ scenario('Maps', 'Generator layouts and set pieces: caves, maze, mixed; stairs, 
   T.check('knee-deep and deep water both appear', W.includes('water') && W.includes('deep'), `${W.filter(v => v === 'water').length} shallow, ${W.filter(v => v === 'deep').length} deep`);
 });
 
+/* ---------- v.0426 (GM request): live doors on 🎲 generated maps ----------
+   The old doors were painted into the map picture, so an opened door still looked shut (only the little marker changed),
+   and their angled art clashed with the flat top-down walls. Now the generator leaves doorways empty in the picture and
+   this layer draws each door on top, from the GM's flat door sheet (tools/cut_doors.py), showing what the door is doing:
+   closed, open (swung on its hinge), smashed (1449-smashed-doors), or barricaded (1447-barricades). It reads the same door
+   state every screen already gets, so the GM screen, the TV, decks and online rooms all show the same door.
+   It sits under the fog and token layers, and players only see doors in squares their crawlers have explored or can see,
+   the same rule as the door markers. Each door keeps one of the sheet's five styles (picked from its position, so it
+   never changes). The art's little wall stubs line up with the doorway's two corners. Library maps are left alone: the
+   layer only draws on the picture the generator made (checked by the picture's length).
+   The door markers stay as the click target, but over door art they go see-through so the door itself is what you see. */
+function genDoorArt() {
+  const g = state.map && state.map.gen; if (!g || !g.doorArt || !g.doorArt.geom) return null;
+  if (g.sig && typeof mapImage === 'string' && mapImage.length !== g.sig) return null; // a different picture is on the board now
+  return g.doorArt;
+}
+function genDoorsHTML() {
+  const A = genDoorArt(); if (!A) return '';
+  const m = state.map, c = m.cell, G = A.geom, Wi = c / Math.max(.1, G.outer1 - G.outer0), url = f => `assets/tiles/${A.dir}/${f}`;
+  let vis = null;
+  if (IS_PLAYER && state.fog && state.fog.on) { vis = new Set(state.fog.explored || []); try { litCells().forEach(k => vis.add(k)); } catch (e) {} }
+  return (state.walls || []).map(w => {
+    if (!isDoorW(w) || (vis && !doorCells(w).some(k => vis.has(k)))) return '';
+    let ax = num(w[0]), ay = num(w[1]), bx = num(w[2]), by = num(w[3]);
+    if (bx < ax || by < ay) [ax, ay, bx, by] = [bx, by, ax, ay]; // always left-to-right or top-to-bottom
+    const info = (typeof dInfoPeek === 'function' ? dInfoPeek(w) : {}) || {}, pick = (list) => list[Math.abs(Math.round(ax * 7 + ay * 13)) % list.length];
+    const f = info.barricade && A.barricade ? A.barricade : info.broken ? pick(A.broken) : w[4] === 'open' ? pick(A.open) : pick(A.closed);
+    const ang = Math.round(Math.atan2(by - ay, bx - ax) * 180 / Math.PI), ox = G.outer0 * Wi, oy = G.y * Wi;
+    return `<img class="genDoor" src="${url(f)}" alt="" draggable="false" style="left:${m.offX + ax * c - ox}px;top:${m.offY + ay * c - oy}px;width:${Wi}px;height:${Wi}px;transform-origin:${ox}px ${oy}px;transform:rotate(${ang}deg)">`;
+  }).join('');
+}
+document.head.insertAdjacentHTML('beforeend', `<style>
+  #genDoors{position:absolute;inset:0;pointer-events:none}
+  #genDoors .genDoor{position:absolute;pointer-events:none;user-select:none}
+  .doorMk.onArt{background:transparent;border-color:transparent;color:transparent;box-shadow:none}
+  .doorMk.onArt > *{opacity:0}
+  .doorMk.onArt:hover{border-color:rgba(251,191,36,.8);background:rgba(13,17,26,.25)}
+</style>`);
+renderBoard = (orig => function (...a) {
+  const r = orig(...a);
+  try { let el = $('#genDoors'); if (!el) { el = document.createElement('div'); el.id = 'genDoors'; const pr = $('#props'); pr.parentNode.insertBefore(el, pr.nextSibling); }
+    const h = genDoorsHTML(); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } } catch (e) {}
+  return r;
+})(renderBoard);
+doorMarksHTML = (orig => function () { const h = orig.apply(this, arguments); return genDoorArt() ? h.replace(/<div class="doorMk/g, '<div class="doorMk onArt') : h; })(doorMarksHTML);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0425';
+const APP_VERSION = 'v.0426';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

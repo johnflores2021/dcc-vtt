@@ -193,10 +193,12 @@ function genLoadArt(theme) { // assets/tiles/<theme>/manifest.json, written by t
     const tex = Object.entries(m.textures || {}); // v.0412: seamless ground textures (tools/add_texture.py) for the continuous floor
     const fw = m.flatwalls, fwl = fw ? [...fw.straight.map((f, i) => ['s', i, f]), ...Object.entries(fw.corners).flatMap(([st, ds]) => Object.entries(ds).map(([d, f]) => [st, d, f]))] : []; // v.0421: flat top-down walls
     if (fw) set.fw = { thick: fw.thick, centre: fw.centre, straight: [], corners: {} };
+    if (m.doors) set.doorArt = { ...m.doors, dir: theme }; // v.0426: live door pieces (tools/cut_doors.py), drawn by 1566-gen-doors
     const wl = Object.entries(m.walls || {}).filter(([k]) => k !== 'thick'); if (m.walls && m.walls.thick) set.wthick = m.walls.thick; // v.0417: walls-only pieces (tools/cut_walls.py)
     return Promise.all([...m.tiles.map((t, i) => load(t.file).then(im => { got[i] = im; })), ...tex.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['tex_' + k] = ims; })), ...fwl.map(([a, b, f]) => load(f).then(im => { if (!im) return; if (a === 's') set.fw.straight.push(im); else (set.fw.corners[a] = set.fw.corners[a] || {})[b] = im; })), ...wl.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['wl_' + k] = ims; }))])
       .then(() => { m.tiles.forEach((t, i) => { if (got[i]) (set[t.kind] = set[t.kind] || []).push(got[i]); }); return (GEN_ART.set = Object.keys(set).length ? set : null); }); // manifest order, so a seed always draws the same art
-  }).catch(() => null);
+  }).then(set => { if (!set || set.doorArt || theme === 'stone') return set; // v.0426: biomes without door art borrow Stone's (GM: polish Stone first)
+    return fetch('assets/tiles/stone/manifest.json').then(r => r.json()).then(m => { if (m.doors) set.doorArt = { ...m.doors, dir: 'stone' }; return set; }).catch(() => set); }).catch(() => null);
 }
 // which sides of a floor square are walled: N=1 E=2 S=4 W=8; the art piece and how far to turn it (quarter turns clockwise)
 const genRot = (m, r) => { for (let i = 0; i < r; i++) m = ((m << 1) | (m >> 3)) & 15; return m; };
@@ -403,7 +405,7 @@ function genRender(L, theme) {
     const straight = n === 2 && (q[0] === q[1] || q[0] === q[2]); // a straight wall passes through: no cap needed
     if (n && n < 4 && !(set && straight) && !TX) { const w1 = set && set.wall1 && set.wall1[0]; // v.0410: caps cut from the biome's own wall art, so they match it
       if (w1) g.drawImage(w1, w1.naturalWidth * .4, w1.naturalHeight * .02, w1.naturalWidth * .2, w1.naturalHeight * .2, x * s - T / 2, y * s - T / 2, T, T); else g.fillRect(x * s - T / 2, y * s - T / 2, T, T); } }
-  for (const d of L.doors) { const pool = set && set.door; // doors: a wooden plank across the doorway
+  for (const d of (set && set.doorArt ? [] : L.doors)) { const pool = set && set.door; // doors: a wooden plank across the doorway (v.0426: only when there's no live door art)
     const hz = d.d === 'N' || d.d === 'S', ex = d.d === 'E' ? d.x + 1 : d.x, ey = d.d === 'S' ? d.y + 1 : d.y, x0 = ex * s, y0 = ey * s;
     if (pool && pool.length) { const im = pool[0], sh = im.naturalHeight * .26; // the door tile's middle band (door and posts), laid across the doorway
       g.save(); g.translate(x0 + (hz ? s / 2 : 0), y0 + (hz ? 0 : s / 2)); if (!hz) g.rotate(Math.PI / 2); g.drawImage(im, 0, im.naturalHeight * .37, im.naturalWidth, sh, -s / 2, -s * .13, s, s * .26); g.restore(); continue; }
@@ -463,7 +465,7 @@ function genApply(o) {
     im.onload = () => {
       mapImage = img;
       mutate(() => {
-        Object.assign(state.map, { cell: GEN_PX, offX: 0, offY: 0, cols: L.cols, rows: L.rows, width: im.naturalWidth, height: im.naturalHeight, gen: { ...o } });
+        Object.assign(state.map, { cell: GEN_PX, offX: 0, offY: 0, cols: L.cols, rows: L.rows, width: im.naturalWidth, height: im.naturalHeight, gen: { ...o, doorArt: GEN_ART.set && GEN_ART.set.doorArt ? { ...GEN_ART.set.doorArt } : null, sig: (img || '').length } });
         state.walls = walls; state.lights = []; state.props = []; state.objects = []; state.safe = []; state.drops = []; state.fog.explored = []; state.fog.waterFine = {}; state.fog.water = {};
         genFurnish(L, o);
         const here = state.tokens.filter(t => inScene(t) && !t.dead), crew = here.filter(t => t.kind === 'crawler'), mobs = here.filter(t => t.kind === 'mob');
