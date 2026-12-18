@@ -201,6 +201,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   (walls, doors, lights, props, fog and brushes) sit behind 🛠 Advanced edit. No Ruler or Fit buttons.
   The Edit bar has 📢 Publish, ✅ Done: go live, ↩ Discard and 🗑️ Clear canvas (v.0449: same as Blank canvas; Mobs go, crawlers stay).
   v.0454: after a map is generated (crawlers on their start spots) and again when Edit goes live, the fog closes in again.
+  v.0456: a generated map always has fog of war on (a fresh board starts with it off); 📢 Publish or ✅ Done after generating
+  turns it on and resets it.
   v.0451: nothing is explored (fog uncovered) while in Edit mode, so generating a map or dragging crawlers around while
   editing doesn't reveal anything; exploring starts from where the crawlers stand once it's live.
 - **Lighting look (v.0429):** smooth darkness with soft light pools (full light to a light's radius, dim to twice it, the

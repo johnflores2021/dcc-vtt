@@ -656,7 +656,9 @@ function genApply(o) {
       });
       /* v.0454 (GM report: after generating, a crawler could see light all over the new map): once the crawlers stand on their
          start spots the fog closes in again, so only what they can see from there is uncovered (and again when Edit goes live). */
-      mutate(() => { state.fog.explored = []; if (typeof editOn === 'function' && editOn()) state.edit.gen = 1; });
+      /* v.0456 (GM report: without a manual fog reset the crawlers saw torches and Mobs all over a new map): fog of war starts
+         off on a fresh board and generating never turned it on. A generated map is now always fogged. */
+      mutate(() => { state.fog.on = true; state.fog.explored = []; if (typeof editOn === 'function' && editOn()) state.edit.gen = 1; });
       saveMap(); broadcast({ t: 'map', img: mapImage }); renderBoard(); fitView();
     };
     im.src = img; return L;

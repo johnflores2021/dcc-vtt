@@ -113,3 +113,12 @@ scenario('Maps', 'A new map washes the blood away', 'There’s blood on the floo
   await genApply({ ...genUI, seed: 'clean', mobs: 0 }); await T.wait(2500);
   T.check('the new map has none', !(state.blood || []).length, (state.blood || []).length);
 });
+scenario('Maps', 'A generated map is fogged when it goes live', 'Fog of war is off on a fresh board. Generating a map in ✏️ Edit and going live turns it on and resets it, so Testy only sees his own start room, not the torches and Mobs across the map.', async T => {
+  T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); mutate(() => { state.fog.on = false; state.fog.explored = []; }); T.show();
+  editStart(); await genApply({ ...genUI, seed: 'foggy', mobs: 40, torches: 14, dark: 100 }); await T.wait(2500);
+  mutate(() => editPublish(true)); await T.wait(300);
+  const seen = litCells(), rooms = state.map.cols * state.map.rows;
+  T.check('fog of war is on', !!state.fog.on);
+  T.check('only what Testy can see is uncovered', state.fog.explored.length > 0 && state.fog.explored.length === seen.size, `${state.fog.explored.length} explored, ${seen.size} seen, map ${rooms}`);
+  T.check('no Mob in sight from the start room', !state.tokens.some(m => m.kind === 'mob' && m.genMob && !m.dead && seen.has(CK(m.x, m.y))));
+});

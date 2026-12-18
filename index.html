@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0455</title>
+<title>DCC VTT — Combat Core v.0456</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -14501,7 +14501,7 @@ function editStart() {
 }
 function editPublish(leave) {
   if (!editOn()) return;
-  if (state.edit.gen && state.fog) { state.fog.explored = []; if (leave) delete state.edit.gen; } // v.0454: a map generated in this Edit session starts fogged from the crawlers' start spots
+  if (state.edit.gen && state.fog) { state.fog.on = true; state.fog.explored = []; if (leave) delete state.edit.gen; } // v.0456: Publish / go live after generating = fog of war on and reset // v.0454: a map generated in this Edit session starts fogged from the crawlers' start spots
   if (leave) { boardMode = null; state.edit = { on: false }; editLive = null; editSnap = null; if (EDIT_TABS.includes(tab)) tab = 'inspect'; }
   else { editLive = null; }
   log(leave ? '✅ Edit mode off: everything is live.' : '📢 Published: players now see your changes.');
@@ -27465,7 +27465,9 @@ function genApply(o) {
       });
       /* v.0454 (GM report: after generating, a crawler could see light all over the new map): once the crawlers stand on their
          start spots the fog closes in again, so only what they can see from there is uncovered (and again when Edit goes live). */
-      mutate(() => { state.fog.explored = []; if (typeof editOn === 'function' && editOn()) state.edit.gen = 1; });
+      /* v.0456 (GM report: without a manual fog reset the crawlers saw torches and Mobs all over a new map): fog of war starts
+         off on a fresh board and generating never turned it on. A generated map is now always fogged. */
+      mutate(() => { state.fog.on = true; state.fog.explored = []; if (typeof editOn === 'function' && editOn()) state.edit.gen = 1; });
       saveMap(); broadcast({ t: 'map', img: mapImage }); renderBoard(); fitView();
     };
     im.src = img; return L;
@@ -27659,6 +27661,15 @@ scenario('Maps', 'A new map washes the blood away', 'There’s blood on the floo
   T.check('blood on the floor', state.blood.length === 2);
   await genApply({ ...genUI, seed: 'clean', mobs: 0 }); await T.wait(2500);
   T.check('the new map has none', !(state.blood || []).length, (state.blood || []).length);
+});
+scenario('Maps', 'A generated map is fogged when it goes live', 'Fog of war is off on a fresh board. Generating a map in ✏️ Edit and going live turns it on and resets it, so Testy only sees his own start room, not the torches and Mobs across the map.', async T => {
+  T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); mutate(() => { state.fog.on = false; state.fog.explored = []; }); T.show();
+  editStart(); await genApply({ ...genUI, seed: 'foggy', mobs: 40, torches: 14, dark: 100 }); await T.wait(2500);
+  mutate(() => editPublish(true)); await T.wait(300);
+  const seen = litCells(), rooms = state.map.cols * state.map.rows;
+  T.check('fog of war is on', !!state.fog.on);
+  T.check('only what Testy can see is uncovered', state.fog.explored.length > 0 && state.fog.explored.length === seen.size, `${state.fog.explored.length} explored, ${seen.size} seen, map ${rooms}`);
+  T.check('no Mob in sight from the start room', !state.tokens.some(m => m.kind === 'mob' && m.genMob && !m.dead && seen.has(CK(m.x, m.y))));
 });
 /* ---------- v.0426 (GM request): live doors on 🎲 generated maps ----------
    The old doors were painted into the map picture, so an opened door still looked shut (only the little marker changed),
@@ -28018,7 +28029,7 @@ function renderHeightShade() {
 renderBoard = (orig => function (...a) { const r = orig(...a); try { renderHeightShade(); } catch (x) { console.warn('height shading', x); } return r; })(renderBoard);
 document.head.insertAdjacentHTML('beforeend', `<style>#heightLayer{position:absolute;left:0;top:0;pointer-events:none}</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0455';
+const APP_VERSION = 'v.0456';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
