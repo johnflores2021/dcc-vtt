@@ -44,7 +44,7 @@ def cut(sheet, theme):
     for c, st in enumerate(STYLES):
         cell = cells[(0, c)]; x0 = int(SIZE * .55)
         band = cell[int(a0 * SIZE):int(a1 * SIZE) + 1, x0:]
-        if (band[..., 3] > 128).mean() < .97: continue  # a ragged arm (crumbling) isn't used as a straight run
+        if (band[..., 3] > 128).mean() < .9: continue  # a ragged arm (crumbling) isn't used as a straight run
         name = f'flat_straight_{len(out["straight"]) + 1}.webp'; Image.fromarray(band, 'RGBA').save(os.path.join(root, name), quality=90); out['straight'].append(name)
     # corners: every style in every direction, kept whole (the arms are part of the piece)
     for c, st in enumerate(STYLES):

@@ -1,3 +1,9 @@
+/* ---------- v.0422 (GM request): tokens a smidge smaller so they sit inside their squares instead of hanging over the edges
+   (the miniature base adds a rim and shadow below the disc). Centre stays on the square, so movement, reach and animations
+   that work from the centre are unchanged. ---------- */
+// The Game Show base art is painted 126% as wide as the token (1545-token-bases), so with it on the token shrinks more:
+// .78 x 1.264 = 0.99 of a square. The plain drawn puck is only a little wider than the token.
+const tokenFit = () => document.body.classList.contains('tokShow') ? .78 : .9;
 /* ---------- Board ---------- */
 function applyView() { $('#board').style.transform = `translate(${view.tx}px,${view.ty}px) scale(${view.s})`; }
 const tokLayer = t => t.dead ? 0 : IS_DECK && typeof deckClaim === 'function' && t.id === deckClaim() ? 2 : 1;
@@ -33,7 +39,7 @@ function renderBoard() {
 
   const asParty = exploringParty() && state.party.set;
   patchTokens($('#tokens'), partyTokenHTML(c, m) + state.tokens.filter(t => !(IS_PLAYER && t.hidden) && inScene(t) && !(asParty && t.kind === 'crawler')).sort((a, b) => tokLayer(a) - tokLayer(b)) /* v.0274: the dead lie underneath; anyone standing on a body is drawn on top; on a deck, your own crawler is always on top (so you can grab it) */.map(t => {
-    const d = t.size * c, px = m.offX + t.x * c, py = m.offY + t.y * c;
+    const D = t.size * c, d = D * tokenFit(), px = m.offX + t.x * c + (D - d) / 2, py = m.offY + t.y * c + (D - d) / 2 - d * .03; // v.0422: a bit smaller than the square, centred (nudged up for the base's rim)
     const cls = ['token', t.kind, isBoss(t) ? 'boss' : '', state.sel.attacker === t.id ? 'attacker' : '', state.sel.target === t.id ? 'target' : '',
                  t.hidden ? 'hiddenTok' : '', t.dead ? 'dead' : '', t.dying != null && !t.dead ? 'dying' : '',
                  state.fx && Date.now() - state.fx.t < 1200 && state.fx.ids.includes(t.id) ? 'hitfx' : '', state.dragId === t.id ? 'lifted' : '', t.walking ? 'walking' : '', t.dodgeAt && Date.now() - t.dodgeAt < 600 ? 'dodge' : ''].join(' ');

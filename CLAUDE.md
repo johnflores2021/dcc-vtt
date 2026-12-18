@@ -166,7 +166,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   Floors an untrained Taunt is enough to keep a crawler from auto-locking. Not docked: it's meant to grab attention.
 - **Player deck, Inspect:** information only, no action buttons. It opens on the crawler's current or last target. Tapping
   your own token never jumps to Inspect; tapping any other token does.
-- **Tokens:** friend/foe base colours (blue crawlers, red Mobs). Crawler tokens show Health as a red overlay on the portrait
+- **Tokens:** sized to sit inside their square (v.0422: with the Game Show base, whose art is 126% of the token, a 1×1
+  token is drawn at 0.78 of the square; plain pucks at 0.9), centred, so nothing hangs over the edges.
+  Friend/foe base colours (blue crawlers, red Mobs). Crawler tokens show Health as a red overlay on the portrait
   (no HP/Mana rings). The deck Health bar stays green until 2 or fewer slots, then red.
 - **GM toolbar:** collapsed to a single ✏️ Edit button; opening it starts Edit mode, Select always picked; closing goes live.
   Edit opens on the 🎲 generator (sliders: width, height, rooms, room size, hallway width, extra hallways, doors, features,
@@ -197,7 +199,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   made turns and hallway joins look wrong). A flat corner sheet (5 styles: posts, bevelled, towers, angled, crumbling × 4
   directions, magenta, no gutters) cut with `tools/cut_flatwalls.py SHEET THEME`: straight runs come from the arms, walls
   sit centred on the wall line, and the same corner piece serves inside and outside corners. The generator's Corners choice
-  picks the style (Posts default, Bevelled, Towers, Angled, Mixed). Stone has them; other biomes use the older pieces below.
+  picks the style (Posts default, Bevelled, Towers, Angled, Mixed). Stone, Caves and Sewer have them; other biomes use the older pieces below.
   **Wall pieces (v.0417, older three-quarter look, now only a fallback):** a walls-only Gemini sheet (5×4 on magenta: straight ×5, inside corner ×5, outside block ×5,
   end, end, door frame, broken, torch; white or magenta gutters) cut with `tools/cut_walls.py SHEET THEME` replaces the
   trimmed wall strips: drawn in three-quarter view (top walls thick, side/bottom walls thin, as painted), straddling the wall
