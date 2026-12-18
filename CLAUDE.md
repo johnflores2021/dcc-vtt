@@ -205,6 +205,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   step; a finished card closes after 1.5 s, an Evade card 2.5 s). Door bash cards play slower: the d20 tumbles ~1.6 s, a
   holder's Str die then rolls on its own, and the card stays ~4.5 s. A scrambling Mob walks square by square. Decks no
   longer flash "📣 Sent to the GM". A swarm's creatures wait for the hit to land like its Health Bar does.
+- **Mob hits on the deck (v.0439):** when a Mob's attack lands on a crawler (Evaded or not), the deck's 🎲 Rolls box gets a
+  damage entry: the Mob's damage dice (tumbling in), any flat bonus, the total, and what that crawler took. Recorded only when
+  the damage lands (`state.mobHits`, `1570-mob-hit-dice.js`); a 🤖 System roll for the filter; unseen attackers stay unnamed.
 - **Animations:** each spell and skill gets its own animation over time (Magic Missile: two red laser beams from the eyes,
   sized by Mana spent).
 

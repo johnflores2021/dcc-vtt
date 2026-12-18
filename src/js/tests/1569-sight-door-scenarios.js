@@ -42,3 +42,14 @@ scenario('Crawlers', 'A swarm loses its creature when the hit lands, not before'
   if (state.roll === r) mutate(() => closeRoll()); T.show(); await T.wait(300);
   T.check('once the hit has landed, the board draws 5', !dmgHolding() && drawn().alive === 5 && drawn().n === 5, JSON.stringify(drawn()));
 });
+/* ---------- v.0439 (GM request): a Mob's damage dice for the crawler it hits ---------- */
+scenario('Crawlers', 'A Mob’s damage dice reach the crawler it hits', 'A Goblin stabs Testy, who Passes (no Evade). When the hit lands, the hit is recorded with the Goblin’s damage dice and what Testy took, for her deck’s 🎲 Rolls box. The Mob’s to-hit and DR stay with the GM.', async T => {
+  T.board({ cols: 14, rows: 10 }); const c = T.crawler({ name: 'Testy', x: 4, y: 5, hbSlots: 20, hb: 20 }), g = T.mob({ name: 'Goblin', x: 5, y: 5, attacks: [{ name: 'Rusty Shiv', hit: 30, dmg: '2d6+1', type: 'Piercing', range: 5 }] }); T.show();
+  await T.fight(g); while (state.combat.step !== 1) await T.next(1);
+  mutate(() => { state.locked[c.id] = true; }); const n0 = (state.mobHits || []).length; await T.next(1);
+  const h = (state.mobHits || []).slice(n0).find(x => x.cid === c.id);
+  T.check('the hit was recorded for Testy', !!h, JSON.stringify(h));
+  T.check('with the Goblin’s two d6 and its total', h && h.dice.length === 2 && h.dice.every(d => d.s === 6) && h.rolled === h.dice.reduce((a, d) => a + d.v, 0) + 1, h && JSON.stringify(h.dice));
+  T.check('and what she took (no Evade: all of it)', h && h.took === h.rolled && h.tier === 'no Evade');
+  const ps = playerState(); T.check('decks get it, without the Mob’s to-hit', (ps.mobHits || []).some(x => x.id === h.id) && !('hit' in (ps.mobHits || [])[0]));
+});

@@ -73,7 +73,7 @@ function resolveAll() {
       const r = rollExpr(swarmDmg(m, a));
       const targets = d.areaSpec ? affectedBy(d) : swarmOn(m) ? swarmTargets(d) : (d.targetId && tok(d.targetId) && !tok(d.targetId).dead ? [{ id: d.targetId, zone: 'single' }] : []);
       if (r) {
-        state.pending.push({ declId: d.id, mobId: m.id, label: `${m.name}: ${a.name}`, total: r.total, detail: r.detail, type: a.type, ap: /armor-piercing/i.test(a.notes || ''),
+        state.pending.push({ declId: d.id, mobId: m.id, label: `${m.name}: ${a.name}`, total: r.total, detail: r.detail, dice: r.dice || [], type: a.type, ap: /armor-piercing/i.test(a.notes || ''),
           targets: targets.map(x => ({ ...x, applied: false })) });
         log(`${m.name}${d.moveTo ? ' moves and' : ''} uses ${a.name}: ${swarmDmg(m, a)} = ${r.total}${targets.length ? ' → ' + targets.map(x => tok(x.id).name + (x.zone === 'splash' ? ' (splash)' : '')).join(', ') : ''}`);
         ids.push(...targets.map(x => x.id)); fxMobAttack(m, a, targets, d.id);
