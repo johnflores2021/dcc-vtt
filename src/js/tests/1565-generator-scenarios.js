@@ -79,3 +79,21 @@ scenario('Maps', 'The crawlers start in a proper entrance room', 'Every generate
     T.check(`${seed}: 6 start spots on open floor in it, none on a set piece`, sp.length === 6 && sp.every(inR) && sp.every(([x, y]) => !(L.special && L.special.has(`${x},${y}`))), JSON.stringify(sp));
   }
 });
+/* ---------- v.0447 (GM request): Monsters slider and a neighborhood to draw Mobs from ---------- */
+scenario('Maps', 'Monsters: Mobs from a neighborhood fill the rooms', 'Monsters at 70% from the First Floor list: about that share of rooms get a group of 1-3 Mobs of one kind, never in the entrance or the saferoom, never Bosses. Generating again swaps the made Mobs; a Mob you dropped by hand stays.', async T => {
+  const zone = genMobZone(); T.check('the default list is the First Floor Mobs (or your neighborhood)', !!zone && !/Boss/i.test(zone), zone);
+  const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed: 'carl', theme: 'stone', layout: 'dungeon', safe: true, stairs: true, mobs: 70, mobZone: zone }, L = genLayout(o);
+  T.board({ cols: L.cols, rows: L.rows }); const mine = T.mob({ name: 'Hand-placed Goblin', x: 1, y: 1 });
+  const inRoom = (t, r) => t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h;
+  let kept; mutate(() => { state.walls = genWalls(L); genFurnish(L, o); kept = genPopulate(L, o, [mine]); }); T.show();
+  const made = state.tokens.filter(t => t.genMob);
+  T.check('Mobs were placed', made.length >= 2, made.length + ' Mobs');
+  T.check('none in the entrance room', !made.some(t => inRoom(t, L.rooms[0])));
+  T.check('none in the saferoom', L.safeRoom < 0 || !made.some(t => inRoom(t, L.rooms[L.safeRoom])));
+  T.check('no Bosses', !made.some(t => t.tier === 'boss'));
+  T.check('all from the chosen list', made.every(t => t.src && t.src.zone === zone));
+  const first = made.map(t => t.x + ',' + t.y).join(' ');
+  mutate(() => { kept = genPopulate(L, o, [mine]); });
+  T.check('generating again swaps them (same seed, same places), and the hand-placed Mob stays', state.tokens.filter(t => t.genMob).map(t => t.x + ',' + t.y).join(' ') === first && state.tokens.includes(mine) && kept.includes(mine));
+  mutate(() => { genPopulate(L, { ...o, mobs: 0 }, [mine]); }); T.check('Monsters 0%: no made Mobs', !state.tokens.some(t => t.genMob));
+});

@@ -185,7 +185,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   (no HP/Mana rings). The deck Health bar stays green until 2 or fewer slots, then red.
 - **GM toolbar:** collapsed to a single ✏️ Edit button; opening it starts Edit mode, Select always picked; closing goes live.
   Edit opens on the 🎲 generator (sliders: width, height, rooms, room size, widest hallway, extra hallways, doors, features,
-  treasure, traps, torches; theme; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
+  treasure, traps, torches, darkness, monsters; biome, Mobs from; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
   (walls, doors, lights, props, fog and brushes) sit behind 🛠 Advanced edit. No Ruler or Fit buttons.
 - **Lighting look (v.0429):** smooth darkness with soft light pools (full light to a light's radius, dim to twice it, the
   same numbers as `lightLevelAt`), each pool cut off by walls so corners and the far side of walls stay in shadow; warm
@@ -225,7 +225,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   its own width up to the Widest hallway slider (default 3: mostly 1, some 2, a few 3) and about a third wind with two turns.
   v.0446: the first room is the entrance (the roomiest of a few early rooms). Its 🚩 start spots (6, open floor round its
   middle, `genStartSpots`) are saved as the board's start spots, so crawlers stand there, new crawlers appear there and fights
-  and resets start there. Mobs never start in it unless ⚔️ Ambush start is ticked (then one or two wait in its far corner). Art comes from labeled square tiles: Gemini sheets
+  and resets start there. Mobs never start in it unless ⚔️ Ambush start is ticked (then one or two wait in its far corner).
+  v.0447: **Monsters** slider (share of rooms that get a group of 1-3 Mobs of one kind) and a **Mobs from** list (every
+  bestiary neighborhood/threat list; defaults to the current neighborhood, else First Floor Mobs). Never Bosses or NPCs,
+  never the entrance or saferoom; made Mobs (`genMob`) are replaced on each Generate/Reroll, hand-dropped Mobs are kept. Art comes from labeled square tiles: Gemini sheets
   (5×4, magenta gutters, straight-overhead flat light) cut with `tools/cut_tiles.py SHEET THEME` into `assets/tiles/THEME/`
   with a `manifest.json`; walls sit exactly on tile edges and pieces are rotated to fit (base pieces: wall on top; corner
   top+left; corridor top+bottom; dead end top+left+bottom). Plain floor is `floor`, decorated floor `floorx` (used less). The

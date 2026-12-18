@@ -20,7 +20,7 @@ const GEN_PX = 56; // pixels per square in the generated picture (kept modest so
 const GEN_SLIDERS = [['w', 'Width', 14, 60, 1, 32, 'sq'], ['h', 'Height', 10, 44, 1, 22, 'sq'], ['rooms', 'Rooms', 2, 24, 1, 8, ''], ['roomMax', 'Room size', 4, 12, 1, 7, 'sq'],
   ['shapes', 'Odd room shapes', 0, 100, 5, 70, '%'], ['hallW', 'Widest hallway', 1, 3, 1, 3, 'sq'], ['loops', 'Extra hallways', 0, 100, 5, 30, '%'], ['doors', 'Doors', 0, 100, 5, 70, '%'],
   ['features', 'Pillars & rubble', 0, 100, 5, 30, '%'], ['water', 'Pools', 0, 100, 5, 20, '%'], ['flood', 'Flooded rooms', 0, 100, 5, 0, '%'], ['deep', 'Deep water', 0, 100, 5, 0, '%'], ['treasure', 'Treasure', 0, 12, 1, 3, ''], ['boxes', 'Loot boxes', 0, 6, 1, 1, ''],
-  ['traps', 'Traps', 0, 12, 1, 2, ''], ['cover', 'Cover', 0, 12, 1, 3, ''], ['torches', 'Torches', 0, 20, 1, 6, ''], ['dark', 'Darkness', 0, 100, 5, 100, '%']];
+  ['traps', 'Traps', 0, 12, 1, 2, ''], ['cover', 'Cover', 0, 12, 1, 3, ''], ['torches', 'Torches', 0, 20, 1, 6, ''], ['dark', 'Darkness', 0, 100, 5, 100, '%'], ['mobs', 'Monsters', 0, 100, 5, 40, '%']]; // v.0447: Monsters = how many rooms get a group of Mobs
 /* v.0409 (GM request): biomes. Each picks its tile art (assets/tiles/<tiles>/; until a biome has its own Gemini sheets it tints the
    stone set), its default layout, its liquid for pools, and the cover objects it scatters. */
 const GEN_THEMES = {
@@ -483,6 +483,37 @@ function genRender(L, theme) {
   return cv.toDataURL('image/jpeg', .82);
 }
 // ---- put it on the board ----
+/* ---------- v.0447 (GM request): a Monsters slider and a neighborhood to draw Mobs from ----------
+   The generator stocks the map from the bestiary: the 'Mobs from' list is every neighborhood (and floor threat list) in the
+   bestiary, defaulting to the neighborhood you're in. Monsters (%) is the share of rooms that get a group: 1 to 3 of one
+   kind of Mob (more in bigger rooms), never Bosses or NPCs, never in the entrance or the saferoom. Mobs the generator made
+   are marked (genMob) and replaced on the next Generate / Reroll; Mobs you dropped by hand are kept and moved to the far rooms
+   as before. Same seed + settings = the same Mobs in the same places. */
+function genMobZones() {
+  const z = new Map(); for (const e of (typeof BESTIARY !== 'undefined' ? BESTIARY : [])) { const k = String(e.zone || ''); if (k && e.tier !== 'NPC' && !/Boss/.test(e.tier)) z.set(k, (z.get(k) || 0) + 1); }
+  return [['', '— none —'], ...[...z.keys()].sort((a, b) => (/^Neighborhood/.test(b) - /^Neighborhood/.test(a)) || a.localeCompare(b)).map(k => [k, `${k.replace(/^Neighborhood:\s*/, '')} (${z.get(k)})`])];
+}
+function genMobZone() {
+  if (genUI.mobZone != null) return genUI.mobZone;
+  const cur = state.hood && state.hood.name, hit = cur && genMobZones().find(([k]) => k && zoneName(k) === zoneName(cur));
+  return hit ? hit[0] : (genMobZones().find(([k]) => /First Floor Mobs/i.test(k)) || genMobZones().find(([k]) => /First Floor/i.test(k) && !/Boss/i.test(k)) || ['', ''])[0];
+}
+function genPopulate(L, o, mobs) {
+  state.tokens = state.tokens.filter(t => !(t.kind === 'mob' && t.genMob)); const keep = mobs.filter(m => !m.genMob);
+  const zone = o.mobZone != null ? o.mobZone : genMobZone(), dens = clamp(num(o.mobs, 0), 0, 100) / 100; if (!zone || !dens) return keep;
+  const pool = BESTIARY.filter(e => String(e.zone) === zone && e.tier !== 'NPC' && !/Boss/.test(e.tier)); if (!pool.length) return keep;
+  const R = genRng(L.seed + '|mobs|' + zone + '|' + dens), taken = new Set(), fl = (x, y) => L.cell[y * L.cols + x] === 1;
+  L.rooms.forEach((r, i) => {
+    if (i === 0 || i === L.safeRoom || R() >= dens) return;
+    const free = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y) && !taken.has(x + ',' + y) && !(L.special && L.special.has(`${x},${y}`)) && (state.fog.water || {})[CK(x, y)] !== 'deep') free.push([x, y]);
+    if (!free.length) return;
+    const e = pool[Math.floor(R() * pool.length)], n = Math.max(1, Math.min(free.length, 1 + Math.floor(R() * Math.min(3, Math.max(1, free.length / 8)))));
+    for (let k = 0; k < n; k++) { const [x, y] = free.splice(Math.floor(R() * free.length), 1)[0]; taken.add(x + ',' + y);
+      const before = state.tokens.length; spawnFromBestiary(e, 1); const t = state.tokens[state.tokens.length - 1]; if (state.tokens.length === before || !t) continue;
+      t.x = x; t.y = y; t.genMob = true; t.unaware = true; }
+  });
+  return keep;
+}
 /* v.0446 (GM request): proper start spots in the entrance room: open floor nearest the room's middle (never a set piece,
    pillar or water), one per crawler, spaced so nobody stands in a doorway. */
 function genStartSpots(L, room, n) {
@@ -614,9 +645,10 @@ function genApply(o) {
         const spots = genStartSpots(L, L.rooms[0], Math.max(6, crew.length)); (state.startSpots = state.startSpots || {})[state.mode] = spots.map(([x, y]) => ({ x, y }));
         crew.forEach((t, i) => { const p = spots[i]; if (p) { t.x = p[0]; t.y = p[1]; } });
         // Mobs never start in the entrance room unless the ⚔️ Ambush start option is on (then one or two wait in its far corner)
-        const ambush = !!o.ambush, inEntrance = ambush ? Math.min(mobs.length, mobs.length > 3 ? 2 : 1) : 0;
-        mobs.slice(0, inEntrance).forEach((m, i) => { const all = genStartSpots(L, L.rooms[0], 99).filter(p => !spots.slice(0, crew.length).some(q => q[0] === p[0] && q[1] === p[1])); const p = all[all.length - 1 - i]; if (p) { m.x = p[0]; m.y = p[1]; } });
-        mobs.splice(0, inEntrance);
+        mobs.splice(0, mobs.length, ...genPopulate(L, o, mobs)); // v.0447: fresh Mobs from the chosen neighborhood (hand-placed ones stay)
+        const ambush = !!o.ambush, amb = [...mobs, ...state.tokens.filter(t => t.genMob && !t.dead)], inEntrance = ambush ? Math.min(amb.length, amb.length > 3 ? 2 : 1) : 0;
+        amb.slice(0, inEntrance).forEach((m, i) => { const all = genStartSpots(L, L.rooms[0], 99).filter(p => !spots.slice(0, crew.length).some(q => q[0] === p[0] && q[1] === p[1])); const p = all[all.length - 1 - i]; if (p) { m.x = p[0]; m.y = p[1]; } });
+        mobs.splice(0, Math.min(inEntrance, mobs.length));
         const far = L.rooms.slice(1).sort((a, b) => ((b.cx - L.rooms[0].cx) ** 2 + (b.cy - L.rooms[0].cy) ** 2) - ((a.cx - L.rooms[0].cx) ** 2 + (a.cy - L.rooms[0].cy) ** 2));
         mobs.forEach((m, i) => { if (!far.length) return; const r = far[i % far.length], spots = genFreeSpots(L, r, 1 + Math.floor(i / Math.max(1, far.length))), p = spots[spots.length - 1]; m.x = p[0]; m.y = p[1]; });
         log(`🎲 Generated a ${L.cols}×${L.rows} ${GEN_THEMES[o.theme].label.toLowerCase()} battle space (${L.layout}) (seed ${o.seed}): ${L.rooms.length} rooms, ${L.doors.length} doors, ${state.drops.length} treasure, ${state.objects.filter(x => x.trap).length} traps, ${state.lights.filter(x => x.name === 'Torch').length} torches${L.stairsAt ? ', a stairwell' : ''}${L.safeRoom >= 0 ? ', a saferoom' : ''}.`);
@@ -645,6 +677,7 @@ function genPanelHTML() {
   return `<div class="mt-bar mt-sub gen-ins gen-panel"><div class="genHead"><b>🎲 Generate a battle space</b><span class="mt-note">Same seed + same settings = the same map.</span><span class="grow"></span><button class="mt-btn" data-act="genMin" title="Fold the settings away">▴ Hide</button></div>
     <div class="genGrid">${GEN_SLIDERS.map(sl).join('')}</div>
     <div class="genFoot"><label class="genLbl">Biome <select class="mt-sel" data-gensel="theme">${Object.entries(GEN_THEMES).map(([k, t]) => `<option value="${k}" ${genUI.theme === k ? 'selected' : ''}>${t.label}</option>`).join('')}</select></label>
+      <label class="genLbl" title="Where the Monsters slider draws its Mobs from (the bestiary's neighborhoods). You can still drop Mobs by hand.">Mobs from <select class="mt-sel" data-gensel="mobZone">${genMobZones().map(([k, l]) => `<option value="${esc(k)}" ${genMobZone() === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
       <label class="genLbl">Layout <select class="mt-sel" data-gensel="layout">${GEN_LAYOUTS.map(([k, l]) => `<option value="${k}" ${genUI.layout === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="genLbl">Corners <select class="mt-sel" data-gensel="corner">${[['posts', 'Posts'], ['bevel', 'Bevelled'], ['towers', 'Towers'], ['chamfer', 'Angled'], ['mixed', 'Mixed']].map(([k, l]) => `<option value="${k}" ${genUI.corner === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk" title="Some Mobs start in the entrance room with the crawlers (normally it's always clear)"><input type="checkbox" data-genchk="ambush" ${genUI.ambush ? 'checked' : ''}> ⚔️ Ambush start</label><label class="genChk"><input type="checkbox" data-genchk="safe" ${genUI.safe ? 'checked' : ''}> ⛺ Saferoom</label></div>
