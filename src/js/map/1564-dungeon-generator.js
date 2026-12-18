@@ -194,12 +194,42 @@ function genLoadArt(theme) { // assets/tiles/<theme>/manifest.json, written by t
     const fw = m.flatwalls, fwl = fw ? [...fw.straight.map((f, i) => ['s', i, f]), ...Object.entries(fw.corners).flatMap(([st, ds]) => Object.entries(ds).map(([d, f]) => [st, d, f]))] : []; // v.0421: flat top-down walls
     if (fw) set.fw = { thick: fw.thick, centre: fw.centre, straight: [], corners: {} };
     if (m.doors) set.doorArt = { ...m.doors, dir: theme };
+    if (m.puddles) set.puddleArt = { list: m.puddles, dir: theme }; // v.0434: see-through water puddles (tools/cut_puddles.py), drawn by 1568-gen-puddles
     if (m.lights) set.lightArt = { ...m.lights, dir: theme }; // v.0427: torches and braziers (tools/cut_lights.py); doors above: v.0426 live door pieces (tools/cut_doors.py), drawn by 1566-gen-doors
     const wl = Object.entries(m.walls || {}).filter(([k]) => k !== 'thick'); if (m.walls && m.walls.thick) set.wthick = m.walls.thick; // v.0417: walls-only pieces (tools/cut_walls.py)
     return Promise.all([...m.tiles.map((t, i) => load(t.file).then(im => { got[i] = im; })), ...tex.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['tex_' + k] = ims; })), ...fwl.map(([a, b, f]) => load(f).then(im => { if (!im) return; if (a === 's') set.fw.straight.push(im); else (set.fw.corners[a] = set.fw.corners[a] || {})[b] = im; })), ...wl.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['wl_' + k] = ims; }))])
       .then(() => { m.tiles.forEach((t, i) => { if (got[i]) (set[t.kind] = set[t.kind] || []).push(got[i]); }); return (GEN_ART.set = Object.keys(set).length ? set : null); }); // manifest order, so a seed always draws the same art
-  }).then(set => { if (!set || (set.doorArt && set.lightArt) || theme === 'stone') return set; // v.0426: biomes without door art borrow Stone's (GM: polish Stone first)
-    return fetch('assets/tiles/stone/manifest.json').then(r => r.json()).then(m => { if (m.doors && !set.doorArt) set.doorArt = { ...m.doors, dir: 'stone' }; if (m.lights && !set.lightArt) set.lightArt = { ...m.lights, dir: 'stone' }; return set; }).catch(() => set); }).catch(() => null);
+  }).then(set => { if (!set || (set.doorArt && set.lightArt && set.puddleArt) || theme === 'stone') return set; // v.0426: biomes without door art borrow Stone's (GM: polish Stone first)
+    return fetch('assets/tiles/stone/manifest.json').then(r => r.json()).then(m => { if (m.doors && !set.doorArt) set.doorArt = { ...m.doors, dir: 'stone' }; if (m.lights && !set.lightArt) set.lightArt = { ...m.lights, dir: 'stone' }; if (m.puddles && !set.puddleArt) set.puddleArt = { list: m.puddles, dir: 'stone' }; return set; }).catch(() => set); }).catch(() => null);
+}
+/* ---------- v.0434 (GM request): pools drawn as the GM's painted puddles ----------
+   A pool picks a puddle from the biome's puddle sheet (tools/cut_puddles.py), turns and mirrors it at random, and sizes it to
+   the pool (about 2 to 5 squares across). The puddle's shape mask then becomes the water itself, ¼-square by ¼-square, so the
+   water the players see is exactly the water the rules use (difficult terrain etc., via the usual >50% rule per square).
+   It only fits inside its own room's floor: if any part would spill past a wall or onto a set piece, other spots, shapes and
+   smaller sizes are tried, and if none fits the old round pool is painted instead. Returns true when a puddle went down. */
+function genPuddle(PA, pools, c, rad, R, Fm, floorOK, another, room, pud) {
+  for (let tries = 0; tries < 16; tries++) {
+    if (tries && tries % 3 === 0) c = another() || c; // a few spots in the room
+    const pd = pools[Math.floor(R() * pools.length)], k = Math.floor(R() * 4), flip = R() < .5, span = Math.max(2, rad * 2 + 1 - Math.floor(tries / 4)) + (tries < 8 && R() < .4 ? 1 : 0);
+    const sc = span / Math.max(pd.w, pd.h), sw = pd.w * sc, sh = pd.h * sc, bw = k % 2 ? sh : sw, bh = k % 2 ? sw : sh; // size in squares, then the box it fills once turned
+    const fit = (v, lo, len, sz) => sz >= len ? lo + (len - sz) / 2 : Math.min(Math.max(v, lo + .1), lo + len - sz - .1); // kept inside the room's box
+    const ox = fit(c[0] + .5 - bw / 2 + (tries ? (R() - .5) : 0), room.x, room.w, bw), oy = fit(c[1] + .5 - bh / 2 + (tries ? (R() - .5) : 0), room.y, room.h, bh), N = pd.mask.length, cells = [];
+    let ok = true;
+    for (let fy = Math.floor(oy * WSUB); ok && fy < Math.ceil((oy + bh) * WSUB); fy++) for (let fx = Math.floor(ox * WSUB); fx < Math.ceil((ox + bw) * WSUB); fx++) {
+      let X = (fx + .5) / WSUB - (ox + bw / 2), Y = (fy + .5) / WSUB - (oy + bh / 2); // from the box centre, turned back to the sprite's own frame
+      for (let q = 0; q < k; q++) { const t = X; X = Y; Y = -t; }
+      if (flip) X = -X;
+      const u = Math.floor((X / sw + .5) * N), v = Math.floor((Y / sh + .5) * N); if (u < 0 || v < 0 || u >= N || v >= N || pd.mask[v][u] !== '1') continue;
+      if (!floorOK(Math.floor(fx / WSUB), Math.floor(fy / WSUB))) { ok = false; break; }
+      cells.push(CK(fx, fy));
+    }
+    if (!ok || cells.length < WSUB * WSUB) continue;
+    cells.forEach(q => { Fm[q] = 'water'; });
+    pud.push({ dir: PA.dir, f: pd.file, x: ox, y: oy, w: sw, h: sh, k, flip, cells });
+    return true;
+  }
+  return false;
 }
 // which sides of a floor square are walled: N=1 E=2 S=4 W=8; the art piece and how far to turn it (quarter turns clockwise)
 const genRot = (m, r) => { for (let i = 0; i < r; i++) m = ((m << 1) | (m >> 3)) & 15; return m; };
@@ -450,7 +480,9 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
     else if (roll < deepP + floodP) cs.forEach(([x, y]) => paint(x, y, 'water'));
   });
   const poolP = clamp(num(o.water, 0), 0, 100) / 100; if (typeof WSUB !== 'undefined') { // pools of the biome's liquid
+    const PA = GEN_ART.set && GEN_ART.set.puddleArt, pools = PA && B.liquid === 'water' ? PA.list.filter(p => p.kind === 'pool') : [], pud = []; if (state.map.gen) state.map.gen.puddles = pud;
     later.forEach((r, i) => { if (!poolP || i + 1 === L.safeRoom || R() >= poolP) return; const c = pickIn(r); if (!c) return; const rad = 1 + Math.floor(R() * 2);
+      if (pools.length) { const own = new Set(cellsOf(r).map(q => q.join(','))); if (genPuddle(PA, pools, c, rad, R, Fm, (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), () => pickIn(r), r, pud)) return; } // v.0434: a painted puddle, if one fits
       for (let y = c[1] - rad; y <= c[1] + rad; y++) for (let x = c[0] - rad; x <= c[0] + rad; x++) if (fl(x, y) && (x - c[0]) ** 2 + (y - c[1]) ** 2 <= rad * rad + .5 && !(L.special && L.special.has(`${x},${y}`)))
         paint(x, y, B.liquid); });
     state.fog.waterFine = Fm; syncWaterSquares(); }

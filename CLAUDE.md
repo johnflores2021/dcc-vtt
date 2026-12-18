@@ -241,6 +241,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   rises; GM saw Gemini's trailing flames as upside down). The light sits on the flame. Light sprites: no painted glow.
   v.0428: drawn at 70% of a square (braziers 80%), held at the wall, and above the tokens so a torch stays visible over
   whoever stands under it.
+  **Puddles (v.0434):** pools of water on generated maps are the GM's painted puddles (`tools/cut_puddles.py SHEET THEME`:
+  a 5x4 magenta sheet; rows 1-3 free-standing puddles, row 4 straight-edged pieces for walls, not used yet). The cutter makes
+  the water body see-through (floor shows) and keeps the rim bright, and writes each puddle's 32x32 shape mask. The generator
+  turns, mirrors and sizes a puddle to fit inside its room (2-5 squares) and the mask becomes the ¼-square water, so the water
+  you see is the water the rules use (>50% of a square = water). `1568-gen-puddles.js` draws them above the map picture and
+  the plain water fill skips those cells. Only for the water liquid; biomes without the sheet borrow Stone's.
   Solid rock between rooms: `tools/add_texture.py IMAGE THEME rock` paints it as one continuous darkened texture too
   (v.0425, spans 8 squares; Stone has one, other biomes still use rock tiles).
   Rules and walls come from the same map data either way. All six biomes have textures (brick, tile and carpet ones shift by whole squares so their

@@ -33,3 +33,20 @@ scenario('Maps', 'Generator layouts and set pieces: caves, maze, mixed; stairs, 
   T.check('knee-deep and deep water both appear', W.includes('water') && W.includes('deep'), `${W.filter(v => v === 'water').length} shallow, ${W.filter(v => v === 'deep').length} deep`);
 });
 
+/* ---------- v.0434 (GM request): pools are the GM's painted puddles, and the puddle is the water ---------- */
+scenario('Maps', 'Pools are painted puddles, and the puddle is the water', 'A dungeon with a pool in most rooms. Each pool is one of the puddle pictures, turned and sized to fit, kept inside its own room. The squares that count as water (difficult terrain) are the ones the puddle mostly covers, so what you see is what you wade through.', async T => {
+  // the test page opens from a file, so it can't fetch the art: stand-in puddles (a round one and a long one) with the same shape masks the cutter writes
+  const ring = (fx, fy) => Array.from({ length: 32 }, (_, v) => Array.from({ length: 32 }, (_, u) => (((u + .5) / 32 - .5) / fx) ** 2 + (((v + .5) / 32 - .5) / fy) ** 2 <= .25 ? '1' : '0').join(''));
+  const PA = { dir: 'stone', list: [{ file: 'puddle_1.webp', kind: 'pool', w: 100, h: 100, mask: ring(1, 1) }, { file: 'puddle_6.webp', kind: 'pool', w: 200, h: 80, mask: ring(1, 1) }] };
+  const was = { theme: GEN_ART.theme, set: GEN_ART.set }; GEN_ART.set = { ...(GEN_ART.set || {}), puddleArt: PA };
+  const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed: 'puddles', theme: 'stone', layout: 'dungeon', water: 100, flood: 0, deep: 0 }, L = genLayout(o);
+  T.board({ cols: L.cols, rows: L.rows }); try { mutate(() => { state.map.gen = { sig: 0 }; state.walls = genWalls(L); genFurnish(L, o); }); } finally { GEN_ART.set = was.set; } T.show();
+  const P = state.map.gen.puddles || [], F = state.fog.waterFine || {}, W = state.fog.water || {};
+  T.check('pools went down as puddles', P.length >= 3, P.length + ' puddles');
+  const inRoom = p => L.rooms.some(r => p.cells.every(q => { const [fx, fy] = q.split(',').map(Number), x = Math.floor(fx / WSUB), y = Math.floor(fy / WSUB); return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; }));
+  T.check('every puddle stays inside one room', P.every(inRoom));
+  T.check('every bit of each puddle is water', P.every(p => p.cells.every(q => F[q] === 'water')));
+  const sq = new Set(); P.forEach(p => p.cells.forEach(q => { const [fx, fy] = q.split(',').map(Number); sq.add(CK(Math.floor(fx / WSUB), Math.floor(fy / WSUB))); }));
+  const mostly = [...sq].filter(k => { const [x, y] = k.split(',').map(Number); let n = 0; for (let j = 0; j < WSUB; j++) for (let i = 0; i < WSUB; i++) if (F[CK(x * WSUB + i, y * WSUB + j)]) n++; return n > WSUB * WSUB / 2; });
+  T.check('a square counts as water exactly when the puddle covers most of it', mostly.every(k => W[k] === 'water') && Object.keys(W).every(k => mostly.includes(k) || !sq.has(k)), `${mostly.length} water squares`);
+});
