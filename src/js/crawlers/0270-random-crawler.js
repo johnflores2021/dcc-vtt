@@ -306,9 +306,12 @@ function act(name, id, el) {
     });
     case 'del': { const t = tok(id); if (!t || !confirm(`Delete ${t.name}? Undo can bring it back.`)) return; return mutate(() => { state.tokens = state.tokens.filter(x => x.id !== id); }); }
     case 'clearMap': { // v.0058: removing a map also clears what was set up on it (walls, doors, lights, height, water, fog, saferooms, props, objects, grid)
-      if (!confirm('Remove this map and everything set up on it (walls, doors, lights, height, water, fog, saferooms, props, objects and grid settings)? Tokens stay. Undo can bring it all back.')) return;
+      // v.0448 (GM request): a blank canvas clears this map's Mobs too; crawlers stay
+      if (!confirm('Remove this map and everything set up on it (walls, doors, lights, height, water, fog, saferooms, props, objects, grid settings and the Mobs on it)? Crawlers stay. Undo can bring it all back.')) return;
       clearedMap[state.mode] = mapImage;
-      mutate(() => { const fresh = freshScene(state.mode); SCENE_KEYS.forEach(k => { state[k] = fresh[k]; }); state.zones = (state.zones || []).filter(z => z.scene !== state.mode); });
+      mutate(() => { const fresh = freshScene(state.mode); SCENE_KEYS.forEach(k => { state[k] = fresh[k]; }); state.zones = (state.zones || []).filter(z => z.scene !== state.mode);
+        const gone = new Set(state.tokens.filter(t => t.kind === 'mob' && inScene(t)).map(t => t.id)); state.tokens = state.tokens.filter(t => !gone.has(t.id));
+        state.decls = (state.decls || []).filter(d => !gone.has(d.mobId)); if (gone.has(state.sel.attacker)) state.sel.attacker = null; if (gone.has(state.sel.target)) state.sel.target = null; });
       boardMode = null; selProp = null; selObj = null; mapImage = null; saveMap(); broadcast({ t: 'map', img: null }); renderBoard(); fitView(); return renderSide(); }
     case 'netHost': if (!window.NET) return toast('Online play is still loading. Try again in a moment.'); window.NET.host(); return;
     case 'netStop': if (window.NET && confirm('Close the online room? Everyone connected will be dropped.')) window.NET.stop(); return;

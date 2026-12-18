@@ -9,8 +9,8 @@ mapTab = (orig => function () {
   const box = `<div class="sec clearBoard"><h3>🧹 Clear the board</h3>
     <div class="row"><button class="sm" data-act="clearWalls" ${n ? '' : 'disabled'} title="Remove every wall, door, window and sight/move line on this map">🧱 Clear walls &amp; doors${n ? ` (${n})` : ''}</button>
       <button class="sm" data-act="clearImageOnly" ${mapImage ? '' : 'disabled'} title="Remove the picture; keep the walls and everything else">🖼️ Remove the image</button></div>
-    <div class="row"><button class="sm warn" data-act="clearMap" title="Image, walls, doors, lights, height, water, fog, saferooms, props, objects and grid settings">🗑️ Blank canvas</button>
-      <span class="muted small grow">Everything on this map except tokens.</span></div>
+    <div class="row"><button class="sm warn" data-act="clearMap" title="Image, walls, doors, lights, height, water, fog, saferooms, props, objects, grid settings and the Mobs on it">🗑️ Blank canvas</button>
+      <span class="muted small grow">Everything on this map, Mobs included; crawlers stay.</span></div>
     <div class="muted small">Only the ${state.mode === 'explore' ? 'Explore' : 'Battle'} map you're on. Undo brings it back.</div></div>`;
   return h.replace('<div class="sec"><h3>Map image</h3>', box + '<div class="sec"><h3>Map image</h3>');
 })(mapTab);

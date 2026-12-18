@@ -97,3 +97,11 @@ scenario('Maps', 'Monsters: Mobs from a neighborhood fill the rooms', 'Monsters 
   T.check('generating again swaps them (same seed, same places), and the hand-placed Mob stays', state.tokens.filter(t => t.genMob).map(t => t.x + ',' + t.y).join(' ') === first && state.tokens.includes(mine) && kept.includes(mine));
   mutate(() => { genPopulate(L, { ...o, mobs: 0 }, [mine]); }); T.check('Monsters 0%: no made Mobs', !state.tokens.some(t => t.genMob));
 });
+/* ---------- v.0448 (GM request): a blank canvas clears the Mobs too ---------- */
+scenario('Maps', 'Blank canvas clears the Mobs too', 'The GM wipes the battle map with 🗑️ Blank canvas: walls, lights and the Goblins go; Testy stays.', async T => {
+  T.board({ cols: 16, rows: 10, walls: ONE_DOOR(8, 4) }); const c = T.crawler({ name: 'Testy', x: 2, y: 5 }), g1 = T.mob({ name: 'Goblin', x: 12, y: 5 }), g2 = T.mob({ name: 'Goblin', x: 13, y: 6 }); T.show();
+  const cf = window.confirm; window.confirm = () => true; try { act('clearMap'); } finally { window.confirm = cf; } await T.wait(200);
+  T.check('the walls are gone', !(state.walls || []).length);
+  T.check('the Goblins are gone', !state.tokens.some(t => t.kind === 'mob' && inScene(t)));
+  T.check('Testy is still here', state.tokens.includes(c));
+});
