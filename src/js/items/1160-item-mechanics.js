@@ -145,4 +145,8 @@ function carriedLights() { if (state.mode !== 'combat') return []; const out = [
   return out; }
 const withCarried = orig => function (...a) { const extra = carriedLights(); if (!extra.length) return orig.apply(this, a); const was = state.lights; state.lights = [...(was || []), ...extra]; try { return orig.apply(this, a); } finally { state.lights = was; } };
 litCells = withCarried(litCells); lightLitCells = withCarried(lightLitCells);
+/* v.0460 (GM report: a lit torch gave off no light): a carried light (a lit torch, the Torch orb…) only lifted the fog. It now
+   counts everywhere light does: the rules' light level (lightLevelAt: Mobs see the crawler, Stealth, peeks…) and the picture
+   (the per-square darkness and warm glow), on every screen. */
+lightLevelAt = withCarried(lightLevelAt); lightGrid = withCarried(lightGrid); lightGlowSVG = withCarried(lightGlowSVG); renderDarkness = withCarried(renderDarkness);
 

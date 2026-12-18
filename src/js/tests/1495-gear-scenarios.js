@@ -144,3 +144,14 @@ scenario('Crawlers', 'Hotlist: no armour, no dead slots', 'Testy can’t put his
   mutate(() => { c.inventory = c.inventory.filter(i => i.id !== 'tc'); }); await T.wait(100);
   T.check('their slot empties once they’re gone', !c.hotbar[1], JSON.stringify(c.hotbar[1]));
 });
+scenario('Crawlers', 'A lit torch lights the dark', 'Testy stands in a pitch-dark room. He lights one of his Torches: his square and the floor around him are bright by the rules (Mobs can see him now), and the map shows the light.', async T => {
+  T.board({ cols: 16, rows: 10 }); const c = T.crawler({ name: 'Testy', x: 6, y: 5 });
+  mutate(() => { state.mode = 'combat'; state.fog.ambient = 'dark'; state.fog.darkPct = 100; state.lights = []; c.inventory.push(normItem({ id: 'tc', name: 'Torches', slot: 'none', consumable: true, qty: 3, use: { kind: 'fx', fx: [{ k: 'light', ft: 20, hours: 1 }] } }));
+    c.hotbar = [{ type: 'item', ref: 'tc' }, null, null, null, null, null, null, null, null, null]; }); T.show();
+  T.check('dark before', lightOf(c) === 'dark');
+  mutate(() => useHotbar(c, 0)); await T.wait(200);
+  T.check('his square is bright', lightOf(c) === 'bright', lightOf(c));
+  T.check('20 ft away is still lit (dim)', lightLevelAt(c.x + .5 + 6, c.y + .5) !== 'dark', lightLevelAt(c.x + .5 + 6, c.y + .5));
+  const G = lightGrid(); T.check('the light picture has it too', G.lv[c.y * G.cols + c.x] === 2);
+  T.check('one torch used', num(itemOf(c, 'tc').qty) === 2);
+});

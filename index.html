@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0459</title>
+<title>DCC VTT — Combat Core v.0460</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -13670,6 +13670,10 @@ function carriedLights() { if (state.mode !== 'combat') return []; const out = [
   return out; }
 const withCarried = orig => function (...a) { const extra = carriedLights(); if (!extra.length) return orig.apply(this, a); const was = state.lights; state.lights = [...(was || []), ...extra]; try { return orig.apply(this, a); } finally { state.lights = was; } };
 litCells = withCarried(litCells); lightLitCells = withCarried(lightLitCells);
+/* v.0460 (GM report: a lit torch gave off no light): a carried light (a lit torch, the Torch orb…) only lifted the fog. It now
+   counts everywhere light does: the rules' light level (lightLevelAt: Mobs see the crawler, Stealth, peeks…) and the picture
+   (the per-square darkness and warm glow), on every screen. */
+lightLevelAt = withCarried(lightLevelAt); lightGrid = withCarried(lightGrid); lightGlowSVG = withCarried(lightGlowSVG); renderDarkness = withCarried(renderDarkness);
 
 /* ---------- v.0083: Item Maker — Skill bonuses, "when used" effects, charges; campaign items and crawler kits ---------- */
 function imEnsure() { imUI.skillMods = imUI.skillMods || {}; imUI.fx = imUI.fx || []; imUI.powMax = num(imUI.powMax, 1) || 1; imUI.powPer = imUI.powPer || 'floor'; return imUI; }
@@ -24769,6 +24773,17 @@ scenario('Crawlers', 'Hotlist: no armour, no dead slots', 'Testy can’t put his
   mutate(() => { c.inventory = c.inventory.filter(i => i.id !== 'tc'); }); await T.wait(100);
   T.check('their slot empties once they’re gone', !c.hotbar[1], JSON.stringify(c.hotbar[1]));
 });
+scenario('Crawlers', 'A lit torch lights the dark', 'Testy stands in a pitch-dark room. He lights one of his Torches: his square and the floor around him are bright by the rules (Mobs can see him now), and the map shows the light.', async T => {
+  T.board({ cols: 16, rows: 10 }); const c = T.crawler({ name: 'Testy', x: 6, y: 5 });
+  mutate(() => { state.mode = 'combat'; state.fog.ambient = 'dark'; state.fog.darkPct = 100; state.lights = []; c.inventory.push(normItem({ id: 'tc', name: 'Torches', slot: 'none', consumable: true, qty: 3, use: { kind: 'fx', fx: [{ k: 'light', ft: 20, hours: 1 }] } }));
+    c.hotbar = [{ type: 'item', ref: 'tc' }, null, null, null, null, null, null, null, null, null]; }); T.show();
+  T.check('dark before', lightOf(c) === 'dark');
+  mutate(() => useHotbar(c, 0)); await T.wait(200);
+  T.check('his square is bright', lightOf(c) === 'bright', lightOf(c));
+  T.check('20 ft away is still lit (dim)', lightLevelAt(c.x + .5 + 6, c.y + .5) !== 'dark', lightLevelAt(c.x + .5 + 6, c.y + .5));
+  const G = lightGrid(); T.check('the light picture has it too', G.lv[c.y * G.cols + c.x] === 2);
+  T.check('one torch used', num(itemOf(c, 'tc').qty) === 2);
+});
 /* ---------- v.0311 (GM request): every generated scroll carries a real Spell ----------
    A "Spell Scroll" that comes out of a loot box (or any generic "Spell Scroll" in a bag) gets a random Spell and Rank,
    and becomes "Scroll of <Spell> (Rank N)": one use, no Mana. Quality and the dungeon Floor both push it up:
@@ -27775,7 +27790,7 @@ function renderHeightShade() {
 renderBoard = (orig => function (...a) { const r = orig(...a); try { renderHeightShade(); } catch (x) { console.warn('height shading', x); } return r; })(renderBoard);
 document.head.insertAdjacentHTML('beforeend', `<style>#heightLayer{position:absolute;left:0;top:0;pointer-events:none}</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0459';
+const APP_VERSION = 'v.0460';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

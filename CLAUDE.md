@@ -138,6 +138,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   Lit (the rules' three levels), and how dark it looks within that band.
 - Light is seen at any range, but only the lit squares in a crawler's line of sight; the rest stays hidden until they see it.
   A Mob standing in light they can see is visible at any range (GM confirmed, Dec 2026).
+- A carried light (a lit torch: bright 20 ft, dim 20 ft more; the Torch orb) counts as a light everywhere: the rules' light
+  level, what Mobs see, and the per-square lighting picture (v.0460; before, it only lifted the fog).
 
 **Traps**
 - Trap detection is automatic only (no manual Search): every crawler gets one passive roll per trap, untrained at
