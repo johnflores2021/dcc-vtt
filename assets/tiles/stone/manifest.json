@@ -322,5 +322,165 @@
    "outer0": 0.1016,
    "outer1": 0.9023
   }
+ },
+ "lights": {
+  "wall": [
+   {
+    "file": "light_wall_1.webp",
+    "fx": 0.496,
+    "fy": 0.721,
+    "flame": "light_wall_1_flame.webp",
+    "fbox": [
+     0.414,
+     0.52,
+     0.586,
+     0.848
+    ]
+   },
+   {
+    "file": "light_wall_2.webp",
+    "fx": 0.501,
+    "fy": 0.651,
+    "flame": "light_wall_2_flame.webp",
+    "fbox": [
+     0.41,
+     0.461,
+     0.59,
+     0.852
+    ]
+   },
+   {
+    "file": "light_wall_3.webp",
+    "fx": 0.502,
+    "fy": 0.678,
+    "flame": "light_wall_3_flame.webp",
+    "fbox": [
+     0.414,
+     0.488,
+     0.586,
+     0.824
+    ]
+   },
+   {
+    "file": "light_wall_4.webp",
+    "fx": 0.499,
+    "fy": 0.679,
+    "flame": "light_wall_4_flame.webp",
+    "fbox": [
+     0.406,
+     0.477,
+     0.598,
+     0.836
+    ]
+   }
+  ],
+  "wallx": [
+   {
+    "file": "light_wallx_1.webp",
+    "fx": 0.495,
+    "fy": 0.522
+   },
+   {
+    "file": "light_wallx_2.webp",
+    "fx": 0.496,
+    "fy": 0.381
+   },
+   {
+    "file": "light_wallx_3.webp",
+    "fx": 0.506,
+    "fy": 0.697,
+    "flame": "light_wallx_3_flame.webp",
+    "fbox": [
+     0.418,
+     0.496,
+     0.59,
+     0.871
+    ]
+   }
+  ],
+  "corner": [
+   {
+    "file": "light_corner_1.webp",
+    "fx": 0.714,
+    "fy": 0.671,
+    "flame": "light_corner_1_flame.webp",
+    "fbox": [
+     0.527,
+     0.469,
+     0.812,
+     0.816
+    ]
+   },
+   {
+    "file": "light_corner_2.webp",
+    "fx": 0.709,
+    "fy": 0.68,
+    "flame": "light_corner_2_flame.webp",
+    "fbox": [
+     0.531,
+     0.477,
+     0.805,
+     0.816
+    ]
+   },
+   {
+    "file": "light_corner_3.webp",
+    "fx": 0.709,
+    "fy": 0.683,
+    "flame": "light_corner_3_flame.webp",
+    "fbox": [
+     0.535,
+     0.484,
+     0.809,
+     0.816
+    ]
+   },
+   {
+    "file": "light_corner_4.webp",
+    "fx": 0.741,
+    "fy": 0.663,
+    "flame": "light_corner_4_flame.webp",
+    "fbox": [
+     0.605,
+     0.461,
+     0.859,
+     0.84
+    ]
+   },
+   {
+    "file": "light_corner_5.webp",
+    "fx": 0.71,
+    "fy": 0.675,
+    "flame": "light_corner_5_flame.webp",
+    "fbox": [
+     0.539,
+     0.473,
+     0.809,
+     0.812
+    ]
+   }
+  ],
+  "stand": [
+   {
+    "file": "light_stand_1.webp",
+    "fx": 0.496,
+    "fy": 0.473
+   },
+   {
+    "file": "light_stand_2.webp",
+    "fx": 0.5,
+    "fy": 0.422
+   },
+   {
+    "file": "light_stand_3.webp",
+    "fx": 0.496,
+    "fy": 0.402
+   },
+   {
+    "file": "light_stand_4.webp",
+    "fx": 0.498,
+    "fy": 0.443
+   }
+  ]
  }
 }

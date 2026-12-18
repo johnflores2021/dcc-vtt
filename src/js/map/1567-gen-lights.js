@@ -1,0 +1,32 @@
+/* ---------- v.0427 (GM request): torches and braziers drawn on 🎲 generated maps ----------
+   Lights the generator places carry a `sprite` (1564-dungeon-generator, genFurnish): the art from the biome's light sheet
+   (tools/cut_lights.py), the square it sits in and which way it faces (k quarter-turns; a wall torch's bracket is on the
+   wall side of its square). The torch body turns to face its wall; the flame is a separate sprite that is always drawn
+   upright, because fire rises whichever way the torch faces (the GM saw Gemini's trailing flames as upside down). Flames
+   flicker gently. Like the doors (1566), this layer sits under the fog and tokens, every screen draws it from the same
+   light list, and players only see lights in squares their crawlers have explored or can see. */
+function genLightsHTML() {
+  const m = state.map; if (!m || !m.gen) return '';
+  const c = m.cell; let vis = null;
+  if (IS_PLAYER && state.fog && state.fog.on) { vis = new Set(state.fog.explored || []); try { litCells().forEach(k => vis.add(k)); } catch (e) {} }
+  return (state.lights || []).map((l, i) => {
+    const sp = l.sprite; if (!sp || !sp.f) return '';
+    if (vis && !vis.has(CK(Math.floor(l.x), Math.floor(l.y)))) return '';
+    const url = f => `assets/tiles/${sp.dir}/${f}`, x = m.offX + sp.x * c, y = m.offY + sp.y * c, fs = c * .85;
+    const body = `<img class="genLight" src="${url(sp.f)}" alt="" draggable="false" style="left:${x}px;top:${y}px;width:${c}px;height:${c}px;transform:rotate(${(sp.k || 0) * 90}deg)">`;
+    const flame = sp.fl ? `<img class="genFlame" src="${url(sp.fl)}" alt="" draggable="false" style="left:${m.offX + l.x * c - fs / 2}px;top:${m.offY + l.y * c - fs * .62}px;width:${fs}px;height:${fs}px;animation-delay:${-(i * 0.37) % 2}s">` : '';
+    return body + flame;
+  }).join('');
+}
+document.head.insertAdjacentHTML('beforeend', `<style>
+  #genLights{position:absolute;inset:0;pointer-events:none}
+  #genLights img{position:absolute;pointer-events:none;user-select:none}
+  #genLights .genFlame{transform-origin:50% 85%;animation:genFlick 1.9s ease-in-out infinite;filter:drop-shadow(0 0 4px rgba(255,170,60,.85))}
+  @keyframes genFlick{0%,100%{transform:scale(1,1) rotate(-2deg)}23%{transform:scale(.94,1.07) rotate(2deg)}48%{transform:scale(1.05,.95) rotate(-1deg)}71%{transform:scale(.97,1.05) rotate(3deg)}}
+</style>`);
+renderBoard = (orig => function (...a) {
+  const r = orig(...a);
+  try { let el = $('#genLights'); if (!el) { el = document.createElement('div'); el.id = 'genLights'; const pr = $('#genDoors') || $('#props'); pr.parentNode.insertBefore(el, pr.nextSibling); }
+    const h = genLightsHTML(); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h; } } catch (e) {}
+  return r;
+})(renderBoard);

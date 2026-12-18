@@ -193,12 +193,13 @@ function genLoadArt(theme) { // assets/tiles/<theme>/manifest.json, written by t
     const tex = Object.entries(m.textures || {}); // v.0412: seamless ground textures (tools/add_texture.py) for the continuous floor
     const fw = m.flatwalls, fwl = fw ? [...fw.straight.map((f, i) => ['s', i, f]), ...Object.entries(fw.corners).flatMap(([st, ds]) => Object.entries(ds).map(([d, f]) => [st, d, f]))] : []; // v.0421: flat top-down walls
     if (fw) set.fw = { thick: fw.thick, centre: fw.centre, straight: [], corners: {} };
-    if (m.doors) set.doorArt = { ...m.doors, dir: theme }; // v.0426: live door pieces (tools/cut_doors.py), drawn by 1566-gen-doors
+    if (m.doors) set.doorArt = { ...m.doors, dir: theme };
+    if (m.lights) set.lightArt = { ...m.lights, dir: theme }; // v.0427: torches and braziers (tools/cut_lights.py); doors above: v.0426 live door pieces (tools/cut_doors.py), drawn by 1566-gen-doors
     const wl = Object.entries(m.walls || {}).filter(([k]) => k !== 'thick'); if (m.walls && m.walls.thick) set.wthick = m.walls.thick; // v.0417: walls-only pieces (tools/cut_walls.py)
     return Promise.all([...m.tiles.map((t, i) => load(t.file).then(im => { got[i] = im; })), ...tex.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['tex_' + k] = ims; })), ...fwl.map(([a, b, f]) => load(f).then(im => { if (!im) return; if (a === 's') set.fw.straight.push(im); else (set.fw.corners[a] = set.fw.corners[a] || {})[b] = im; })), ...wl.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['wl_' + k] = ims; }))])
       .then(() => { m.tiles.forEach((t, i) => { if (got[i]) (set[t.kind] = set[t.kind] || []).push(got[i]); }); return (GEN_ART.set = Object.keys(set).length ? set : null); }); // manifest order, so a seed always draws the same art
-  }).then(set => { if (!set || set.doorArt || theme === 'stone') return set; // v.0426: biomes without door art borrow Stone's (GM: polish Stone first)
-    return fetch('assets/tiles/stone/manifest.json').then(r => r.json()).then(m => { if (m.doors) set.doorArt = { ...m.doors, dir: 'stone' }; return set; }).catch(() => set); }).catch(() => null);
+  }).then(set => { if (!set || (set.doorArt && set.lightArt) || theme === 'stone') return set; // v.0426: biomes without door art borrow Stone's (GM: polish Stone first)
+    return fetch('assets/tiles/stone/manifest.json').then(r => r.json()).then(m => { if (m.doors && !set.doorArt) set.doorArt = { ...m.doors, dir: 'stone' }; if (m.lights && !set.lightArt) set.lightArt = { ...m.lights, dir: 'stone' }; return set; }).catch(() => set); }).catch(() => null);
 }
 // which sides of a floor square are walled: N=1 E=2 S=4 W=8; the art piece and how far to turn it (quarter turns clockwise)
 const genRot = (m, r) => { for (let i = 0; i < r; i++) m = ((m << 1) | (m >> 3)) & 15; return m; };
@@ -454,8 +455,25 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
         paint(x, y, B.liquid); });
     state.fog.waterFine = Fm; syncWaterSquares(); }
   state.fog.ambient = o.light || 'bright';
-  const wallSpots = []; L.rooms.forEach(r => { for (let x = r.x; x < r.x + r.w; x++) if (!fl(x, r.y - 1)) wallSpots.push([x + .5, r.y + .2]); });
-  for (let i = 0; i < num(o.torches) && wallSpots.length; i++) { const [x, y] = wallSpots.splice(ri(0, wallSpots.length - 1), 1)[0]; state.lights.push({ id: 'gen' + uid(), x, y, r: 4, color: '#ffb057', name: 'Torch', fx: 'flicker' }); }
+  /* v.0427 (GM request): torches with art. Wall torches now go on any wall of a room (they were only on top walls), now and
+     then in a room's corner, and about one in six is a free-standing brazier or fire bowl in the room. Each light keeps a
+     `sprite` (art, which way it faces, where it sits) that 1567-gen-lights draws on top of the map; the light itself sits
+     on the flame. Art comes from the biome's light sheet (tools/cut_lights.py), or Stone's. */
+  const LA = GEN_ART.set && GEN_ART.set.lightArt, sides = [[0, -1], [1, 0], [0, 1], [-1, 0]], tspots = [], corners = [];
+  L.rooms.forEach(r => { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) { if (!fl(x, y) || used.has(x + ',' + y)) continue;
+    sides.forEach(([dx, dy], k) => { if (!fl(x + dx, y + dy)) tspots.push([x, y, k]); });
+    sides.forEach(([dx, dy], k) => { const [ex, ey] = sides[(k + 3) % 4]; if (!fl(x + dx, y + dy) && !fl(x + ex, y + ey)) corners.push([x, y, k]); }); } }); // corners: k=0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left
+  const rot = (px, py, k) => { const c = [[px, py], [1 - py, px], [1 - px, 1 - py], [py, 1 - px]][k]; return c; }; // a point in the square, turned k quarter-turns clockwise
+  const addLight = (x, y, kind, k, r) => { const art = LA && LA[kind] && LA[kind].length ? genPick(LA[kind], R) : null;
+    const [px, py] = art ? rot(art.fx, art.fy, k) : rot(.5, .2, k);
+    state.lights.push({ id: 'gen' + uid(), x: x + px, y: y + py, r, color: '#ffb057', name: kind === 'stand' ? 'Brazier' : 'Torch', fx: 'flicker', ...(art ? { sprite: { dir: LA.dir, f: art.file, fl: art.flame || null, x, y, k } } : {}) });
+    used.add(x + ',' + y); };
+  for (let i = 0; i < num(o.torches); i++) {
+    const roll = R();
+    if (roll < .16 && LA && LA.stand) { const rm = genPick(later, R), c = pickIn(rm); if (c) { addLight(c[0], c[1], 'stand', 0, 5); continue; } }
+    if (roll < .3 && corners.length) { const [x, y, k] = corners.splice(ri(0, corners.length - 1), 1)[0]; if (!used.has(x + ',' + y)) { addLight(x, y, 'corner', k, 4); continue; } }
+    while (tspots.length) { const [x, y, k] = tspots.splice(ri(0, tspots.length - 1), 1)[0]; if (used.has(x + ',' + y)) continue; addLight(x, y, R() < .1 && LA && LA.wallx ? 'wallx' : 'wall', k, 4); break; }
+  }
 }
 function genApply(o) {
   if (state.mode === 'explore') return toast('Explore mode is under construction: generate battle spaces for now.');

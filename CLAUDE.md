@@ -213,6 +213,11 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   portcullis down/up, archway, barricade, secret), showing closed / open / smashed / barricaded from the real door state on
   every screen, under the fog. The art's wall stubs sit on the doorway's corners; the door markers go see-through over it.
   Biomes without a door sheet borrow Stone's. Library maps are untouched.
+  **Torches and braziers (v.0427):** the generator puts wall torches on any wall of a room, some in corners, and about
+  one in six as a free-standing brazier/fire bowl; `src/js/map/1567-gen-lights.js` draws them under the fog from a light
+  sheet (`tools/cut_lights.py SHEET THEME`; a single row of better wall torches with `--row [--skip N]`). Each sprite is
+  split into the torch body (turned to face its wall) and its flame, which is always drawn upright and flickers (fire
+  rises; GM saw Gemini's trailing flames as upside down). The light sits on the flame. Light sprites: no painted glow.
   Solid rock between rooms: `tools/add_texture.py IMAGE THEME rock` paints it as one continuous darkened texture too
   (v.0425, spans 8 squares; Stone has one, other biomes still use rock tiles).
   Rules and walls come from the same map data either way. All six biomes have textures (brick, tile and carpet ones shift by whole squares so their
