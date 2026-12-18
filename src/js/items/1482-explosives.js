@@ -36,7 +36,7 @@ const expSkill = e => e && e.goblin ? 'Goblin Explosives' : 'Explosives Handling
 const expRange = t => num(st(t, 'str'), 1) * 10 * (rankOf(t, 'Throwing') >= 15 ? 2 : 1);
 const expItems = t => (t && t.inventory || []).filter(i => explosiveOf(i) && num(i.qty, 1) > 0);
 const expDC = () => 10 + 2 * F();
-const expOnHot = (t, it) => (t.hotbar || []).some(h => h && h.type === 'item' && h.ref === it.id) || (typeof packHas === 'function' && packHas(t, it.id, 'belt')); // v.0314: the Bomb Belt counts like the Hotlist
+const expOnHot = (t, it) => (t.hotbar || []).some(h => h && h.type === 'item' && h.ref === it.id) ; // v.0314: the Bomb Belt counts like the Hotlist
 function expCells(at, e) { // { 'x,y': 'full'|'half' } for the area around the landing square
   const { cols, rows } = gridDims(), rb = Math.floor(num(e.blast) / 5), rs = rb + Math.floor(num(e.splash) / 5), out = {};
   for (let dy = -rs; dy <= rs; dy++) for (let dx = -rs; dx <= rs; dx++) {

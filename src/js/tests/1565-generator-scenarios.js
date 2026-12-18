@@ -122,3 +122,13 @@ scenario('Maps', 'A generated map is fogged when it goes live', 'Fog of war is o
   T.check('only what Testy can see is uncovered', state.fog.explored.length > 0 && state.fog.explored.length === seen.size, `${state.fog.explored.length} explored, ${seen.size} seen, map ${rooms}`);
   T.check('no Mob in sight from the start room', !state.tokens.some(m => m.kind === 'mob' && m.genMob && !m.dead && seen.has(CK(m.x, m.y))));
 });
+scenario('Maps', 'Any water slider above 0 gives water', 'Pools, Flooded rooms and Deep water are the share of rooms that get them, but even a low setting now always puts at least one on the map.', async T => {
+  T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); T.show();
+  for (const [k, lab] of [['water', 'Pools 5%'], ['flood', 'Flooded rooms 5%'], ['deep', 'Deep water 5%']]) {
+    for (const seed of ['p1', 'p2', 'p3']) {
+      await genApply({ ...genUI, seed, water: 0, flood: 0, deep: 0, [k]: 5, mobs: 0 }); await T.wait(1500);
+      const wet = Object.keys(state.fog.water || {}).length;
+      T.check(`${lab} (seed ${seed}): some water`, wet > 0, `${wet} wet squares`);
+    }
+  }
+});

@@ -60,21 +60,24 @@ function deckActionBox() {
     const b2 = w.querySelector('.abBar') || w; exp.forEach(b => b2.appendChild(b)); }
   body.querySelectorAll(':scope > .muted').forEach(m => { if (/^No attacks\b/.test(m.textContent.trim())) m.remove(); });
   atRow.appendChild(at);
+  // v.0457 (GM request): a third row, 🎒 Items: what's on the Hotlist (1498)
+  const itRow = document.createElement('div'); itRow.className = 'dkActRow items';
+  itRow.innerHTML = '<div class="dkActLab">Items</div>' + (typeof itemsBarHTML === 'function' ? itemsBarHTML(t) : '');
   // v.0372: one row at a time, picked with an Attacks / Skills switch at the top of the box
-  const view = deckActView === 'skills' ? 'skills' : 'attacks';
+  const view = ['skills', 'items'].includes(deckActView) ? deckActView : 'attacks';
   const sw = document.createElement('div'); sw.className = 'dkActSwitch';
-  sw.innerHTML = `<button class="${view === 'attacks' ? 'on' : ''}" data-dkactview="attacks">⚔️ Attacks</button><button class="${view === 'skills' ? 'on' : ''}" data-dkactview="skills">🛠️ Skills</button>`;
-  skRow.hidden = view !== 'skills'; atRow.hidden = view !== 'attacks';
-  box.append(sw, skRow, atRow);
+  sw.innerHTML = `<button class="${view === 'attacks' ? 'on' : ''}" data-dkactview="attacks">⚔️ Attacks</button><button class="${view === 'skills' ? 'on' : ''}" data-dkactview="skills">🛠️ Skills</button><button class="${view === 'items' ? 'on' : ''}" data-dkactview="items">🎒 Items</button>`;
+  skRow.hidden = view !== 'skills'; atRow.hidden = view !== 'attacks'; itRow.hidden = view !== 'items';
+  box.append(sw, skRow, atRow, itRow);
   const strayHome = document.createDocumentFragment(); strays.forEach(e => strayHome.appendChild(e));
   // where it goes: where the hotkeys / tabs were (top of the Combat tab's action area)
-  const anchor = body.querySelector('.packsRow') || body.querySelector('.deckMapBox');
+  const anchor = body.querySelector('.deckMapBox');
   const first = [...body.children].find(e => e.matches && e.matches('.muted.small') && /Attacks happen/.test(e.textContent));
   if (first) first.after(box); else if (anchor) anchor.before(box); else body.prepend(box);
   if (first) first.remove(); // v.0386 (GM request): no "Attacks happen in Step 4 (Act)." line
   box.after(strayHome);
-  const endBtn = body.querySelector('[data-deckendturn]'), endRow = endBtn && (endBtn.closest('.deckBody > *') || endBtn), packs = body.querySelector('.packsRow');
-  if (endRow && packs && endRow !== packs) { packs.after(endRow); endRow.classList.add('dkEndTurnRow'); }
+  const endBtn = body.querySelector('[data-deckendturn]'), endRow = endBtn && (endBtn.closest('.deckBody > *') || endBtn);
+  if (endRow && endRow !== box) { box.after(endRow); endRow.classList.add('dkEndTurnRow'); }
   // panels that were next to the action bar (e.g. 🔎 Look for Clues in a Boss fight) sit right under the box
   body.querySelectorAll(':scope > .rxWrap').forEach(w => { if (!w.children.length) w.remove(); else if (w.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING) box.after(w); });
 }

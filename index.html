@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0456</title>
+<title>DCC VTT — Combat Core v.0457</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -23103,7 +23103,7 @@ const expSkill = e => e && e.goblin ? 'Goblin Explosives' : 'Explosives Handling
 const expRange = t => num(st(t, 'str'), 1) * 10 * (rankOf(t, 'Throwing') >= 15 ? 2 : 1);
 const expItems = t => (t && t.inventory || []).filter(i => explosiveOf(i) && num(i.qty, 1) > 0);
 const expDC = () => 10 + 2 * F();
-const expOnHot = (t, it) => (t.hotbar || []).some(h => h && h.type === 'item' && h.ref === it.id) || (typeof packHas === 'function' && packHas(t, it.id, 'belt')); // v.0314: the Bomb Belt counts like the Hotlist
+const expOnHot = (t, it) => (t.hotbar || []).some(h => h && h.type === 'item' && h.ref === it.id) ; // v.0314: the Bomb Belt counts like the Hotlist
 function expCells(at, e) { // { 'x,y': 'full'|'half' } for the area around the landing square
   const { cols, rows } = gridDims(), rb = Math.floor(num(e.blast) / 5), rs = rb + Math.floor(num(e.splash) / 5), out = {};
   for (let dy = -rs; dy <= rs; dy++) for (let dx = -rs; dx <= rs; dx++) {
@@ -24722,24 +24722,23 @@ scenario('Crawlers', 'Rigging can fail: the arrow snaps', 'Donny tries to strap 
   T.check('arrow snapped, mace kept, Junk spent', c.inventory.find(i => i.id === 'ar').qty === 2 && c.inventory.some(i => i.id === 'mc') && c.junk === 0, `${c.inventory.find(i => i.id === 'ar').qty} / ${c.junk}`);
   T.check('no Junk: no attempt', /needs 1 Misc. Junk/.test(rigArrow(c, 'mc')));
 });
-scenario('Crawlers', 'Bomb Belt and Quiver', 'Donny puts Dynamite on his belt (its throw costs 1 Action, not 2) and a special arrow in his quiver (nocking it is free; from the bag it costs 1 Action). Plain arrows never fit the quiver; 3 slots max.', async T => {
+scenario('Crawlers', '🎒 Items on the deck (no more packs)', 'Donny has Dynamite, a special arrow and a potion on his Hotlist: the deck’s 🎒 Items row shows them with Throw, Nock and Use. Nocking the Hotlist arrow is free; one from the bag costs 1 Action. An old Bomb Belt’s contents move onto the Hotlist.', async T => {
   T.board({ cols: 20 }); const c = T.crawler({ name: 'Donny', x: 2, y: 5, str: 10 }), g = T.mob({ name: 'Goblin', x: 9, y: 5 });
   const nk = () => ({ fx: [{ k: 'nock' }], max: 0, per: 'unlimited', left: 0 });
   mutate(() => { c.inventory.push(normItem({ id: 'dy', name: 'Stick of Good Goblin Dynamite', slot: 'none', consumable: true, qty: 2, notes: '2d6 Bludgeoning, 5ft Blast radius +5ft Splash.' }),
-    { id: 'ar', name: 'Arrows', slot: 'none', qty: 10, mods: {} }, { id: 'wz', name: 'Arrow of Woozy', slot: 'none', qty: 1, mods: {}, ammo: { kind: 'Bow', debuffs: ['Queasy'] }, power: nk() },
-    { id: 'w2', name: 'Arrow of Thing', slot: 'none', qty: 1, mods: {}, ammo: { kind: 'Bow' }, power: nk() }, { id: 'w3', name: 'Arrow of Other', slot: 'none', qty: 1, mods: {}, ammo: { kind: 'Bow' }, power: nk() },
-    { id: 'w4', name: 'Arrow of Extra', slot: 'none', qty: 1, mods: {}, ammo: { kind: 'Bow' }, power: nk() }); });
-  T.check('plain arrows don’t fit the quiver', !packFits('quiver', itemOf(c, 'ar')) && packFits('quiver', itemOf(c, 'wz')) && packFits('belt', itemOf(c, 'dy')));
+    { id: 'wz', name: 'Arrow of Woozy', slot: 'none', qty: 1, mods: {}, ammo: { kind: 'Bow', debuffs: ['Queasy'] }, power: nk() },
+    { id: 'w4', name: 'Arrow of Extra', slot: 'none', qty: 1, mods: {}, ammo: { kind: 'Bow' }, power: nk() },
+    normItem({ id: 'hp', name: 'Healing Potion', slot: 'none', consumable: true, qty: 2 }));
+    c.hotbar = [{ type: 'item', ref: 'wz' }, { type: 'item', ref: 'hp' }, null, null, null, null, null, null, null, null];
+    c.packs = { belt: ['dy', null, null, null], quiver: [null, null, null] }; });
+  T.check('the old Bomb Belt’s Dynamite moved onto the Hotlist', !c.packs && c.hotbar.some(h => h && h.ref === 'dy'));
+  const h = itemsBarHTML(c);
+  T.check('the Items row shows all three', ['Woozy', 'Dynamite', 'Healing Potion'].every(n => h.includes(n)));
+  T.check('with Throw, Nock and Use', /data-exthrow="dy"/.test(h) && />Nock</.test(h) && />Use</.test(h));
   mutate(() => { startCombat(false); state.combat.setup = false; state.combat.round = 1; state.combat.step = 3; c.actions = 2; delete g.unaware; });
-  T.check('dynamite from the bag: 2 Actions', /2 Actions/.test(expThrowWhy({ ...c, actions: 1 }, itemOf(c, 'dy'))) || !expOnHot(c, itemOf(c, 'dy')));
-  let why; mutate(() => { why = packPut(c, 'belt', 0, 'dy'); });
-  T.check('putting it on the belt costs 1 Action in a fight', why === '' && c.actions === 1, `${why} ${c.actions}`);
-  T.check('from the belt the throw is 1 Action', expOnHot(c, itemOf(c, 'dy')));
-  mutate(() => { c.actions = 9; packPut(c, 'quiver', null, 'wz'); packPut(c, 'quiver', null, 'w2'); packPut(c, 'quiver', null, 'w3'); });
-  T.check('quiver holds 3', /full/.test(packPut(c, 'quiver', null, 'w4')));
-  mutate(() => { c.actions = 2; packAct(c, 'use', 'quiver', 0); }); T.check('nocking from the quiver is free', c.nocked === 'wz' && c.actions === 2, `${c.nocked} ${c.actions}`);
+  T.check('Dynamite on the Hotlist: a 1 Action throw', expOnHot(c, itemOf(c, 'dy')));
+  mutate(() => { usePower(c, itemOf(c, 'wz')); }); T.check('nocking the Hotlist arrow is free', c.nocked === 'wz' && c.actions === 2, `${c.nocked} ${c.actions}`);
   mutate(() => { c.nocked = null; usePower(c, itemOf(c, 'w4')); }); T.check('nocking from the bag is 1 Action', c.nocked === 'w4' && c.actions === 1, `${c.nocked} ${c.actions}`);
-  T.check('the strips show on the deck', /data-pack="quiver"/.test(packsHTML(c, false)) && /data-pack="belt"/.test(packsHTML(c, false)));
 });
 /* ---------- v.0311 (GM request): every generated scroll carries a real Spell ----------
    A "Spell Scroll" that comes out of a loot box (or any generic "Spell Scroll" in a bag) gets a random Spell and Rank,
@@ -24876,172 +24875,66 @@ handleRequest = (orig => function (m) {
   if (m && m.kind === 'deckRig') { const t = deckClaimOK(m); if (!t) return; let why = ''; mutate(() => { why = rigArrow(t, m.itemId); if (why) return false; }); if (why) { deckNote(t, why); commit(); } return; }
   return orig.apply(this, arguments);
 })(handleRequest);
-/* ---------- v.0314 (GM request): the 💣 Bomb Belt and the 🏹 Quiver ----------
-   Every crawler has both. They're screen elements for keeping special things at hand, not items you have to find.
-     • Bomb Belt: 4 slots for explosives, potions and throwables.
-     • Quiver: 3 slots for special arrows and bolts. Plain arrows never go in it: they're just the ammo count.
-   Costs work like the Hotlist: putting something on costs 1 Action in a fight. Throwing a bomb from the belt is 1 Action
-   (2 from the bag); a potion from the belt is 1 Action. Nocking a special arrow from the quiver is free; from the bag it's a
-   Retrieve, 1 Action, in a fight.
-   Shown as: two collapsible strips on the deck's ⚔️ Combat tab and on the GM's crawler panel. The header shows the art (the
-   quiver is drawn live with whatever special arrows are in it, dropping into the mouth). Open, each slot is an icon: tap to
-   use (aim a bomb, drink a potion, nock an arrow, which lights up while nocked); the small × takes it off; an empty slot is a
-   ＋ picker of what's in the bag that fits. Item art comes from assets/items/<item-name>.png when there is one. */
-const PACKS = { belt: { n: 4, label: 'Bomb Belt', icon: '💣', art: 'assets/gear/bomb-belt.png', about: 'explosives, potions, throwables' },
-  quiver: { n: 3, label: 'Quiver', icon: '🏹', art: 'assets/gear/quiver.png', about: 'special arrows and bolts' } };
-const QGEOM = { quiver: { x: 53.7, y: 207.7, w: 305.4 }, slots: [
-  { cx: 251.4, cy: 218.5, deg: -17.4, w: 305.5, ex: 249.7, ey: 246.6, dx: .235, dy: -.972, trim: 28.6 },
-  { cx: 302.0, cy: 220.6, deg: 4.3, w: 305.5, ex: 280.0, ey: 260.2, dx: .577, dy: -.816, trim: 28.6 },
-  { cx: 287.5, cy: 189.2, deg: -6.9, w: 305.5, ex: 264.3, ey: 253.2, dx: .408, dy: -.913, trim: 28.6 }] };
-const packArtSlug = n => String(n || '').toLowerCase().replace(/^rigged arrow:.*$/, 'rigged-arrow').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const PACK_IMG = {};
-function packArtImg(src, onload) { // cached; null until loaded, false if missing
-  let e = PACK_IMG[src]; if (!e) { e = PACK_IMG[src] = { img: new Image(), ok: null }; e.img.onload = () => { e.ok = true; (e.cbs || []).forEach(f => f()); }; e.img.onerror = () => { e.ok = false; (e.cbs || []).forEach(f => f()); }; e.img.src = src; }
-  if (e.ok === null && onload) (e.cbs = e.cbs || []).push(onload);
-  return e.ok ? e.img : e.ok === false ? false : null;
+/* ---------- v.0457 (GM request): the packs are gone; an 🎒 Items row next to ⚔️ Attacks and 🛠️ Skills ----------
+   The 🧪 Potion Satchel, 💣 Bomb Belt and 🏹 Quiver (v.0314 / v.0358) were interesting but didn't work at the table. Instead the
+   deck's action box gets a third switch, 🎒 Items: every item on the crawler's Hotlist as an icon (potions, bombs, special
+   arrows, torches…), with the usual hover pop-up and a Use / Throw / Nock button. The Hotlist is the one action bar now:
+   • a bomb on it is thrown like any explosive (aim, then tap the spot)
+   • a special arrow on it is nocked for free (the next shot fires it)
+   • a potion on it can be drunk in Step 2 (React) as an Interrupt as well as in Act (Core p. 99: potions as an Interrupt)
+   • anything else is used like a Hotlist item (1 Action in a fight)
+   Crawlers who had things in a pack get them moved onto their Hotlist (while there's room), so nobody loses their potions. */
+const isSpecialArrow = it => !!(it && it.ammo && specialAmmo(it) && (/^(bow|crossbow)$/i.test(it.ammo.kind || '') || /arrow|bolt/i.test(it.name || '')));
+const nockPower = it => !!(it && it.power && (it.power.fx || []).some(f => f.k === 'nock'));
+function packsToHotlist(t) { // the old packs' contents go onto the Hotlist (free), then the packs are forgotten
+  if (!t || !t.packs) return;
+  const ids = [].concat(...Object.values(t.packs).filter(Array.isArray)).filter(Boolean);
+  t.hotbar = t.hotbar || [];
+  for (const id of ids) {
+    if (!itemOf(t, id) || t.hotbar.some(h => h && h.type === 'item' && h.ref === id)) continue;
+    const k = t.hotbar.findIndex(h => !h); if (k >= 0) t.hotbar[k] = { type: 'item', ref: id }; else if (t.hotbar.length < 10) t.hotbar.push({ type: 'item', ref: id });
+  }
+  delete t.packs;
 }
-const itemArtSrc = it => `assets/items/${packArtSlug(it && it.name)}.png`;
-// ---- what fits where ----
-function packFits(kind, it) {
-  if (!it || it.lootBox || num(it.qty, 1) <= 0) return false;
-  if (kind === 'quiver') return !!(it.ammo && specialAmmo(it) && (/^(bow|crossbow)$/i.test(it.ammo.kind || '') || /arrow|bolt/i.test(it.name || ''))); // v.0389: plain arrows never go in
-  if (it.ammo || it.slot !== 'none') return false;
-  if (typeof explosiveOf === 'function' && explosiveOf(it)) return true;
-  return !!it.consumable && /potion|antidote|elixir|vial|flask|tonic|grenade|bomb|molotov|throw/i.test(`${it.name} ${it.notes || ''}`);
+tidy = (orig => function () { const r = orig.apply(this, arguments); if (!IS_PLAYER) for (const t of state.tokens) if (t.kind === 'crawler' && t.packs) try { packsToHotlist(t); } catch (e) {} return r; })(tidy);
+function hotItems(t) { return (t.hotbar || []).map((h, i) => [h, i]).filter(([h]) => h && h.type === 'item').map(([h, i]) => [itemOf(t, h.ref), i]).filter(([it]) => it && num(it.qty, 1) > 0); }
+function itemsBarHTML(t) {
+  const list = hotItems(t); if (!list.length) return '<div class="muted small">Nothing on your Hotlist. Put potions, bombs, special arrows or torches on it from the 🎒 Inventory tab.</div>';
+  const c = state.combat, btns = [], pops = [];
+  for (const [it, i] of list) {
+    const key = `${t.id}:itm:${it.id}`, open = abOpen.has(key), exp = typeof explosiveOf === 'function' && explosiveOf(it), nock = nockPower(it), pot = isPotion(it);
+    const cost = !c.active ? 'Free out of a fight' : nock ? 'Free' : pot ? '1 Action · also an Interrupt in React' : '1 Action';
+    const go = exp ? `<button class="sm pri" data-exthrow="${it.id}">Throw</button>` : nock ? `<button class="sm pri" data-deck="hot" data-k="${i}">${t.nocked === it.id ? 'Put back' : 'Nock'}</button>`
+      : `<button class="sm pri" data-deck="hot" data-k="${i}">Use</button>`;
+    const tip = `<div class="tp-h">${esc(it.name)}${num(it.qty, 1) > 1 ? ` ×${num(it.qty, 1)}` : ''}</div><div class="tp-s">${esc(cost)}</div>${it.notes ? `<div class="tp-s">${esc(tclip(it.notes, 160))}</div>` : ''}`;
+    btns.push(iconBtnHTML(key, it.name, tip, !!(t.dead || t.dying != null), open, 'item', null, num(it.qty, 1) > 1 ? num(it.qty, 1) : undefined));
+    pops.push(`<div class="abPop" data-abpop="${esc(key)}" ${open ? '' : 'hidden'}><div class="rxBox"><div class="rxH"><b>${esc(it.name)}</b><span class="muted small">${esc(cost)}</span></div>
+      ${it.notes ? `<div class="muted small">${esc(tclip(String(it.notes).replace(/\s+/g, ' '), 200))}</div>` : ''}<div class="row"><span class="grow"></span>${go}</div></div></div>`);
+  }
+  return `<div class="abWrap icWrap itemsWrap"><div class="abBar">${btns.join('')}</div>${pops.join('')}</div>`;
 }
-const packsOf = t => { t.packs = t.packs || {}; for (const k of Object.keys(PACKS)) { const a = t.packs[k] = Array.isArray(t.packs[k]) ? t.packs[k] : []; while (a.length < PACKS[k].n) a.push(null); a.length = PACKS[k].n; } return t.packs; };
-const packHas = (t, id, kind) => !!(t && t.packs && Object.entries(t.packs).some(([k, a]) => (!kind || k === kind) && Array.isArray(a) && a.includes(id)));
-const inFight = () => { const c = state.combat; return !!(c.active && !c.quiet && c.round > 0); };
-function packClean(t) { if (!t.packs) return; for (const k of Object.keys(PACKS)) packsOf(t)[k] = t.packs[k].map(id => { const i = id && itemOf(t, id); return i && num(i.qty, 1) > 0 && packFits(k, i) ? id : null; }); }
-// v.0396 (GM rule): whatever goes into a pack (🧪 Satchel, 🏹 Quiver, 💣 Bomb Belt) also goes on the Hotlist, as part of the same
-// move, and the move costs exactly what putting it on the Hotlist costs: 1 Action (a Retrieve) in a fight, free out of combat or in
-// Setup, and nothing extra if it's already on the Hotlist. If the Hotlist is full it still goes in the pack (same cost).
-function packPut(t, kind, slot, itemId) {
-  const P = PACKS[kind], it = itemOf(t, itemId); if (!P || !t) return 'Pick a crawler.';
-  if (!packFits(kind, it)) return `${it ? it.name : 'That'} doesn't go on the ${P.label}.`;
-  const a = packsOf(t)[kind]; if (a.includes(itemId)) return `${it.name} is already on the ${P.label}.`;
-  if (slot == null || a[slot]) slot = a.indexOf(null); if (slot < 0) return `The ${P.label} is full (${P.n}).`;
-  const bar = t.hotbar = Array.isArray(t.hotbar) ? t.hotbar : [], onHot = bar.some(x => x && x.type === 'item' && x.ref === itemId), free = bar.findIndex(x => !x);
-  const fight = !!state.combat.active, cost = fight && !onHot;
-  if (fight && typeof debuffBlock === 'function') { const why = debuffBlock(t, 'item'); if (why) return why; }
-  if (cost) { if (num(t.actions) < 1) return `${t.name} has no Actions left (putting ${it.name} on costs 1 Action, the same as Retrieving it to the Hotlist).`; t.actions = num(t.actions) - 1; }
-  a[slot] = itemId; if (!onHot && free >= 0) bar[free] = { type: 'item', ref: itemId };
-  log(`${P.icon} ${t.name} puts ${it.name} on their ${P.label}${onHot ? '' : free >= 0 ? ' and Hotlist' : ' (the Hotlist is full)'}${cost ? ' (1 Action)' : ''}.`); return '';
-}
-function packTake(t, kind, slot) { const a = packsOf(t)[kind]; if (!a || !a[slot]) return ''; const it = itemOf(t, a[slot]); a[slot] = null; if (it) log(`${PACKS[kind].icon} ${t.name} takes ${it.name} off their ${PACKS[kind].label}.`); return ''; }
-function beltUse(t, itemId) { // a potion or throwable that isn't an explosive: like using it from the Hotlist (1 Action in a fight)
-  const it = itemOf(t, itemId); if (!it || !packHas(t, itemId, 'belt')) return 'That isn\'t on the belt.';
-  const k = t.hotbar.length; t.hotbar.push({ type: 'item', ref: itemId });
-  let r; try { r = useHotbar(t, k); } finally { t.hotbar.splice(k, 1); }
-  return r === false ? `${t.name} can't use ${it.name} right now.` : '';
-}
-tidy = (orig => function () { const r = orig.apply(this, arguments); if (!IS_PLAYER) for (const t of state.tokens) if (t.kind === 'crawler' && t.packs) try { packClean(t); } catch (e) {} return r; })(tidy);
-// costs: nocking from the bag is a Retrieve (1 Action) in a fight; from the quiver it's free
+// nocking a special arrow: free from the Hotlist; from the bag it's a Retrieve (1 Action) in a fight, as before with the Quiver
+const onHot = (t, it) => (t.hotbar || []).some(h => h && h.type === 'item' && h.ref === it.id);
 usePower = (orig => function (t, it) {
-  const nock = it && it.power && (it.power.fx || []).some(f => f.k === 'nock');
-  if (nock && inFight() && t.nocked !== it.id && !packHas(t, it.id, 'quiver')) {
-    if (num(t.actions) < 1) { toast(`${t.name} needs 1 Action to dig ${it.name} out of the bag (put it in the Quiver to nock it free).`); return false; }
+  if (nockPower(it) && state.combat.active && !state.combat.quiet && state.combat.round > 0 && t.nocked !== it.id && !onHot(t, it)) {
+    if (num(t.actions) < 1) { toast(`${t.name} needs 1 Action to dig ${it.name} out of the bag (put it on the Hotlist to nock it free).`); return false; }
     const r = orig.apply(this, arguments); if (r !== false && t.nocked === it.id) { t.actions = num(t.actions) - 1; log(`${t.name} digs ${it.name} out of the bag (Retrieve: 1 Action).`); } return r;
   }
   return orig.apply(this, arguments);
 })(usePower);
-
-// ---- the strips ----
-let packOpen = (() => { try { return JSON.parse(localStorage.getItem('dccvtt.packsOpen')) || { belt: true, quiver: true }; } catch (e) { return { belt: true, quiver: true }; } })();
-function slotIcon(it, kind) {
-  const src = itemArtSrc(it), ok = packArtImg(src, () => packRedraw()), fb = kind === 'quiver' ? '🏹' : (typeof explosiveOf === 'function' && explosiveOf(it)) ? '💣' : '🧪';
-  return ok ? `<img src="${src}" alt="" class="packImg">` : `<span class="abI">${fb}</span>`;
-}
-function packStripHTML(t, kind, gm) {
-  const P = PACKS[kind], a = packsOf(t)[kind], items = a.map(id => id && itemOf(t, id)), n = items.filter(Boolean).length, open = !!packOpen[kind];
-  const can = (t.inventory || []).filter(i => packFits(kind, i) && !a.includes(i.id)), cid = gm ? `data-cid="${t.id}"` : '';
-  const slots = items.map((it, s) => {
-    if (!it) return `<label class="packSlot empty" title="${can.length ? `Put something on the ${P.label} and Hotlist${state.combat.active && !state.combat.setup ? ' (1 Action)' : ''}` : 'Nothing in the bag fits here'}"><span>＋</span>${can.length ? `<select data-packput="${kind}" data-slot="${s}" ${cid}><option value="">＋ Add…</option>${can.map(i => `<option value="${i.id}">${esc(i.name)}${num(i.qty, 1) > 1 ? ` ×${num(i.qty, 1)}` : ''}</option>`).join('')}</select>` : ''}</label>`;
-    const nocked = kind === 'quiver' && t.nocked === it.id, e = kind === 'belt' && typeof explosiveOf === 'function' && explosiveOf(it);
-    const tip = kind === 'quiver' ? (nocked ? `${it.name}: nocked. Your next shot fires it. Tap to put it back.` : `${it.name}: tap to nock it (free from the Quiver).`) : e ? `${it.name}: tap to throw it (1 Action from the belt). ${expDesc(e)}.` : `${it.name}: tap to use it (1 Action from the belt).`;
-    return `<div class="packSlot ${nocked ? 'on' : ''}"><button class="abBtn ic" data-packuse="${kind}" data-slot="${s}" data-iid="${it.id}" ${cid} title="${esc(tip)}">${slotIcon(it, kind)}<span class="abL">${esc(String(it.name).replace(/^(Stick of |Rigged Arrow: )/, ''))}</span>${num(it.qty, 1) > 1 ? `<span class="abAmmo">×${num(it.qty, 1)}</span>` : ''}</button><button class="packX" data-packoff="${kind}" data-slot="${s}" ${cid} title="Take it off">×</button></div>`;
-  }).join('');
-  return `<div class="packStrip ${open ? 'open' : ''}" data-pack="${kind}"><div class="packHead" data-packtoggle="${kind}"><canvas class="packArt" data-packart="${kind}" data-cid="${t.id}" width="152" height="152"></canvas>
-    <div class="packTitle"><b>${P.label}</b><span class="muted small">${n}/${P.n} · ${P.about}</span></div><span class="grow"></span><span class="packChev">${open ? '▾' : '▸'}</span></div>
-    ${open ? `<div class="packSlots">${slots}</div>` : ''}</div>`;
-}
-// v.0358: the 🧪 Potion Satchel (1549-potion-satchel.js) comes first, when it's set up
-const packsHTML = (t, gm) => !t || t.kind !== 'crawler' || t.dead ? '' : `<div class="packsRow">${PACKS.potions ? packStripHTML(t, 'potions', gm) : ''}${packStripHTML(t, 'quiver', gm)}${packStripHTML(t, 'belt', gm)}</div>`;
-deckHTML = (orig => function () {
-  const h = orig.apply(this, arguments), t = tok(deckClaim()); if (!t || deckTab !== 'combat') return h;
-  const box = packsHTML(t, false); return box && h.includes('<div class="deckMapBox">') ? h.replace('<div class="deckMapBox">', box + '<div class="deckMapBox">') : h;
-})(deckHTML);
-spellActionRowsHTML = (orig => function (t) { const h = orig.apply(this, arguments); return (sUI.atkTab || 'hot') === 'hot' && !IS_PLAYER ? packsHTML(t, true) + h : h; })(spellActionRowsHTML);
-// header art: the belt picture, or the quiver drawn with its loaded arrows dropping into the mouth
-function drawQuiver(cv, t) {
-  const g = cv.getContext('2d'), S = cv.width / 512, q = packArtImg(PACKS.quiver.art, packRedraw), mask = packArtImg('assets/gear/quiver-allowed.png', packRedraw);
-  g.clearRect(0, 0, cv.width, cv.height);
-  if (!q) { g.font = `${cv.width * .55}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('🏹', cv.width / 2, cv.height / 2); return; }
-  g.drawImage(q, QGEOM.quiver.x * S, QGEOM.quiver.y * S, QGEOM.quiver.w * S, QGEOM.quiver.w * S);
-  const ids = packsOf(t).quiver; if (!ids.some(Boolean) || !mask) return;
-  const L = document.createElement('canvas'); L.width = L.height = 512; const c = L.getContext('2d');
-  ids.forEach((id, s) => { const it = id && itemOf(t, id); if (!it) return; const G = QGEOM.slots[s];
-    const img = packArtImg(itemArtSrc(it), packRedraw) || packArtImg('assets/items/arrow.png', packRedraw); if (!img) return;
-    const bx = G.ex - G.dx * G.trim, by = G.ey - G.dy * G.trim, nx = -G.dy, ny = G.dx, F = 2000;
-    c.save(); c.beginPath(); c.moveTo(bx + nx * F, by + ny * F); c.lineTo(bx + nx * F + G.dx * F, by + ny * F + G.dy * F); c.lineTo(bx - nx * F + G.dx * F, by - ny * F + G.dy * F); c.lineTo(bx - nx * F, by - ny * F); c.closePath(); c.clip();
-    c.translate(G.cx, G.cy); c.rotate(G.deg * Math.PI / 180); c.drawImage(img, -G.w / 2, -G.w / 2, G.w, G.w); c.restore(); });
-  c.globalCompositeOperation = 'destination-in'; c.drawImage(mask, 0, 0, 512, 512);
-  g.drawImage(L, 0, 0, cv.width, cv.height);
-}
-function drawBelt(cv) {
-  const g = cv.getContext('2d'), b = packArtImg(PACKS.belt.art, packRedraw); g.clearRect(0, 0, cv.width, cv.height);
-  if (b) g.drawImage(b, 0, 0, cv.width, cv.height); else { g.font = `${cv.width * .55}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💣', cv.width / 2, cv.height / 2); }
-}
-function packRedraw() { document.querySelectorAll('canvas[data-packart]').forEach(cv => { const t = tok(cv.dataset.cid); if (!t) return; try { cv.dataset.packart === 'quiver' ? drawQuiver(cv, t) : drawBelt(cv); } catch (e) {} }); }
-if (IS_DECK) renderDeck = (orig => function () { const r = orig.apply(this, arguments); try { packRedraw(); } catch (e) {} return r; })(renderDeck);
-renderSide = (orig => function () { const r = orig.apply(this, arguments); try { packRedraw(); } catch (e) {} return r; })(renderSide);
-// ---- taps ----
-function packAct(t, op, kind, slot, itemId) {
-  if (op === 'put') return packPut(t, kind, slot, itemId);
-  if (op === 'take') return packTake(t, kind, slot);
-  const id = packsOf(t)[kind][slot], it = id && itemOf(t, id); if (!it) return 'That slot is empty.';
-  if (kind === 'quiver') { const r = usePower(t, it); return r === false ? `${t.name} can't nock ${it.name} right now.` : ''; }
-  return beltUse(t, id);
-}
-document.addEventListener('click', ev => {
-  const tg = ev.target.closest && ev.target.closest('[data-packtoggle], [data-packuse], [data-packoff]'); if (!tg) return;
-  if (tg.dataset.packtoggle && ev.target.closest('select, button')) return;
-  ev.stopImmediatePropagation(); ev.preventDefault();
-  if (tg.dataset.packtoggle) { packOpen[tg.dataset.packtoggle] = !packOpen[tg.dataset.packtoggle]; try { localStorage.setItem('dccvtt.packsOpen', JSON.stringify(packOpen)); } catch (e) {} if (IS_DECK) renderDeck(); else renderSide(); return; }
-  const kind = tg.dataset.packuse || tg.dataset.packoff, slot = num(tg.dataset.slot), cid = tg.dataset.cid || deckClaim(), t = tok(cid); if (!t) return;
-  const op = tg.dataset.packoff ? 'take' : 'use', id = packsOf(t)[kind][slot], it = id && itemOf(t, id);
-  if (op === 'use' && kind === 'belt' && it && typeof explosiveOf === 'function' && explosiveOf(it)) return expAimStart(t.id, it.id); // aim first, then it's thrown like any explosive
-  if (IS_DECK) return dkSend('deckPack', { op, pk: kind, slot });
-  let why = ''; mutate(() => { why = packAct(t, op, kind, slot); if (why) return false; }); if (why) toast(why);
-}, true);
-document.addEventListener('change', ev => {
-  const s = ev.target.closest && ev.target.closest('select[data-packput]'); if (!s || !s.value) return;
-  const kind = s.dataset.packput, slot = num(s.dataset.slot), t = tok(s.dataset.cid || deckClaim()), itemId = s.value; if (!t) return;
-  if (IS_DECK) return dkSend('deckPack', { op: 'put', pk: kind, slot, itemId });
-  let why = ''; mutate(() => { why = packPut(t, kind, slot, itemId); if (why) return false; }); if (why) toast(why);
-}, true);
+// GM side: what a Hotlist item does when the deck taps it
 handleRequest = (orig => function (m) {
-  if (m && m.kind === 'deckPack') { const t = deckClaimOK(m); if (!t || !PACKS[m.pk] || !['put', 'take', 'use'].includes(m.op)) return; let why = '';
-    mutate(() => { why = packAct(t, m.op, m.pk, num(m.slot), m.itemId); if (why) return false; }); if (why) { deckNote(t, why); commit(); } return; }
+  if (m && m.kind === 'deckHot') {
+    const t = deckClaimOK(m), h = t && (t.hotbar || [])[num(m.k)], it = h && h.type === 'item' && itemOf(t, h.ref);
+    if (it && nockPower(it)) { mutate(() => deckTry(t, () => usePower(t, it), it.name)); return; } // nocking: free, any time
+    if (it && isPotion(it) && state.combat.active && typeof reactPhase === 'function' && reactPhase()) { // a potion as an Interrupt
+      mutate(() => deckTry(t, () => useHotbar(t, num(m.k)), it.name)); return; }
+  }
   return orig.apply(this, arguments);
 })(handleRequest);
-document.head.insertAdjacentHTML('beforeend', `<style>
-  .packsRow { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px }
-  .packStrip { border: 1px solid rgba(148,163,184,.25); border-radius: 12px; background: rgba(255,255,255,.025); overflow: hidden }
-  .packStrip.open { border-color: rgba(251,191,36,.35) }
-  .packHead { display: flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px; cursor: pointer; user-select: none }
-  .packArt { width: 76px; height: 76px; flex: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.5)) }
-  .packTitle { display: flex; flex-direction: column; line-height: 1.2 } .packTitle b { letter-spacing: .02em }
-  .packChev { color: #94a3b8; font-size: 14px }
-  .packSlots { display: flex; gap: 8px; padding: 2px 10px 10px; flex-wrap: wrap }
-  .packSlot { position: relative; width: 64px; height: 64px }
-  .packSlot .abBtn { width: 64px; height: 64px; margin: 0 }
-  .packSlot.on .abBtn { border-color: #fbbf24; box-shadow: 0 0 0 2px rgba(251,191,36,.45), 0 0 14px rgba(251,191,36,.35) }
-  .packSlot .packImg { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)) }
-  .packX { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; padding: 0; font-size: 12px; line-height: 16px; background: #1e293b; border: 1px solid #475569; color: #cbd5e1 }
-  .packSlot.empty { display: flex; align-items: center; justify-content: center; border: 1px dashed rgba(148,163,184,.4); border-radius: 10px; color: #64748b; font-size: 22px; cursor: pointer }
-  .packSlot.empty select { position: absolute; inset: 0; opacity: 0; cursor: pointer }
-</style>`);
+// kept from the satchel file (1549, removed): the old drawn potion belt stays retired, and Explosives hotkeys keep their painted icons
+beltHTML = () => '';
+document.head.insertAdjacentHTML('beforeend', `<style>.dkActSwitch { grid-template-columns: 1fr 1fr 1fr !important }</style>`);
 /* ---------- v.0315 (GM rule, standing): the deck's Combat tab keeps its order ----------
    Whatever gets added later, the Combat tab is laid out in this order after every render:
      hotkey icons (🥷 Sneak, 💣 Dynamite, 🔫 Double Tap…) → ⚡ Hotlist / 🛠 Skills tabs and their icon bars → potion belt
@@ -25864,213 +25757,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .mobNm .mn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .mobNm.dk .mt{font-size:10px} .mobNm.dk .mn{font-size:14px}
 </style>`);
-/* ---------- v.0358 (GM request): the 🧪 Potion Satchel replaces the drawn potion belt ----------
-   • Potions get their own collapsible box, the same as the 🏹 Quiver and 💣 Bomb Belt: 4 slots, art in the header
-     (assets/gear/potion-satchel.png, the GM's own Gemini art since v.0359), tap a slot to drink, × takes it off, ＋ picks from the bag.
-   • Costs are the Bomb Belt's: putting a potion in costs 1 Action in a fight, drinking from the satchel is 1 Action.
-   • The Bomb Belt is explosives and throwables only now. Potions already on a belt move into the satchel (while there's room).
-   • The old leather potion belt (1405-potion-belt.js) isn't drawn any more. Slots show the painted bottle art by kind and size. */
-PACKS.potions = { n: 4, label: 'Potion Satchel', icon: '🧪', art: 'assets/gear/potion-satchel.png', about: 'potions and elixirs' };
-PACKS.belt.about = 'explosives and throwables';
-if (packOpen.potions === undefined) packOpen.potions = true;
-packFits = (orig => function (kind, it) {
-  if (kind === 'potions') return !!it && !it.lootBox && num(it.qty, 1) > 0 && isPotion(it);
-  if (kind === 'belt' && isPotion(it)) return false;
-  return orig.apply(this, arguments);
-})(packFits);
-// potions on an old Bomb Belt move into the satchel before the belt is tidied
-packClean = (orig => function (t) {
-  if (t && t.packs && Array.isArray(t.packs.belt)) {
-    const sat = packsOf(t).potions;
-    t.packs.belt = t.packs.belt.map(id => { const it = id && itemOf(t, id); if (!it || !isPotion(it)) return id; const k = sat.indexOf(null); if (k >= 0 && !sat.includes(id)) sat[k] = id; return null; });
-  }
-  return orig.apply(this, arguments);
-})(packClean);
-// drinking from the satchel: like the belt (a Hotlist use, 1 Action in a fight)
-packAct = (orig => function (t, op, kind, slot, itemId) {
-  if (kind !== 'potions' || op !== 'use') return orig.apply(this, arguments);
-  const id = packsOf(t).potions[slot], it = id && itemOf(t, id); if (!it) return 'That slot is empty.';
-  const k = t.hotbar.length; t.hotbar.push({ type: 'item', ref: id });
-  let r; try { r = useHotbar(t, k); } finally { t.hotbar.splice(k, 1); }
-  return r === false ? `${t.name} can't drink ${it.name} right now.` : '';
-})(packAct);
-// slot pictures: item art if there is any, otherwise the painted bottle for its kind and strength
-slotIcon = (orig => function (it, kind) {
-  if (kind !== 'potions' || !it) return orig.apply(this, arguments);
-  if (packArtImg(itemArtSrc(it), () => packRedraw())) return orig.apply(this, arguments);
-  const L = potionLook(it); return `<img src="${uiArtSrc(`potion-${L.kind}-${'sml'[L.size - 1] || 's'}`)}" alt="" class="packImg">`;
-})(slotIcon);
-packStripHTML = (orig => function (t, kind) {
-  const h = orig.apply(this, arguments);
-  return kind === 'potions' ? h.replace(/\(1 Action from the belt\)/g, '(1 Action from the satchel)') : h;
-})(packStripHTML);
-// header art for the satchel (and anything else that isn't the quiver): the picture, or its emoji until the art exists
-// v.0360: like the Quiver, the art shows what's in it.
-//   Satchel: the empty bag (potion-satchel-empty.png) with one painted bottle per filled slot, recoloured for the potion's
-//   kind (assets/gear/satchel/s<slot>-<kind>.png, cut by tools/cut_potion_satchel.py). Drawn back to front: 4, 2, 1, 3.
-//   Bomb Belt: each filled slot's explosive sticks up out of its pouch (item art if there is any, otherwise a drawn stick of
-//   dynamite, goblin bundle, pipe bomb, tin-can IED or round bomb), then the pouch fronts are drawn back over them.
-const SATCHEL_ORDER = [4, 2, 1, 3];
-const BELT_POUCH = [ // 512-px art: pouch mouth (left x, right x, rim y at each end) and how low the front goes
-  { x0: 78, x1: 148, y0: 290, y1: 284, bot: 362 }, { x0: 170, x1: 240, y0: 300, y1: 296, bot: 388 },
-  { x0: 264, x1: 336, y0: 300, y1: 287, bot: 380 }, { x0: 364, x1: 438, y0: 290, y1: 280, bot: 370 }];
-function drawSatchel(cv, t) {
-  const g = cv.getContext('2d'), W = cv.width, P = PACKS.potions, ids = packsOf(t).potions;
-  const empty = packArtImg('assets/gear/potion-satchel-empty.png', packRedraw); g.clearRect(0, 0, W, W);
-  if (!empty) { const b = packArtImg(P.art, packRedraw); if (b) g.drawImage(b, 0, 0, W, W); else { g.font = `${W * .55}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(P.icon, W / 2, W / 2); } return; }
-  g.drawImage(empty, 0, 0, W, W);
-  for (const slot of SATCHEL_ORDER) { const id = ids[slot - 1], it = id && itemOf(t, id); if (!it) continue;
-    const L = packArtImg(`assets/gear/satchel/s${slot}-${potionLook(it).kind}.png`, packRedraw); if (L) g.drawImage(L, 0, 0, W, W); }
-}
-function bombLook(it) { const n = low(it.name || ''); return /molotov|cocktail|fire ?bomb|incendiar/.test(n) ? 'molotov' : /pipe/.test(n) ? 'pipe' : /improvised|\bied\b|can\b/.test(n) ? 'can' : /goblin/.test(n) && /dynamite/.test(n) ? 'goblin' : /dynamite/.test(n) ? 'stick' : 'round'; }
-function drawBomb(g, kind, cx, base, w) { // drawn standing on 'base' (hidden by the pouch), w = pouch width
-  const stick = (x, top, sw, col) => {
-    const gr = g.createLinearGradient(x - sw / 2, 0, x + sw / 2, 0); gr.addColorStop(0, '#5a0d0d'); gr.addColorStop(.35, col); gr.addColorStop(.6, '#ef5350'); gr.addColorStop(1, '#4a0a0a');
-    g.fillStyle = gr; g.fillRect(x - sw / 2, top, sw, base - top); g.fillStyle = 'rgba(255,240,210,.85)'; g.fillRect(x - sw / 2, top + (base - top) * .3, sw, (base - top) * .14);
-    g.fillStyle = '#3b2412'; g.beginPath(); g.ellipse(x, top, sw / 2, sw / 5, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#d6c2a0'; g.lineWidth = Math.max(2, sw / 7); g.beginPath(); g.moveTo(x, top); g.quadraticCurveTo(x + sw * .6, top - sw * .9, x + sw * .2, top - sw * 1.5); g.stroke();
-    g.fillStyle = '#fbbf24'; g.beginPath(); g.arc(x + sw * .2, top - sw * 1.5, sw / 5, 0, Math.PI * 2); g.fill(); };
-  if (kind === 'stick') stick(cx, base - w * 1.25, w * .34, '#c62828');
-  else if (kind === 'goblin') { const sw = w * .26; [-1, 0, 1].forEach(k => stick(cx + k * sw * .95, base - w * (k ? 1.05 : 1.25), sw, k ? '#b71c1c' : '#c62828'));
-    g.fillStyle = 'rgba(190,195,200,.9)'; g.fillRect(cx - sw * 1.5, base - w * .72, sw * 3, sw * .55); }
-  else if (kind === 'pipe') { const pw = w * .42, top = base - w * 1.05, gr = g.createLinearGradient(cx - pw / 2, 0, cx + pw / 2, 0);
-    gr.addColorStop(0, '#3f3a36'); gr.addColorStop(.4, '#8d6e63'); gr.addColorStop(.6, '#a1887f'); gr.addColorStop(1, '#2e2a27'); g.fillStyle = gr; g.fillRect(cx - pw / 2, top, pw, base - top);
-    g.fillStyle = '#5d4037'; g.fillRect(cx - pw / 2 - 3, top - 4, pw + 6, 10); g.fillStyle = 'rgba(200,200,205,.85)'; g.fillRect(cx - pw / 2, top + (base - top) * .4, pw, 9);
-    g.strokeStyle = '#d6c2a0'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, top - 4); g.quadraticCurveTo(cx + 14, top - 20, cx + 6, top - 30); g.stroke(); }
-  else if (kind === 'can') { const cw = w * .62, top = base - w * .95, gr = g.createLinearGradient(cx - cw / 2, 0, cx + cw / 2, 0);
-    gr.addColorStop(0, '#546e7a'); gr.addColorStop(.45, '#cfd8dc'); gr.addColorStop(1, '#455a64'); g.fillStyle = gr; g.fillRect(cx - cw / 2, top, cw, base - top);
-    g.fillStyle = '#90a4ae'; g.beginPath(); g.ellipse(cx, top, cw / 2, cw / 7, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = '#ef4444'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 6, top); g.lineTo(cx - 12, top - 16); g.stroke(); g.strokeStyle = '#3b82f6'; g.beginPath(); g.moveTo(cx + 5, top); g.lineTo(cx + 12, top - 14); g.stroke();
-    g.fillStyle = '#ef4444'; g.beginPath(); g.arc(cx, top + 14, 5, 0, Math.PI * 2); g.fill(); }
-  else { const r = w * .36, cy = base - w * .55, gr = g.createRadialGradient(cx - r * .35, cy - r * .35, r * .1, cx, cy, r);
-    gr.addColorStop(0, '#6b7280'); gr.addColorStop(1, '#111827'); g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#4b5563'; g.fillRect(cx - r * .3, cy - r - 8, r * .6, 10); g.strokeStyle = '#d6c2a0'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy - r - 8); g.quadraticCurveTo(cx + 14, cy - r - 22, cx + 6, cy - r - 32); g.stroke(); }
-}
-function drawBeltLoaded(cv, t) {
-  const g = cv.getContext('2d'), W = cv.width, k = W / 512, b = packArtImg(PACKS.belt.art, packRedraw); g.clearRect(0, 0, W, W);
-  if (!b) { g.font = `${W * .55}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('💣', W / 2, W / 2); return; }
-  g.drawImage(b, 0, 0, W, W);
-  const ids = packsOf(t).belt; if (!ids.some(Boolean)) return;
-  const L = document.createElement('canvas'); L.width = L.height = 512; const c = L.getContext('2d');
-  // v.0361: painted bombs cut from the GM's Gemini edits of this belt (assets/gear/belt/s<slot>-<type>.png, tools/cut_bomb_belt.py)
-  // sit behind the pouch rims already, so they go straight on; anything without one is drawn below and gets the fronts redrawn
-  const painted = new Set();
-  ids.forEach((id, s) => { const it = id && itemOf(t, id); if (!it) return; const has = k => !!packArtImg(`assets/gear/belt/s${s + 1}-${k}.png`, packRedraw); let ty = bombLook(it); if (ty === 'stick' && !has('stick')) ty = 'goblin'; if (ty === 'pipe' && !has('pipe')) ty = 'can'; /* v.0365: the junk-bomb set (tin cans and pipes) covers IEDs and pipe bombs */ if (ty !== 'round' && !has(ty)) ty = 'round'; // v.0363: painted goblin dynamite (single sticks) also stands in for plain dynamite
-    // v.0362: every explosive uses the painted round bomb unless its own painted version exists
-    const lay = packArtImg(`assets/gear/belt/s${s + 1}-${ty}.png`, packRedraw); if (lay) { g.drawImage(lay, 0, 0, W, W); painted.add(s); } });
-  if (painted.size === ids.filter(Boolean).length) return;
-  ids.forEach((id, s) => { const it = id && itemOf(t, id), P = BELT_POUCH[s]; if (!it || !P || painted.has(s)) return;
-    const w = P.x1 - P.x0, cx = (P.x0 + P.x1) / 2, base = (P.y0 + P.y1) / 2 + w * .45, art = packArtImg(itemArtSrc(it), packRedraw);
-    if (art) { const h = w * 1.5; c.drawImage(art, cx - h / 2, base - h, h, h); } else drawBomb(c, bombLook(it), cx, base, w); });
-  // pouch fronts back over the bombs
-  c.save(); c.beginPath(); BELT_POUCH.forEach(P => { c.moveTo(P.x0 - 4, P.y0); c.lineTo(P.x1 + 4, P.y1); c.lineTo(P.x1 + 4, P.bot); c.lineTo(P.x0 - 4, P.bot); c.closePath(); });
-  c.clip(); c.drawImage(b, 0, 0, 512, 512); c.restore();
-  g.drawImage(L, 0, 0, W, W);
-}
-packRedraw = function () {
-  document.querySelectorAll('canvas[data-packart]').forEach(cv => {
-    const t = tok(cv.dataset.cid), kind = cv.dataset.packart; if (!t) return;
-    try {
-      if (kind === 'quiver') return drawQuiver(cv, t);
-      if (kind === 'potions') return drawSatchel(cv, t);
-      if (kind === 'belt') return drawBeltLoaded(cv, t);
-      const g = cv.getContext('2d'), P = PACKS[kind], b = packArtImg(P.art, packRedraw); g.clearRect(0, 0, cv.width, cv.height);
-      if (b) g.drawImage(b, 0, 0, cv.width, cv.height); else { g.font = `${cv.width * .55}px serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(P.icon, cv.width / 2, cv.height / 2); }
-    } catch (e) { console.warn('pack art', e); }
-  });
-};
-// the old drawn belt is retired
-beltHTML = () => '';
-// v.0366: painted explosive icons (the GM's Gemini set, assets/icons/explosive-<type>.png): round bomb, dynamite stick,
-// molotov, junk can. Used on the deck's Explosives hotkeys and the Bomb Belt slot buttons; the round bomb also became the
-// general 💣 picture (ui-explosive). Item art of its own (assets/items/<name>.png) still wins in the belt slots.
-function explosiveIconSlug(it) { const ty = bombLook(it); return 'explosive-' + ({ goblin: 'stick', stick: 'stick', pipe: 'can', can: 'can', molotov: 'molotov' }[ty] || 'round'); }
-hotkeysHTML = (orig => function (t) { // 1500-icon-art already gave each Explosives hotkey the general 💣 picture: swap in its type
-  const h = orig.apply(this, arguments); if (!h || !t) return h;
-  return h.replace(/(data-exthrow="([^"]+)"[^>]*>(?:\s*<span class="abI[^"]*">\s*)?<img src="assets\/icons\/)ui-explosive(\.png")/g, (m, a, iid, b) => {
-    const it = itemOf(t, iid); return it ? a + explosiveIconSlug(it) + b : m; });
-})(hotkeysHTML);
-slotIcon = (orig => function (it, kind) {
-  if (kind !== 'belt' || !it || !(typeof explosiveOf === 'function' && explosiveOf(it))) return orig.apply(this, arguments);
-  if (packArtImg(itemArtSrc(it), () => packRedraw())) return orig.apply(this, arguments);
-  return `<img src="assets/icons/${explosiveIconSlug(it)}.png" alt="" class="packImg">`;
-})(slotIcon);
-// v.0385 (GM request): a row of three buttons above the packs — 🧪 Potion Satchel · 🏹 Quiver · 💣 Bomb Belt — each shows or hides its
-// box completely (for crawlers who don't use one). Lit = shown. Remembered per device. The ▾ inside each box still folds its slots.
-// v.0394 (GM request): on the player deck the three are columns instead: each button opens and closes its own column of slots
-// right beneath it (art and count on top, slots stacked downward). No folding inside a column; the button is the only switch.
-// v.0395 (GM request): each column is one framed piece. Closed, it's just the button. Opening it lights the frame (the button's
-// own gold frame) and the frame grows downward to show the slots, so the button looks like it unfolds into the box; closing
-// slides it back up into a button. The GM's crawler panel keeps the full-width strips.
-let packHidden = (() => { try { return JSON.parse(localStorage.getItem('dccvtt.packsHidden')) || {}; } catch (e) { return {}; } })();
-const PACK_ORDER = ['potions', 'quiver', 'belt'];
-let packJustOpened = '';
-if (IS_DECK) for (const k of PACK_ORDER) packOpen[k] = true; // deck columns always show their slots (not saved, so the GM panel keeps its own folds)
-function packVisRow(root) {
-  (root || document).querySelectorAll('.packsRow').forEach(row => {
-    if (row.querySelector(':scope > .packVis, :scope > .packCol')) return;
-    const btn = k => `<button class="${packHidden[k] ? '' : 'on'}" data-packvis="${k}" title="${packHidden[k] ? 'Open' : 'Close'} the ${PACKS[k].label}">${PACKS[k].icon} ${PACKS[k].label}</button>`;
-    const strips = {}; row.querySelectorAll(':scope > .packStrip').forEach(s => { strips[s.dataset.pack] = s; if (!IS_DECK) s.hidden = !!packHidden[s.dataset.pack]; });
-    if (!IS_DECK) { row.insertAdjacentHTML('afterbegin', `<div class="packVis">${PACK_ORDER.map(btn).join('')}</div>`); return; }
-    row.classList.add('packCols');
-    for (const k of PACK_ORDER) {
-      const open = !packHidden[k], grow = open && k === packJustOpened;
-      const col = document.createElement('div'); col.className = `packCol${open && !grow ? ' open' : ''}`; col.dataset.packcol = k;
-      col.innerHTML = `${btn(k).replace('<button class="', '<button class="packColBtn ')}<div class="packBody"></div>`;
-      const s = strips[k];
-      if (s) {
-        const head = s.querySelector('.packHead'); if (head) head.removeAttribute('data-packtoggle');
-        const sub = s.querySelector('.packTitle .muted'); if (sub) sub.textContent = sub.textContent.split('·')[0].trim();
-        col.querySelector('.packBody').appendChild(s);
-      }
-      row.appendChild(col);
-      if (grow) requestAnimationFrame(() => requestAnimationFrame(() => col.classList.add('open'))); // starts as a button, then unfolds
-    }
-    packJustOpened = '';
-  });
-}
-if (IS_DECK) renderDeck = (orig => function () { const r = orig.apply(this, arguments); try { packVisRow(document.getElementById('deckApp')); } catch (e) {} return r; })(renderDeck);
-renderSide = (orig => function () { const r = orig.apply(this, arguments); try { if (!IS_PLAYER) packVisRow(document.getElementById('side')); } catch (e) {} return r; })(renderSide);
-function packVisSet(k, hide) {
-  packHidden[k] = hide; packJustOpened = hide ? '' : k; try { localStorage.setItem('dccvtt.packsHidden', JSON.stringify(packHidden)); } catch (x) {}
-  if (IS_DECK) renderDeck(); else renderSide();
-}
-document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-packvis]'); if (!b) return;
-  e.stopImmediatePropagation(); e.preventDefault();
-  const k = b.dataset.packvis, hide = !packHidden[k], col = b.closest('.packCol');
-  if (!(hide && col && col.classList.contains('open'))) return packVisSet(k, hide);
-  if (col.dataset.closing) return; col.dataset.closing = '1'; // fold back up into the button, then save it as closed
-  col.classList.remove('open'); let done = false; const fin = () => { if (done) return; done = true; packVisSet(k, true); };
-  col.querySelector('.packBody').addEventListener('transitionend', ev => { if (ev.propertyName === 'grid-template-rows') fin(); }, { once: true }); setTimeout(fin, 400);
-}, true);
-document.head.insertAdjacentHTML('beforeend', `<style>
-  .packVis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
-  .packVis button, .packColBtn { height: 34px; font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 2px !important }
-  .packVis button:not(.on) { opacity: .6 }
-  :is(.packVis button, .packColBtn) img { width: 16px !important; height: 16px !important; margin: 0 !important }
-  .packStrip[hidden] { display: none !important }
-  /* v.0394/v.0395: deck columns, each one frame that unfolds from its button */
-  .packsRow.packCols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: start }
-  .packCol { display: flex; flex-direction: column; min-width: 0; border: 1px solid rgba(148,163,184,.3); border-radius: 10px; background: rgba(255,255,255,.03);
-    transition: border-color .25s, background-color .25s, box-shadow .25s }
-  .packCol.open { border-color: rgba(251,191,36,.55); background: rgba(40,34,18,.55); box-shadow: 0 0 12px rgba(251,191,36,.12) }
-  .packCol:not(.open) .packColBtn { opacity: .65 }
-  .packCol .packColBtn, body.skinShow .packCol .packColBtn { width: 100%; margin: 0; border: 0 !important; border-image: none !important; background: transparent !important; box-shadow: none !important; transform: none !important }
-  .packCol.open .packColBtn { color: #fff1c2 !important; text-shadow: 0 0 8px rgba(252,191,36,.55), 0 1px 2px #000 }
-  .packBody { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s cubic-bezier(.2,.8,.2,1) }
-  .packCol.open .packBody { grid-template-rows: 1fr }
-  .packBody > .packStrip { min-height: 0; overflow: hidden; border: 0 !important; border-image: none !important; background: transparent !important; border-radius: 0 !important; margin: 0 6px;
-    border-top: 1px solid rgba(251,191,36,.25) !important; opacity: 0; transition: opacity .2s }
-  .packCol.open .packBody > .packStrip { opacity: 1; transition: opacity .25s .08s }
-  body.skinShow .packCol { border-color: transparent; border-radius: 0; background: transparent; border-image: url(assets/skin/show-btn.png) 40 fill / 9px stretch }
-  body.skinShow .packCol.open { border-color: transparent; background: linear-gradient(180deg, rgba(58,48,22,.0) 0, rgba(28,24,13,.92) 40px, rgba(18,16,10,.95) 100%) padding-box;
-    border-image: url(assets/skin/show-btn-primary.png) 40 / 9px stretch; box-shadow: 0 0 14px rgba(251,191,36,.18) }
-  .packCol .packHead { flex-direction: column; gap: 0; padding: 6px 4px 2px; cursor: default; text-align: center }
-  .packCol .packArt { width: 60px; height: 60px }
-  .packCol .packTitle b, .packCol .packChev, .packCol .packHead > .grow { display: none }
-  .packCol .packSlots { flex-direction: column; flex-wrap: nowrap; align-items: center; gap: 10px; padding: 4px 4px 12px }
-</style>`);
 /* ---------- v.0370 (GM request): the deck's Skills + Attacks box ----------
    On the player deck's ⚔️ Combat tab, the icon rows are grouped into one framed box with two labelled rows:
      • SKILLS (top): the hotkeys (Sneak, Hide, Double Tap, Torch orb…) and then the crawler's non-attack Skills
@@ -26133,21 +25819,24 @@ function deckActionBox() {
     const b2 = w.querySelector('.abBar') || w; exp.forEach(b => b2.appendChild(b)); }
   body.querySelectorAll(':scope > .muted').forEach(m => { if (/^No attacks\b/.test(m.textContent.trim())) m.remove(); });
   atRow.appendChild(at);
+  // v.0457 (GM request): a third row, 🎒 Items: what's on the Hotlist (1498)
+  const itRow = document.createElement('div'); itRow.className = 'dkActRow items';
+  itRow.innerHTML = '<div class="dkActLab">Items</div>' + (typeof itemsBarHTML === 'function' ? itemsBarHTML(t) : '');
   // v.0372: one row at a time, picked with an Attacks / Skills switch at the top of the box
-  const view = deckActView === 'skills' ? 'skills' : 'attacks';
+  const view = ['skills', 'items'].includes(deckActView) ? deckActView : 'attacks';
   const sw = document.createElement('div'); sw.className = 'dkActSwitch';
-  sw.innerHTML = `<button class="${view === 'attacks' ? 'on' : ''}" data-dkactview="attacks">⚔️ Attacks</button><button class="${view === 'skills' ? 'on' : ''}" data-dkactview="skills">🛠️ Skills</button>`;
-  skRow.hidden = view !== 'skills'; atRow.hidden = view !== 'attacks';
-  box.append(sw, skRow, atRow);
+  sw.innerHTML = `<button class="${view === 'attacks' ? 'on' : ''}" data-dkactview="attacks">⚔️ Attacks</button><button class="${view === 'skills' ? 'on' : ''}" data-dkactview="skills">🛠️ Skills</button><button class="${view === 'items' ? 'on' : ''}" data-dkactview="items">🎒 Items</button>`;
+  skRow.hidden = view !== 'skills'; atRow.hidden = view !== 'attacks'; itRow.hidden = view !== 'items';
+  box.append(sw, skRow, atRow, itRow);
   const strayHome = document.createDocumentFragment(); strays.forEach(e => strayHome.appendChild(e));
   // where it goes: where the hotkeys / tabs were (top of the Combat tab's action area)
-  const anchor = body.querySelector('.packsRow') || body.querySelector('.deckMapBox');
+  const anchor = body.querySelector('.deckMapBox');
   const first = [...body.children].find(e => e.matches && e.matches('.muted.small') && /Attacks happen/.test(e.textContent));
   if (first) first.after(box); else if (anchor) anchor.before(box); else body.prepend(box);
   if (first) first.remove(); // v.0386 (GM request): no "Attacks happen in Step 4 (Act)." line
   box.after(strayHome);
-  const endBtn = body.querySelector('[data-deckendturn]'), endRow = endBtn && (endBtn.closest('.deckBody > *') || endBtn), packs = body.querySelector('.packsRow');
-  if (endRow && packs && endRow !== packs) { packs.after(endRow); endRow.classList.add('dkEndTurnRow'); }
+  const endBtn = body.querySelector('[data-deckendturn]'), endRow = endBtn && (endBtn.closest('.deckBody > *') || endBtn);
+  if (endRow && endRow !== box) { box.after(endRow); endRow.classList.add('dkEndTurnRow'); }
   // panels that were next to the action bar (e.g. 🔎 Look for Clues in a Boss fight) sit right under the box
   body.querySelectorAll(':scope > .rxWrap').forEach(w => { if (!w.children.length) w.remove(); else if (w.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING) box.after(w); });
 }
@@ -26242,25 +25931,12 @@ const freeInSetup = orig => function () { const args = arguments, self = this; r
 toHotbar = freeInSetup(toHotbar);
 placeOnHotbar = freeInSetup(placeOnHotbar);
 gearChangeOK = freeInSetup(gearChangeOK);
-packPut = freeInSetup(packPut);
-// a potion (or other non-explosive) in a pack is on the action bar: using it from the Inventory works like the Hotlist
-invOp = (orig => function (t, op, a) {
-  if (op === 'use' && t && state.combat.active && !inSetup()) {
-    const id = a && (a.itemId || a.id), it = id && itemOf(t, id), onBar = it && (t.hotbar || []).some(x => x && x.type === 'item' && x.ref === it.id);
-    if (it && !onBar && !(typeof explosiveOf === 'function' && explosiveOf(it))) {
-      const kind = packHas(t, it.id, 'potions') ? 'potions' : packHas(t, it.id, 'belt') ? 'belt' : null;
-      if (kind) { const slot = packsOf(t)[kind].indexOf(it.id), why = packAct(t, 'use', kind, slot); if (why) { toast(why); return false; } return; }
-    }
-  }
-  return orig.apply(this, arguments);
-})(invOp);
 // v.0378 (GM request): a red warning at the top of the hover tip for a potion, bomb or special arrow that isn't on the action bar
-const needsBar = it => !!it && ((typeof isPotion === 'function' && isPotion(it)) || (typeof explosiveOf === 'function' && !!explosiveOf(it)) || packFits('quiver', it));
-const onActionBar = (t, it) => (t.hotbar || []).some(x => x && x.type === 'item' && x.ref === it.id) || packHas(t, it.id);
+const needsBar = it => !!it && ((typeof isPotion === 'function' && isPotion(it)) || (typeof explosiveOf === 'function' && !!explosiveOf(it)) || isSpecialArrow(it));
+const onActionBar = (t, it) => (t.hotbar || []).some(x => x && x.type === 'item' && x.ref === it.id); // v.0457: the packs are gone, the Hotlist is the action bar
 function barWarnFor(t, it) {
   if (!t || t.kind !== 'crawler' || !needsBar(it) || onActionBar(t, it)) return '';
-  const where = packFits('quiver', it) ? 'Quiver' : isPotion(it) ? 'Potion Satchel' : 'Bomb Belt';
-  return `<div class="tp-barwarn">⚠ Not on your action bar <span>(Hotlist or ${where}): costs an extra Action in a fight</span></div>`;
+  return `<div class="tp-barwarn">⚠ Not on your Hotlist <span>(costs an extra Action in a fight)</span></div>`;
 }
 tipHTML = (orig => function (kind, key) {
   const h = orig.apply(this, arguments); if (!h) return h;
@@ -26271,6 +25947,13 @@ tipHTML = (orig => function (kind, key) {
     const w = it ? barWarnFor(t, it) : ''; return w ? w + h : h;
   } catch (e) { return h; }
 })(tipHTML);
+// v.0457: moved here from the removed Potion Satchel file (it must run after 1500-icon-art): Explosives hotkeys get their painted icon by type
+function explosiveIconSlug(it) { const ty = bombLook(it); return 'explosive-' + ({ goblin: 'stick', stick: 'stick', pipe: 'can', can: 'can', molotov: 'molotov' }[ty] || 'round'); }
+hotkeysHTML = (orig => function (t) {
+  const h = orig.apply(this, arguments); if (!h || !t) return h;
+  return h.replace(/(data-exthrow="([^"]+)"[^>]*>(?:\s*<span class="abI[^"]*">\s*)?<img src="assets\/icons\/)ui-explosive(\.png")/g, (m, a, iid, b) => {
+    const it = itemOf(t, iid); return it ? a + explosiveIconSlug(it) + b : m; });
+})(hotkeysHTML);
 document.head.insertAdjacentHTML('beforeend', `<style>
   .tp-barwarn { margin: -2px 0 6px; padding: 3px 7px; border-radius: 6px; background: rgba(239,68,68,.14); border: 1px solid rgba(239,68,68,.5); color: #fca5a5; font: 800 11px var(--hud, monospace); letter-spacing: .04em; text-transform: uppercase }
   .tp-barwarn span { text-transform: none; letter-spacing: 0; font-weight: 600; color: #fecaca }
@@ -27352,10 +27035,18 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
   // v.0409 (GM request): flooded rooms (knee-deep water everywhere) and deep-water rooms (a shallow rim you can wade, deep in the
   // middle). Painted like the Liquid brush, so the liquid rules (difficult terrain, swimming in deep water) apply as usual.
   const Fm = {}, paint = (x, y, kind) => { for (let j = 0; j < WSUB; j++) for (let k = 0; k < WSUB; k++) Fm[CK(x * WSUB + k, y * WSUB + j)] = kind; };
-  const PA = GEN_ART.set && GEN_ART.set.puddleArt, PDL = PA && B.liquid === 'water' ? PA.list.filter(p => p.kind === 'pool') : [], pud = []; if (state.map.gen) state.map.gen.puddles = pud; // v.0434: painted puddles (pools and deep rooms)
+  const PA = GEN_ART.set && GEN_ART.set.puddleArt, PDL = PA && B.liquid === 'water' ? PA.list.filter(p => p.kind === 'pool') : [], pud = [];
+  /* v.0457 (GM report: some pools came out perfectly round): biomes whose pools aren't water (Sewer sludge, Hellfire lava, Frozen
+     deep water) had no puddle art and fell back to a painted circle. They now borrow the puddle shapes for their outline (the
+     liquid fills the shape; no water picture on top), so every pool has a ragged edge. */
+  const SHAPES_ONLY = PA && B.liquid !== 'water' ? PA.list.filter(p => p.kind === 'pool') : []; if (state.map.gen) state.map.gen.puddles = pud; // v.0434: painted puddles (pools and deep rooms)
   const floodP = clamp(num(o.flood, 0), 0, 100) / 100, deepP = clamp(num(o.deep, 0), 0, 100) / 100;
-  if ((floodP || deepP) && typeof WSUB !== 'undefined') later.forEach((r, i) => {
-    if (i + 1 === L.safeRoom || i + 1 === L.stairRoom) return; const roll = R(); let cs = cellsOf(r); if (!cs.length) return;
+  /* v.0457 (GM report: Pools at 20% made no pools at all): each slider is still the share of rooms that get it, but a slider
+     above 0 now always gives at least one (the roomiest rooms are tried first), and a pool that doesn't fit tries a few
+     other spots before giving up. */
+  const nPud = kind => pud.filter(q => kind === 'deep' ? q.deep : !q.deep).length, bySize = [...later.keys()].sort((a, b) => cellsOf(later[b]).length - cellsOf(later[a]).length);
+  const waterRoom = (r, i, roll) => {
+    if (i + 1 === L.safeRoom || i + 1 === L.stairRoom) return; let cs = cellsOf(r); if (!cs.length) return;
     if (r.shape === 'area') { // caves: the water spreads out from a point through the cave, so its edge is organic
       const want = 10 + Math.floor(R() * 22), got = new Set([`${r.cx},${r.cy}`]), front = [[r.cx, r.cy]];
       while (front.length && got.size < want) { const [x, y] = front.splice(Math.floor(R() * front.length), 1)[0]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + dx},${y + dy}`; if (fl(x + dx, y + dy) && !got.has(k) && got.size < want) { got.add(k); front.push([x + dx, y + dy]); } } }
@@ -27393,13 +27084,22 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
     if (roll < deepP) { const inner = new Set(cs.filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].every(([dx, dy]) => fl(x + dx, y + dy) && inSet.has(`${x + dx},${y + dy}`))).map(c => c.join(',')));
       cs.forEach(([x, y]) => paint(x, y, inner.has(`${x},${y}`) ? 'deep' : 'water')); }
     else if (roll < deepP + floodP) cs.forEach(([x, y]) => paint(x, y, 'water'));
-  });
+  };
+  if ((floodP || deepP) && typeof WSUB !== 'undefined') {
+    later.forEach((r, i) => waterRoom(r, i, R()));
+    const anyWet = r => cellsOf(r).some(([x, y]) => Fm[CK(x * WSUB + 1, y * WSUB + 1)]);
+    if (deepP && !nPud('deep') && !Object.values(Fm).includes('deep')) for (const i of bySize) { if (!anyWet(later[i])) waterRoom(later[i], i, 0); if (nPud('deep') || Object.values(Fm).includes('deep')) break; }
+    if (floodP && !later.some(anyWet)) for (const i of bySize) { waterRoom(later[i], i, deepP); if (later.some(anyWet)) break; }
+  }
   const poolP = clamp(num(o.water, 0), 0, 100) / 100; if (typeof WSUB !== 'undefined') { // pools of the biome's liquid
-    const pools = PDL;
-    later.forEach((r, i) => { if (!poolP || i + 1 === L.safeRoom || R() >= poolP) return; const c = pickIn(r); if (!c) return; const rad = 1 + Math.floor(R() * 2);
-      if (pools.length) { const own = new Set(cellsOf(r).map(q => q.join(','))); if ([...own].some(k => { const [x, y] = k.split(',').map(Number); return Fm[CK(x * WSUB, y * WSUB)] || Fm[CK(x * WSUB + 1, y * WSUB + 1)]; })) return; /* v.0438: a room that's already flooded gets no extra pool on top */ genPuddle(PA, pools, c, rad, R, Fm, (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), () => pickIn(r), r, pud); return; } // v.0438: no fit, no pool (never the square fill) // v.0434: a painted puddle, if one fits
+    const pools = PDL.length ? PDL : SHAPES_ONLY, liqKind = PDL.length ? undefined : B.liquid, artPud = PDL.length ? pud : [];
+    const poolRoom = (r, i, force) => { if (!poolP || i + 1 === L.safeRoom || (!force && R() >= poolP)) return; let c = pickIn(r); if (!c) return; const rad = 1 + Math.floor(R() * 2);
+      if (pools.length) { const own = new Set(cellsOf(r).map(q => q.join(','))); if ([...own].some(k => { const [x, y] = k.split(',').map(Number); return Fm[CK(x * WSUB, y * WSUB)] || Fm[CK(x * WSUB + 1, y * WSUB + 1)]; })) return; /* v.0438: a room that's already flooded gets no extra pool on top */ for (let tries = 0; tries < 4; tries++) { if (genPuddle(PA, pools, c, rad, R, Fm, (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), () => pickIn(r), r, artPud, liqKind ? { kind: liqKind } : {})) break; c = pickIn(r); if (!c) break; } return; } // v.0438: no fit, no pool (never the square fill) // v.0434: a painted puddle, if one fits
       for (let y = c[1] - rad; y <= c[1] + rad; y++) for (let x = c[0] - rad; x <= c[0] + rad; x++) if (fl(x, y) && (x - c[0]) ** 2 + (y - c[1]) ** 2 <= rad * rad + .5 && !(L.special && L.special.has(`${x},${y}`)))
-        paint(x, y, B.liquid); });
+        paint(x, y, B.liquid); };
+    const pools0 = nPud('pool'), before = Object.keys(Fm).length;
+    later.forEach((r, i) => poolRoom(r, i, false));
+    if (poolP && nPud('pool') === pools0 && Object.keys(Fm).length === before) for (const i of bySize) { poolRoom(later[i], i, true); if (nPud('pool') > pools0 || Object.keys(Fm).length > before) break; }
     state.fog.waterFine = Fm; syncWaterSquares(); }
   genSetDark(o.dark == null ? 100 : o.dark); // v.0430: dungeons are dark by default (GM); the Darkness slider sets it
   /* v.0427 (GM request): torches with art. Wall torches now go on any wall of a room (they were only on top walls), now and
@@ -27670,6 +27370,16 @@ scenario('Maps', 'A generated map is fogged when it goes live', 'Fog of war is o
   T.check('fog of war is on', !!state.fog.on);
   T.check('only what Testy can see is uncovered', state.fog.explored.length > 0 && state.fog.explored.length === seen.size, `${state.fog.explored.length} explored, ${seen.size} seen, map ${rooms}`);
   T.check('no Mob in sight from the start room', !state.tokens.some(m => m.kind === 'mob' && m.genMob && !m.dead && seen.has(CK(m.x, m.y))));
+});
+scenario('Maps', 'Any water slider above 0 gives water', 'Pools, Flooded rooms and Deep water are the share of rooms that get them, but even a low setting now always puts at least one on the map.', async T => {
+  T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); T.show();
+  for (const [k, lab] of [['water', 'Pools 5%'], ['flood', 'Flooded rooms 5%'], ['deep', 'Deep water 5%']]) {
+    for (const seed of ['p1', 'p2', 'p3']) {
+      await genApply({ ...genUI, seed, water: 0, flood: 0, deep: 0, [k]: 5, mobs: 0 }); await T.wait(1500);
+      const wet = Object.keys(state.fog.water || {}).length;
+      T.check(`${lab} (seed ${seed}): some water`, wet > 0, `${wet} wet squares`);
+    }
+  }
 });
 /* ---------- v.0426 (GM request): live doors on 🎲 generated maps ----------
    The old doors were painted into the map picture, so an opened door still looked shut (only the little marker changed),
@@ -28029,7 +27739,7 @@ function renderHeightShade() {
 renderBoard = (orig => function (...a) { const r = orig(...a); try { renderHeightShade(); } catch (x) { console.warn('height shading', x); } return r; })(renderBoard);
 document.head.insertAdjacentHTML('beforeend', `<style>#heightLayer{position:absolute;left:0;top:0;pointer-events:none}</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0456';
+const APP_VERSION = 'v.0457';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

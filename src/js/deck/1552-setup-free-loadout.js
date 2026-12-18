@@ -13,25 +13,12 @@ const freeInSetup = orig => function () { const args = arguments, self = this; r
 toHotbar = freeInSetup(toHotbar);
 placeOnHotbar = freeInSetup(placeOnHotbar);
 gearChangeOK = freeInSetup(gearChangeOK);
-packPut = freeInSetup(packPut);
-// a potion (or other non-explosive) in a pack is on the action bar: using it from the Inventory works like the Hotlist
-invOp = (orig => function (t, op, a) {
-  if (op === 'use' && t && state.combat.active && !inSetup()) {
-    const id = a && (a.itemId || a.id), it = id && itemOf(t, id), onBar = it && (t.hotbar || []).some(x => x && x.type === 'item' && x.ref === it.id);
-    if (it && !onBar && !(typeof explosiveOf === 'function' && explosiveOf(it))) {
-      const kind = packHas(t, it.id, 'potions') ? 'potions' : packHas(t, it.id, 'belt') ? 'belt' : null;
-      if (kind) { const slot = packsOf(t)[kind].indexOf(it.id), why = packAct(t, 'use', kind, slot); if (why) { toast(why); return false; } return; }
-    }
-  }
-  return orig.apply(this, arguments);
-})(invOp);
 // v.0378 (GM request): a red warning at the top of the hover tip for a potion, bomb or special arrow that isn't on the action bar
-const needsBar = it => !!it && ((typeof isPotion === 'function' && isPotion(it)) || (typeof explosiveOf === 'function' && !!explosiveOf(it)) || packFits('quiver', it));
-const onActionBar = (t, it) => (t.hotbar || []).some(x => x && x.type === 'item' && x.ref === it.id) || packHas(t, it.id);
+const needsBar = it => !!it && ((typeof isPotion === 'function' && isPotion(it)) || (typeof explosiveOf === 'function' && !!explosiveOf(it)) || isSpecialArrow(it));
+const onActionBar = (t, it) => (t.hotbar || []).some(x => x && x.type === 'item' && x.ref === it.id); // v.0457: the packs are gone, the Hotlist is the action bar
 function barWarnFor(t, it) {
   if (!t || t.kind !== 'crawler' || !needsBar(it) || onActionBar(t, it)) return '';
-  const where = packFits('quiver', it) ? 'Quiver' : isPotion(it) ? 'Potion Satchel' : 'Bomb Belt';
-  return `<div class="tp-barwarn">⚠ Not on your action bar <span>(Hotlist or ${where}): costs an extra Action in a fight</span></div>`;
+  return `<div class="tp-barwarn">⚠ Not on your Hotlist <span>(costs an extra Action in a fight)</span></div>`;
 }
 tipHTML = (orig => function (kind, key) {
   const h = orig.apply(this, arguments); if (!h) return h;
@@ -42,6 +29,13 @@ tipHTML = (orig => function (kind, key) {
     const w = it ? barWarnFor(t, it) : ''; return w ? w + h : h;
   } catch (e) { return h; }
 })(tipHTML);
+// v.0457: moved here from the removed Potion Satchel file (it must run after 1500-icon-art): Explosives hotkeys get their painted icon by type
+function explosiveIconSlug(it) { const ty = bombLook(it); return 'explosive-' + ({ goblin: 'stick', stick: 'stick', pipe: 'can', can: 'can', molotov: 'molotov' }[ty] || 'round'); }
+hotkeysHTML = (orig => function (t) {
+  const h = orig.apply(this, arguments); if (!h || !t) return h;
+  return h.replace(/(data-exthrow="([^"]+)"[^>]*>(?:\s*<span class="abI[^"]*">\s*)?<img src="assets\/icons\/)ui-explosive(\.png")/g, (m, a, iid, b) => {
+    const it = itemOf(t, iid); return it ? a + explosiveIconSlug(it) + b : m; });
+})(hotkeysHTML);
 document.head.insertAdjacentHTML('beforeend', `<style>
   .tp-barwarn { margin: -2px 0 6px; padding: 3px 7px; border-radius: 6px; background: rgba(239,68,68,.14); border: 1px solid rgba(239,68,68,.5); color: #fca5a5; font: 800 11px var(--hud, monospace); letter-spacing: .04em; text-transform: uppercase }
   .tp-barwarn span { text-transform: none; letter-spacing: 0; font-weight: 600; color: #fecaca }

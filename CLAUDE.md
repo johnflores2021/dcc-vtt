@@ -148,9 +148,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - Putting something on the Hotlist mid-fight costs 1 Action; free out of combat and in the Setup phase.
 - Sneak, Hide and Unarmed are fundamental: never on the Hotlist. Unarmed Combat is always a 1 AP attack.
 - Any non-fundamental Skill or ability (utility Skills too) can go on the Hotlist.
-- Packs: 🧪 Potion Satchel (potions), 🏹 Quiver (3 special arrows/bolts; plain arrows never use it), 💣 Bomb Belt (4
-  explosives/throwables). Adding to a pack also adds it to the Hotlist, at the Hotlist's cost. Using an item from a pack costs
-  the same as from the Hotlist. Potions, bombs and special arrows must be on the action bar to be used normally in combat.
+- **No packs (v.0457, GM):** the 🧪 Potion Satchel, 🏹 Quiver and 💣 Bomb Belt are gone; the Hotlist is the one action bar.
+  Potions, bombs and special arrows must be on the Hotlist to be used normally in a fight (from the bag: +1 Action, a
+  Retrieve). Nocking a special arrow from the Hotlist is free; a potion on it can also be drunk in React as an Interrupt.
+  Old pack contents move onto the Hotlist automatically.
 - Spells innate to an item cost no Mana, are cast separately from a learned copy, and can't be leveled.
 - Switching a weapon's form (e.g. sword cane) costs 1 Action in combat, free outside; players do it from their deck.
 - Spent arrows and bolts can be recovered after a fight; bullets and shells can't.
@@ -179,7 +180,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - **Action bar:** World of Warcraft–style icon buttons with a hover pop-up (effects, cost). Any Skill or Spell with firing
   options (e.g. Magic Missile's Mana) pops up a required choice when its icon is clicked.
 - **Player deck, Combat tab:** the Hotlist and Skills section always sits right below the hotkey icons (Sneak, Dynamite…). The
-  three packs are columns that unfold from their buttons' frames. New additions to the crawler screen are hotkeys, not boxes.
+  action box has three switches: ⚔️ Attacks, 🛠️ Skills and 🎒 Items (v.0457: every item on the Hotlist, with Use / Throw /
+  Nock). New additions to the crawler screen are hotkeys, not boxes.
 - **Player deck, side bar:** the roll card is docked in a collapsible 🎲 Rolls box (below Status effects, above the tabs) with
   a history and Self / Allies / System / All filters. Nothing should float over the map.
 - **Player deck, reacting:** in Step 2 (React) an "Incoming!" banner drops in at the top of the map listing the attacks, with
@@ -324,6 +326,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   grass-dirt, stone-grass, stone-water, shallow-deep, rock-lava, brick-sludge, snow-ice, cave-water, stone-cave, cave-acid, carpet-tile, brick-stone. Gemini often
   swaps the last-row strip/cap/inner tiles, so check each sheet's labels by eye after cutting. The same tiles
   and rules are meant to grow into Explore-mode floors later.
+- Water sliders (v.0457): Pools, Flooded rooms and Deep water are the share of rooms that get them; any setting above 0 gives
+  at least one (roomiest rooms first), and a pool that doesn't fit tries other spots.
 - Generating a map or a Blank canvas also washes away the blood from earlier fights (v.0455).
 - Reset to start restores saved Mob positions and door states, returns crawlers to their start squares, and re-covers explored
   fog so only what crawlers currently see is revealed.

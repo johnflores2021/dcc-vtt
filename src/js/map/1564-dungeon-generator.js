@@ -543,10 +543,18 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
   // v.0409 (GM request): flooded rooms (knee-deep water everywhere) and deep-water rooms (a shallow rim you can wade, deep in the
   // middle). Painted like the Liquid brush, so the liquid rules (difficult terrain, swimming in deep water) apply as usual.
   const Fm = {}, paint = (x, y, kind) => { for (let j = 0; j < WSUB; j++) for (let k = 0; k < WSUB; k++) Fm[CK(x * WSUB + k, y * WSUB + j)] = kind; };
-  const PA = GEN_ART.set && GEN_ART.set.puddleArt, PDL = PA && B.liquid === 'water' ? PA.list.filter(p => p.kind === 'pool') : [], pud = []; if (state.map.gen) state.map.gen.puddles = pud; // v.0434: painted puddles (pools and deep rooms)
+  const PA = GEN_ART.set && GEN_ART.set.puddleArt, PDL = PA && B.liquid === 'water' ? PA.list.filter(p => p.kind === 'pool') : [], pud = [];
+  /* v.0457 (GM report: some pools came out perfectly round): biomes whose pools aren't water (Sewer sludge, Hellfire lava, Frozen
+     deep water) had no puddle art and fell back to a painted circle. They now borrow the puddle shapes for their outline (the
+     liquid fills the shape; no water picture on top), so every pool has a ragged edge. */
+  const SHAPES_ONLY = PA && B.liquid !== 'water' ? PA.list.filter(p => p.kind === 'pool') : []; if (state.map.gen) state.map.gen.puddles = pud; // v.0434: painted puddles (pools and deep rooms)
   const floodP = clamp(num(o.flood, 0), 0, 100) / 100, deepP = clamp(num(o.deep, 0), 0, 100) / 100;
-  if ((floodP || deepP) && typeof WSUB !== 'undefined') later.forEach((r, i) => {
-    if (i + 1 === L.safeRoom || i + 1 === L.stairRoom) return; const roll = R(); let cs = cellsOf(r); if (!cs.length) return;
+  /* v.0457 (GM report: Pools at 20% made no pools at all): each slider is still the share of rooms that get it, but a slider
+     above 0 now always gives at least one (the roomiest rooms are tried first), and a pool that doesn't fit tries a few
+     other spots before giving up. */
+  const nPud = kind => pud.filter(q => kind === 'deep' ? q.deep : !q.deep).length, bySize = [...later.keys()].sort((a, b) => cellsOf(later[b]).length - cellsOf(later[a]).length);
+  const waterRoom = (r, i, roll) => {
+    if (i + 1 === L.safeRoom || i + 1 === L.stairRoom) return; let cs = cellsOf(r); if (!cs.length) return;
     if (r.shape === 'area') { // caves: the water spreads out from a point through the cave, so its edge is organic
       const want = 10 + Math.floor(R() * 22), got = new Set([`${r.cx},${r.cy}`]), front = [[r.cx, r.cy]];
       while (front.length && got.size < want) { const [x, y] = front.splice(Math.floor(R() * front.length), 1)[0]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + dx},${y + dy}`; if (fl(x + dx, y + dy) && !got.has(k) && got.size < want) { got.add(k); front.push([x + dx, y + dy]); } } }
@@ -584,13 +592,22 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
     if (roll < deepP) { const inner = new Set(cs.filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].every(([dx, dy]) => fl(x + dx, y + dy) && inSet.has(`${x + dx},${y + dy}`))).map(c => c.join(',')));
       cs.forEach(([x, y]) => paint(x, y, inner.has(`${x},${y}`) ? 'deep' : 'water')); }
     else if (roll < deepP + floodP) cs.forEach(([x, y]) => paint(x, y, 'water'));
-  });
+  };
+  if ((floodP || deepP) && typeof WSUB !== 'undefined') {
+    later.forEach((r, i) => waterRoom(r, i, R()));
+    const anyWet = r => cellsOf(r).some(([x, y]) => Fm[CK(x * WSUB + 1, y * WSUB + 1)]);
+    if (deepP && !nPud('deep') && !Object.values(Fm).includes('deep')) for (const i of bySize) { if (!anyWet(later[i])) waterRoom(later[i], i, 0); if (nPud('deep') || Object.values(Fm).includes('deep')) break; }
+    if (floodP && !later.some(anyWet)) for (const i of bySize) { waterRoom(later[i], i, deepP); if (later.some(anyWet)) break; }
+  }
   const poolP = clamp(num(o.water, 0), 0, 100) / 100; if (typeof WSUB !== 'undefined') { // pools of the biome's liquid
-    const pools = PDL;
-    later.forEach((r, i) => { if (!poolP || i + 1 === L.safeRoom || R() >= poolP) return; const c = pickIn(r); if (!c) return; const rad = 1 + Math.floor(R() * 2);
-      if (pools.length) { const own = new Set(cellsOf(r).map(q => q.join(','))); if ([...own].some(k => { const [x, y] = k.split(',').map(Number); return Fm[CK(x * WSUB, y * WSUB)] || Fm[CK(x * WSUB + 1, y * WSUB + 1)]; })) return; /* v.0438: a room that's already flooded gets no extra pool on top */ genPuddle(PA, pools, c, rad, R, Fm, (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), () => pickIn(r), r, pud); return; } // v.0438: no fit, no pool (never the square fill) // v.0434: a painted puddle, if one fits
+    const pools = PDL.length ? PDL : SHAPES_ONLY, liqKind = PDL.length ? undefined : B.liquid, artPud = PDL.length ? pud : [];
+    const poolRoom = (r, i, force) => { if (!poolP || i + 1 === L.safeRoom || (!force && R() >= poolP)) return; let c = pickIn(r); if (!c) return; const rad = 1 + Math.floor(R() * 2);
+      if (pools.length) { const own = new Set(cellsOf(r).map(q => q.join(','))); if ([...own].some(k => { const [x, y] = k.split(',').map(Number); return Fm[CK(x * WSUB, y * WSUB)] || Fm[CK(x * WSUB + 1, y * WSUB + 1)]; })) return; /* v.0438: a room that's already flooded gets no extra pool on top */ for (let tries = 0; tries < 4; tries++) { if (genPuddle(PA, pools, c, rad, R, Fm, (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), () => pickIn(r), r, artPud, liqKind ? { kind: liqKind } : {})) break; c = pickIn(r); if (!c) break; } return; } // v.0438: no fit, no pool (never the square fill) // v.0434: a painted puddle, if one fits
       for (let y = c[1] - rad; y <= c[1] + rad; y++) for (let x = c[0] - rad; x <= c[0] + rad; x++) if (fl(x, y) && (x - c[0]) ** 2 + (y - c[1]) ** 2 <= rad * rad + .5 && !(L.special && L.special.has(`${x},${y}`)))
-        paint(x, y, B.liquid); });
+        paint(x, y, B.liquid); };
+    const pools0 = nPud('pool'), before = Object.keys(Fm).length;
+    later.forEach((r, i) => poolRoom(r, i, false));
+    if (poolP && nPud('pool') === pools0 && Object.keys(Fm).length === before) for (const i of bySize) { poolRoom(later[i], i, true); if (nPud('pool') > pools0 || Object.keys(Fm).length > before) break; }
     state.fog.waterFine = Fm; syncWaterSquares(); }
   genSetDark(o.dark == null ? 100 : o.dark); // v.0430: dungeons are dark by default (GM); the Darkness slider sets it
   /* v.0427 (GM request): torches with art. Wall torches now go on any wall of a room (they were only on top walls), now and
