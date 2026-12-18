@@ -247,6 +247,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - **Wall edges (v.0462, GM: walls blended into the background):** on generated maps each wall gets a dark shadow line with a
   pale stone highlight on top (`1572-wall-edges.js`, own layer above darkness and glow, under the fog), strongest where the
   wall is lit, ~half in dim light, faint in the dark; players only get it beside squares a crawler sees right now.
+- **Ghost map (v.0463, GM: places they'd been looked confusing once out of sight):** on players' screens, squares the party
+  explored but can't see right now get a faint grey wash and their walls a thin grey outline (`renderGhostMap` in
+  `1572-wall-edges.js`, just above the fog). Memory only: no Mobs, light or items there; nothing new revealed. Not on the GM screen.
 - **Height look (v.0450, GM picked style B):** raised squares +6%/step brighter with a soft shadow down-right onto lower floor;
   sunken squares −14%/step darker with the rim's shadow inside along their top/left; a dark step face hangs off the
   bottom/right of every drop (thicker for bigger drops), faint light line on top/left edges. `1571-height-shading.js`, drawn

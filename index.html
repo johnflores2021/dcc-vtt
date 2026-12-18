@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0462</title>
+<title>DCC VTT — Combat Core v.0463</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -27832,8 +27832,42 @@ function renderWallEdges() {
   }
 }
 renderDarkness = (orig => function () { const r = orig.apply(this, arguments); try { renderWallEdges(); } catch (e) { console.warn('wall edges', e); } return r; })(renderDarkness);
+/* ---------- v.0463 (GM request: places the crawlers have been looked confusing once out of sight, almost black) ----------
+   A ghost map on players' screens: squares a crawler has explored but can't see right now get a faint grey wash, and their walls
+   a thin grey outline, drawn just above the fog (so it reads through it). Only what the party has already seen; nothing new is
+   revealed, and no Mobs, light or items show there (those stay as the fog keeps them). The GM's own screen sees everything, so
+   it has no ghost map. Generated maps and hand-built ones alike (any map with walls). */
+const GHOST = { floor: 'rgba(150,160,182,.10)', wall: 'rgba(178,188,208,.55)' };
+let ghostSig = '';
+function renderGhostMap() {
+  const board = $('#board'), fog = $('#fog'); if (!board || !fog) return;
+  let cv = $('#ghostMap');
+  if (!cv) { cv = document.createElement('canvas'); cv.id = 'ghostMap'; cv.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none'; }
+  if (fog.nextSibling !== cv) fog.after(cv);
+  const m = state.map, W = boardW(), H = boardH(), on = IS_PLAYER && state.mode === 'combat' && !!(state.fog && state.fog.on);
+  const ex = on ? new Set(state.fog.explored || []) : null; let seen = null; if (on) { try { seen = litCells(); } catch (e) { seen = new Set(); } }
+  const sig = JSON.stringify([on, W, H, m.cell, m.offX, m.offY, state.walls, on ? [...ex].sort() : 0, on ? [...seen].sort() : 0]); if (sig === ghostSig) return; ghostSig = sig;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const g = cv.getContext('2d'); g.clearRect(0, 0, W, H); if (!on) return;
+  const c = m.cell, X = v => m.offX + v * c, Y = v => m.offY + v * c, ghost = k => ex.has(k) && !seen.has(k);
+  g.fillStyle = GHOST.floor;
+  for (const k of ex) if (!seen.has(k)) { const [x, y] = k.split(',').map(Number); g.fillRect(X(x), Y(y), c, c); }
+  g.strokeStyle = GHOST.wall; g.lineWidth = Math.max(1, c * .05); g.lineCap = 'round'; g.beginPath();
+  for (const w of state.walls || []) {
+    if (w[4] !== 'wall') continue;
+    const [x1, y1, x2, y2] = w, horiz = y1 === y2, len = Math.round(Math.hypot(x2 - x1, y2 - y1)); if (!len) continue;
+    for (let s = 0; s < len; s++) {
+      const ax = x1 + (x2 - x1) * s / len, ay = y1 + (y2 - y1) * s / len, bx = x1 + (x2 - x1) * (s + 1) / len, by = y1 + (y2 - y1) * (s + 1) / len;
+      const cx = Math.floor(Math.min(ax, bx)), cy = Math.floor(Math.min(ay, by)), a = horiz ? CK(cx, cy - 1) : CK(cx - 1, cy), b = CK(cx, cy);
+      if (seen.has(a) || seen.has(b) || !(ghost(a) || ghost(b))) continue; // lit walls get the real edge (above); this is memory only
+      g.moveTo(X(ax), Y(ay)); g.lineTo(X(bx), Y(by));
+    }
+  }
+  g.stroke();
+}
+renderDarkness = (orig => function () { const r = orig.apply(this, arguments); try { renderGhostMap(); } catch (e) { console.warn('ghost map', e); } return r; })(renderDarkness);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0462';
+const APP_VERSION = 'v.0463';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
