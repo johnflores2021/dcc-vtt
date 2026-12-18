@@ -228,7 +228,7 @@ const genPick = (pool, R) => pool[Math.floor(R() * pool.length)];
    3. details as stickers with soft round edges: stairs, the saferoom tile, pillars, rubble, and now and then a decorated floor
       square (bones, puddles, cracks).
    Only the painting changes: walls, doors, line of sight and movement come from the same map data as before. ---------- */
-const GEN_TEX_SQ = 6;
+const GEN_TEX_SQ = 6, GEN_ROCK_SQ = 8;
 /* ---------- v.0417 (GM request): real wall pieces. The GM made a walls-only Gemini sheet (straight walls, inside corners,
    outside corners on magenta), cut by tools/cut_walls.py into transparent pieces with their painted thickness measured.
    They're drawn the way the art was painted, a three-quarter view: a wall along the top of a room shows its cap and face
@@ -319,6 +319,13 @@ function genWallPieces(g, L, set, ground, R) {
 }
 function genLayered(g, L, theme, set, ground, fl) {
   const s = GEN_PX, R = genRng(L.seed + '|layers'), organic = !!(GEN_THEMES[theme] || {}).organic, band = (GEN_THEMES[theme] || {}).band || .24;
+  // 0. v.0425 (GM request): the solid rock between rooms is one continuous texture too (it showed a square pattern as tiles),
+  //    spread wider than the floor (GEN_ROCK_SQ squares) and darkened so the rooms stand out against it.
+  if (set.tex_rock) { const P2 = s * GEN_ROCK_SQ, rc = document.createElement('canvas'); rc.width = rc.height = P2; rc.getContext('2d').drawImage(genPick(set.tex_rock, R), 0, 0, P2, P2);
+    const rp = g.createPattern(rc, 'repeat'), rx = Math.floor(R() * P2), ry = Math.floor(R() * P2);
+    g.save(); g.beginPath(); for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (!ground(x, y)) g.rect(x * s, y * s, s, s);
+    g.clip(); g.save(); g.translate(-rx, -ry); g.fillStyle = rp; g.fillRect(rx, ry, L.cols * s, L.rows * s); g.restore();
+    g.fillStyle = 'rgba(8,8,10,.5)'; g.fillRect(0, 0, L.cols * s, L.rows * s); g.restore(); }
   // 1. the floor
   const P = s * GEN_TEX_SQ, pc = document.createElement('canvas'); pc.width = pc.height = P; pc.getContext('2d').drawImage(genPick(set.tex_floor, R), 0, 0, P, P);
   const snap = organic ? 1 : s, pat = g.createPattern(pc, 'repeat'), ox = Math.floor(R() * GEN_TEX_SQ) * s * (organic ? 0 : 1) + (organic ? Math.floor(R() * P) : 0), oy = organic ? Math.floor(R() * P) : Math.floor(R() * GEN_TEX_SQ) * s; // v.0415: brick, tile and carpet shift by whole squares, so carpet squares and tile grout line up with the map grid
@@ -369,6 +376,7 @@ function genRender(L, theme) {
   const TX = set && set.tex_floor ? set.tex_floor : null, ground = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] > 0; // floor and pillar squares
   for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) {
     if (TX && ground(x, y)) continue; // v.0412: open ground is painted afterwards as one continuous floor (genLayered)
+    if (TX && set.tex_rock) continue; // v.0425: so is the solid rock, when the biome has a rock texture
     const m = fl(x, y) ? (!fl(x, y - 1) ? 1 : 0) | (!fl(x + 1, y) ? 2 : 0) | (!fl(x, y + 1) ? 4 : 0) | (!fl(x - 1, y) ? 8 : 0) : 15, p = genPiece(m);
     const sp = L.special && L.special.get(`${x},${y}`);
     if (sp && set && set[sp]) p.kind = sp, p.rot = 0; else if (L.cell[y * L.cols + x] === 2) p.kind = set && set.pillar ? 'pillar' : 'rock'; else if (m === 0 && L.rubble && L.rubble.has(`${x},${y}`) && set && set.rubble) p.kind = 'rubble';

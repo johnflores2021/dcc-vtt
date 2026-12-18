@@ -208,6 +208,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   the wall end is the fallback. A second corner sheet (`--corners`: rows of bottom-left,
   bottom-right, top-right inside corners, then blocks) gives each direction its own painted corner and the bottom-wall
   thickness (v.0419); directions without art mirror the top-left corner. Stone has them; other biomes fall back to strips until their sheets come in.
+  Solid rock between rooms: `tools/add_texture.py IMAGE THEME rock` paints it as one continuous darkened texture too
+  (v.0425, spans 8 squares; Stone has one, other biomes still use rock tiles).
   Rules and walls come from the same map data either way. All six biomes have textures (brick, tile and carpet ones shift by whole squares so their
   grid lines up with the map). Without any art a placeholder look is
   drawn in code. More sheets per theme = more variety. Biomes (Stone dungeon, Caves, Sewer, Office, Hellfire, Frozen) pick tile

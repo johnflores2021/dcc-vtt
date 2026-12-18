@@ -165,6 +165,9 @@
  "textures": {
   "floor": [
    "tex_floor_1.webp"
+  ],
+  "rock": [
+   "tex_rock_1.webp"
   ]
  },
  "walls": {
