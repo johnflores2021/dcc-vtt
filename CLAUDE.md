@@ -218,6 +218,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   sheet (`tools/cut_lights.py SHEET THEME`; a single row of better wall torches with `--row [--skip N]`). Each sprite is
   split into the torch body (turned to face its wall) and its flame, which is always drawn upright and flickers (fire
   rises; GM saw Gemini's trailing flames as upside down). The light sits on the flame. Light sprites: no painted glow.
+  v.0428: drawn at 70% of a square (braziers 80%), held at the wall, and above the tokens so a torch stays visible over
+  whoever stands under it.
   Solid rock between rooms: `tools/add_texture.py IMAGE THEME rock` paints it as one continuous darkened texture too
   (v.0425, spans 8 squares; Stone has one, other biomes still use rock tiles).
   Rules and walls come from the same map data either way. All six biomes have textures (brick, tile and carpet ones shift by whole squares so their

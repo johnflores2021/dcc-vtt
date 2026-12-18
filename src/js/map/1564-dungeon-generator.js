@@ -231,7 +231,7 @@ const genPick = (pool, R) => pool[Math.floor(R() * pool.length)];
    3. details as stickers with soft round edges: stairs, the saferoom tile, pillars, rubble, and now and then a decorated floor
       square (bones, puddles, cracks).
    Only the painting changes: walls, doors, line of sight and movement come from the same map data as before. ---------- */
-const GEN_TEX_SQ = 6, GEN_ROCK_SQ = 8;
+const GEN_TEX_SQ = 6, GEN_ROCK_SQ = 8, GEN_LIGHT_SIZE = { wall: .7, wallx: .7, corner: .7, stand: .8 };
 /* ---------- v.0417 (GM request): real wall pieces. The GM made a walls-only Gemini sheet (straight walls, inside corners,
    outside corners on magenta), cut by tools/cut_walls.py into transparent pieces with their painted thickness measured.
    They're drawn the way the art was painted, a three-quarter view: a wall along the top of a room shows its cap and face
@@ -465,8 +465,11 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
     sides.forEach(([dx, dy], k) => { const [ex, ey] = sides[(k + 3) % 4]; if (!fl(x + dx, y + dy) && !fl(x + ex, y + ey)) corners.push([x, y, k]); }); } }); // corners: k=0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left
   const rot = (px, py, k) => { const c = [[px, py], [1 - py, px], [1 - px, 1 - py], [py, 1 - px]][k]; return c; }; // a point in the square, turned k quarter-turns clockwise
   const addLight = (x, y, kind, k, r) => { const art = LA && LA[kind] && LA[kind].length ? genPick(LA[kind], R) : null;
-    const [px, py] = art ? rot(art.fx, art.fy, k) : rot(.5, .2, k);
-    state.lights.push({ id: 'gen' + uid(), x: x + px, y: y + py, r, color: '#ffb057', name: kind === 'stand' ? 'Brazier' : 'Torch', fx: 'flicker', ...(art ? { sprite: { dir: LA.dir, f: art.file, fl: art.flame || null, x, y, k } } : {}) });
+    // v.0428 (GM: a little too big): sprites are drawn at GEN_LIGHT_SIZE of a square, held at the wall (wall torches: middle of
+    // the wall edge; corner torches: the corner; braziers: the middle), and the light moves with the shrunken flame.
+    const S = GEN_LIGHT_SIZE[kind] || .72, [ax, ay] = kind === 'stand' ? [.5, .5] : kind === 'corner' ? [0, 0] : [.5, 0];
+    const fx0 = art ? art.fx : .5, fy0 = art ? art.fy : .6, [px, py] = rot(ax + (fx0 - ax) * S, ay + (fy0 - ay) * S, k);
+    state.lights.push({ id: 'gen' + uid(), x: x + px, y: y + py, r, color: '#ffb057', name: kind === 'stand' ? 'Brazier' : 'Torch', fx: 'flicker', ...(art ? { sprite: { dir: LA.dir, f: art.file, fl: art.flame || null, x, y, k, s: S, a: [ax, ay] } } : {}) });
     used.add(x + ',' + y); };
   for (let i = 0; i < num(o.torches); i++) {
     const roll = R();
