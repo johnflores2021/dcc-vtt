@@ -33,9 +33,13 @@ function genDoorsHTML() {
 document.head.insertAdjacentHTML('beforeend', `<style>
   #genDoors{position:absolute;inset:0;pointer-events:none}
   #genDoors .genDoor{position:absolute;pointer-events:none;user-select:none}
-  .doorMk.onArt{background:transparent;border-color:transparent;color:transparent;box-shadow:none}
-  .doorMk.onArt > *{opacity:0}
-  .doorMk.onArt:hover{border-color:rgba(251,191,36,.8);background:rgba(13,17,26,.25)}
+  /* v.0441 (GM request): the door icon floats over the door art again (it's how you know it's something to tap), with no box
+     behind it; it bobs gently. A smashed door isn't interactive any more, so its icon goes (1449 marks it .smashed). */
+  .doorMk.onArt{background:transparent;border-color:transparent;box-shadow:none;animation:doorMkBob 2.6s ease-in-out infinite}
+  .doorMk.onArt > *{opacity:.95}
+  .doorMk.onArt:hover{border-color:rgba(251,191,36,.8);background:rgba(13,17,26,.35)}
+  @keyframes doorMkBob{0%,100%{transform:translateY(-14%)}50%{transform:translateY(-30%)}}
+  .doorMk.onArt.smashed{display:none}
 </style>`);
 renderBoard = (orig => function (...a) {
   const r = orig(...a);

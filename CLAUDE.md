@@ -248,6 +248,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   portcullis down/up, archway, barricade, secret), showing closed / open / smashed / barricaded from the real door state on
   every screen, under the fog. The art's wall stubs sit on the doorway's corners; the door markers go see-through over it.
   Biomes without a door sheet borrow Stone's. Library maps are untouched.
+  v.0442: on art doors the old drawn door swinging open/shut is gone (the art shows it; sounds stay); the door icon floats
+  over the door with no box (it's the tap target); a smashed art door's icon is gone. Library maps keep the old swing.
   **Torches and braziers (v.0427):** the generator puts wall torches on any wall of a room, some in corners, and about
   one in six as a free-standing brazier/fire bowl; `src/js/map/1567-gen-lights.js` draws them under the fog from a light
   sheet (`tools/cut_lights.py SHEET THEME`; a single row of better wall torches with `--row [--skip N]`). Each sprite is

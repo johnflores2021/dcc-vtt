@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0441</title>
+<title>DCC VTT — Combat Core v.0442</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -19373,7 +19373,11 @@ function doorFxShow(e) {
   const icon = (g, x, y, cls = '', d = 0) => `<text class="dfxIcon ${cls}" x="${x}" y="${y}" font-size="${c * .42}" text-anchor="middle" dominant-baseline="middle" style="animation-delay:${d}s">${g}</text>`;
   let body = '', dur = 2600;
   const swingTo = 90 * side;
-  if (e.kind === 'open') { body = doorLine('dfxSwing', `--to:${swingTo}deg`); dur = 1300; }
+  /* v.0441 (GM request): on maps with door art the art itself shows the door open or shut, so the old drawn door swinging
+     open and shut is left out there (the creak and thud still play). Library maps without door art keep it. */
+  const artDoor = typeof genDoorArt === 'function' && genDoorArt(), noSwing = artDoor && ['open', 'close', 'quiet'].includes(e.kind);
+  if (noSwing) { body = e.kind === 'quiet' ? icon('🤫', ...near(.75), 'float') : ''; dur = e.kind === 'quiet' ? 2600 : 600; }
+  else if (e.kind === 'open') { body = doorLine('dfxSwing', `--to:${swingTo}deg`); dur = 1300; }
   else if (e.kind === 'close') { body = doorLine('dfxSwingIn', `--from:${swingTo}deg`); dur = 1100; }
   else if (e.kind === 'quiet') { body = doorLine('dfxSwing slow', `--to:${swingTo}deg`) + icon('🤫', ...near(.75), 'float') ; dur = 2600; }
   else if (e.kind === 'peek') { body = doorLine('dfxPeek', `--to:${25 * side}deg`) + icon('👁', ...far(.35), 'glint', .45); dur = 2300; }
@@ -27514,9 +27518,13 @@ function genDoorsHTML() {
 document.head.insertAdjacentHTML('beforeend', `<style>
   #genDoors{position:absolute;inset:0;pointer-events:none}
   #genDoors .genDoor{position:absolute;pointer-events:none;user-select:none}
-  .doorMk.onArt{background:transparent;border-color:transparent;color:transparent;box-shadow:none}
-  .doorMk.onArt > *{opacity:0}
-  .doorMk.onArt:hover{border-color:rgba(251,191,36,.8);background:rgba(13,17,26,.25)}
+  /* v.0441 (GM request): the door icon floats over the door art again (it's how you know it's something to tap), with no box
+     behind it; it bobs gently. A smashed door isn't interactive any more, so its icon goes (1449 marks it .smashed). */
+  .doorMk.onArt{background:transparent;border-color:transparent;box-shadow:none;animation:doorMkBob 2.6s ease-in-out infinite}
+  .doorMk.onArt > *{opacity:.95}
+  .doorMk.onArt:hover{border-color:rgba(251,191,36,.8);background:rgba(13,17,26,.35)}
+  @keyframes doorMkBob{0%,100%{transform:translateY(-14%)}50%{transform:translateY(-30%)}}
+  .doorMk.onArt.smashed{display:none}
 </style>`);
 renderBoard = (orig => function (...a) {
   const r = orig(...a);
@@ -27726,7 +27734,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   @keyframes dkHitRow { 0% { box-shadow: 0 0 0 2px rgba(248,113,113,.9) } 100% { box-shadow: 0 0 0 0 rgba(248,113,113,0) } }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0441';
+const APP_VERSION = 'v.0442';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

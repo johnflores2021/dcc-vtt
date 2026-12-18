@@ -63,7 +63,11 @@ function doorFxShow(e) {
   const icon = (g, x, y, cls = '', d = 0) => `<text class="dfxIcon ${cls}" x="${x}" y="${y}" font-size="${c * .42}" text-anchor="middle" dominant-baseline="middle" style="animation-delay:${d}s">${g}</text>`;
   let body = '', dur = 2600;
   const swingTo = 90 * side;
-  if (e.kind === 'open') { body = doorLine('dfxSwing', `--to:${swingTo}deg`); dur = 1300; }
+  /* v.0441 (GM request): on maps with door art the art itself shows the door open or shut, so the old drawn door swinging
+     open and shut is left out there (the creak and thud still play). Library maps without door art keep it. */
+  const artDoor = typeof genDoorArt === 'function' && genDoorArt(), noSwing = artDoor && ['open', 'close', 'quiet'].includes(e.kind);
+  if (noSwing) { body = e.kind === 'quiet' ? icon('🤫', ...near(.75), 'float') : ''; dur = e.kind === 'quiet' ? 2600 : 600; }
+  else if (e.kind === 'open') { body = doorLine('dfxSwing', `--to:${swingTo}deg`); dur = 1300; }
   else if (e.kind === 'close') { body = doorLine('dfxSwingIn', `--from:${swingTo}deg`); dur = 1100; }
   else if (e.kind === 'quiet') { body = doorLine('dfxSwing slow', `--to:${swingTo}deg`) + icon('🤫', ...near(.75), 'float') ; dur = 2600; }
   else if (e.kind === 'peek') { body = doorLine('dfxPeek', `--to:${25 * side}deg`) + icon('👁', ...far(.35), 'glint', .45); dur = 2300; }
