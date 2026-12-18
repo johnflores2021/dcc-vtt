@@ -208,26 +208,30 @@ function genLoadArt(theme) { // assets/tiles/<theme>/manifest.json, written by t
    water the players see is exactly the water the rules use (difficult terrain etc., via the usual >50% rule per square).
    It only fits inside its own room's floor: if any part would spill past a wall or onto a set piece, other spots, shapes and
    smaller sizes are tried, and if none fits the old round pool is painted instead. Returns true when a puddle went down. */
-function genPuddle(PA, pools, c, rad, R, Fm, floorOK, another, room, pud) {
+function genPuddle(PA, pools, c, rad, R, Fm, floorOK, another, room, pud, opt = {}) {
   for (let tries = 0; tries < 16; tries++) {
     if (tries && tries % 3 === 0) c = another() || c; // a few spots in the room
-    const pd = pools[Math.floor(R() * pools.length)], k = Math.floor(R() * 4), flip = R() < .5, span = Math.max(2, rad * 2 + 1 - Math.floor(tries / 4)) + (tries < 8 && R() < .4 ? 1 : 0);
-    const sc = span / Math.max(pd.w, pd.h), sw = pd.w * sc, sh = pd.h * sc, bw = k % 2 ? sh : sw, bh = k % 2 ? sw : sh; // size in squares, then the box it fills once turned
+    const pd = opt.same ? opt.same.pd : pools[Math.floor(R() * pools.length)], k = opt.same ? opt.same.k : Math.floor(R() * 4), flip = opt.same ? opt.same.flip : R() < .5, span = opt.span ? Math.max(2, opt.span - Math.floor(tries / 3) * .5) : Math.max(2, rad * 2 + 1 - Math.floor(tries / 4)) + (tries < 8 && R() < .4 ? 1 : 0);
+    const sc = span / Math.max(pd.w, pd.h); let sw = pd.w * sc, sh = pd.h * sc;
+    if (opt.box) { const sh0 = Math.max(1.5, opt.box.w - tries * .35), sv0 = Math.max(1.5, opt.box.h - tries * .35); sw = k % 2 ? sv0 : sh0; sh = k % 2 ? sh0 : sv0; } // stretched to fill a box (deep rooms)
+    if (opt.same) { sw = opt.same.w * opt.same.f; sh = opt.same.h * opt.same.f; } // the same puddle, smaller, centred in the first
+    const bw = k % 2 ? sh : sw, bh = k % 2 ? sw : sh; // size in squares, then the box it fills once turned
     const fit = (v, lo, len, sz) => sz >= len ? lo + (len - sz) / 2 : Math.min(Math.max(v, lo + .1), lo + len - sz - .1); // kept inside the room's box
-    const ox = fit(c[0] + .5 - bw / 2 + (tries ? (R() - .5) : 0), room.x, room.w, bw), oy = fit(c[1] + .5 - bh / 2 + (tries ? (R() - .5) : 0), room.y, room.h, bh), N = pd.mask.length, cells = [];
+    const ox = opt.same ? opt.same.cx - bw / 2 : fit(c[0] + .5 - bw / 2 + (tries && !opt.box ? (R() - .5) : 0), room.x, room.w, bw), oy = opt.same ? opt.same.cy - bh / 2 : fit(c[1] + .5 - bh / 2 + (tries && !opt.box ? (R() - .5) : 0), room.y, room.h, bh), N = pd.mask.length, cells = [];
     let ok = true;
     for (let fy = Math.floor(oy * WSUB); ok && fy < Math.ceil((oy + bh) * WSUB); fy++) for (let fx = Math.floor(ox * WSUB); fx < Math.ceil((ox + bw) * WSUB); fx++) {
       let X = (fx + .5) / WSUB - (ox + bw / 2), Y = (fy + .5) / WSUB - (oy + bh / 2); // from the box centre, turned back to the sprite's own frame
       for (let q = 0; q < k; q++) { const t = X; X = Y; Y = -t; }
       if (flip) X = -X;
       const u = Math.floor((X / sw + .5) * N), v = Math.floor((Y / sh + .5) * N); if (u < 0 || v < 0 || u >= N || v >= N || pd.mask[v][u] !== '1') continue;
-      if (!floorOK(Math.floor(fx / WSUB), Math.floor(fy / WSUB))) { ok = false; break; }
+      if (!floorOK(Math.floor(fx / WSUB), Math.floor(fy / WSUB)) || (opt.within && !opt.within.has(CK(fx, fy)))) { ok = false; break; }
       cells.push(CK(fx, fy));
     }
     if (!ok || cells.length < WSUB * WSUB) continue;
-    cells.forEach(q => { Fm[q] = 'water'; });
-    pud.push({ dir: PA.dir, f: pd.file, x: ox, y: oy, w: sw, h: sh, k, flip, cells });
-    return true;
+    cells.forEach(q => { Fm[q] = opt.kind || 'water'; });
+    pud.push({ dir: PA.dir, f: pd.file, x: ox, y: oy, w: sw, h: sh, k, flip, cells, ...(opt.kind === 'deep' ? { deep: true } : {}) });
+    cells.shape = { pd, k, flip, w: sw, h: sh, cx: ox + bw / 2, cy: oy + bh / 2 };
+    return cells;
   }
   return false;
 }
@@ -467,6 +471,7 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
   // v.0409 (GM request): flooded rooms (knee-deep water everywhere) and deep-water rooms (a shallow rim you can wade, deep in the
   // middle). Painted like the Liquid brush, so the liquid rules (difficult terrain, swimming in deep water) apply as usual.
   const Fm = {}, paint = (x, y, kind) => { for (let j = 0; j < WSUB; j++) for (let k = 0; k < WSUB; k++) Fm[CK(x * WSUB + k, y * WSUB + j)] = kind; };
+  const PA = GEN_ART.set && GEN_ART.set.puddleArt, PDL = PA && B.liquid === 'water' ? PA.list.filter(p => p.kind === 'pool') : [], pud = []; if (state.map.gen) state.map.gen.puddles = pud; // v.0434: painted puddles (pools and deep rooms)
   const floodP = clamp(num(o.flood, 0), 0, 100) / 100, deepP = clamp(num(o.deep, 0), 0, 100) / 100;
   if ((floodP || deepP) && typeof WSUB !== 'undefined') later.forEach((r, i) => {
     if (i + 1 === L.safeRoom || i + 1 === L.stairRoom) return; const roll = R(); let cs = cellsOf(r); if (!cs.length) return;
@@ -475,12 +480,23 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
       while (front.length && got.size < want) { const [x, y] = front.splice(Math.floor(R() * front.length), 1)[0]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + dx},${y + dy}`; if (fl(x + dx, y + dy) && !got.has(k) && got.size < want) { got.add(k); front.push([x + dx, y + dy]); } } }
       cs = [...got].map(k => k.split(',').map(Number)); }
     const inSet = new Set(cs.map(c => c.join(',')));
+    /* v.0434 (GM request: deep water the same way as the puddles): in a rectangular room, a deep-water room is one big puddle
+       stretched to nearly fill the room (wadeable water) with the same puddle at about half size, darker, in its middle: the
+       deep part. Both shapes are
+       the water the rules use: the outer one is water, the inner one deep. Rooms where it won't fit (and cave areas) keep the
+       square rim-and-core version below. */
+    if (roll < deepP && PDL.length && r.shape !== 'area' && Math.min(r.w, r.h) >= 3) {
+      const own = new Set(cs.map(q => q.join(','))), ok = (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), mid = [Math.floor(r.x + r.w / 2), Math.floor(r.y + r.h / 2)], bigP = PDL.filter(p => Math.max(p.w, p.h) / Math.min(p.w, p.h) < 1.6);
+      const outer = genPuddle(PA, bigP.length ? bigP : PDL, mid, 0, R, Fm, ok, () => mid, r, pud, { box: { w: r.w - .2, h: r.h - .2 } });
+      if (outer) { const inner = genPuddle(PA, PDL, mid, 0, R, Fm, ok, () => mid, r, pud, { same: { ...outer.shape, f: .55 }, kind: 'deep', within: new Set(outer) });
+        if (inner) return; outer.forEach(q => { delete Fm[q]; }); pud.pop(); } // no deep middle fits: undo and fall back
+    }
     if (roll < deepP) { const inner = new Set(cs.filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].every(([dx, dy]) => fl(x + dx, y + dy) && inSet.has(`${x + dx},${y + dy}`))).map(c => c.join(',')));
       cs.forEach(([x, y]) => paint(x, y, inner.has(`${x},${y}`) ? 'deep' : 'water')); }
     else if (roll < deepP + floodP) cs.forEach(([x, y]) => paint(x, y, 'water'));
   });
   const poolP = clamp(num(o.water, 0), 0, 100) / 100; if (typeof WSUB !== 'undefined') { // pools of the biome's liquid
-    const PA = GEN_ART.set && GEN_ART.set.puddleArt, pools = PA && B.liquid === 'water' ? PA.list.filter(p => p.kind === 'pool') : [], pud = []; if (state.map.gen) state.map.gen.puddles = pud;
+    const pools = PDL;
     later.forEach((r, i) => { if (!poolP || i + 1 === L.safeRoom || R() >= poolP) return; const c = pickIn(r); if (!c) return; const rad = 1 + Math.floor(R() * 2);
       if (pools.length) { const own = new Set(cellsOf(r).map(q => q.join(','))); if (genPuddle(PA, pools, c, rad, R, Fm, (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), () => pickIn(r), r, pud)) return; } // v.0434: a painted puddle, if one fits
       for (let y = c[1] - rad; y <= c[1] + rad; y++) for (let x = c[0] - rad; x <= c[0] + rad; x++) if (fl(x, y) && (x - c[0]) ** 2 + (y - c[1]) ** 2 <= rad * rad + .5 && !(L.special && L.special.has(`${x},${y}`)))

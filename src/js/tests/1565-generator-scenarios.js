@@ -50,3 +50,14 @@ scenario('Maps', 'Pools are painted puddles, and the puddle is the water', 'A du
   const mostly = [...sq].filter(k => { const [x, y] = k.split(',').map(Number); let n = 0; for (let j = 0; j < WSUB; j++) for (let i = 0; i < WSUB; i++) if (F[CK(x * WSUB + i, y * WSUB + j)]) n++; return n > WSUB * WSUB / 2; });
   T.check('a square counts as water exactly when the puddle covers most of it', mostly.every(k => W[k] === 'water') && Object.keys(W).every(k => mostly.includes(k) || !sq.has(k)), `${mostly.length} water squares`);
 });
+scenario('Maps', 'Deep-water rooms are a big puddle with a deep middle', 'Deep-water rooms with the puddle art: one big puddle stretched over most of the room is wadeable water, and the same puddle at about half size, drawn darker, sits in its middle as deep water. The deep squares are all inside the shallow ones.', async T => {
+  const ring = (fx, fy) => Array.from({ length: 32 }, (_, v) => Array.from({ length: 32 }, (_, u) => (((u + .5) / 32 - .5) / fx) ** 2 + (((v + .5) / 32 - .5) / fy) ** 2 <= .25 ? '1' : '0').join(''));
+  const PA = { dir: 'stone', list: [{ file: 'puddle_1.webp', kind: 'pool', w: 100, h: 100, mask: ring(1, 1) }] };
+  const was = GEN_ART.set; GEN_ART.set = { ...(GEN_ART.set || {}), puddleArt: PA };
+  const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed: 'deeprooms', theme: 'stone', layout: 'dungeon', water: 0, flood: 0, deep: 100 }, L = genLayout(o);
+  T.board({ cols: L.cols, rows: L.rows }); try { mutate(() => { state.map.gen = { sig: 0 }; state.walls = genWalls(L); genFurnish(L, o); }); } finally { GEN_ART.set = was; } T.show();
+  const P = state.map.gen.puddles || [], deep = P.filter(p => p.deep), F = state.fog.waterFine || {}, W = Object.values(state.fog.water || {});
+  T.check('deep rooms went down as puddle pairs', deep.length >= 2 && P.length >= deep.length * 2, `${deep.length} deep middles, ${P.length} puddles`);
+  T.check('the middles are deep water', deep.every(p => p.cells.every(q => F[q] === 'deep')));
+  T.check('both wadeable and deep squares exist', W.includes('water') && W.includes('deep'), `${W.filter(v => v === 'water').length} shallow, ${W.filter(v => v === 'deep').length} deep`);
+});

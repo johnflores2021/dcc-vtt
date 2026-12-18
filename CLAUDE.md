@@ -247,6 +247,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   turns, mirrors and sizes a puddle to fit inside its room (2-5 squares) and the mask becomes the ¼-square water, so the water
   you see is the water the rules use (>50% of a square = water). `1568-gen-puddles.js` draws them above the map picture and
   the plain water fill skips those cells. Only for the water liquid; biomes without the sheet borrow Stone's.
+  v.0435: deep-water rooms the same way: one big puddle stretched over most of the room (water) with the same puddle at
+  ~55% size, drawn darker, in its middle (deep). Cave areas and rooms where it won't fit keep the square rim-and-core fill.
   Solid rock between rooms: `tools/add_texture.py IMAGE THEME rock` paints it as one continuous darkened texture too
   (v.0425, spans 8 squares; Stone has one, other biomes still use rock tiles).
   Rules and walls come from the same map data either way. All six biomes have textures (brick, tile and carpet ones shift by whole squares so their
