@@ -159,10 +159,10 @@ function lightReach(L, R) {
 }
 function geomSVG() {
   const m = state.map, c = m.cell; let g = '';
-  for (const L of state.lights || []) { // a soft glow everyone sees
+  for (const L of state.lights || []) { // a soft glow everyone sees (v.0429: a warmer, brighter core, for more dramatic light)
     const id = 'lg' + String(L.id || L.x + '_' + L.y).replace(/[^\w]/g, ''), r = num(L.r, 4) * c;
     const poly = lightReach(L, num(L.r, 4)).map(([px, py]) => `${(m.offX + px * c).toFixed(1)},${(m.offY + py * c).toFixed(1)}`).join(' '); // v.0260: the glow stops at walls
-    g += `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${esc(L.color)}" stop-opacity=".22"/><stop offset="1" stop-color="${esc(L.color)}" stop-opacity="0"/></radialGradient><clipPath id="${id}c"><polygon points="${poly}"/></clipPath></defs>
+    g += `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${esc(L.color)}" stop-opacity=".34"/><stop offset=".35" stop-color="${esc(L.color)}" stop-opacity=".16"/><stop offset="1" stop-color="${esc(L.color)}" stop-opacity="0"/></radialGradient><clipPath id="${id}c"><polygon points="${poly}"/></clipPath></defs>
       <g clip-path="url(#${id}c)"><circle cx="${m.offX + L.x * c}" cy="${m.offY + L.y * c}" r="${r}" fill="url(#${id})">${lightAnimSVG(L, r)}</circle></g>`;
   }
   const tool = boardMode && [...LINE_KINDS, 'door', 'light'].includes(boardMode.kind);

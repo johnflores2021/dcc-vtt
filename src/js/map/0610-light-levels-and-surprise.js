@@ -104,20 +104,34 @@ function envFlagsHTML(t) {
   return `<div class="row small envFlags"><span class="muted">${lv === 'bright' ? '☀️ in light' : lv === 'dim' ? '🌘 in dim light' : '🌑 in darkness'}</span>
     ${chip('highGround', t.highGround, '⛰ High ground', 'Attacks from here roll with Advantage')}${chip('cover', t.cover, '🛡 In cover', 'Ranged attacks at this token roll with Disadvantage')}${chip('darkvision', t.darkvision, '👁 Sees in dark', 'Treats dim light and darkness as lit (some Races and Classes)')}</div>`;
 }
-// The map's light, drawn as shading per square (GM screen and TV): dim squares a little dark, dark squares very dark
+// The map's light, drawn as shading (GM screen and TV).
+/* v.0429 (GM request: more dramatic lighting). Was: a flat shade per square, so light edges were hard steps. Now a smooth
+   layer: the map's darkness is painted over the board and every light cuts a soft pool out of it, full light out to its
+   radius and fading to dim at twice the radius, the same numbers the light rules use (lightLevelAt), and each pool is cut
+   off by walls (lightReach), so the far side of a wall and the corners a torch can't see stay in shadow. Generated maps also
+   get a light mood shade when the map is Lit and has lights in it, so torches read as torches; it's only a look (the
+   rules still treat Lit as Lit), and library maps are left as painted. Players see it darker than the GM. */
 let darkSig = '';
 function renderDarkness() {
   const board = $('#board'), tokensEl = $('#tokens'); if (!board || !tokensEl) return;
   let cv = $('#darkLayer'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'darkLayer'; ($('#fxUnder') || tokensEl).before(cv); }
   const m = state.map, W = boardW(), H = boardH(), amb = state.mode === 'combat' ? ambientLight() : 'bright';
-  const sig = JSON.stringify([amb, state.lights, state.walls, m.cell, m.offX, m.offY, W, H, state.fog && state.fog.elev]); if (sig === darkSig) return; darkSig = sig;
+  const mood = amb === 'bright' && m.gen && (state.lights || []).length && state.mode === 'combat';
+  const sig = JSON.stringify([amb, mood, state.lights, state.walls, m.cell, m.offX, m.offY, W, H, state.fog && state.fog.elev]); if (sig === darkSig) return; darkSig = sig;
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H); if (amb === 'bright') return;
-  const { cols, rows } = gridDims(), c = m.cell;
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    const lv = lightLevelAt(x + .5, y + .5); if (lv === 'bright') continue;
-    ctx.fillStyle = lv === 'dim' ? (IS_PLAYER ? 'rgba(4,6,14,.38)' : 'rgba(4,6,14,.28)') : (IS_PLAYER ? 'rgba(2,3,8,.78)' : 'rgba(2,3,8,.55)');
-    ctx.fillRect(m.offX + x * c, m.offY + y * c, c + .5, c + .5);
+  const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H); if (amb === 'bright' && !mood) return;
+  const P = IS_PLAYER, base = amb === 'dark' ? (P ? .82 : .55) : amb === 'dim' ? (P ? .42 : .3) : (P ? .3 : .18), dimLv = amb === 'bright' ? base * .5 : (P ? .42 : .3);
+  const c = m.cell, X = v => m.offX + v * c, Y = v => m.offY + v * c;
+  ctx.fillStyle = `rgba(3,3,9,${base})`; ctx.fillRect(0, 0, W, H);
+  ctx.globalCompositeOperation = 'destination-out';
+  const atR = Math.max(0, Math.min(1, 1 - dimLv / base)); // how much darkness is taken away at the light's radius (dim there)
+  for (const L of state.lights || []) {
+    const r = num(L.r, 4), poly = lightReach(L, 2 * r); if (!poly || !poly.length) continue;
+    ctx.save(); ctx.beginPath(); poly.forEach(([px, py], i) => i ? ctx.lineTo(X(px), Y(py)) : ctx.moveTo(X(px), Y(py))); ctx.closePath(); ctx.clip();
+    const g = ctx.createRadialGradient(X(L.x), Y(L.y), 0, X(L.x), Y(L.y), 2 * r * c);
+    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.38, 'rgba(0,0,0,.97)'); g.addColorStop(.5, `rgba(0,0,0,${atR})`); g.addColorStop(.78, `rgba(0,0,0,${atR * .45})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(X(L.x - 2 * r), Y(L.y - 2 * r), 4 * r * c, 4 * r * c); ctx.restore();
   }
+  ctx.globalCompositeOperation = 'source-over';
 }
 

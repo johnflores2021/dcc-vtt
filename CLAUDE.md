@@ -174,6 +174,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   Edit opens on the 🎲 generator (sliders: width, height, rooms, room size, hallway width, extra hallways, doors, features,
   treasure, traps, torches; theme; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
   (walls, doors, lights, props, fog and brushes) sit behind 🛠 Advanced edit. No Ruler or Fit buttons.
+- **Lighting look (v.0429):** smooth darkness with soft light pools (full light to a light's radius, dim to twice it, the
+  same numbers as `lightLevelAt`), each pool cut off by walls so corners and the far side of walls stay in shadow; warm
+  glow with a brighter core. Players see it darker than the GM. Generated maps get a light mood shade even when Lit (look
+  only, the rules still say Lit); library maps keep their own painted light. Combat mode only, as before.
 - **Animations:** each spell and skill gets its own animation over time (Magic Missile: two red laser beams from the eyes,
   sized by Mana spent).
 
