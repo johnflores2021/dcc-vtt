@@ -635,6 +635,7 @@ function genApply(o) {
       mutate(() => {
         Object.assign(state.map, { cell: GEN_PX, offX: 0, offY: 0, cols: L.cols, rows: L.rows, width: im.naturalWidth, height: im.naturalHeight, gen: { ...o, doorArt: GEN_ART.set && GEN_ART.set.doorArt ? { ...GEN_ART.set.doorArt } : null, sig: (img || '').length } });
         state.walls = walls; state.lights = []; state.props = []; state.objects = []; state.safe = []; state.drops = []; state.fog.explored = []; state.fog.waterFine = {}; state.fog.water = {};
+        state.blood = []; state.bleedq = []; delete state.bloodFade; // v.0455 (GM report): a new map starts clean, no blood from the last fight
         state.doorInfo = {}; // v.0431: each generated door is a kind (pips + DR, 1422); its art matches (1566). Floor 1-ish mix: mostly wood
         { const R2 = genRng(L.seed + '|doorkinds'), mix = [['rough', 30], ['plank', 40], ['double', 12], ['banded', 13], ['iron', 5]], tot = mix.reduce((a, x) => a + x[1], 0);
           state.walls.filter(w => w[4] === 'door').forEach(w => { let v = R2() * tot, k = 'plank'; for (const [kk, n] of mix) { if ((v -= n) < 0) { k = kk; break; } } dInfo(w).kind = k; }); }

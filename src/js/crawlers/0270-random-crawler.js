@@ -309,7 +309,7 @@ function act(name, id, el) {
       // v.0448 (GM request): a blank canvas clears this map's Mobs too; crawlers stay
       if (!confirm('Remove this map and everything set up on it (walls, doors, lights, height, water, fog, saferooms, props, objects, grid settings and the Mobs on it)? Crawlers stay. Undo can bring it all back.')) return;
       clearedMap[state.mode] = mapImage;
-      mutate(() => { const fresh = freshScene(state.mode); SCENE_KEYS.forEach(k => { state[k] = fresh[k]; }); state.zones = (state.zones || []).filter(z => z.scene !== state.mode);
+      mutate(() => { const fresh = freshScene(state.mode); SCENE_KEYS.forEach(k => { state[k] = fresh[k]; }); state.zones = (state.zones || []).filter(z => z.scene !== state.mode); state.blood = []; state.bleedq = []; delete state.bloodFade; // v.0455: and the blood
         const gone = new Set(state.tokens.filter(t => t.kind === 'mob' && inScene(t)).map(t => t.id)); state.tokens = state.tokens.filter(t => !gone.has(t.id));
         state.decls = (state.decls || []).filter(d => !gone.has(d.mobId)); if (gone.has(state.sel.attacker)) state.sel.attacker = null; if (gone.has(state.sel.target)) state.sel.target = null; });
       boardMode = null; selProp = null; selObj = null; mapImage = null; saveMap(); broadcast({ t: 'map', img: null }); renderBoard(); fitView(); return renderSide(); }

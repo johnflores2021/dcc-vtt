@@ -105,3 +105,11 @@ scenario('Maps', 'Blank canvas clears the Mobs too', 'The GM wipes the battle ma
   T.check('the Goblins are gone', !state.tokens.some(t => t.kind === 'mob' && inScene(t)));
   T.check('Testy is still here', state.tokens.includes(c));
 });
+/* ---------- v.0455 (GM report) ---------- */
+scenario('Maps', 'A new map washes the blood away', 'There’s blood on the floor from the last fight. Generating a new map starts it clean.', async T => {
+  T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); T.show();
+  mutate(() => { state.blood = [{ x: 3, y: 3, kind: 'pool', ev: 'e1' }, { x: 4, y: 3, kind: 'drop', ev: 'e1' }]; });
+  T.check('blood on the floor', state.blood.length === 2);
+  await genApply({ ...genUI, seed: 'clean', mobs: 0 }); await T.wait(2500);
+  T.check('the new map has none', !(state.blood || []).length, (state.blood || []).length);
+});

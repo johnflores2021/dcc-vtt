@@ -322,6 +322,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   grass-dirt, stone-grass, stone-water, shallow-deep, rock-lava, brick-sludge, snow-ice, cave-water, stone-cave, cave-acid, carpet-tile, brick-stone. Gemini often
   swaps the last-row strip/cap/inner tiles, so check each sheet's labels by eye after cutting. The same tiles
   and rules are meant to grow into Explore-mode floors later.
+- Generating a map or a Blank canvas also washes away the blood from earlier fights (v.0455).
 - Reset to start restores saved Mob positions and door states, returns crawlers to their start squares, and re-covers explored
   fog so only what crawlers currently see is revealed.
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0454</title>
+<title>DCC VTT — Combat Core v.0455</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -4213,7 +4213,7 @@ function act(name, id, el) {
       // v.0448 (GM request): a blank canvas clears this map's Mobs too; crawlers stay
       if (!confirm('Remove this map and everything set up on it (walls, doors, lights, height, water, fog, saferooms, props, objects, grid settings and the Mobs on it)? Crawlers stay. Undo can bring it all back.')) return;
       clearedMap[state.mode] = mapImage;
-      mutate(() => { const fresh = freshScene(state.mode); SCENE_KEYS.forEach(k => { state[k] = fresh[k]; }); state.zones = (state.zones || []).filter(z => z.scene !== state.mode);
+      mutate(() => { const fresh = freshScene(state.mode); SCENE_KEYS.forEach(k => { state[k] = fresh[k]; }); state.zones = (state.zones || []).filter(z => z.scene !== state.mode); state.blood = []; state.bleedq = []; delete state.bloodFade; // v.0455: and the blood
         const gone = new Set(state.tokens.filter(t => t.kind === 'mob' && inScene(t)).map(t => t.id)); state.tokens = state.tokens.filter(t => !gone.has(t.id));
         state.decls = (state.decls || []).filter(d => !gone.has(d.mobId)); if (gone.has(state.sel.attacker)) state.sel.attacker = null; if (gone.has(state.sel.target)) state.sel.target = null; });
       boardMode = null; selProp = null; selObj = null; mapImage = null; saveMap(); broadcast({ t: 'map', img: null }); renderBoard(); fitView(); return renderSide(); }
@@ -27444,6 +27444,7 @@ function genApply(o) {
       mutate(() => {
         Object.assign(state.map, { cell: GEN_PX, offX: 0, offY: 0, cols: L.cols, rows: L.rows, width: im.naturalWidth, height: im.naturalHeight, gen: { ...o, doorArt: GEN_ART.set && GEN_ART.set.doorArt ? { ...GEN_ART.set.doorArt } : null, sig: (img || '').length } });
         state.walls = walls; state.lights = []; state.props = []; state.objects = []; state.safe = []; state.drops = []; state.fog.explored = []; state.fog.waterFine = {}; state.fog.water = {};
+        state.blood = []; state.bleedq = []; delete state.bloodFade; // v.0455 (GM report): a new map starts clean, no blood from the last fight
         state.doorInfo = {}; // v.0431: each generated door is a kind (pips + DR, 1422); its art matches (1566). Floor 1-ish mix: mostly wood
         { const R2 = genRng(L.seed + '|doorkinds'), mix = [['rough', 30], ['plank', 40], ['double', 12], ['banded', 13], ['iron', 5]], tot = mix.reduce((a, x) => a + x[1], 0);
           state.walls.filter(w => w[4] === 'door').forEach(w => { let v = R2() * tot, k = 'plank'; for (const [kk, n] of mix) { if ((v -= n) < 0) { k = kk; break; } } dInfo(w).kind = k; }); }
@@ -27650,6 +27651,14 @@ scenario('Maps', 'Blank canvas clears the Mobs too', 'The GM wipes the battle ma
   T.check('the walls are gone', !(state.walls || []).length);
   T.check('the Goblins are gone', !state.tokens.some(t => t.kind === 'mob' && inScene(t)));
   T.check('Testy is still here', state.tokens.includes(c));
+});
+/* ---------- v.0455 (GM report) ---------- */
+scenario('Maps', 'A new map washes the blood away', 'There’s blood on the floor from the last fight. Generating a new map starts it clean.', async T => {
+  T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); T.show();
+  mutate(() => { state.blood = [{ x: 3, y: 3, kind: 'pool', ev: 'e1' }, { x: 4, y: 3, kind: 'drop', ev: 'e1' }]; });
+  T.check('blood on the floor', state.blood.length === 2);
+  await genApply({ ...genUI, seed: 'clean', mobs: 0 }); await T.wait(2500);
+  T.check('the new map has none', !(state.blood || []).length, (state.blood || []).length);
 });
 /* ---------- v.0426 (GM request): live doors on 🎲 generated maps ----------
    The old doors were painted into the map picture, so an opened door still looked shut (only the little marker changed),
@@ -28009,7 +28018,7 @@ function renderHeightShade() {
 renderBoard = (orig => function (...a) { const r = orig(...a); try { renderHeightShade(); } catch (x) { console.warn('height shading', x); } return r; })(renderBoard);
 document.head.insertAdjacentHTML('beforeend', `<style>#heightLayer{position:absolute;left:0;top:0;pointer-events:none}</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0454';
+const APP_VERSION = 'v.0455';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
