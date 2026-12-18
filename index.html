@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0445</title>
+<title>DCC VTT — Combat Core v.0446</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -26821,6 +26821,9 @@ function genDungeon(o) {
     if (x < 1 || y < 1 || rooms.some(r => x < r.x + r.w + 2 && x + w + 2 > r.x && y < r.y + r.h + 2 && y + h + 2 > r.y)) continue;
     rooms.push({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1) });
   }
+  /* v.0446 (GM request): the crawlers start in an entrance room, so make the first room (the entrance) a proper room, not a
+     closet or a thin gallery: the roomiest of a few early candidates moves to the front. */
+  if (rooms.length >= 2) { const cand = rooms.map((r, i) => [i, Math.min(r.w, r.h) >= 4 ? r.w * r.h : 0]).filter(([, a]) => a >= 16); if (cand.length) { const [i] = cand[ri(0, Math.min(2, cand.length - 1))]; rooms.unshift(rooms.splice(i, 1)[0]); } }
   if (rooms.length < 2) { rooms.length = 0; rooms.push({ x: 1, y: 1, w: 3, h: 3, cx: 2, cy: 2 }, { x: cols - 4, y: rows - 4, w: 3, h: 3, cx: cols - 3, cy: rows - 3 }); }
   const oddP = clamp(num(o.shapes, 0), 0, 100) / 100;
   const SHAPES = ['round', 'cross', 'L', 'oct', 'T', 'U', 'diamond', 'blob', 'notch', 'blob']; // v.0445: more shapes (blobs twice as likely)
@@ -27058,7 +27061,7 @@ const genPick = (pool, R) => pool[Math.floor(R() * pool.length)];
       square (bones, puddles, cracks).
    Only the painting changes: walls, doors, line of sight and movement come from the same map data as before. ---------- */
 const GEN_TORCH_ONLY = true; // v.0443: wall torches only (GM's newest four)
-const GEN_TEX_SQ = 6, GEN_ROCK_SQ = 8, GEN_LIGHT_SIZE = { wall: .7, wallx: .7, corner: .7, stand: .8 };
+const GEN_TEX_SQ = 6, GEN_ROCK_SQ = 8, GEN_LIGHT_SIZE = { wall: .47, wallx: .47, corner: .47, stand: .8 } /* v.0446 (GM): torches at about 2/3 of their old size */;
 /* ---------- v.0417 (GM request): real wall pieces. The GM made a walls-only Gemini sheet (straight walls, inside corners,
    outside corners on magenta), cut by tools/cut_walls.py into transparent pieces with their painted thickness measured.
    They're drawn the way the art was painted, a three-quarter view: a wall along the top of a room shows its cap and face
@@ -27244,6 +27247,15 @@ function genRender(L, theme) {
   return cv.toDataURL('image/jpeg', .82);
 }
 // ---- put it on the board ----
+/* v.0446 (GM request): proper start spots in the entrance room: open floor nearest the room's middle (never a set piece,
+   pillar or water), one per crawler, spaced so nobody stands in a doorway. */
+function genStartSpots(L, room, n) {
+  const fl = (x, y) => L.cell[y * L.cols + x] === 1, cx = room.x + (room.w - 1) / 2, cy = room.y + (room.h - 1) / 2, out = [];
+  for (let y = room.y; y < room.y + room.h; y++) for (let x = room.x; x < room.x + room.w; x++)
+    if (fl(x, y) && !(L.special && L.special.has(`${x},${y}`)) && !(state.fog.water || {})[CK(x, y)] && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => fl(x + dx, y + dy)).length >= 3) out.push([x, y]);
+  out.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
+  return out.slice(0, n).length ? out.slice(0, n) : genFreeSpots(L, room, n);
+}
 function genFreeSpots(L, room, n) { const out = []; for (let y = room.y; y < room.y + room.h && out.length < n; y++) for (let x = room.x; x < room.x + room.w && out.length < n; x++) if (L.cell[y * L.cols + x] === 1) out.push([x, y]); return out.length || !n ? out : [[room.cx, room.cy]]; }
 function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, from the same seed
   const R = genRng(L.seed + '|stuff'), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
@@ -27361,9 +27373,16 @@ function genApply(o) {
           state.walls.filter(w => w[4] === 'door').forEach(w => { let v = R2() * tot, k = 'plank'; for (const [kk, n] of mix) { if ((v -= n) < 0) { k = kk; break; } } dInfo(w).kind = k; }); }
         genFurnish(L, o);
         const here = state.tokens.filter(t => inScene(t) && !t.dead), crew = here.filter(t => t.kind === 'crawler'), mobs = here.filter(t => t.kind === 'mob');
-        genFreeSpots(L, L.rooms[0], crew.length).forEach(([x, y], i) => { if (crew[i]) { crew[i].x = x; crew[i].y = y; } });
+        // v.0446: the entrance room's start spots (🚩, GM-only marks): crawlers stand on them now, new crawler tokens appear on them,
+        // fights on this board start there and ↺ Reset puts them back (1431-start-state)
+        const spots = genStartSpots(L, L.rooms[0], Math.max(6, crew.length)); (state.startSpots = state.startSpots || {})[state.mode] = spots.map(([x, y]) => ({ x, y }));
+        crew.forEach((t, i) => { const p = spots[i]; if (p) { t.x = p[0]; t.y = p[1]; } });
+        // Mobs never start in the entrance room unless the ⚔️ Ambush start option is on (then one or two wait in its far corner)
+        const ambush = !!o.ambush, inEntrance = ambush ? Math.min(mobs.length, mobs.length > 3 ? 2 : 1) : 0;
+        mobs.slice(0, inEntrance).forEach((m, i) => { const all = genStartSpots(L, L.rooms[0], 99).filter(p => !spots.slice(0, crew.length).some(q => q[0] === p[0] && q[1] === p[1])); const p = all[all.length - 1 - i]; if (p) { m.x = p[0]; m.y = p[1]; } });
+        mobs.splice(0, inEntrance);
         const far = L.rooms.slice(1).sort((a, b) => ((b.cx - L.rooms[0].cx) ** 2 + (b.cy - L.rooms[0].cy) ** 2) - ((a.cx - L.rooms[0].cx) ** 2 + (a.cy - L.rooms[0].cy) ** 2));
-        mobs.forEach((m, i) => { const r = far[i % Math.max(1, far.length)] || L.rooms[0], spots = genFreeSpots(L, r, 1 + Math.floor(i / Math.max(1, far.length))), p = spots[spots.length - 1]; m.x = p[0]; m.y = p[1]; });
+        mobs.forEach((m, i) => { if (!far.length) return; const r = far[i % far.length], spots = genFreeSpots(L, r, 1 + Math.floor(i / Math.max(1, far.length))), p = spots[spots.length - 1]; m.x = p[0]; m.y = p[1]; });
         log(`🎲 Generated a ${L.cols}×${L.rows} ${GEN_THEMES[o.theme].label.toLowerCase()} battle space (${L.layout}) (seed ${o.seed}): ${L.rooms.length} rooms, ${L.doors.length} doors, ${state.drops.length} treasure, ${state.objects.filter(x => x.trap).length} traps, ${state.lights.filter(x => x.name === 'Torch').length} torches${L.stairsAt ? ', a stairwell' : ''}${L.safeRoom >= 0 ? ', a saferoom' : ''}.`);
       });
       saveMap(); broadcast({ t: 'map', img: mapImage }); renderBoard(); fitView();
@@ -27392,7 +27411,7 @@ function genPanelHTML() {
     <div class="genFoot"><label class="genLbl">Biome <select class="mt-sel" data-gensel="theme">${Object.entries(GEN_THEMES).map(([k, t]) => `<option value="${k}" ${genUI.theme === k ? 'selected' : ''}>${t.label}</option>`).join('')}</select></label>
       <label class="genLbl">Layout <select class="mt-sel" data-gensel="layout">${GEN_LAYOUTS.map(([k, l]) => `<option value="${k}" ${genUI.layout === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="genLbl">Corners <select class="mt-sel" data-gensel="corner">${[['posts', 'Posts'], ['bevel', 'Bevelled'], ['towers', 'Towers'], ['chamfer', 'Angled'], ['mixed', 'Mixed']].map(([k, l]) => `<option value="${k}" ${genUI.corner === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk"><input type="checkbox" data-genchk="safe" ${genUI.safe ? 'checked' : ''}> ⛺ Saferoom</label></div>
+      <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk" title="Some Mobs start in the entrance room with the crawlers (normally it's always clear)"><input type="checkbox" data-genchk="ambush" ${genUI.ambush ? 'checked' : ''}> ⚔️ Ambush start</label><label class="genChk"><input type="checkbox" data-genchk="safe" ${genUI.safe ? 'checked' : ''}> ⛺ Saferoom</label></div>
     <div class="genFoot">
       <input class="mt-sel" data-genseed="1" value="${esc(genUI.seed)}" placeholder="seed" size="9" title="Same seed + same settings = the same map"><button class="mt-btn" data-act="genReseed" title="New random seed">🔀 New seed</button>
       <button class="mt-btn" data-act="genReset" title="Back to the default settings">↺ Defaults</button><span class="grow"></span><button class="mt-btn edit-go gen-go" data-act="genGo">🎲 Generate</button></div></div>`;
@@ -27515,6 +27534,15 @@ scenario('Maps', 'Closing Edit keeps the ✏️ Edit button', 'Open ✏️ Edit 
   editStart(); renderMapTools(); T.check('Edit opens with the generator panel', editOn() && !!document.querySelector('#maptools .gen-panel'));
   await T.wait(300); editPublish(true); renderMapTools();
   T.check('after closing, the ✏️ Edit button is still there', !editOn() && btn() === 1, btn() + ' button(s)');
+});
+/* ---------- v.0446 (GM request): an entrance room with proper start spots ---------- */
+scenario('Maps', 'The crawlers start in a proper entrance room', 'Every generated dungeon puts a roomy entrance first. Its start spots sit on open floor round the middle of that room (never a set piece or water), and the far rooms are where the Mobs go.', async T => {
+  for (const seed of ['carl', 'donut', 'mordecai', 'katia']) {
+    const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed, theme: 'stone', layout: 'dungeon', stairs: true, safe: true }, L = genLayout(o), r = L.rooms[0];
+    const sp = genStartSpots(L, r, 6), inR = ([x, y]) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h && L.cell[y * L.cols + x] === 1;
+    T.check(`${seed}: the entrance is a proper room (${r.w}×${r.h})`, Math.min(r.w, r.h) >= 4 && r.w * r.h >= 16);
+    T.check(`${seed}: 6 start spots on open floor in it, none on a set piece`, sp.length === 6 && sp.every(inR) && sp.every(([x, y]) => !(L.special && L.special.has(`${x},${y}`))), JSON.stringify(sp));
+  }
 });
 /* ---------- v.0426 (GM request): live doors on 🎲 generated maps ----------
    The old doors were painted into the map picture, so an opened door still looked shut (only the little marker changed),
@@ -27769,7 +27797,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   @keyframes dkHitRow { 0% { box-shadow: 0 0 0 2px rgba(248,113,113,.9) } 100% { box-shadow: 0 0 0 0 rgba(248,113,113,0) } }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0445';
+const APP_VERSION = 'v.0446';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

@@ -70,3 +70,12 @@ scenario('Maps', 'Closing Edit keeps the ✏️ Edit button', 'Open ✏️ Edit 
   await T.wait(300); editPublish(true); renderMapTools();
   T.check('after closing, the ✏️ Edit button is still there', !editOn() && btn() === 1, btn() + ' button(s)');
 });
+/* ---------- v.0446 (GM request): an entrance room with proper start spots ---------- */
+scenario('Maps', 'The crawlers start in a proper entrance room', 'Every generated dungeon puts a roomy entrance first. Its start spots sit on open floor round the middle of that room (never a set piece or water), and the far rooms are where the Mobs go.', async T => {
+  for (const seed of ['carl', 'donut', 'mordecai', 'katia']) {
+    const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed, theme: 'stone', layout: 'dungeon', stairs: true, safe: true }, L = genLayout(o), r = L.rooms[0];
+    const sp = genStartSpots(L, r, 6), inR = ([x, y]) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h && L.cell[y * L.cols + x] === 1;
+    T.check(`${seed}: the entrance is a proper room (${r.w}×${r.h})`, Math.min(r.w, r.h) >= 4 && r.w * r.h >= 16);
+    T.check(`${seed}: 6 start spots on open floor in it, none on a set piece`, sp.length === 6 && sp.every(inR) && sp.every(([x, y]) => !(L.special && L.special.has(`${x},${y}`))), JSON.stringify(sp));
+  }
+});

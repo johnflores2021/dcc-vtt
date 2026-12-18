@@ -222,7 +222,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   hidden traps and wall torches; nothing is placed in the first room, where the crawlers start.
   v.0445 (GM: too many rectangles joined by 1-square halls): rooms come as small chambers, ordinary rooms, long galleries
   and big halls; shapes add T, U, diamond, ragged blob and notched corners (Odd room shapes default 70%); each hallway picks
-  its own width up to the Widest hallway slider (default 3: mostly 1, some 2, a few 3) and about a third wind with two turns. Art comes from labeled square tiles: Gemini sheets
+  its own width up to the Widest hallway slider (default 3: mostly 1, some 2, a few 3) and about a third wind with two turns.
+  v.0446: the first room is the entrance (the roomiest of a few early rooms). Its 🚩 start spots (6, open floor round its
+  middle, `genStartSpots`) are saved as the board's start spots, so crawlers stand there, new crawlers appear there and fights
+  and resets start there. Mobs never start in it unless ⚔️ Ambush start is ticked (then one or two wait in its far corner). Art comes from labeled square tiles: Gemini sheets
   (5×4, magenta gutters, straight-overhead flat light) cut with `tools/cut_tiles.py SHEET THEME` into `assets/tiles/THEME/`
   with a `manifest.json`; walls sit exactly on tile edges and pieces are rotated to fit (base pieces: wall on top; corner
   top+left; corridor top+bottom; dead end top+left+bottom). Plain floor is `floor`, decorated floor `floorx` (used less). The
@@ -264,7 +267,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   v.0443: only the GM's four newest wall torches are used (`GEN_TORCH_ONLY`; no fire basket, corner torches, braziers or
   candle pieces; a corner spot gets a wall torch). The painted flame is a still image; the flicker comes from the light.
   v.0444: the four torches are the GM's original images with the flame still on them (`cut_lights.py --row --skip 4
-  --whole`), no split-off flame.
+  --whole`), no split-off flame. v.0446: torches drawn at 47% of a square (about 2/3 of before).
   **Puddles (v.0434):** pools of water on generated maps are the GM's painted puddles (`tools/cut_puddles.py SHEET THEME`:
   a 5x4 magenta sheet; rows 1-3 free-standing puddles, row 4 straight-edged pieces for walls, not used yet). The cutter makes
   the water body see-through (floor shows) and keeps the rim bright, and writes each puddle's 32x32 shape mask. The generator
