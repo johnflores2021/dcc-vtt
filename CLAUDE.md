@@ -199,7 +199,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   made turns and hallway joins look wrong). A flat corner sheet (5 styles: posts, bevelled, towers, angled, crumbling × 4
   directions, magenta, no gutters) cut with `tools/cut_flatwalls.py SHEET THEME`: straight runs come from the arms, walls
   sit centred on the wall line, and the same corner piece serves inside and outside corners. The generator's Corners choice
-  picks the style (Posts default, Bevelled, Towers, Angled, Mixed). Stone, Caves and Sewer have them; other biomes use the older pieces below.
+  picks the style (Posts default, Bevelled, Towers, Angled, Mixed). Stone, Caves, Sewer and Office have them; other biomes use the older pieces below.
   **Wall pieces (v.0417, older three-quarter look, now only a fallback):** a walls-only Gemini sheet (5×4 on magenta: straight ×5, inside corner ×5, outside block ×5,
   end, end, door frame, broken, torch; white or magenta gutters) cut with `tools/cut_walls.py SHEET THEME` replaces the
   trimmed wall strips: drawn in three-quarter view (top walls thick, side/bottom walls thin, as painted), straddling the wall
