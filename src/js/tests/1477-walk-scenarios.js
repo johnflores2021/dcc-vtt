@@ -32,6 +32,7 @@ scenario('Rounds & board', 'Spotted mid-fight: the Mobs scramble', 'In his Act s
   await T.say('Testy heads up through the gap…'); scnDrag(cody, 13, 2); await T.wait(1500);
   T.check('he stopped in the gap', cody.x === 10 && cody.y === 2, `${cody.x},${cody.y}`);
   T.check('the Goblin joined the fight', !g.unaware);
+  { const t0 = Date.now(); while (g.x >= 30 && Date.now() - t0 < 5000) await scnSleep(100); await T.wait(1500); } // v.0438: it walks there now
   T.check('it scrambled closer', g.x < 30, g.x);
   T.check('one Move Action spent, one left', cody.actions === 1, cody.actions);
 });
@@ -104,7 +105,7 @@ scenario('Seeing', 'Spotted: only Mobs that see you join', 'A Goblin spots Testy
   T.check('the Rat can see the Goblin', losOK(rat, g));
   scnDrag(cody, 20, 2); await T.wait(600);
   T.check('the fight started', state.combat.active); T.check('the Goblin is in it', !g.unaware);
-  T.check('the Rat, who can’t see Testy, isn’t', !!rat.unaware && !losOK(rat, cody), `${rat.unaware} ${losOK(rat, cody)}`);
+  T.check('the Rat, who can’t see Testy, isn’t', !!rat.unaware && !losOK(rat, cody), `${rat.unaware} ${losOK(rat, cody)} testy ${cody.x},${cody.y} rat ${rat.x},${rat.y} gob ${g.x},${g.y}`);
 });
 scenario('Rounds & board', 'Noise: a gunshot pulls in the next room', 'Mid-fight Testy fires his gun. A Goblin in the next room (no line of sight) hears it through the closed door and joins; a far one doesn’t.', async T => {
   T.board({ cols: 60, walls: ONE_DOOR(10, 4) });

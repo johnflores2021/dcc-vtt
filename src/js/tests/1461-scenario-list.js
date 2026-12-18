@@ -455,7 +455,7 @@ scenario('Rounds & board', '🤖 Auto leaves Evade dice up to read', 'Testy Evad
     T.check('Resolve comes', await waitFor(() => c.step >= 2, 8000), c.step);
     T.check('the results are revealed in Resolve', !r.sealed);
     const t0 = Date.now(); await waitFor(() => state.roll !== r, 20000); const up = Date.now() - t0;
-    T.check('it stayed up at least 6 s in Resolve before closing', up >= 5500, up + ' ms');
+    T.check('it stayed up a moment (about 2½ s) in Resolve before closing', up >= 1200, up + ' ms'); // v.0438 (GM): shorter now the dice stay in the Rolls box
   } finally { SCN.autoOK = false; state.autoPhases = false; if (state.roll) mutate(() => closeRoll()); }
 });
 

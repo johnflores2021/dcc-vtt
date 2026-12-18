@@ -70,9 +70,13 @@ function dmgHolding() { // the damage on the open roll hasn't finished showing o
 }
 function withHeld(fn) {
   const d = dmgHolding(), t = d && tok(d.before.id); if (!t) return fn();
-  const now = { hb: t.hb, dead: t.dead, dying: t.dying, debuffs: t.debuffs };
+  /* v.0438 (GM report: a rat vanished from Alyssa's target swarm before the damage dice had even rolled): a swarm's creatures are
+     drawn from its creature squares (t.cells), which were redrawn the moment the damage was worked out. Those wait for the hit
+     to land now too, like its Health Bar. */
+  const now = { hb: t.hb, dead: t.dead, dying: t.dying, debuffs: t.debuffs, cells: t.cells, size: t.size }, sw = d.before.cells && Array.isArray(t.cells);
   t.hb = d.before.hb; t.dead = d.before.dead; if (d.before.dying == null) delete t.dying; else t.dying = d.before.dying; t.debuffs = d.before.debuffs || t.debuffs;
-  try { return fn(); } finally { t.hb = now.hb; t.dead = now.dead; if (now.dying == null) delete t.dying; else t.dying = now.dying; t.debuffs = now.debuffs; }
+  if (sw) { t.cells = d.before.cells; t.size = d.before.size; }
+  try { return fn(); } finally { t.hb = now.hb; t.dead = now.dead; if (now.dying == null) delete t.dying; else t.dying = now.dying; t.debuffs = now.debuffs; if (sw) { t.cells = now.cells; t.size = now.size; } }
 }
 renderBoard = (orig => function () { return withHeld(() => orig.apply(this, arguments)); })(renderBoard);
 renderSide = (orig => function () { return withHeld(() => orig.apply(this, arguments)); })(renderSide);

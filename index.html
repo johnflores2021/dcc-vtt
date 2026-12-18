@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0437</title>
+<title>DCC VTT — Combat Core v.0438</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1829,7 +1829,7 @@ function rollCrawlerDamage() { // Critical Hit doubles base dice (not the Rank d
   if (r.tier === 'Critical Hit') bd.notes.push('Critical Hit: base dice ×2'); if (sur && sur.kind === 'Stealth' && sur.rank >= 15) bd.notes.push('Stealth surprise: base dice ×2');
   debuffs.forEach(n => { if (!bonus.some(x => x.includes(n))) bonus.push(`${n} Debuff`); });
   log(`${c.name} ${a.name}${fe ? ` + ${fxName}` : ''} damage = ${total} (${detail})`);
-  const before = { id: t.id, hb: t.hb, dead: !!t.dead, dying: t.dying, debuffs: JSON.parse(JSON.stringify(t.debuffs || [])) }; // v.0163: screens show this until the damage count finishes
+  const before = { id: t.id, hb: t.hb, dead: !!t.dead, dying: t.dying, debuffs: JSON.parse(JSON.stringify(t.debuffs || [])), ...(Array.isArray(t.cells) ? { cells: JSON.parse(JSON.stringify(t.cells)), size: t.size } : {}) }; // v.0438: a swarm's creature squares too // v.0163: screens show this until the damage count finishes
   const dealt = applyDamage(t, total, { type: a.type, ap: /armor-piercing/i.test(a.notes || '') }); log(dealt);
   r.dmg = { id: uid(), name: a.name, type: a.type || '', target: t.name, total, dice: bd.dice, chips: bd.chips, notes: bd.notes, dealt: String(dealt || ''), before, from: c.id };
   if (!t.dead) debuffs.forEach(n => log(addDebuff(t, n)));
@@ -3141,7 +3141,7 @@ function renderBoard() {
   s += moveRingsSVG();
   const a = tok(state.sel.attacker), b = tok(state.sel.target);
   const ctr = t => ({ x: m.offX + (t.x + t.size / 2) * c, y: m.offY + (t.y + t.size / 2) * c });
-  const visible = t => t && !(IS_PLAYER && t.hidden);
+  const visible = t => t && !(IS_PLAYER && t.hidden) && !t.dead && inScene(t); // v.0438 (GM report: a dotted line ran from Alyssa to a dead Mob in another room): no line to the dead or to another scene
   const ringFt = !a ? 0 : state.sel.ring === 'move' ? a.move : state.sel.ring === 'custom' ? num(state.sel.ringFt) : num(state.sel.ring);
   if (visible(a) && ringFt > 0) {
     const p = ctr(a), r = (ringFt / 5) * c + (a.size * c) / 2;
@@ -5831,7 +5831,7 @@ function playerRequest(kind, crawlerId, extra = {}) {
   const msg = { t: 'req', kind, crawlerId, ...extra };
   if (window.NET && window.NET.status === 'on') window.NET.send(msg); // v.0046: online decks talk to the GM only through the room, so nothing arrives twice
   else try { if (chan) chan.postMessage(msg); else if (window.opener) window.opener.postMessage(msg, '*'); } catch (e) {}
-  const el = $('#deckToast'); if (el) { el.textContent = '📣 Sent to the GM'; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1800); }
+  // v.0438 (GM request): no more "📣 Sent to the GM" flash on every action; the action's own result shows instead
 }
 function handleRequest(m) { // GM side: player decks ask, the GM's app decides
   const t = tok(m.crawlerId); if (!t || t.kind !== 'crawler') return;
@@ -8386,7 +8386,14 @@ function walkScramble(mobs) { // one free Move (+ Step) for each newly alerted M
       if (!traps.has(CK(q.x, q.y)) && !aiTaken(m, q.x, q.y, [])) to = q;
     }
     if (!to) continue;
-    m.x = to.x; m.y = to.y; moved.push(m); floatText(m, '⚡ Scramble', '#fbbf24');
+    /* v.0438 (GM report: the scramble looked like the Mobs teleported): the Mob now walks there square by square at the same pace
+       as Mobs walking in Resolve, instead of jumping. */
+    const route = (findPath(m, { x: m.x, y: m.y }, to) || { path: [m, to] }).path.slice(1), wk = typeof WALK_MS === 'number' ? WALK_MS : 190;
+    m.walking = true; moved.push(m); floatText(m, '⚡ Scramble', '#fbbf24');
+    const start = { x: m.x, y: m.y };
+    route.forEach((q, k) => setTimeout(() => { // each step only if the Mob is still where the last one left it (nothing else moved it, same board)
+      const mm = tok(m.id), prev = k ? route[k - 1] : start; if (!mm || mm !== m || mm.x !== prev.x || mm.y !== prev.y) { if (mm === m) delete m.walking; return; }
+      mm.x = q.x; mm.y = q.y; if (k === route.length - 1) delete mm.walking; commit(); }, (k + 1) * wk));
   }
   if (moved.length) log(`⚡ ${moved.map(m => m.name).join(', ')} scramble${moved.length === 1 ? 's' : ''} into position (a free Move, no attack).`);
 }
@@ -16714,9 +16721,13 @@ function dmgHolding() { // the damage on the open roll hasn't finished showing o
 }
 function withHeld(fn) {
   const d = dmgHolding(), t = d && tok(d.before.id); if (!t) return fn();
-  const now = { hb: t.hb, dead: t.dead, dying: t.dying, debuffs: t.debuffs };
+  /* v.0438 (GM report: a rat vanished from Alyssa's target swarm before the damage dice had even rolled): a swarm's creatures are
+     drawn from its creature squares (t.cells), which were redrawn the moment the damage was worked out. Those wait for the hit
+     to land now too, like its Health Bar. */
+  const now = { hb: t.hb, dead: t.dead, dying: t.dying, debuffs: t.debuffs, cells: t.cells, size: t.size }, sw = d.before.cells && Array.isArray(t.cells);
   t.hb = d.before.hb; t.dead = d.before.dead; if (d.before.dying == null) delete t.dying; else t.dying = d.before.dying; t.debuffs = d.before.debuffs || t.debuffs;
-  try { return fn(); } finally { t.hb = now.hb; t.dead = now.dead; if (now.dying == null) delete t.dying; else t.dying = now.dying; t.debuffs = now.debuffs; }
+  if (sw) { t.cells = d.before.cells; t.size = d.before.size; }
+  try { return fn(); } finally { t.hb = now.hb; t.dead = now.dead; if (now.dying == null) delete t.dying; else t.dying = now.dying; t.debuffs = now.debuffs; if (sw) { t.cells = now.cells; t.size = now.size; } }
 }
 renderBoard = (orig => function () { return withHeld(() => orig.apply(this, arguments)); })(renderBoard);
 renderSide = (orig => function () { return withHeld(() => orig.apply(this, arguments)); })(renderSide);
@@ -18755,7 +18766,7 @@ const bashSeen = new Set(); let bashInit = false;
 function bashCardsSync() {
   const q = state.bashq || [];
   if (!bashInit) { q.forEach(e => bashSeen.add(e.id)); bashInit = true; return; }
-  for (const e of q) { if (bashSeen.has(e.id)) continue; bashSeen.add(e.id); if (Date.now() - e.t < 6000) bashCardShow(e); }
+  for (const e of q) { if (bashSeen.has(e.id)) continue; bashSeen.add(e.id); if (Date.now() - e.t < 9000) bashCardShow(e); }
 }
 function bashCardShow(e) {
   let box = document.getElementById('bashCards'); if (!box) { box = document.createElement('div'); box.id = 'bashCards'; document.body.appendChild(box); }
@@ -18763,19 +18774,28 @@ function bashCardShow(e) {
   const sign = v => `${v >= 0 ? '+' : '−'} ${Math.abs(v)}`;
   el.innerHTML = `<div class="bcH">💥 ${esc(e.name)} bashes the door${e.why ? ` <span class="bcWhy">(${esc(e.why)})</span>` : ''}</div>
     <div class="bcRow"><div class="bcDie"><span>?</span></div>${IS_PLAYER ? '<div class="bcMath muted">…</div>' /* v.0275 (GM note): players see what happens, not the math */ : `<div class="bcMath">d20 <b class="bcNat">?</b> ${sign(e.mod)} Str = <b class="bcTot">?</b> <span class="muted">vs ${e.dc}</span></div>`}</div>
-    ${e.hold ? (IS_PLAYER ? `<div class="bcHold">🛡 ${esc(e.hold.name)} is holding it shut</div>` : `<div class="bcHold">🛡 ${esc(e.hold.name)} holds: d20 ${e.hold.nat} ${sign(e.hold.mod)} Str = <b>${e.hold.tot}</b></div>`) : ''}
+    ${e.hold ? `<div class="bcHold"><div class="bcDie sm"><span>?</span></div><span>🛡 ${esc(e.hold.name)} holds: <span class="bcHM">rolling Str…</span></span></div>` : ''}
     <div class="bcOut"></div>`;
   box.appendChild(el);
   try { doorBashFx(e); } catch (x) {}
-  const face = el.querySelector('.bcDie span'); let n = 0;
-  const spin = setInterval(() => { face.textContent = 1 + Math.floor(Math.random() * 20); if (++n > 12) { clearInterval(spin); land(); } }, 70);
+  /* v.0437 (GM report: the hold rolls went by far too fast): the bash die now tumbles for about 1.6 s, slowing down; then the
+     holder's Str die tumbles on its own; only after both have landed does the card say what happened, and it stays up ~4.5 s.
+     The holder's roll is a crawler's own roll, so players see its number; the Mob's number stays with the GM as before. */
+  const tumble = (face, done) => { let n = 0; const step = () => { face.textContent = 1 + Math.floor(Math.random() * 20); n++; if (n > 16) return done(); setTimeout(step, 50 + n * 9); }; step(); };
+  const face = el.querySelector('.bcDie span');
+  tumble(face, () => land());
   function land() {
     if (IS_PLAYER) { face.textContent = e.ok ? '💥' : '🚪'; const mt = el.querySelector('.bcMath'); if (mt) mt.textContent = ''; }
     else { face.textContent = e.nat; el.querySelector('.bcNat').textContent = e.nat; el.querySelector('.bcTot').textContent = e.tot; }
     el.querySelector('.bcDie').classList.add(IS_PLAYER ? (e.ok ? 'n1' : 'ok') : e.nat === 20 ? 'n20' : e.nat === 1 ? 'n1' : 'ok');
-    try { doorBashLand(e); } catch (x) {}
-    const out = el.querySelector('.bcOut'); out.textContent = e.ok ? 'The door bursts open!' : e.hold ? `${e.hold.name} holds it shut!` : 'The door holds.'; el.classList.add(e.ok ? 'burst' : 'held');
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 500); }, 2600);
+    const finish = () => {
+      try { doorBashLand(e); } catch (x) {}
+      const out = el.querySelector('.bcOut'); out.textContent = e.ok ? 'The door bursts open!' : e.hold ? `${e.hold.name} holds it shut!` : 'The door holds.'; el.classList.add(e.ok ? 'burst' : 'held');
+      setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 500); }, 4500);
+    };
+    if (!e.hold) return setTimeout(finish, 400);
+    const hf = el.querySelector('.bcHold .bcDie span');
+    setTimeout(() => tumble(hf, () => { hf.textContent = e.hold.nat; el.querySelector('.bcHold .bcDie').classList.add(e.hold.nat === 20 ? 'n20' : e.hold.nat === 1 ? 'n1' : 'ok'); el.querySelector('.bcHM').innerHTML = `d20 ${e.hold.nat} ${sign(e.hold.mod)} Str = <b>${e.hold.tot}</b>`; setTimeout(finish, 600); }), 500);
   }
 }
 renderBoard = (orig => function () { const r = orig.apply(this, arguments); try { bashCardsSync(); } catch (x) {} return r; })(renderBoard);
@@ -18786,7 +18806,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .bashCard .bcRow { display: flex; align-items: center; gap: 12px }
   .bashCard .bcDie { width: 46px; height: 46px; display: grid; place-items: center; background: #1f2937; border: 2px solid #f59e0b; border-radius: 10px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); font: 900 18px Inter, system-ui; color: #fff }
   .bashCard .bcDie.n20 { background: #065f46; border-color: #34d399 } .bashCard .bcDie.n1 { background: #7f1d1d; border-color: #f87171 }
-  .bashCard .bcMath b { font-size: 16px; color: #fff } .bashCard .bcHold { margin-top: 6px; color: #93c5fd }
+  .bashCard .bcMath b { font-size: 16px; color: #fff } .bashCard .bcHold { margin-top: 8px; color: #93c5fd; display: flex; align-items: center; gap: 10px } .bashCard .bcHold b { color: #fff }
+  .bashCard .bcDie.sm { width: 34px; height: 34px; font-size: 14px; border-color: #60a5fa }
   .bashCard .bcOut { margin-top: 8px; font-weight: 900; min-height: 1.2em; letter-spacing: .02em }
   .bashCard.burst { border-color: #ef4444 } .bashCard.burst .bcOut { color: #f87171 } .bashCard.held .bcOut { color: #9ca3af }
   .bashCard.out { opacity: 0; transform: translateY(-8px); transition: .45s }
@@ -20902,7 +20923,7 @@ renderBoard = (orig => function () { // no early hit flash on the target either 
    A roll card that's finished (revealed, damage shown) closes by itself after a moment, like pressing Done.
    Setup (Step 0) and starting combat stay with the GM. The button shows what it's waiting on. Off by default. */
 const AUTO = { key: '', since: null, rollId: null, rollAt: 0, why: '' };
-const AUTO_DWELL = [2500, 3500, 3500, 1500, 2500]; // v.0270: React and Resolve hold 3½ s so crawlers see their Evade dice and how the attacks went // ms of "nothing to do" before each step moves on
+const AUTO_DWELL = [1200, 1500, 1500, 800, 1200]; // v.0438 (GM request): shorter now that the dice live in the 🎲 Rolls box (players can look back there), so a step with nothing left to do moves on quickly // v.0270: React and Resolve hold 3½ s so crawlers see their Evade dice and how the attacks went // ms of "nothing to do" before each step moves on
 function autoCrew() { return state.tokens.filter(t => t.kind === 'crawler' && inScene(t) && !t.dead && t.dying == null); }
 function autoRollDone(r) {
   if (!r || !r.revealed || (r.ctx && r.ctx.retarget)) return false;
@@ -20936,7 +20957,7 @@ function autoTick() {
   if (key !== AUTO.key) { AUTO.key = key; AUTO.since = null; }
   const r = state.roll; // a finished roll card closes itself after a moment
   // v.0275 (GM note): an Evade card stays until its results have been up for 6 s in Resolve (never closed while it's still sealed)
-  const evade = r && r.kind === 'evade', keep = evade ? 6000 : 2600, ready = r && autoRollDone(r) && !(evade && c.active && c.step < 2);
+  const evade = r && r.kind === 'evade', keep = evade ? 2500 : 1500, /* v.0438: shorter, the card stays in the Rolls box history */ ready = r && autoRollDone(r) && !(evade && c.active && c.step < 2);
   if (ready) { if (AUTO.rollId !== r.id) { AUTO.rollId = r.id; AUTO.rollAt = Date.now(); } else if (Date.now() - AUTO.rollAt > keep) { AUTO.rollId = null; act('closeRoll'); } }
   else if (r && AUTO.rollId === r.id) AUTO.rollId = null;
   const why = autoWaitingOn(); if (why !== AUTO.why) { AUTO.why = why; const b = document.querySelector('[data-act="autoPhases"]'); if (b) b.innerHTML = autoLabel(); }
@@ -21654,7 +21675,7 @@ scenario('Rounds & board', '🤖 Auto leaves Evade dice up to read', 'Testy Evad
     T.check('Resolve comes', await waitFor(() => c.step >= 2, 8000), c.step);
     T.check('the results are revealed in Resolve', !r.sealed);
     const t0 = Date.now(); await waitFor(() => state.roll !== r, 20000); const up = Date.now() - t0;
-    T.check('it stayed up at least 6 s in Resolve before closing', up >= 5500, up + ' ms');
+    T.check('it stayed up a moment (about 2½ s) in Resolve before closing', up >= 1200, up + ' ms'); // v.0438 (GM): shorter now the dice stay in the Rolls box
   } finally { SCN.autoOK = false; state.autoPhases = false; if (state.roll) mutate(() => closeRoll()); }
 });
 
@@ -22636,6 +22657,7 @@ scenario('Rounds & board', 'Spotted mid-fight: the Mobs scramble', 'In his Act s
   await T.say('Testy heads up through the gap…'); scnDrag(cody, 13, 2); await T.wait(1500);
   T.check('he stopped in the gap', cody.x === 10 && cody.y === 2, `${cody.x},${cody.y}`);
   T.check('the Goblin joined the fight', !g.unaware);
+  { const t0 = Date.now(); while (g.x >= 30 && Date.now() - t0 < 5000) await scnSleep(100); await T.wait(1500); } // v.0438: it walks there now
   T.check('it scrambled closer', g.x < 30, g.x);
   T.check('one Move Action spent, one left', cody.actions === 1, cody.actions);
 });
@@ -22708,7 +22730,7 @@ scenario('Seeing', 'Spotted: only Mobs that see you join', 'A Goblin spots Testy
   T.check('the Rat can see the Goblin', losOK(rat, g));
   scnDrag(cody, 20, 2); await T.wait(600);
   T.check('the fight started', state.combat.active); T.check('the Goblin is in it', !g.unaware);
-  T.check('the Rat, who can’t see Testy, isn’t', !!rat.unaware && !losOK(rat, cody), `${rat.unaware} ${losOK(rat, cody)}`);
+  T.check('the Rat, who can’t see Testy, isn’t', !!rat.unaware && !losOK(rat, cody), `${rat.unaware} ${losOK(rat, cody)} testy ${cody.x},${cody.y} rat ${rat.x},${rat.y} gob ${g.x},${g.y}`);
 });
 scenario('Rounds & board', 'Noise: a gunshot pulls in the next room', 'Mid-fight Testy fires his gun. A Goblin in the next room (no line of sight) hears it through the closed door and joins; a far one doesn’t.', async T => {
   T.board({ cols: 60, walls: ONE_DOOR(10, 4) });
@@ -27221,11 +27243,29 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
        deep part. Both shapes are
        the water the rules use: the outer one is water, the inner one deep. Rooms where it won't fit (and cave areas) keep the
        square rim-and-core version below. */
+    /* v.0438 (GM report: a blue square patch on a generated map that didn't use the water art): with puddle art, every room's
+       water is a painted puddle. Flooded rooms are one big puddle stretched over the room; cave areas fit theirs inside the
+       flooded area's squares. If no puddle fits, the room stays dry instead of getting the square fill. */
+    if (roll < deepP + floodP && PDL.length && roll >= deepP) {
+      const own = new Set(cs.map(q => q.join(','))), ok = (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`));
+      const xs = cs.map(q => q[0]), ys = cs.map(q => q[1]), bx = Math.min(...xs), by = Math.min(...ys), bw = Math.max(...xs) - bx + 1, bh = Math.max(...ys) - by + 1, box = { x: bx, y: by, w: bw, h: bh }, mid = [Math.floor(bx + bw / 2), Math.floor(by + bh / 2)];
+      const bigP = PDL.filter(p => Math.max(p.w, p.h) / Math.min(p.w, p.h) < 1.6);
+      genPuddle(PA, bigP.length ? bigP : PDL, mid, 0, R, Fm, ok, () => mid, box, pud, { box: { w: bw - .2, h: bh - .2 } });
+      return;
+    }
+    if (roll < deepP && PDL.length && r.shape !== 'area' && Math.min(r.w, r.h) < 3) return; // too small for a deep pond: stays dry
+    if (roll < deepP && PDL.length && r.shape === 'area') { // a cave's deep water: a big puddle in the flooded area with a deep middle
+      const own = new Set(cs.map(q => q.join(','))), ok = (x, y) => own.has(`${x},${y}`), xs = cs.map(q => q[0]), ys = cs.map(q => q[1]), bx = Math.min(...xs), by = Math.min(...ys), bw = Math.max(...xs) - bx + 1, bh = Math.max(...ys) - by + 1, box = { x: bx, y: by, w: bw, h: bh }, mid = [Math.floor(bx + bw / 2), Math.floor(by + bh / 2)];
+      const outer = genPuddle(PA, PDL, mid, 0, R, Fm, ok, () => mid, box, pud, { box: { w: bw - .2, h: bh - .2 } });
+      if (outer) genPuddle(PA, PDL, mid, 0, R, Fm, ok, () => mid, box, pud, { same: { ...outer.shape, f: .55 }, kind: 'deep', within: new Set(outer) });
+      return;
+    }
     if (roll < deepP && PDL.length && r.shape !== 'area' && Math.min(r.w, r.h) >= 3) {
       const own = new Set(cs.map(q => q.join(','))), ok = (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), mid = [Math.floor(r.x + r.w / 2), Math.floor(r.y + r.h / 2)], bigP = PDL.filter(p => Math.max(p.w, p.h) / Math.min(p.w, p.h) < 1.6);
       const outer = genPuddle(PA, bigP.length ? bigP : PDL, mid, 0, R, Fm, ok, () => mid, r, pud, { box: { w: r.w - .2, h: r.h - .2 } });
       if (outer) { const inner = genPuddle(PA, PDL, mid, 0, R, Fm, ok, () => mid, r, pud, { same: { ...outer.shape, f: .55 }, kind: 'deep', within: new Set(outer) });
-        if (inner) return; outer.forEach(q => { delete Fm[q]; }); pud.pop(); } // no deep middle fits: undo and fall back
+        if (inner) return; } // no deep middle fits: it stays a shallow pond (v.0438)
+      return;
     }
     if (roll < deepP) { const inner = new Set(cs.filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].every(([dx, dy]) => fl(x + dx, y + dy) && inSet.has(`${x + dx},${y + dy}`))).map(c => c.join(',')));
       cs.forEach(([x, y]) => paint(x, y, inner.has(`${x},${y}`) ? 'deep' : 'water')); }
@@ -27234,7 +27274,7 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
   const poolP = clamp(num(o.water, 0), 0, 100) / 100; if (typeof WSUB !== 'undefined') { // pools of the biome's liquid
     const pools = PDL;
     later.forEach((r, i) => { if (!poolP || i + 1 === L.safeRoom || R() >= poolP) return; const c = pickIn(r); if (!c) return; const rad = 1 + Math.floor(R() * 2);
-      if (pools.length) { const own = new Set(cellsOf(r).map(q => q.join(','))); if (genPuddle(PA, pools, c, rad, R, Fm, (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), () => pickIn(r), r, pud)) return; } // v.0434: a painted puddle, if one fits
+      if (pools.length) { const own = new Set(cellsOf(r).map(q => q.join(','))); if ([...own].some(k => { const [x, y] = k.split(',').map(Number); return Fm[CK(x * WSUB, y * WSUB)] || Fm[CK(x * WSUB + 1, y * WSUB + 1)]; })) return; /* v.0438: a room that's already flooded gets no extra pool on top */ genPuddle(PA, pools, c, rad, R, Fm, (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), () => pickIn(r), r, pud); return; } // v.0438: no fit, no pool (never the square fill) // v.0434: a painted puddle, if one fits
       for (let y = c[1] - rad; y <= c[1] + rad; y++) for (let x = c[0] - rad; x <= c[0] + rad; x++) if (fl(x, y) && (x - c[0]) ** 2 + (y - c[1]) ** 2 <= rad * rad + .5 && !(L.special && L.special.has(`${x},${y}`)))
         paint(x, y, B.liquid); });
     state.fog.waterFine = Fm; syncWaterSquares(); }
@@ -27579,8 +27619,23 @@ scenario('Crawlers', '🛡 Block in the Incoming banner', 'Testy holds a shield 
   T.check('the banner offers 🛡 Block', /data-dkevb="block"/.test(dkEvpHTML(t)) && /data-dkevb="evade"/.test(dkEvpHTML(t)));
   t.equip.handL = null; T.check('no shield, no Block', !/data-dkevb="block"/.test(dkEvpHTML(t)));
 });
+/* ---------- v.0438 (GM reports) ---------- */
+scenario('Crawlers', 'A swarm loses its creature when the hit lands, not before', 'Testy hits a swarm of 6 rats hard enough to kill one. The board keeps drawing all 6 (their squares and Health) while the d20 and the damage dice play, and one goes when the hit lands.', async T => {
+  T.board({ cols: 16, rows: 10 }); state.fxOff = false;
+  const c = T.crawler({ name: 'Testy', x: 4, y: 5, str: 18, skills: [{ name: 'Unarmed Combat', rank: 5 }] }), s = T.swarm({ name: 'Rats', x: 6, y: 5 }, 6); T.show(); await T.wait(600);
+  const drawn = () => withHeld(() => ({ alive: swarmAlive(s), n: (s.cells || []).reduce((a, x) => a + x[2], 0) })); // what the board draws right now
+  T.check('6 rats to start', drawn().n === 6, JSON.stringify(drawn()));
+  const i = crawlerAttacks(c).findIndex(a => /unarmed/i.test(a.name)); T.roll(19); act('inspAttack', c.id, { dataset: { k: String(i), tgt: s.id } }); const r = state.roll; await T.wait(2600);
+  if (r && !r.revealed) mutate(() => revealRoll()); await T.wait(200);
+  if (r && !r.damageDone) mutate(() => rollCrawlerDamage()); await T.wait(200);
+  T.check('the hit has been worked out (a rat is really gone)', s.hb < s.hbSlots, `hb ${s.hb}/${s.hbSlots}`);
+  T.check('while the dice play, the board still draws 6 rats', !!dmgHolding() && drawn().n === 6 && drawn().alive === 6, JSON.stringify(drawn()));
+  await T.wait(r && r.dmg ? dmgShowMs(r.dmg) + dmgImpactMs(r.dmg) + 800 : 1500);
+  if (state.roll === r) mutate(() => closeRoll()); T.show(); await T.wait(300);
+  T.check('once the hit has landed, the board draws 5', !dmgHolding() && drawn().alive === 5 && drawn().n === 5, JSON.stringify(drawn()));
+});
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0437';
+const APP_VERSION = 'v.0438';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

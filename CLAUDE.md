@@ -201,6 +201,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   An open door lies on the side it swung to (doorInfo.swing, set when it opens, away from the opener) and closes from there.
   The deck's Incoming banner offers 🛡 Block (Shield Block) to a crawler holding a shield. The success glow and sparks sit
   on the roll card wherever it is (the Rolls box), off while it's hidden.
+- **Pacing (v.0438):** with the dice in the 🎲 Rolls box, 🤖 Auto moves on quicker once nothing's left to do (1.2-1.5 s per
+  step; a finished card closes after 1.5 s, an Evade card 2.5 s). Door bash cards play slower: the d20 tumbles ~1.6 s, a
+  holder's Str die then rolls on its own, and the card stays ~4.5 s. A scrambling Mob walks square by square. Decks no
+  longer flash "📣 Sent to the GM". A swarm's creatures wait for the hit to land like its Health Bar does.
 - **Animations:** each spell and skill gets its own animation over time (Magic Missile: two red laser beams from the eyes,
   sized by Mana spent).
 
@@ -254,7 +258,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   you see is the water the rules use (>50% of a square = water). `1568-gen-puddles.js` draws them above the map picture and
   the plain water fill skips those cells. Only for the water liquid; biomes without the sheet borrow Stone's.
   v.0435: deep-water rooms the same way: one big puddle stretched over most of the room (water) with the same puddle at
-  ~55% size, drawn darker, in its middle (deep). Cave areas and rooms where it won't fit keep the square rim-and-core fill.
+  ~55% size, drawn darker, in its middle (deep). v.0438: with puddle art, all generated water is puddles: flooded rooms are
+  one big stretched puddle, cave floods fit theirs inside the flooded squares, and water that won't fit is left out (never
+  the square fill); a flooded room gets no extra pool on top.
   Solid rock between rooms: `tools/add_texture.py IMAGE THEME rock` paints it as one continuous darkened texture too
   (v.0425, spans 8 squares; Stone has one, other biomes still use rock tiles).
   Rules and walls come from the same map data either way. All six biomes have textures (brick, tile and carpet ones shift by whole squares so their
@@ -287,6 +293,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   sit on any floor without a halo (GM, later).
 - Make each biome's walls look more distinct (GM: the six flat-wall sets are a bit samey; fine for now, revisit once the
   generator is fully in the game).
+- **Door Breaching** (GM, Dec 2026): shoulder-charging a door (today's 💥 Break through, `1437-breach.js`) becomes its own
+  Skill, to be expanded later (ranks, upgrades, tools).
 - Shops overhaul (incl. ammo packs like a box of 20 bullets).
 - Rework of the "?" encounter markers.
 - Video overlays for map effects (e.g. a real explosion clip).

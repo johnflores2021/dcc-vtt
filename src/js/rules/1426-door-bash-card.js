@@ -5,7 +5,7 @@ const bashSeen = new Set(); let bashInit = false;
 function bashCardsSync() {
   const q = state.bashq || [];
   if (!bashInit) { q.forEach(e => bashSeen.add(e.id)); bashInit = true; return; }
-  for (const e of q) { if (bashSeen.has(e.id)) continue; bashSeen.add(e.id); if (Date.now() - e.t < 6000) bashCardShow(e); }
+  for (const e of q) { if (bashSeen.has(e.id)) continue; bashSeen.add(e.id); if (Date.now() - e.t < 9000) bashCardShow(e); }
 }
 function bashCardShow(e) {
   let box = document.getElementById('bashCards'); if (!box) { box = document.createElement('div'); box.id = 'bashCards'; document.body.appendChild(box); }
@@ -13,19 +13,28 @@ function bashCardShow(e) {
   const sign = v => `${v >= 0 ? '+' : '−'} ${Math.abs(v)}`;
   el.innerHTML = `<div class="bcH">💥 ${esc(e.name)} bashes the door${e.why ? ` <span class="bcWhy">(${esc(e.why)})</span>` : ''}</div>
     <div class="bcRow"><div class="bcDie"><span>?</span></div>${IS_PLAYER ? '<div class="bcMath muted">…</div>' /* v.0275 (GM note): players see what happens, not the math */ : `<div class="bcMath">d20 <b class="bcNat">?</b> ${sign(e.mod)} Str = <b class="bcTot">?</b> <span class="muted">vs ${e.dc}</span></div>`}</div>
-    ${e.hold ? (IS_PLAYER ? `<div class="bcHold">🛡 ${esc(e.hold.name)} is holding it shut</div>` : `<div class="bcHold">🛡 ${esc(e.hold.name)} holds: d20 ${e.hold.nat} ${sign(e.hold.mod)} Str = <b>${e.hold.tot}</b></div>`) : ''}
+    ${e.hold ? `<div class="bcHold"><div class="bcDie sm"><span>?</span></div><span>🛡 ${esc(e.hold.name)} holds: <span class="bcHM">rolling Str…</span></span></div>` : ''}
     <div class="bcOut"></div>`;
   box.appendChild(el);
   try { doorBashFx(e); } catch (x) {}
-  const face = el.querySelector('.bcDie span'); let n = 0;
-  const spin = setInterval(() => { face.textContent = 1 + Math.floor(Math.random() * 20); if (++n > 12) { clearInterval(spin); land(); } }, 70);
+  /* v.0437 (GM report: the hold rolls went by far too fast): the bash die now tumbles for about 1.6 s, slowing down; then the
+     holder's Str die tumbles on its own; only after both have landed does the card say what happened, and it stays up ~4.5 s.
+     The holder's roll is a crawler's own roll, so players see its number; the Mob's number stays with the GM as before. */
+  const tumble = (face, done) => { let n = 0; const step = () => { face.textContent = 1 + Math.floor(Math.random() * 20); n++; if (n > 16) return done(); setTimeout(step, 50 + n * 9); }; step(); };
+  const face = el.querySelector('.bcDie span');
+  tumble(face, () => land());
   function land() {
     if (IS_PLAYER) { face.textContent = e.ok ? '💥' : '🚪'; const mt = el.querySelector('.bcMath'); if (mt) mt.textContent = ''; }
     else { face.textContent = e.nat; el.querySelector('.bcNat').textContent = e.nat; el.querySelector('.bcTot').textContent = e.tot; }
     el.querySelector('.bcDie').classList.add(IS_PLAYER ? (e.ok ? 'n1' : 'ok') : e.nat === 20 ? 'n20' : e.nat === 1 ? 'n1' : 'ok');
-    try { doorBashLand(e); } catch (x) {}
-    const out = el.querySelector('.bcOut'); out.textContent = e.ok ? 'The door bursts open!' : e.hold ? `${e.hold.name} holds it shut!` : 'The door holds.'; el.classList.add(e.ok ? 'burst' : 'held');
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 500); }, 2600);
+    const finish = () => {
+      try { doorBashLand(e); } catch (x) {}
+      const out = el.querySelector('.bcOut'); out.textContent = e.ok ? 'The door bursts open!' : e.hold ? `${e.hold.name} holds it shut!` : 'The door holds.'; el.classList.add(e.ok ? 'burst' : 'held');
+      setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 500); }, 4500);
+    };
+    if (!e.hold) return setTimeout(finish, 400);
+    const hf = el.querySelector('.bcHold .bcDie span');
+    setTimeout(() => tumble(hf, () => { hf.textContent = e.hold.nat; el.querySelector('.bcHold .bcDie').classList.add(e.hold.nat === 20 ? 'n20' : e.hold.nat === 1 ? 'n1' : 'ok'); el.querySelector('.bcHM').innerHTML = `d20 ${e.hold.nat} ${sign(e.hold.mod)} Str = <b>${e.hold.tot}</b>`; setTimeout(finish, 600); }), 500);
   }
 }
 renderBoard = (orig => function () { const r = orig.apply(this, arguments); try { bashCardsSync(); } catch (x) {} return r; })(renderBoard);
@@ -36,7 +45,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .bashCard .bcRow { display: flex; align-items: center; gap: 12px }
   .bashCard .bcDie { width: 46px; height: 46px; display: grid; place-items: center; background: #1f2937; border: 2px solid #f59e0b; border-radius: 10px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); font: 900 18px Inter, system-ui; color: #fff }
   .bashCard .bcDie.n20 { background: #065f46; border-color: #34d399 } .bashCard .bcDie.n1 { background: #7f1d1d; border-color: #f87171 }
-  .bashCard .bcMath b { font-size: 16px; color: #fff } .bashCard .bcHold { margin-top: 6px; color: #93c5fd }
+  .bashCard .bcMath b { font-size: 16px; color: #fff } .bashCard .bcHold { margin-top: 8px; color: #93c5fd; display: flex; align-items: center; gap: 10px } .bashCard .bcHold b { color: #fff }
+  .bashCard .bcDie.sm { width: 34px; height: 34px; font-size: 14px; border-color: #60a5fa }
   .bashCard .bcOut { margin-top: 8px; font-weight: 900; min-height: 1.2em; letter-spacing: .02em }
   .bashCard.burst { border-color: #ef4444 } .bashCard.burst .bcOut { color: #f87171 } .bashCard.held .bcOut { color: #9ca3af }
   .bashCard.out { opacity: 0; transform: translateY(-8px); transition: .45s }

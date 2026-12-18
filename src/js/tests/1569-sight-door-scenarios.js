@@ -27,3 +27,18 @@ scenario('Crawlers', '🛡 Block in the Incoming banner', 'Testy holds a shield 
   T.check('the banner offers 🛡 Block', /data-dkevb="block"/.test(dkEvpHTML(t)) && /data-dkevb="evade"/.test(dkEvpHTML(t)));
   t.equip.handL = null; T.check('no shield, no Block', !/data-dkevb="block"/.test(dkEvpHTML(t)));
 });
+/* ---------- v.0438 (GM reports) ---------- */
+scenario('Crawlers', 'A swarm loses its creature when the hit lands, not before', 'Testy hits a swarm of 6 rats hard enough to kill one. The board keeps drawing all 6 (their squares and Health) while the d20 and the damage dice play, and one goes when the hit lands.', async T => {
+  T.board({ cols: 16, rows: 10 }); state.fxOff = false;
+  const c = T.crawler({ name: 'Testy', x: 4, y: 5, str: 18, skills: [{ name: 'Unarmed Combat', rank: 5 }] }), s = T.swarm({ name: 'Rats', x: 6, y: 5 }, 6); T.show(); await T.wait(600);
+  const drawn = () => withHeld(() => ({ alive: swarmAlive(s), n: (s.cells || []).reduce((a, x) => a + x[2], 0) })); // what the board draws right now
+  T.check('6 rats to start', drawn().n === 6, JSON.stringify(drawn()));
+  const i = crawlerAttacks(c).findIndex(a => /unarmed/i.test(a.name)); T.roll(19); act('inspAttack', c.id, { dataset: { k: String(i), tgt: s.id } }); const r = state.roll; await T.wait(2600);
+  if (r && !r.revealed) mutate(() => revealRoll()); await T.wait(200);
+  if (r && !r.damageDone) mutate(() => rollCrawlerDamage()); await T.wait(200);
+  T.check('the hit has been worked out (a rat is really gone)', s.hb < s.hbSlots, `hb ${s.hb}/${s.hbSlots}`);
+  T.check('while the dice play, the board still draws 6 rats', !!dmgHolding() && drawn().n === 6 && drawn().alive === 6, JSON.stringify(drawn()));
+  await T.wait(r && r.dmg ? dmgShowMs(r.dmg) + dmgImpactMs(r.dmg) + 800 : 1500);
+  if (state.roll === r) mutate(() => closeRoll()); T.show(); await T.wait(300);
+  T.check('once the hit has landed, the board draws 5', !dmgHolding() && drawn().alive === 5 && drawn().n === 5, JSON.stringify(drawn()));
+});

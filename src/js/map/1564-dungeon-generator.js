@@ -485,11 +485,29 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
        deep part. Both shapes are
        the water the rules use: the outer one is water, the inner one deep. Rooms where it won't fit (and cave areas) keep the
        square rim-and-core version below. */
+    /* v.0438 (GM report: a blue square patch on a generated map that didn't use the water art): with puddle art, every room's
+       water is a painted puddle. Flooded rooms are one big puddle stretched over the room; cave areas fit theirs inside the
+       flooded area's squares. If no puddle fits, the room stays dry instead of getting the square fill. */
+    if (roll < deepP + floodP && PDL.length && roll >= deepP) {
+      const own = new Set(cs.map(q => q.join(','))), ok = (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`));
+      const xs = cs.map(q => q[0]), ys = cs.map(q => q[1]), bx = Math.min(...xs), by = Math.min(...ys), bw = Math.max(...xs) - bx + 1, bh = Math.max(...ys) - by + 1, box = { x: bx, y: by, w: bw, h: bh }, mid = [Math.floor(bx + bw / 2), Math.floor(by + bh / 2)];
+      const bigP = PDL.filter(p => Math.max(p.w, p.h) / Math.min(p.w, p.h) < 1.6);
+      genPuddle(PA, bigP.length ? bigP : PDL, mid, 0, R, Fm, ok, () => mid, box, pud, { box: { w: bw - .2, h: bh - .2 } });
+      return;
+    }
+    if (roll < deepP && PDL.length && r.shape !== 'area' && Math.min(r.w, r.h) < 3) return; // too small for a deep pond: stays dry
+    if (roll < deepP && PDL.length && r.shape === 'area') { // a cave's deep water: a big puddle in the flooded area with a deep middle
+      const own = new Set(cs.map(q => q.join(','))), ok = (x, y) => own.has(`${x},${y}`), xs = cs.map(q => q[0]), ys = cs.map(q => q[1]), bx = Math.min(...xs), by = Math.min(...ys), bw = Math.max(...xs) - bx + 1, bh = Math.max(...ys) - by + 1, box = { x: bx, y: by, w: bw, h: bh }, mid = [Math.floor(bx + bw / 2), Math.floor(by + bh / 2)];
+      const outer = genPuddle(PA, PDL, mid, 0, R, Fm, ok, () => mid, box, pud, { box: { w: bw - .2, h: bh - .2 } });
+      if (outer) genPuddle(PA, PDL, mid, 0, R, Fm, ok, () => mid, box, pud, { same: { ...outer.shape, f: .55 }, kind: 'deep', within: new Set(outer) });
+      return;
+    }
     if (roll < deepP && PDL.length && r.shape !== 'area' && Math.min(r.w, r.h) >= 3) {
       const own = new Set(cs.map(q => q.join(','))), ok = (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), mid = [Math.floor(r.x + r.w / 2), Math.floor(r.y + r.h / 2)], bigP = PDL.filter(p => Math.max(p.w, p.h) / Math.min(p.w, p.h) < 1.6);
       const outer = genPuddle(PA, bigP.length ? bigP : PDL, mid, 0, R, Fm, ok, () => mid, r, pud, { box: { w: r.w - .2, h: r.h - .2 } });
       if (outer) { const inner = genPuddle(PA, PDL, mid, 0, R, Fm, ok, () => mid, r, pud, { same: { ...outer.shape, f: .55 }, kind: 'deep', within: new Set(outer) });
-        if (inner) return; outer.forEach(q => { delete Fm[q]; }); pud.pop(); } // no deep middle fits: undo and fall back
+        if (inner) return; } // no deep middle fits: it stays a shallow pond (v.0438)
+      return;
     }
     if (roll < deepP) { const inner = new Set(cs.filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].every(([dx, dy]) => fl(x + dx, y + dy) && inSet.has(`${x + dx},${y + dy}`))).map(c => c.join(',')));
       cs.forEach(([x, y]) => paint(x, y, inner.has(`${x},${y}`) ? 'deep' : 'water')); }
@@ -498,7 +516,7 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
   const poolP = clamp(num(o.water, 0), 0, 100) / 100; if (typeof WSUB !== 'undefined') { // pools of the biome's liquid
     const pools = PDL;
     later.forEach((r, i) => { if (!poolP || i + 1 === L.safeRoom || R() >= poolP) return; const c = pickIn(r); if (!c) return; const rad = 1 + Math.floor(R() * 2);
-      if (pools.length) { const own = new Set(cellsOf(r).map(q => q.join(','))); if (genPuddle(PA, pools, c, rad, R, Fm, (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), () => pickIn(r), r, pud)) return; } // v.0434: a painted puddle, if one fits
+      if (pools.length) { const own = new Set(cellsOf(r).map(q => q.join(','))); if ([...own].some(k => { const [x, y] = k.split(',').map(Number); return Fm[CK(x * WSUB, y * WSUB)] || Fm[CK(x * WSUB + 1, y * WSUB + 1)]; })) return; /* v.0438: a room that's already flooded gets no extra pool on top */ genPuddle(PA, pools, c, rad, R, Fm, (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), () => pickIn(r), r, pud); return; } // v.0438: no fit, no pool (never the square fill) // v.0434: a painted puddle, if one fits
       for (let y = c[1] - rad; y <= c[1] + rad; y++) for (let x = c[0] - rad; x <= c[0] + rad; x++) if (fl(x, y) && (x - c[0]) ** 2 + (y - c[1]) ** 2 <= rad * rad + .5 && !(L.special && L.special.has(`${x},${y}`)))
         paint(x, y, B.liquid); });
     state.fog.waterFine = Fm; syncWaterSquares(); }

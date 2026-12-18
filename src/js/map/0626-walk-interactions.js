@@ -100,7 +100,14 @@ function walkScramble(mobs) { // one free Move (+ Step) for each newly alerted M
       if (!traps.has(CK(q.x, q.y)) && !aiTaken(m, q.x, q.y, [])) to = q;
     }
     if (!to) continue;
-    m.x = to.x; m.y = to.y; moved.push(m); floatText(m, '⚡ Scramble', '#fbbf24');
+    /* v.0438 (GM report: the scramble looked like the Mobs teleported): the Mob now walks there square by square at the same pace
+       as Mobs walking in Resolve, instead of jumping. */
+    const route = (findPath(m, { x: m.x, y: m.y }, to) || { path: [m, to] }).path.slice(1), wk = typeof WALK_MS === 'number' ? WALK_MS : 190;
+    m.walking = true; moved.push(m); floatText(m, '⚡ Scramble', '#fbbf24');
+    const start = { x: m.x, y: m.y };
+    route.forEach((q, k) => setTimeout(() => { // each step only if the Mob is still where the last one left it (nothing else moved it, same board)
+      const mm = tok(m.id), prev = k ? route[k - 1] : start; if (!mm || mm !== m || mm.x !== prev.x || mm.y !== prev.y) { if (mm === m) delete m.walking; return; }
+      mm.x = q.x; mm.y = q.y; if (k === route.length - 1) delete mm.walking; commit(); }, (k + 1) * wk));
   }
   if (moved.length) log(`⚡ ${moved.map(m => m.name).join(', ')} scramble${moved.length === 1 ? 's' : ''} into position (a free Move, no attack).`);
 }

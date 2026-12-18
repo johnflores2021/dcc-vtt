@@ -66,7 +66,7 @@ function renderBoard() {
   s += moveRingsSVG();
   const a = tok(state.sel.attacker), b = tok(state.sel.target);
   const ctr = t => ({ x: m.offX + (t.x + t.size / 2) * c, y: m.offY + (t.y + t.size / 2) * c });
-  const visible = t => t && !(IS_PLAYER && t.hidden);
+  const visible = t => t && !(IS_PLAYER && t.hidden) && !t.dead && inScene(t); // v.0438 (GM report: a dotted line ran from Alyssa to a dead Mob in another room): no line to the dead or to another scene
   const ringFt = !a ? 0 : state.sel.ring === 'move' ? a.move : state.sel.ring === 'custom' ? num(state.sel.ringFt) : num(state.sel.ring);
   if (visible(a) && ringFt > 0) {
     const p = ctr(a), r = (ringFt / 5) * c + (a.size * c) / 2;

@@ -10,7 +10,7 @@
    A roll card that's finished (revealed, damage shown) closes by itself after a moment, like pressing Done.
    Setup (Step 0) and starting combat stay with the GM. The button shows what it's waiting on. Off by default. */
 const AUTO = { key: '', since: null, rollId: null, rollAt: 0, why: '' };
-const AUTO_DWELL = [2500, 3500, 3500, 1500, 2500]; // v.0270: React and Resolve hold 3½ s so crawlers see their Evade dice and how the attacks went // ms of "nothing to do" before each step moves on
+const AUTO_DWELL = [1200, 1500, 1500, 800, 1200]; // v.0438 (GM request): shorter now that the dice live in the 🎲 Rolls box (players can look back there), so a step with nothing left to do moves on quickly // v.0270: React and Resolve hold 3½ s so crawlers see their Evade dice and how the attacks went // ms of "nothing to do" before each step moves on
 function autoCrew() { return state.tokens.filter(t => t.kind === 'crawler' && inScene(t) && !t.dead && t.dying == null); }
 function autoRollDone(r) {
   if (!r || !r.revealed || (r.ctx && r.ctx.retarget)) return false;
@@ -44,7 +44,7 @@ function autoTick() {
   if (key !== AUTO.key) { AUTO.key = key; AUTO.since = null; }
   const r = state.roll; // a finished roll card closes itself after a moment
   // v.0275 (GM note): an Evade card stays until its results have been up for 6 s in Resolve (never closed while it's still sealed)
-  const evade = r && r.kind === 'evade', keep = evade ? 6000 : 2600, ready = r && autoRollDone(r) && !(evade && c.active && c.step < 2);
+  const evade = r && r.kind === 'evade', keep = evade ? 2500 : 1500, /* v.0438: shorter, the card stays in the Rolls box history */ ready = r && autoRollDone(r) && !(evade && c.active && c.step < 2);
   if (ready) { if (AUTO.rollId !== r.id) { AUTO.rollId = r.id; AUTO.rollAt = Date.now(); } else if (Date.now() - AUTO.rollAt > keep) { AUTO.rollId = null; act('closeRoll'); } }
   else if (r && AUTO.rollId === r.id) AUTO.rollId = null;
   const why = autoWaitingOn(); if (why !== AUTO.why) { AUTO.why = why; const b = document.querySelector('[data-act="autoPhases"]'); if (b) b.innerHTML = autoLabel(); }

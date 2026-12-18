@@ -6,7 +6,7 @@ function playerRequest(kind, crawlerId, extra = {}) {
   const msg = { t: 'req', kind, crawlerId, ...extra };
   if (window.NET && window.NET.status === 'on') window.NET.send(msg); // v.0046: online decks talk to the GM only through the room, so nothing arrives twice
   else try { if (chan) chan.postMessage(msg); else if (window.opener) window.opener.postMessage(msg, '*'); } catch (e) {}
-  const el = $('#deckToast'); if (el) { el.textContent = '📣 Sent to the GM'; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 1800); }
+  // v.0438 (GM request): no more "📣 Sent to the GM" flash on every action; the action's own result shows instead
 }
 function handleRequest(m) { // GM side: player decks ask, the GM's app decides
   const t = tok(m.crawlerId); if (!t || t.kind !== 'crawler') return;
