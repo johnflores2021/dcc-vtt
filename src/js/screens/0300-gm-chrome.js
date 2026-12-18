@@ -141,8 +141,9 @@ function checkAnnounce() {
   let title, sub, tag;
   if (c.active && was[1] === '0') { title = c.round === 0 ? '⚡ SURPRISE ROUND' : '⚔️ BATTLE BEGINS'; sub = c.setup ? 'Step 0: Setup. Arrange the board, then move on.' : c.round === 0 ? 'Act before the enemy can react.' : `Round ${c.round} · Step 1: ${STEP_SHORT[0]} — ${STEP_INFO[0][1]}`; tag = 'ROUND ' + (c.round || 'S'); }
   else if (!c.active && was[1] === '1') { title = '🏁 COMBAT OVER'; sub = 'Clean up, loot and catch your breath.'; tag = 'BATTLE END'; }
-  else if (c.active && c.setup) { title = 'STEP 0: SETUP'; sub = 'Arrange the board, then move on.'; tag = `ROUND ${rShow()} · SETUP`; }
-  else if (c.active) { title = `ROUND ${rShow()} — STEP ${c.step + 1}: ${STEP_SHORT[c.step].toUpperCase()}`; sub = STEP_INFO[c.step][1]; tag = `ROUND ${rShow()} · ${STEP_SHORT[c.step].toUpperCase()}`; }
+  /* v.0465 (GM request): no banner for each round and step any more (they covered the map every step, and the phase bar at the
+     top already shows the round and step). Only the fight starting and ending still get one. */
+  else if (c.active) return;
   else if (state.mode !== was[0]) { title = state.mode === 'explore' ? '🧭 EXPLORATION MODE' : '⚔️ BATTLE MAP'; sub = state.mode === 'explore' ? 'Free movement and role-play. Time passes as you travel.' : 'The battle map is up. Start combat when the fight begins.'; tag = state.mode === 'explore' ? 'EXPLORE' : 'BATTLE'; }
   else return;
   const a = $('#announce'); if (!a) return;

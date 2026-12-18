@@ -259,6 +259,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - **Move area (v.0452):** no text labels on the move bands (GM: busy, out of place); the colours carry it (blue = a 10 ft Step,
   green = the 1st Action's Move, yellow = the 2nd). `MOVE_LOOK` in `0720-combat-sight.js` picks the drawing style;
   v.0453: GM picked 'glow' (faint tint, a glowing outer edge per band, thin inner lines).
+- **No round/step banners (v.0465, GM):** the big "ROUND n — STEP n" pop-up is gone on every screen (it covered the map at
+  each step; the phase bar shows the round and step). Only the fight starting and ending still get a banner.
 - **Deck Commit (v.0452):** if the GM side doesn't lock in a deck's Commit, the deck is told why (never a silent dead button).
 - **Animations:** each spell and skill gets its own animation over time (Magic Missile: two red laser beams from the eyes,
   sized by Mana spent).
