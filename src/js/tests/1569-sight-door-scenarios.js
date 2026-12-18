@@ -64,3 +64,14 @@ scenario('Rounds & board', 'No moving from the deck during Setup', 'The GM start
   handleRequest({ kind: 'deckMove', crawlerId: c.id, dev: 'scn', x: 2, y: 3 }); await T.wait(200);
   T.check('in Act he can move', c.y === 3, `${c.x},${c.y} step ${state.combat.step} setup ${state.combat.setup} note ${JSON.stringify((state.deckNotes || {})[c.id])} act ${c.actions}`);
 });
+/* ---------- v.0450 (GM request): raised and sunken floor shows ---------- */
+scenario('Maps', 'Raised and sunken floor shows on the map', 'The GM paints a raised dais and a sunken pit with the Height brush: the board draws the dais brighter with a shadow down-right and a step face, and the pit darker with the rim’s shadow inside it. Flat again, the shading goes.', async T => {
+  T.board({ cols: 14, rows: 10 }); T.show();
+  mutate(() => { state.fog.elev = {}; for (let y = 3; y < 6; y++) for (let x = 2; x < 5; x++) state.fog.elev[CK(x, y)] = 1; for (let y = 3; y < 5; y++) for (let x = 8; x < 11; x++) state.fog.elev[CK(x, y)] = -1; }); await T.wait(300);
+  const cv = document.getElementById('heightLayer'), px = (x, y) => { const m = state.map, c = m.cell; return cv.getContext('2d').getImageData(Math.round(m.offX + x * c), Math.round(m.offY + y * c), 1, 1).data; };
+  T.check('the height layer is drawn', cv && cv.style.display !== 'none');
+  T.check('a shadow falls just past the dais on the lower floor', px(5.1, 4.5)[3] > 0, String(px(5.1, 4.5)));
+  T.check('the pit is darkened', px(9.5, 4.5)[3] > 0 && px(9.5, 4.5)[0] < 80, String(px(9.5, 4.5)));
+  T.check('flat floor far away is untouched', px(12.5, 8.5)[3] === 0);
+  mutate(() => { state.fog.elev = {}; }); await T.wait(200); T.check('flattened: the layer goes', document.getElementById('heightLayer').style.display === 'none');
+});
