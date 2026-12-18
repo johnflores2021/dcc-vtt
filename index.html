@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0432</title>
+<title>DCC VTT — Combat Core v.0433</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -9694,16 +9694,19 @@ function moveFieldDraw(g) {
   const ak = `${t.id}@${anchor.x},${anchor.y}@${c0.step}`; if (fieldAnim.key !== ak) fieldAnim = { key: ak, t0: performance.now() };
   const p = 1, front = maxFt; // drawn at once (no flow animation)
   const L = (x, y) => hasElev() ? liftPx(elevAt(x, y), c) : 0;
+  /* v.0433 (GM request): in dim light and darkness the coloured move area drowned out the dark ground, so it fades with
+     the light of each square: full in light, about half in dim light, a faint tint in darkness (the outline stays readable). */
+  const lv = new Map(), fade = (x, y) => { const k = CK(x, y); if (!lv.has(k)) { let l = 'bright'; try { l = state.mode === 'combat' ? lightLevelAt(x + .5, y + .5) : 'bright'; } catch (e) {} lv.set(k, l === 'dark' ? .3 : l === 'dim' ? .55 : 1); } return lv.get(k); };
   g.save();
   for (const [q, [cost, b]] of cell) { // the water: fills band by band, a bright crest at the leading edge
     if (cost > front) continue; const [x, y] = q.split(',').map(Number), px = m.offX + x * c, py = m.offY + y * c - L(x, y), col = bands[b][2];
     const crest = p < 1 && cost > front - 12 ? .32 : 0;
-    g.fillStyle = hexToRgba(col, .11 + crest); g.fillRect(px, py, c, c);
+    g.fillStyle = hexToRgba(col, (.11 + crest) * fade(x, y)); g.fillRect(px, py, c, c);
   }
   g.lineWidth = 2; g.lineCap = 'round';
   for (const [q, [cost, b]] of cell) { // each band's outer shore
     if (cost > front) continue; const [x, y] = q.split(',').map(Number), px = m.offX + x * c, py = m.offY + y * c - L(x, y);
-    g.strokeStyle = hexToRgba(bands[b][2], .85);
+    g.strokeStyle = hexToRgba(bands[b][2], .85 * Math.max(.6, fade(x, y)));
     for (const [dx, dy, x1, y1, x2, y2] of [[1, 0, 1, 0, 1, 1], [-1, 0, 0, 0, 0, 1], [0, 1, 0, 1, 1, 1], [0, -1, 0, 0, 1, 0]]) {
       const n = cell.get(CK(x + dx, y + dy)); if (n && n[1] <= b && n[0] <= front) continue;
       g.beginPath(); g.moveTo(px + x1 * c, py + y1 * c); g.lineTo(px + x2 * c, py + y2 * c); g.stroke();
@@ -10022,9 +10025,13 @@ function renderWater() {
   if (sig !== WTR.sig) { WTR.sig = sig; const data = waterGeometry(); WTR.n = data.length / 8; gl.bindBuffer(gl.ARRAY_BUFFER, WTR.buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); }
   waterFrame(performance.now(), true);
 }
+/* v.0433 (GM request): the moving water made the GM's laptop spin up (a WebGL redraw of the whole board 30 times a second).
+   Switched off for now: water is drawn once, as a still picture, and only redrawn when the map changes. Flip WATER_ANIM back
+   on to bring the ripples back. */
+const WATER_ANIM = false;
 function waterFrame(now, once) {
   WTR.raf = 0; const gl = WTR.gl; if (!gl || !WTR.cv || !WTR.cv.isConnected || !hasLiquid()) return;
-  const still = state.fxOff || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const still = !WATER_ANIM || state.fxOff || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   if (!once && now - WTR.last < 33) { WTR.raf = requestAnimationFrame(waterFrame); return; } // ~30 fps is plenty
   WTR.last = now;
   const m = state.map, gc = m.gridColor || '#000000', gn = parseInt(String(gc).replace('#', ''), 16) || 0;
@@ -27356,7 +27363,7 @@ renderBoard = (orig => function (...a) {
   return r;
 })(renderBoard);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0432';
+const APP_VERSION = 'v.0433';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

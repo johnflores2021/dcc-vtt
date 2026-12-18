@@ -192,6 +192,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   only, the rules still say Lit); library maps keep their own painted light. Combat mode only, as before.
   v.0432: light glow and darkness sit under the fog, and players only see light where a crawler can currently see; a torch in
   a room they've only explored shows as a dim, unlit body with no flame.
+  v.0433: the move-area overlay fades with each square's light (full in light, ~half in dim, faint in darkness) so the
+  ground stays visible; outlines stay readable. Water is drawn still (`WATER_ANIM = false` in `0740-liquids.js`): the animated
+  WebGL water made the GM's laptop spin up; parked until asked for.
 - **Animations:** each spell and skill gets its own animation over time (Magic Missile: two red laser beams from the eyes,
   sized by Mana spent).
 

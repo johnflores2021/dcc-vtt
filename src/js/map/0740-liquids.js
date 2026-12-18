@@ -128,9 +128,13 @@ function renderWater() {
   if (sig !== WTR.sig) { WTR.sig = sig; const data = waterGeometry(); WTR.n = data.length / 8; gl.bindBuffer(gl.ARRAY_BUFFER, WTR.buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); }
   waterFrame(performance.now(), true);
 }
+/* v.0433 (GM request): the moving water made the GM's laptop spin up (a WebGL redraw of the whole board 30 times a second).
+   Switched off for now: water is drawn once, as a still picture, and only redrawn when the map changes. Flip WATER_ANIM back
+   on to bring the ripples back. */
+const WATER_ANIM = false;
 function waterFrame(now, once) {
   WTR.raf = 0; const gl = WTR.gl; if (!gl || !WTR.cv || !WTR.cv.isConnected || !hasLiquid()) return;
-  const still = state.fxOff || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const still = !WATER_ANIM || state.fxOff || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   if (!once && now - WTR.last < 33) { WTR.raf = requestAnimationFrame(waterFrame); return; } // ~30 fps is plenty
   WTR.last = now;
   const m = state.map, gc = m.gridColor || '#000000', gn = parseInt(String(gc).replace('#', ''), 16) || 0;

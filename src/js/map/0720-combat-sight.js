@@ -140,16 +140,19 @@ function moveFieldDraw(g) {
   const ak = `${t.id}@${anchor.x},${anchor.y}@${c0.step}`; if (fieldAnim.key !== ak) fieldAnim = { key: ak, t0: performance.now() };
   const p = 1, front = maxFt; // drawn at once (no flow animation)
   const L = (x, y) => hasElev() ? liftPx(elevAt(x, y), c) : 0;
+  /* v.0433 (GM request): in dim light and darkness the coloured move area drowned out the dark ground, so it fades with
+     the light of each square: full in light, about half in dim light, a faint tint in darkness (the outline stays readable). */
+  const lv = new Map(), fade = (x, y) => { const k = CK(x, y); if (!lv.has(k)) { let l = 'bright'; try { l = state.mode === 'combat' ? lightLevelAt(x + .5, y + .5) : 'bright'; } catch (e) {} lv.set(k, l === 'dark' ? .3 : l === 'dim' ? .55 : 1); } return lv.get(k); };
   g.save();
   for (const [q, [cost, b]] of cell) { // the water: fills band by band, a bright crest at the leading edge
     if (cost > front) continue; const [x, y] = q.split(',').map(Number), px = m.offX + x * c, py = m.offY + y * c - L(x, y), col = bands[b][2];
     const crest = p < 1 && cost > front - 12 ? .32 : 0;
-    g.fillStyle = hexToRgba(col, .11 + crest); g.fillRect(px, py, c, c);
+    g.fillStyle = hexToRgba(col, (.11 + crest) * fade(x, y)); g.fillRect(px, py, c, c);
   }
   g.lineWidth = 2; g.lineCap = 'round';
   for (const [q, [cost, b]] of cell) { // each band's outer shore
     if (cost > front) continue; const [x, y] = q.split(',').map(Number), px = m.offX + x * c, py = m.offY + y * c - L(x, y);
-    g.strokeStyle = hexToRgba(bands[b][2], .85);
+    g.strokeStyle = hexToRgba(bands[b][2], .85 * Math.max(.6, fade(x, y)));
     for (const [dx, dy, x1, y1, x2, y2] of [[1, 0, 1, 0, 1, 1], [-1, 0, 0, 0, 0, 1], [0, 1, 0, 1, 1, 1], [0, -1, 0, 0, 1, 0]]) {
       const n = cell.get(CK(x + dx, y + dy)); if (n && n[1] <= b && n[0] <= front) continue;
       g.beginPath(); g.moveTo(px + x1 * c, py + y1 * c); g.lineTo(px + x2 * c, py + y2 * c); g.stroke();
