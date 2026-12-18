@@ -44,7 +44,7 @@ function autoTick() {
   if (key !== AUTO.key) { AUTO.key = key; AUTO.since = null; }
   const r = state.roll; // a finished roll card closes itself after a moment
   // v.0275 (GM note): an Evade card stays until its results have been up for 6 s in Resolve (never closed while it's still sealed)
-  const evade = r && r.kind === 'evade', keep = evade ? 2500 : 1500, /* v.0438: shorter, the card stays in the Rolls box history */ ready = r && autoRollDone(r) && !(evade && c.active && c.step < 2);
+  const evade = r && r.kind === 'evade', keep = evade ? 0 : 1500, /* v.0467 (GM): an Evade card closes as soon as its results are out (the deck's Rolls box keeps them) */ /* v.0438: shorter, the card stays in the Rolls box history */ ready = r && autoRollDone(r) && !(evade && c.active && c.step < 2);
   if (ready) { if (AUTO.rollId !== r.id) { AUTO.rollId = r.id; AUTO.rollAt = Date.now(); } else if (Date.now() - AUTO.rollAt > keep) { AUTO.rollId = null; act('closeRoll'); } }
   else if (r && AUTO.rollId === r.id) AUTO.rollId = null;
   const why = autoWaitingOn(); if (why !== AUTO.why) { AUTO.why = why; const b = document.querySelector('[data-act="autoPhases"]'); if (b) b.innerHTML = autoLabel(); }
@@ -54,6 +54,17 @@ function autoTick() {
   AUTO.since = null; AUTO.key = ''; act('nextStep');
 }
 if (!IS_PLAYER) setInterval(() => autoTick(), 300); // by name, so later add-ons to autoTick run too
+/* v.0467 (GM request: the Evade card can close right away, the deck's 🎲 Rolls box still shows it; results just play out): as soon
+   as an Evade card's dice stop it closes on the next tick, in React too, Auto or not. The decks have it in their Rolls box by
+   then ("Locked in" in React, the result filled in when Resolve reveals it). */
+let evadeCloseId = null;
+if (!IS_PLAYER) setInterval(() => {
+  const r = state.roll, c = state.combat;
+  const favorLeft = r && c.step < 2 && !r.rerolled && num((tok(r.crawlerId) || {}).favor) > 0; // can still spend AI Favor on it: keep it up through React
+  if (!r || r.kind !== 'evade' || !c.active || !r.revealed || favorLeft || (typeof dmgBusyD20 === 'function' && dmgBusyD20(r))) { evadeCloseId = null; return; }
+  if (evadeCloseId !== r.id) { evadeCloseId = r.id; return; } // one tick so every deck gets the revealed card first
+  evadeCloseId = null; act('closeRoll');
+}, 300);
 renderTopbar = (orig => function () {
   const r = orig.apply(this, arguments), el = $('#topbar'); if (!el) return r;
   el.querySelectorAll('.tb-auto').forEach(b => b.remove()); // the bar only rebuilds when it changes: never stack a second one

@@ -439,23 +439,19 @@ scenario('Rounds & board', 'Standing on a body', 'Testy steps onto a dead Goblin
   T.check('a Buff icon with its rounds left', /class="stIc buff"/.test(h) && /<i>3r<\/i>/.test(h));
 });
 
-// v.0275: with Auto on, an Evade card stays up long enough to read
-scenario('Rounds & board', '🤖 Auto leaves Evade dice up to read', 'Testy Evades the Goblin in React with Auto on. The card stays up while it’s locked in, shows its results in Resolve, and only closes after they’ve been up for a while.', async T => {
+// v.0275, rewritten v.0467 (GM: the Evade card can close right away, the Rolls box keeps it; results just play out)
+scenario('Rounds & board', 'An Evade card closes once its dice stop', 'Testy (no AI Favor left) Evades the Goblin in React. The card closes as soon as the dice have landed, still in React; the results come out in Resolve as the attack plays.', async T => {
   T.board({ cols: 20, rows: 10 });
-  const cody = T.crawler({ name: 'Testy', x: 4, y: 5, hbSlots: 20, hb: 20, dex: 10 }), gob = T.mob({ name: 'Goblin', x: 5, y: 5, hbSlots: 30, hb: 30 }); T.show();
+  const cody = T.crawler({ name: 'Testy', x: 4, y: 5, hbSlots: 20, hb: 20, dex: 10, favor: 0 }), gob = T.mob({ name: 'Goblin', x: 5, y: 5, hbSlots: 30, hb: 30 }); T.show();
   await T.fight(gob); mutate(() => nextStep()); // React
   const c = state.combat, waitFor = async (ok, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (ok()) return true; await scnSleep(100); } return ok(); };
   T.check('the Goblin is attacking Testy', incomingFor(cody).length > 0, incomingFor(cody).length);
-  mutate(() => { evadeAll(cody); state.locked[cody.id] = true; }); const r = state.roll;
+  mutate(() => { cody.favor = 0; evadeAll(cody); state.locked[cody.id] = true; }); const r = state.roll;
   T.check('an Evade card is up, locked in', r && r.kind === 'evade' && r.sealed);
-  SCN.autoOK = true; mutate(() => { state.autoPhases = true; });
-  try {
-    await scnSleep(3000); T.check('Auto doesn’t close it while it’s locked in', state.roll === r, `${c.step}`);
-    T.check('Resolve comes', await waitFor(() => c.step >= 2, 8000), c.step);
-    T.check('the results are revealed in Resolve', !r.sealed);
-    const t0 = Date.now(); await waitFor(() => state.roll !== r, 20000); const up = Date.now() - t0;
-    T.check('it stayed up a moment (about 2½ s) in Resolve before closing', up >= 1200, up + ' ms'); // v.0438 (GM): shorter now the dice stay in the Rolls box
-  } finally { SCN.autoOK = false; state.autoPhases = false; if (state.roll) mutate(() => closeRoll()); }
+  T.check('it closes once the dice stop, still in React', await waitFor(() => state.roll !== r, 6000) && c.step === 1, `step ${c.step}`);
+  T.check('its result stays secret until Resolve', r.sealed);
+  const n0 = state.log.length; mutate(() => nextStep());
+  T.check('Resolve reveals the result in the log', state.log.slice(n0).some(l => /Testy's Evade vs/.test(String(l.text || l))), state.log.slice(n0).map(l => l.text || l).join(' | ').slice(0, 160));
 });
 
 // v.0276: a peek is checked separately against each Mob

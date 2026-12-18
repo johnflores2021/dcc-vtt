@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0466</title>
+<title>DCC VTT — Combat Core v.0467</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -21030,7 +21030,7 @@ function autoTick() {
   if (key !== AUTO.key) { AUTO.key = key; AUTO.since = null; }
   const r = state.roll; // a finished roll card closes itself after a moment
   // v.0275 (GM note): an Evade card stays until its results have been up for 6 s in Resolve (never closed while it's still sealed)
-  const evade = r && r.kind === 'evade', keep = evade ? 2500 : 1500, /* v.0438: shorter, the card stays in the Rolls box history */ ready = r && autoRollDone(r) && !(evade && c.active && c.step < 2);
+  const evade = r && r.kind === 'evade', keep = evade ? 0 : 1500, /* v.0467 (GM): an Evade card closes as soon as its results are out (the deck's Rolls box keeps them) */ /* v.0438: shorter, the card stays in the Rolls box history */ ready = r && autoRollDone(r) && !(evade && c.active && c.step < 2);
   if (ready) { if (AUTO.rollId !== r.id) { AUTO.rollId = r.id; AUTO.rollAt = Date.now(); } else if (Date.now() - AUTO.rollAt > keep) { AUTO.rollId = null; act('closeRoll'); } }
   else if (r && AUTO.rollId === r.id) AUTO.rollId = null;
   const why = autoWaitingOn(); if (why !== AUTO.why) { AUTO.why = why; const b = document.querySelector('[data-act="autoPhases"]'); if (b) b.innerHTML = autoLabel(); }
@@ -21040,6 +21040,17 @@ function autoTick() {
   AUTO.since = null; AUTO.key = ''; act('nextStep');
 }
 if (!IS_PLAYER) setInterval(() => autoTick(), 300); // by name, so later add-ons to autoTick run too
+/* v.0467 (GM request: the Evade card can close right away, the deck's 🎲 Rolls box still shows it; results just play out): as soon
+   as an Evade card's dice stop it closes on the next tick, in React too, Auto or not. The decks have it in their Rolls box by
+   then ("Locked in" in React, the result filled in when Resolve reveals it). */
+let evadeCloseId = null;
+if (!IS_PLAYER) setInterval(() => {
+  const r = state.roll, c = state.combat;
+  const favorLeft = r && c.step < 2 && !r.rerolled && num((tok(r.crawlerId) || {}).favor) > 0; // can still spend AI Favor on it: keep it up through React
+  if (!r || r.kind !== 'evade' || !c.active || !r.revealed || favorLeft || (typeof dmgBusyD20 === 'function' && dmgBusyD20(r))) { evadeCloseId = null; return; }
+  if (evadeCloseId !== r.id) { evadeCloseId = r.id; return; } // one tick so every deck gets the revealed card first
+  evadeCloseId = null; act('closeRoll');
+}, 300);
 renderTopbar = (orig => function () {
   const r = orig.apply(this, arguments), el = $('#topbar'); if (!el) return r;
   el.querySelectorAll('.tb-auto').forEach(b => b.remove()); // the bar only rebuilds when it changes: never stack a second one
@@ -21732,23 +21743,19 @@ scenario('Rounds & board', 'Standing on a body', 'Testy steps onto a dead Goblin
   T.check('a Buff icon with its rounds left', /class="stIc buff"/.test(h) && /<i>3r<\/i>/.test(h));
 });
 
-// v.0275: with Auto on, an Evade card stays up long enough to read
-scenario('Rounds & board', '🤖 Auto leaves Evade dice up to read', 'Testy Evades the Goblin in React with Auto on. The card stays up while it’s locked in, shows its results in Resolve, and only closes after they’ve been up for a while.', async T => {
+// v.0275, rewritten v.0467 (GM: the Evade card can close right away, the Rolls box keeps it; results just play out)
+scenario('Rounds & board', 'An Evade card closes once its dice stop', 'Testy (no AI Favor left) Evades the Goblin in React. The card closes as soon as the dice have landed, still in React; the results come out in Resolve as the attack plays.', async T => {
   T.board({ cols: 20, rows: 10 });
-  const cody = T.crawler({ name: 'Testy', x: 4, y: 5, hbSlots: 20, hb: 20, dex: 10 }), gob = T.mob({ name: 'Goblin', x: 5, y: 5, hbSlots: 30, hb: 30 }); T.show();
+  const cody = T.crawler({ name: 'Testy', x: 4, y: 5, hbSlots: 20, hb: 20, dex: 10, favor: 0 }), gob = T.mob({ name: 'Goblin', x: 5, y: 5, hbSlots: 30, hb: 30 }); T.show();
   await T.fight(gob); mutate(() => nextStep()); // React
   const c = state.combat, waitFor = async (ok, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (ok()) return true; await scnSleep(100); } return ok(); };
   T.check('the Goblin is attacking Testy', incomingFor(cody).length > 0, incomingFor(cody).length);
-  mutate(() => { evadeAll(cody); state.locked[cody.id] = true; }); const r = state.roll;
+  mutate(() => { cody.favor = 0; evadeAll(cody); state.locked[cody.id] = true; }); const r = state.roll;
   T.check('an Evade card is up, locked in', r && r.kind === 'evade' && r.sealed);
-  SCN.autoOK = true; mutate(() => { state.autoPhases = true; });
-  try {
-    await scnSleep(3000); T.check('Auto doesn’t close it while it’s locked in', state.roll === r, `${c.step}`);
-    T.check('Resolve comes', await waitFor(() => c.step >= 2, 8000), c.step);
-    T.check('the results are revealed in Resolve', !r.sealed);
-    const t0 = Date.now(); await waitFor(() => state.roll !== r, 20000); const up = Date.now() - t0;
-    T.check('it stayed up a moment (about 2½ s) in Resolve before closing', up >= 1200, up + ' ms'); // v.0438 (GM): shorter now the dice stay in the Rolls box
-  } finally { SCN.autoOK = false; state.autoPhases = false; if (state.roll) mutate(() => closeRoll()); }
+  T.check('it closes once the dice stop, still in React', await waitFor(() => state.roll !== r, 6000) && c.step === 1, `step ${c.step}`);
+  T.check('its result stays secret until Resolve', r.sealed);
+  const n0 = state.log.length; mutate(() => nextStep());
+  T.check('Resolve reveals the result in the log', state.log.slice(n0).some(l => /Testy's Evade vs/.test(String(l.text || l))), state.log.slice(n0).map(l => l.text || l).join(' | ').slice(0, 160));
 });
 
 // v.0276: a peek is checked separately against each Mob
@@ -26215,13 +26222,21 @@ function dkRollRecord() {
     dkRollHist = dkRollHist.slice(0, 30); try { sessionStorage.setItem(DK_ROLL_HIST_KEY, JSON.stringify(dkRollHist)); } catch (x) {}
   };
   if (r.batch) {
-    if (r.sealed) return;
-    (r.items || []).forEach(k => { const e = state.evades[k] || (r.view || {})[k]; if (e && e.tier) put(r.id + ':' + k, { who, cid: r.crawlerId, enemy: true, label: e.label || 'Evade', nat: e.nat, total: e.total, tier: e.tier, mode: r.mode }); });
+    /* v.0467 (GM: the Evade card can close right away, results play out on their own): a locked-in Evade goes into the Rolls box
+       at once as "Locked in" (the card closes as soon as its dice stop), and the row fills in its result when Resolve reveals it
+       (dkRollFillEvades, from the results the GM screen sends from Resolve on). */
+    (r.items || []).forEach(k => { const e = (r.view || {})[k] || state.evades[k]; if (e && e.tier) put(r.id + ':' + k, { who, cid: r.crawlerId, enemy: true, ek: k, label: e.label || 'Evade', nat: e.nat, total: e.total, tier: r.sealed ? 'Locked in' : e.tier, mode: r.mode }); });
     return;
   }
   if (r.revealed && r.tier) put(r.id, { who, cid: r.crawlerId, enemy: dkRollIsEnemy(r), label: String(r.label || 'Roll'), nat: r.nat, total: r.total, tier: r.tier, mode: r.mode, fav: !!r.rerolled });
 }
+function dkRollFillEvades() { // a "Locked in" Evade row gets its real result once Resolve sends it
+  if (!IS_DECK) return; let changed = false;
+  for (const h of dkRollHist) { if (h.tier !== 'Locked in' || !h.ek) continue; const e = (state.evades || {})[h.ek]; if (e && e.tier && e.tier !== 'Locked in') { h.tier = e.tier; changed = true; } }
+  if (changed) try { sessionStorage.setItem(DK_ROLL_HIST_KEY, JSON.stringify(dkRollHist)); } catch (x) {}
+}
 function dkRollHistHTML() {
+  dkRollFillEvades();
   const me = deckClaim(), list = dkRollHist.filter(h => dkRollShows({ ...h, enemy: h.enemy != null ? h.enemy : /evade/i.test(h.label) }, me));
   if (!list.length) return `<div class="muted small dkRhEmpty">${dkRollHist.length ? 'No rolls match this filter yet.' : 'No rolls yet.'}</div>`;
   return `<div class="dkRhList">${list.map(h => `<div class="dkRh ${h.cid === me ? 'mine' : ''}">
@@ -27936,8 +27951,43 @@ renderBoard = (orig => function () {
 document.head.insertAdjacentHTML('beforeend', `<style>
   #tokens .dragMarker { opacity: .55; pointer-events: none; filter: saturate(.7) drop-shadow(0 0 6px rgba(56,189,248,.7)); z-index: 50 }
 </style>`);
+/* ---------- v.0467 (GM request): on the TV the roll card sits in the side bar ----------
+   Like the decks (v.0396), the TV (#player) no longer floats the roll card over the map, where it covered the fight. While a
+   roll is open the same #rollCard element is moved into the TV's side bar, right under the Round box, so the 3D dice still fly
+   to it and nothing hides the board. No roll open: the card is parked out of sight. Only the TV: the GM screen keeps its card,
+   the decks have their own 🎲 Rolls box. */
+function tvRollDock() {
+  const rc = document.getElementById('rollCard'), hud = document.getElementById('hud');
+  if (!IS_TV || !rc || !hud) return;
+  const slot = hud.querySelector('.tvRollSlot');
+  if (state.roll && slot) { if (rc.parentNode !== slot) slot.appendChild(rc); rc.classList.add('tvDocked'); rc.classList.remove('tvParked'); slot.classList.add('on'); }
+  else { if (rc.parentNode !== document.body) document.body.appendChild(rc); rc.classList.add('tvDocked', 'tvParked'); }
+}
+if (IS_TV) {
+  renderHud = (orig => function () {
+    const rc = document.getElementById('rollCard'); if (rc && rc.parentNode !== document.body) document.body.appendChild(rc); // keep it safe while the side bar redraws
+    const res = orig.apply(this, arguments);
+    const hud = document.getElementById('hud');
+    if (hud && !hud.querySelector('.tvRollSlot')) {
+      const s = document.createElement('div'); s.className = 'tvRollSlot';
+      const secs = hud.querySelectorAll('.sec'), round = state.combat.active ? secs[1] : secs[0]; // under the Round box (or the clock out of combat)
+      if (round) round.after(s); else hud.prepend(s);
+    }
+    try { tvRollDock(); } catch (e) { console.warn('tv roll dock', e); } return res;
+  })(renderHud);
+  renderRollOverlay = (orig => function () { const res = orig.apply(this, arguments); try { tvRollDock(); } catch (e) {} return res; })(renderRollOverlay);
+}
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .tvRollSlot { margin: 0 0 12px } .tvRollSlot:empty { display: none }
+  #rollCard.tvParked { display: none !important }
+  #rollCard.tvDocked:not(.tvParked) { position: relative !important; top: auto !important; left: auto !important; right: auto !important; bottom: auto !important; transform: none !important;
+    width: auto !important; max-width: none !important; margin: 0 !important; padding: 10px 10px 12px !important; display: block !important; animation: none !important; z-index: auto }
+  #rollCard.tvDocked .rc-row { display: grid !important; grid-template-columns: 1fr; justify-items: center; gap: 4px; text-align: center }
+  #rollCard.tvDocked .rc-row .rc-rl, #rollCard.tvDocked .rc-row .rc-rt { white-space: normal; max-width: 100% }
+  #rollCard.tvDocked .rc-dice { flex-wrap: wrap; justify-content: center }
+</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0466';
+const APP_VERSION = 'v.0467';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

@@ -248,6 +248,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   across the die and every bonus/penalty chip in about 1 s, each one pulsing as the shine passes and its value landing on the
   Total (`ROLL_SWEEP_MS`, `rollSweepStep`; the step is the sweep split over the pieces). Damage dice use the same pace;
   everything that waits for the dice (the hit landing, Auto, CPU crawlers) follows `dmgShowMs` / `tallyNow`.
+- **Evade card and TV roll card (v.0467, GM):** an Evade card closes as soon as its dice stop (in React too, unless the crawler
+  can still spend AI Favor on it); results just play out. The deck's 🎲 Rolls box shows it at once as "Locked in" and fills
+  in the result when Resolve reveals it. On the TV (`#player`) the roll card sits in the side bar under the Round box
+  (`1574-tv-roll-dock.js`), never over the map.
 - **Mob hits on the deck (v.0439):** when a Mob's attack lands on a crawler (Evaded or not), the deck's 🎲 Rolls box gets a
   damage entry: the Mob's damage dice (tumbling in), any flat bonus, the total, and what that crawler took. Recorded only when
   the damage lands (`state.mobHits`, `1570-mob-hit-dice.js`); a 🤖 System roll for the filter; unseen attackers stay unnamed.

@@ -30,13 +30,21 @@ function dkRollRecord() {
     dkRollHist = dkRollHist.slice(0, 30); try { sessionStorage.setItem(DK_ROLL_HIST_KEY, JSON.stringify(dkRollHist)); } catch (x) {}
   };
   if (r.batch) {
-    if (r.sealed) return;
-    (r.items || []).forEach(k => { const e = state.evades[k] || (r.view || {})[k]; if (e && e.tier) put(r.id + ':' + k, { who, cid: r.crawlerId, enemy: true, label: e.label || 'Evade', nat: e.nat, total: e.total, tier: e.tier, mode: r.mode }); });
+    /* v.0467 (GM: the Evade card can close right away, results play out on their own): a locked-in Evade goes into the Rolls box
+       at once as "Locked in" (the card closes as soon as its dice stop), and the row fills in its result when Resolve reveals it
+       (dkRollFillEvades, from the results the GM screen sends from Resolve on). */
+    (r.items || []).forEach(k => { const e = (r.view || {})[k] || state.evades[k]; if (e && e.tier) put(r.id + ':' + k, { who, cid: r.crawlerId, enemy: true, ek: k, label: e.label || 'Evade', nat: e.nat, total: e.total, tier: r.sealed ? 'Locked in' : e.tier, mode: r.mode }); });
     return;
   }
   if (r.revealed && r.tier) put(r.id, { who, cid: r.crawlerId, enemy: dkRollIsEnemy(r), label: String(r.label || 'Roll'), nat: r.nat, total: r.total, tier: r.tier, mode: r.mode, fav: !!r.rerolled });
 }
+function dkRollFillEvades() { // a "Locked in" Evade row gets its real result once Resolve sends it
+  if (!IS_DECK) return; let changed = false;
+  for (const h of dkRollHist) { if (h.tier !== 'Locked in' || !h.ek) continue; const e = (state.evades || {})[h.ek]; if (e && e.tier && e.tier !== 'Locked in') { h.tier = e.tier; changed = true; } }
+  if (changed) try { sessionStorage.setItem(DK_ROLL_HIST_KEY, JSON.stringify(dkRollHist)); } catch (x) {}
+}
 function dkRollHistHTML() {
+  dkRollFillEvades();
   const me = deckClaim(), list = dkRollHist.filter(h => dkRollShows({ ...h, enemy: h.enemy != null ? h.enemy : /evade/i.test(h.label) }, me));
   if (!list.length) return `<div class="muted small dkRhEmpty">${dkRollHist.length ? 'No rolls match this filter yet.' : 'No rolls yet.'}</div>`;
   return `<div class="dkRhList">${list.map(h => `<div class="dkRh ${h.cid === me ? 'mine' : ''}">
