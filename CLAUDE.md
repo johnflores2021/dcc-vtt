@@ -136,6 +136,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - Darkness is the norm in the dungeon (GM): generated maps start at 100% darkness; sunlit areas only start to matter from
   Floor 3. The generator's Darkness slider (✏️ Edit) sets the map on the board as you drag: 67%+ Dark, 34-66% Dim, below
   Lit (the rules' three levels), and how dark it looks within that band.
+- Light is seen at any range, but only the lit squares in a crawler's line of sight; the rest stays hidden until they see it.
+  A Mob standing in light they can see is visible at any range (GM confirmed, Dec 2026).
 
 **Traps**
 - Trap detection is automatic only (no manual Search): every crawler gets one passive roll per trap, untrained at
