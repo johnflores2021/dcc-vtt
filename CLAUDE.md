@@ -186,6 +186,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   🛡️ Evade (1 Action) and Pass (take it). Picking either closes it for that step; the Evade roll goes to the 🎲 Rolls box.
   🦶 Step 10 ft and 📢 Taunt (trained, or untrained at Disadvantage) sit in the banner as optional extras. On the Tutorial
   Floors an untrained Taunt is enough to keep a crawler from auto-locking. Not docked: it's meant to grab attention.
+- **Interrupts on the deck (v.0454):** 🛡 Shield Block on the 🛠 Skills bar is the real Interrupt in Step 2 (React): 1 Action, a
+  Block roll per physical attack coming in (as in the Incoming banner), not a generic Check. A refused deck action tells
+  the deck why (`deckTry`).
 - **Player deck, Inspect:** information only, no action buttons. It opens on the crawler's current or last target. Tapping
   your own token never jumps to Inspect; tapping any other token does.
 - **Tokens:** sized to sit inside their square (v.0422: with the Game Show base, whose art is 126% of the token, a 1×1
@@ -206,6 +209,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   only, the rules still say Lit); library maps keep their own painted light. Combat mode only, as before.
   v.0432: light glow and darkness sit under the fog, and players only see light where a crawler can currently see; a torch in
   a room they've only explored shows as a dim, unlit body with no flame.
+  v.0454: the saferoom's blue dotted outline is drawn under the fog too (it showed through fog before).
   v.0454: the light glow on players' screens is clipped to the squares a crawler sees right now; out of sight, no light.
   v.0433: the move-area overlay fades with each square's light (full in light, ~half in dim, faint in darkness) so the
   ground stays visible; outlines stay readable. Water is drawn still (`WATER_ANIM = false` in `0740-liquids.js`): the animated

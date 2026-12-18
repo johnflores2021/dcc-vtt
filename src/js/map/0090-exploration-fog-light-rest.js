@@ -266,6 +266,8 @@ function geomClick(e, right) {
     return mutate(() => { state.lights.push({ id: uid(), x: Math.round(px * 2) / 2, y: Math.round(py * 2) / 2, r: lightPreset.r, color: lightPreset.color, name: nm, fx: lightPreset.fx || undefined }); });
   }
 }
+/* v.0454 (GM: rooms with blue dotted lines showed out of sight): this is the saferoom's outline. It's now drawn in the glow
+   layer under the fog (0220), so players only see it where the fog is lifted, like the rest of the map. */
 function safeSVG() {
   if (!state.safe.length) return '';
   const m = state.map, c = m.cell, set = new Set(state.safe); let g = '';

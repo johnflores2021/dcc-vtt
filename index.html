@@ -2138,6 +2138,8 @@ function geomClick(e, right) {
     return mutate(() => { state.lights.push({ id: uid(), x: Math.round(px * 2) / 2, y: Math.round(py * 2) / 2, r: lightPreset.r, color: lightPreset.color, name: nm, fx: lightPreset.fx || undefined }); });
   }
 }
+/* v.0454 (GM: rooms with blue dotted lines showed out of sight): this is the saferoom's outline. It's now drawn in the glow
+   layer under the fog (0220), so players only see it where the fog is lifted, like the rest of the map. */
 function safeSVG() {
   if (!state.safe.length) return '';
   const m = state.map, c = m.cell, set = new Set(state.safe); let g = '';
@@ -3156,9 +3158,9 @@ function renderBoard() {
   renderFog();
   const svg = $('#overlay'); svg.setAttribute('width', W); svg.setAttribute('height', H);
   { let gl = $('#glowLayer'); if (!gl) { gl = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); gl.id = 'glowLayer'; $('#fog').before(gl); } // v.0432: light glow under the fog
-    gl.setAttribute('width', W); gl.setAttribute('height', H); const gh = lightGlowSVG(); if (gl.dataset.h !== gh) { gl.innerHTML = gh; gl.dataset.h = gh; } }
+    gl.setAttribute('width', W); gl.setAttribute('height', H); const gh = lightGlowSVG() + safeSVG(); if (gl.dataset.h !== gh) { gl.innerHTML = gh; gl.dataset.h = gh; } }
   checkAnnounce();
-  let s = safeSVG() + geomSVG() + rulerSVG() + ((!IS_PLAYER || (state.combat.active && state.combat.step >= 1)) ? declsSVG() : '');
+  let s = geomSVG() + rulerSVG() + ((!IS_PLAYER || (state.combat.active && state.combat.step >= 1)) ? declsSVG() : '');
   s += moveRingsSVG();
   const a = tok(state.sel.attacker), b = tok(state.sel.target);
   const ctr = t => ({ x: m.offX + (t.x + t.size / 2) * c, y: m.offY + (t.y + t.size / 2) * c });
@@ -12254,6 +12256,12 @@ function deckNote(t, text) {
   if (!t || !text) return;
   (state.deckNotes = state.deckNotes || {})[t.id] = { id: uid(), text: String(text).replace(/\s*\((?:Hold Alt|Alt-drag)[^)]*\)/g, '').slice(0, 220), at: Date.now() };
 }
+function deckTry(t, fn, what) { // v.0454: run a deck action on the GM side; if it's refused, the GM screen's reason goes to that deck
+  const said = [], t0 = toast; toast = (s, ...a) => { said.push(s); return t0(s, ...a); };
+  let r; try { r = fn(); } finally { toast = t0; }
+  if (r === false && t) deckNote(t, `${what ? what + ': ' : ''}${said.length ? said[said.length - 1] : 'not possible right now.'}`);
+  return r;
+}
 function deckClaimOK(m) { // same check as every other deck request: only the deck (and online account) that claimed the crawler
   const t = tok(m && m.crawlerId), cl = t && (state.claims || {})[t.id];
   if (!t || t.kind !== 'crawler' || !cl || !m.dev || cl.dev !== m.dev) return null;
@@ -17598,7 +17606,7 @@ atkTabsHTML = function (t, deck) {
   return `<div class="row chips atkTabs" style="margin:2px 0 6px">${B('hot', `⚡ Hotlist (${nHot})`)}${nOther ? B('other', `📚 Everything else (${nOther})`) : ''}${nSk ? B('skills', `🛠 Skills (${nSk})`) : ''}</div>${cur === 'skills' ? skillsBarHTML(t, deck) : ''}`;
 };
 act = (orig => function (name, id, el) {
-  if (name === 'skillUse') { const t = tok(id), k = el && el.dataset.k; if (t && k) useSkillSlot(t, k); return; }
+  if (name === 'skillUse') { const t = tok(id), k = el && el.dataset.k; if (t && k && low(k) === 'shield block') { mutate(() => doShieldBlock(t)); return; } if (t && k) useSkillSlot(t, k); return; } // v.0454: Shield Block is the real Interrupt
   return orig.apply(this, arguments);
 })(act);
 // the "No attacks." line under an empty list isn't true on the Skills tab
@@ -24111,7 +24119,10 @@ renderDeck = (orig => function () { // sit on the same row as the other action i
 handleRequest = (orig => function (m) {
   if (m && m.kind === 'deckSkill') { const t = deckClaimOK(m), ref = low(m.ref || '');
     if (t && ref === 'stealth') return orig.call(this, { ...m, kind: t.sneak ? 'deckUnsneak' : 'deckSneak' });
-    if (t && ref === low(DT)) return orig.call(this, { ...m, kind: 'deckDoubleTap', on: !dtOn(t) }); }
+    if (t && ref === low(DT)) return orig.call(this, { ...m, kind: 'deckDoubleTap', on: !dtOn(t) });
+    /* v.0454 (GM request): Shield Block is an Interrupt, so its Skills icon does the real thing in Step 2 (React): one Block roll per
+       physical attack coming at them (doShieldBlock, 1265), not a generic Check. Anything that stops it is told to the deck. */
+    if (t && ref === 'shield block') { mutate(() => deckTry(t, () => doShieldBlock(t), 'Shield Block')); return; } }
   return orig.apply(this, arguments);
 })(handleRequest);
 /* ---------- v.0305 (GM note): a Natural 1 clears the card ----------
@@ -27870,6 +27881,17 @@ scenario('Seeing', 'Sneaking in the dark next to a Mob in the fight', 'Testy fig
   T.check('it was a roll', !!hr.label, hr.label); T.check('one Action spent', c.actions === 1, c.actions);
   T.check('plain d20 (Disadvantage and Advantage cancel)', !hr.dis && /Advantage: it can.t see them in the dark/.test(hr.label || ''), hr.label);
   T.check('two Disadvantages beat one Advantage', combineModes(['dis', 'dis', 'adv']) === 'dis' && combineModes(['adv', 'dis']) === 'normal');
+});
+/* ---------- v.0454 (GM request) ---------- */
+scenario('Crawlers', '🛡 Shield Block from the Skills bar in React', 'A Goblin swings at Testy, who holds a shield. In Step 2 (React) her player taps Shield Block on the deck’s 🛠 Skills bar: it is the real Interrupt (1 Action, a Block roll against the attack), not just a Check for the GM.', async T => {
+  T.board({ cols: 14, rows: 10 }); const t = T.crawler({ name: 'Testy', x: 5, y: 5, actions: 3, skills: [{ name: 'Shield Block', rank: 1 }] }), g = T.mob({ name: 'Goblin', x: 6, y: 5 }); T.show();
+  const sh = normItem({ id: 'sh1', name: 'Wooden Shield', shield: true, hands: 1, slot: 'hand' }); t.inventory.push(sh); t.equip = { ...(t.equip || {}), handL: 'sh1' };
+  mutate(() => { state.claims = state.claims || {}; state.claims[t.id] = { dev: 'scn' }; });
+  await T.fight(g); while (state.combat.step !== 1) await T.next(1);
+  T.check('a Goblin attack is coming at Testy', incomingFor(t).length > 0);
+  const a0 = t.actions; handleRequest({ kind: 'deckSkill', ref: 'Shield Block', crawlerId: t.id, dev: 'scn' }); await T.wait(300);
+  T.check('one Action spent', t.actions === a0 - 1, `${a0} → ${t.actions}`);
+  T.check('the Block is rolled against the attack', Object.keys(state.blocks || {}).some(k => k.endsWith(':' + t.id)));
 });
 /* ---------- v.0439 (GM request): crawlers see the dice for the damage a Mob does to them ----------
    Until now only a crawler's own attacks (and traps) showed damage dice; a Mob's hit just changed the Health Bar. Now, when a

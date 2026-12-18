@@ -40,7 +40,7 @@ atkTabsHTML = function (t, deck) {
   return `<div class="row chips atkTabs" style="margin:2px 0 6px">${B('hot', `⚡ Hotlist (${nHot})`)}${nOther ? B('other', `📚 Everything else (${nOther})`) : ''}${nSk ? B('skills', `🛠 Skills (${nSk})`) : ''}</div>${cur === 'skills' ? skillsBarHTML(t, deck) : ''}`;
 };
 act = (orig => function (name, id, el) {
-  if (name === 'skillUse') { const t = tok(id), k = el && el.dataset.k; if (t && k) useSkillSlot(t, k); return; }
+  if (name === 'skillUse') { const t = tok(id), k = el && el.dataset.k; if (t && k && low(k) === 'shield block') { mutate(() => doShieldBlock(t)); return; } if (t && k) useSkillSlot(t, k); return; } // v.0454: Shield Block is the real Interrupt
   return orig.apply(this, arguments);
 })(act);
 // the "No attacks." line under an empty list isn't true on the Skills tab

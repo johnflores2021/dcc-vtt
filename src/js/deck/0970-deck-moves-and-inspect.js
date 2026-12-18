@@ -5,6 +5,12 @@ function deckNote(t, text) {
   if (!t || !text) return;
   (state.deckNotes = state.deckNotes || {})[t.id] = { id: uid(), text: String(text).replace(/\s*\((?:Hold Alt|Alt-drag)[^)]*\)/g, '').slice(0, 220), at: Date.now() };
 }
+function deckTry(t, fn, what) { // v.0454: run a deck action on the GM side; if it's refused, the GM screen's reason goes to that deck
+  const said = [], t0 = toast; toast = (s, ...a) => { said.push(s); return t0(s, ...a); };
+  let r; try { r = fn(); } finally { toast = t0; }
+  if (r === false && t) deckNote(t, `${what ? what + ': ' : ''}${said.length ? said[said.length - 1] : 'not possible right now.'}`);
+  return r;
+}
 function deckClaimOK(m) { // same check as every other deck request: only the deck (and online account) that claimed the crawler
   const t = tok(m && m.crawlerId), cl = t && (state.claims || {})[t.id];
   if (!t || t.kind !== 'crawler' || !cl || !m.dev || cl.dev !== m.dev) return null;

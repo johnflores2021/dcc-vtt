@@ -64,6 +64,9 @@ renderDeck = (orig => function () { // sit on the same row as the other action i
 handleRequest = (orig => function (m) {
   if (m && m.kind === 'deckSkill') { const t = deckClaimOK(m), ref = low(m.ref || '');
     if (t && ref === 'stealth') return orig.call(this, { ...m, kind: t.sneak ? 'deckUnsneak' : 'deckSneak' });
-    if (t && ref === low(DT)) return orig.call(this, { ...m, kind: 'deckDoubleTap', on: !dtOn(t) }); }
+    if (t && ref === low(DT)) return orig.call(this, { ...m, kind: 'deckDoubleTap', on: !dtOn(t) });
+    /* v.0454 (GM request): Shield Block is an Interrupt, so its Skills icon does the real thing in Step 2 (React): one Block roll per
+       physical attack coming at them (doShieldBlock, 1265), not a generic Check. Anything that stops it is told to the deck. */
+    if (t && ref === 'shield block') { mutate(() => deckTry(t, () => doShieldBlock(t), 'Shield Block')); return; } }
   return orig.apply(this, arguments);
 })(handleRequest);

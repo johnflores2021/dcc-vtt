@@ -105,3 +105,14 @@ scenario('Seeing', 'Sneaking in the dark next to a Mob in the fight', 'Testy fig
   T.check('plain d20 (Disadvantage and Advantage cancel)', !hr.dis && /Advantage: it can.t see them in the dark/.test(hr.label || ''), hr.label);
   T.check('two Disadvantages beat one Advantage', combineModes(['dis', 'dis', 'adv']) === 'dis' && combineModes(['adv', 'dis']) === 'normal');
 });
+/* ---------- v.0454 (GM request) ---------- */
+scenario('Crawlers', '🛡 Shield Block from the Skills bar in React', 'A Goblin swings at Testy, who holds a shield. In Step 2 (React) her player taps Shield Block on the deck’s 🛠 Skills bar: it is the real Interrupt (1 Action, a Block roll against the attack), not just a Check for the GM.', async T => {
+  T.board({ cols: 14, rows: 10 }); const t = T.crawler({ name: 'Testy', x: 5, y: 5, actions: 3, skills: [{ name: 'Shield Block', rank: 1 }] }), g = T.mob({ name: 'Goblin', x: 6, y: 5 }); T.show();
+  const sh = normItem({ id: 'sh1', name: 'Wooden Shield', shield: true, hands: 1, slot: 'hand' }); t.inventory.push(sh); t.equip = { ...(t.equip || {}), handL: 'sh1' };
+  mutate(() => { state.claims = state.claims || {}; state.claims[t.id] = { dev: 'scn' }; });
+  await T.fight(g); while (state.combat.step !== 1) await T.next(1);
+  T.check('a Goblin attack is coming at Testy', incomingFor(t).length > 0);
+  const a0 = t.actions; handleRequest({ kind: 'deckSkill', ref: 'Shield Block', crawlerId: t.id, dev: 'scn' }); await T.wait(300);
+  T.check('one Action spent', t.actions === a0 - 1, `${a0} → ${t.actions}`);
+  T.check('the Block is rolled against the attack', Object.keys(state.blocks || {}).some(k => k.endsWith(':' + t.id)));
+});
