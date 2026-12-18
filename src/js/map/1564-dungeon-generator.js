@@ -20,7 +20,7 @@ const GEN_PX = 56; // pixels per square in the generated picture (kept modest so
 const GEN_SLIDERS = [['w', 'Width', 14, 60, 1, 32, 'sq'], ['h', 'Height', 10, 44, 1, 22, 'sq'], ['rooms', 'Rooms', 2, 24, 1, 8, ''], ['roomMax', 'Room size', 4, 12, 1, 7, 'sq'],
   ['shapes', 'Odd room shapes', 0, 100, 5, 40, '%'], ['hallW', 'Hallway width', 1, 3, 1, 1, 'sq'], ['loops', 'Extra hallways', 0, 100, 5, 30, '%'], ['doors', 'Doors', 0, 100, 5, 70, '%'],
   ['features', 'Pillars & rubble', 0, 100, 5, 30, '%'], ['water', 'Pools', 0, 100, 5, 20, '%'], ['flood', 'Flooded rooms', 0, 100, 5, 0, '%'], ['deep', 'Deep water', 0, 100, 5, 0, '%'], ['treasure', 'Treasure', 0, 12, 1, 3, ''], ['boxes', 'Loot boxes', 0, 6, 1, 1, ''],
-  ['traps', 'Traps', 0, 12, 1, 2, ''], ['cover', 'Cover', 0, 12, 1, 3, ''], ['torches', 'Torches', 0, 20, 1, 6, '']];
+  ['traps', 'Traps', 0, 12, 1, 2, ''], ['cover', 'Cover', 0, 12, 1, 3, ''], ['torches', 'Torches', 0, 20, 1, 6, ''], ['dark', 'Darkness', 0, 100, 5, 100, '%']];
 /* v.0409 (GM request): biomes. Each picks its tile art (assets/tiles/<tiles>/; until a biome has its own Gemini sheets it tints the
    stone set), its default layout, its liquid for pools, and the cover objects it scatters. */
 const GEN_THEMES = {
@@ -31,7 +31,7 @@ const GEN_THEMES = {
   hell: { label: 'Hellfire', organic: true, tiles: 'hell', filter: 'sepia(.6) hue-rotate(-35deg) saturate(2.2) brightness(.85)', layout: 'caves', liquid: 'lava', cover: ['Stone Sarcophagus'] },
   ice: { label: 'Frozen', organic: true, tiles: 'ice', filter: 'hue-rotate(170deg) saturate(.7) brightness(1.15)', layout: 'mixed', liquid: 'deep', cover: [] } };
 const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves', 'Caves'], ['maze', 'Maze'], ['mixed', 'Dungeon + caves']];
-let genUI = { adv: false, min: false, theme: 'stone', layout: 'auto', light: 'bright', corner: 'posts', stairs: true, safe: true, seed: '', ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])) };
+let genUI = { adv: false, min: false, theme: 'stone', layout: 'auto', corner: 'posts', stairs: true, safe: true, seed: '', ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])) };
 function genRng(seed) { // seeded random numbers (mulberry32 on a hash of the seed text)
   let h = 1779033703 ^ String(seed).length; for (const ch of String(seed)) { h = Math.imul(h ^ ch.charCodeAt(0), 3432918353); h = h << 13 | h >>> 19; }
   let a = h >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -454,7 +454,7 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
       for (let y = c[1] - rad; y <= c[1] + rad; y++) for (let x = c[0] - rad; x <= c[0] + rad; x++) if (fl(x, y) && (x - c[0]) ** 2 + (y - c[1]) ** 2 <= rad * rad + .5 && !(L.special && L.special.has(`${x},${y}`)))
         paint(x, y, B.liquid); });
     state.fog.waterFine = Fm; syncWaterSquares(); }
-  state.fog.ambient = o.light || 'bright';
+  genSetDark(o.dark == null ? 100 : o.dark); // v.0430: dungeons are dark by default (GM); the Darkness slider sets it
   /* v.0427 (GM request): torches with art. Wall torches now go on any wall of a room (they were only on top walls), now and
      then in a room's corner, and about one in six is a free-standing brazier or fire bowl in the room. Each light keeps a
      `sprite` (art, which way it faces, where it sits) that 1567-gen-lights draws on top of the map; the light itself sits
@@ -501,7 +501,17 @@ function genApply(o) {
   });
 }
 // ---- GM UI (v.0407): Edit opens on the generator; the hand-building tools are behind 🛠 Advanced edit ----
+/* ---------- v.0430 (GM request): darkness is the norm. Floors 1-2 are torch-lit dungeons (sunlit areas only matter from Floor
+   3), so a generated map starts at 100% darkness, and the generator's Darkness slider (in ✏️ Edit) changes the map on the
+   board as you drag it. The slider sets both the rules and the look: 67%+ is Dark, 34-66% Dim, below that Lit (the light
+   rules only know those three, lightLevelAt), and within a band it sets how dark the screens look (renderDarkness). ---------- */
+const darkAmbient = pct => pct >= 67 ? 'dark' : pct >= 34 ? 'dim' : 'bright';
+function genSetDark(pct, local) {
+  pct = clamp(num(pct, 100), 0, 100); state.fog.darkPct = pct; state.fog.ambient = darkAmbient(pct);
+  if (local) { try { renderBoard(); } catch (e) {} }
+}
 function genPanelHTML() {
+  if (state.fog && state.fog.darkPct != null) genUI.dark = state.fog.darkPct; // the slider shows the map on the board
   if (state.mode === 'explore') return `<div class="mt-bar mt-sub gen-ins gen-panel"><b class="mt-note">🎲 Floor generator: Explore mode is under construction. Switch to the battle map to generate a battle space, or use 🛠 Advanced edit.</b></div>`;
   if (genUI.min) return `<div class="mt-bar mt-sub gen-ins gen-panel gen-min"><b class="genHeadB">🎲 Generator</b><span class="mt-note">${esc((GEN_THEMES[genUI.theme] || {}).label || '')} · seed ${esc(genUI.seed || '–')} · ${genUI.w}×${genUI.h} · ${genUI.rooms} rooms</span><span class="grow"></span>
     <button class="mt-btn" data-act="genReroll" title="New seed, same settings, generate">🔀 Reroll</button><button class="mt-btn" data-act="genMin" title="Show the settings">▾ Settings</button></div>`;
@@ -511,7 +521,6 @@ function genPanelHTML() {
     <div class="genFoot"><label class="genLbl">Biome <select class="mt-sel" data-gensel="theme">${Object.entries(GEN_THEMES).map(([k, t]) => `<option value="${k}" ${genUI.theme === k ? 'selected' : ''}>${t.label}</option>`).join('')}</select></label>
       <label class="genLbl">Layout <select class="mt-sel" data-gensel="layout">${GEN_LAYOUTS.map(([k, l]) => `<option value="${k}" ${genUI.layout === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="genLbl">Corners <select class="mt-sel" data-gensel="corner">${[['posts', 'Posts'], ['bevel', 'Bevelled'], ['towers', 'Towers'], ['chamfer', 'Angled'], ['mixed', 'Mixed']].map(([k, l]) => `<option value="${k}" ${genUI.corner === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <label class="genLbl">Light <select class="mt-sel" data-gensel="light">${[['bright', 'Lit'], ['dim', 'Dim'], ['dark', 'Dark']].map(([k, l]) => `<option value="${k}" ${genUI.light === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk"><input type="checkbox" data-genchk="safe" ${genUI.safe ? 'checked' : ''}> ⛺ Saferoom</label></div>
     <div class="genFoot">
       <input class="mt-sel" data-genseed="1" value="${esc(genUI.seed)}" placeholder="seed" size="9" title="Same seed + same settings = the same map"><button class="mt-btn" data-act="genReseed" title="New random seed">🔀 New seed</button>
@@ -544,10 +553,12 @@ if (!IS_PLAYER) {
   })(act);
   document.addEventListener('input', e => {
     const r = e.target.closest && e.target.closest('[data-gensl]');
+    if (r && r.dataset.gensl === 'dark') { genUI.dark = num(r.value); genSetDark(genUI.dark, true); }
     if (r) { const k = r.dataset.gensl, d = GEN_SLIDERS.find(x => x[0] === k); genUI[k] = num(r.value); const v = document.querySelector(`[data-genval="${k}"]`); if (v) v.textContent = genUI[k] + (d[6] ? ' ' + d[6] : ''); return; }
     const s = e.target.closest && e.target.closest('[data-genseed]'); if (s) genUI.seed = s.value.trim();
   });
-  document.addEventListener('change', e => { const s = e.target.closest && e.target.closest('[data-gensel]'); if (s) genUI[s.dataset.gensel] = s.value;
+  document.addEventListener('change', e => { const d = e.target.closest && e.target.closest('[data-gensl="dark"]'); if (d) mutate(() => genSetDark(num(d.value))); // send the new darkness to the players when the GM lets go
+    const s = e.target.closest && e.target.closest('[data-gensel]'); if (s) genUI[s.dataset.gensel] = s.value;
     const c = e.target.closest && e.target.closest('[data-genchk]'); if (c) genUI[c.dataset.genchk] = c.checked; });
 }
 document.head.insertAdjacentHTML('beforeend', `<style>

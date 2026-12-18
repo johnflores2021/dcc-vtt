@@ -117,6 +117,11 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - Noise (house rule, kept light): very loud noise pulls Mobs in aggressively; quieter noise makes them investigate the source
   without knowing exactly where it came from.
 
+**Light**
+- Darkness is the norm in the dungeon (GM): generated maps start at 100% darkness; sunlit areas only start to matter from
+  Floor 3. The generator's Darkness slider (✏️ Edit) sets the map on the board as you drag: 67%+ Dark, 34-66% Dim, below
+  Lit (the rules' three levels), and how dark it looks within that band.
+
 **Traps**
 - Trap detection is automatic only (no manual Search): every crawler gets one passive roll per trap, untrained at
   Disadvantage, no skill marks from passive rolls, no rerolls from moving around.

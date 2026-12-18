@@ -94,7 +94,7 @@ function surpriseAttack(c) {
 
 function envAct(name, id) {
   if (name === 'mobEdge') { const [mid, v] = id.split('|'); mutate(() => { const m = tok(mid); if (m) { m.edge = v === 'normal' ? 'none' : v; log(`${m.name}: ${v === 'adv' ? 'Advantage' : v === 'dis' ? 'Disadvantage' : 'no edge'} from the environment.`); } }); return true; }
-  if (name === 'ambient') { mutate(() => { state.fog.ambient = id; log(`Map light set to ${AMBIENT.find(a => a[0] === id)[1].slice(3)}.`); }); return true; }
+  if (name === 'ambient') { mutate(() => { state.fog.ambient = id; state.fog.darkPct = id === 'dark' ? 100 : id === 'dim' ? 50 : 0; /* v.0430: keep the Darkness slider in step */ log(`Map light set to ${AMBIENT.find(a => a[0] === id)[1].slice(3)}.`); }); return true; }
   if (name === 'tokFlag') { const [tid, k] = id.split('|'); mutate(() => { const t = tok(tid); if (t) t[k] = !t[k]; }); return true; }
   return false;
 }
@@ -116,11 +116,14 @@ function renderDarkness() {
   const board = $('#board'), tokensEl = $('#tokens'); if (!board || !tokensEl) return;
   let cv = $('#darkLayer'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'darkLayer'; ($('#fxUnder') || tokensEl).before(cv); }
   const m = state.map, W = boardW(), H = boardH(), amb = state.mode === 'combat' ? ambientLight() : 'bright';
-  const mood = amb === 'bright' && m.gen && (state.lights || []).length && state.mode === 'combat';
-  const sig = JSON.stringify([amb, mood, state.lights, state.walls, m.cell, m.offX, m.offY, W, H, state.fog && state.fog.elev]); if (sig === darkSig) return; darkSig = sig;
+  const pct = state.fog && state.fog.darkPct != null ? num(state.fog.darkPct) : null; // v.0430: the Darkness slider (generated maps)
+  const mood = amb === 'bright' && m.gen && (pct == null ? (state.lights || []).length : pct > 0) && state.mode === 'combat';
+  const sig = JSON.stringify([amb, mood, pct, state.lights, state.walls, m.cell, m.offX, m.offY, W, H, state.fog && state.fog.elev]); if (sig === darkSig) return; darkSig = sig;
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
   const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H); if (amb === 'bright' && !mood) return;
-  const P = IS_PLAYER, base = amb === 'dark' ? (P ? .82 : .55) : amb === 'dim' ? (P ? .42 : .3) : (P ? .3 : .18), dimLv = amb === 'bright' ? base * .5 : (P ? .42 : .3);
+  const P = IS_PLAYER; let base = amb === 'dark' ? (P ? .82 : .55) : amb === 'dim' ? (P ? .42 : .3) : (P ? .3 : .18), dimLv = amb === 'bright' ? base * .5 : (P ? .42 : .3);
+  if (pct != null) { base = (P ? .94 : .6) * pct / 100; dimLv = Math.min(base, (P ? .42 : .3) * Math.min(1, pct / 50)); } // the slider: 100% is nearly black for players
+  if (base <= 0) return;
   const c = m.cell, X = v => m.offX + v * c, Y = v => m.offY + v * c;
   ctx.fillStyle = `rgba(3,3,9,${base})`; ctx.fillRect(0, 0, W, H);
   ctx.globalCompositeOperation = 'destination-out';
