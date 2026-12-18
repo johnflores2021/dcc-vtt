@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0457</title>
+<title>DCC VTT — Combat Core v.0458</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -2058,24 +2058,30 @@ function lightReach(L, R) {
 /* ---------- v.0432 (GM report: crawlers saw light effects in places they have no line of sight to) ----------
    The light glow used to sit in #overlay, which is drawn above the fog, so a torch's glow showed through unexplored fog.
    The glow now has its own layer (#glowLayer) placed under the fog canvas, so fog hides it like everything else on the map. */
+/* v.0458 (GM pick: light by square): the warm glow follows the same per-square rules light as the darkness (lightGrid, 0610):
+   bright squares get a warm tint in their light's colour, dim ones a fainter one, stretched smoothly so it blends over about
+   half a square. No more circles cut by walls (they made hard cones). Players only get glow where a crawler sees right now. */
+let GLOW = { sig: '', url: '' };
 function lightGlowSVG() {
-  const m = state.map, c = m.cell; let g = '';
-  /* v.0454 (GM report: a light pool stayed glowing after the crawlers lost sight of it): on players' screens the glow is clipped
-     to the squares a crawler can see right now, like the darkness layer. Explored squares out of sight keep no light. */
-  let clip = '';
-  if (IS_PLAYER && state.fog && state.fog.on) { let seen = null; try { seen = litCells(); } catch (e) {}
-    const d = [...(seen || [])].map(k => { const [x, y] = k.split(',').map(Number); return `M${(m.offX + (x - .25) * c).toFixed(1)} ${(m.offY + (y - .25) * c).toFixed(1)}h${(c * 1.5).toFixed(1)}v${(c * 1.5).toFixed(1)}h${(-c * 1.5).toFixed(1)}Z`; }).join('');
-    g += `<defs><clipPath id="glowSeen"><path d="${d || 'M0 0'}"/></clipPath></defs>`; clip = ' clip-path="url(#glowSeen)"'; }
-  g += `<g${clip}>`;
-  for (const L of state.lights || []) { // a soft glow everyone sees (v.0429: a warmer, brighter core, for more dramatic light)
-    const id = 'lg' + String(L.id || L.x + '_' + L.y).replace(/[^\w]/g, ''), r = num(L.r, 4) * c;
-    const poly = lightReach(L, num(L.r, 4)).map(([px, py]) => `${(m.offX + px * c).toFixed(1)},${(m.offY + py * c).toFixed(1)}`).join(' '); // v.0260: the glow stops at walls
-    g += `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${esc(L.color)}" stop-opacity=".34"/><stop offset=".35" stop-color="${esc(L.color)}" stop-opacity=".16"/><stop offset="1" stop-color="${esc(L.color)}" stop-opacity="0"/></radialGradient><clipPath id="${id}c"><polygon points="${poly}"/></clipPath></defs>
-      <g clip-path="url(#${id}c)"><circle cx="${m.offX + L.x * c}" cy="${m.offY + L.y * c}" r="${r}" fill="url(#${id})">${lightAnimSVG(L, r)}</circle></g>`;
+  const m = state.map, c = m.cell; if (!(state.lights || []).length || typeof lightGrid !== 'function') return '';
+  const G = lightGrid(), { cols, rows } = G; let seen = null;
+  if (IS_PLAYER && state.fog && state.fog.on) { try { seen = litCells(); } catch (e) {} }
+  const sig = JSON.stringify([LGRID.sig, seen ? [...seen].sort() : 0]);
+  if (GLOW.sig !== sig) {
+    const cv = document.createElement('canvas'); cv.width = cols; cv.height = rows; const g = cv.getContext('2d'), img = g.createImageData(cols, rows), d = img.data;
+    for (let i = 0; i < cols * rows; i++) { const lv = G.lv[i], col = G.col[i]; if (!col || !lv) continue; const x = i % cols, y = (i / cols) | 0; if (seen && !seen.has(CK(x, y))) continue;
+      const h = String(col).replace('#', ''), n = parseInt(h.length === 3 ? h.split('').map(ch => ch + ch).join('') : h, 16) || 0xffb057, o = i * 4;
+      d[o] = n >> 16 & 255; d[o + 1] = n >> 8 & 255; d[o + 2] = n & 255; d[o + 3] = Math.round(255 * (lv === 2 ? .06 + .34 * G.near[i] * G.near[i] * 1.6 : .04 + .06 * G.near[i])); } // a warm core round each light, fading out
+    g.putImageData(img, 0, 0); GLOW = { sig, url: cv.toDataURL() };
   }
-  g += '</g>';
-  return g;
+  return `<image class="glowImg" href="${GLOW.url}" x="${m.offX}" y="${m.offY}" width="${cols * c}" height="${rows * c}" preserveAspectRatio="none" style="filter:blur(${Math.max(1, c * .18).toFixed(1)}px)"/>`;
 }
+document.head.insertAdjacentHTML('beforeend', `<style>
+  /* the light still lives: a slow, gentle flicker of the warm glow (torches' flames are still images, v.0443) */
+  #glowLayer .glowImg { animation: glowFlick 3.2s ease-in-out infinite }
+  @keyframes glowFlick { 0%, 100% { opacity: 1 } 23% { opacity: .9 } 41% { opacity: .97 } 63% { opacity: .86 } 81% { opacity: .95 } }
+  @media (prefers-reduced-motion: reduce) { #glowLayer .glowImg { animation: none } }
+</style>`);
 function geomSVG() {
   const m = state.map, c = m.cell; let g = '';
   const tool = boardMode && [...LINE_KINDS, 'door', 'light'].includes(boardMode.kind);
@@ -8063,6 +8069,24 @@ function envFlagsHTML(t) {
    get a light mood shade when the map is Lit and has lights in it, so torches read as torches; it's only a look (the
    rules still treat Lit as Lit), and library maps are left as painted. Players see it darker than the GM. */
 let darkSig = '';
+// v.0458: every square's light by the rules, once per change: lv 2 bright, 1 dim, 0 dark (from torches when the map is Lit, so
+// generated maps' mood shade still shows the pools), and the colour of the light that lights it (for the warm glow)
+let LGRID = { sig: '', v: null };
+function lightGrid() {
+  const { cols, rows } = gridDims(), amb = state.mode === 'combat' ? ambientLight() : 'bright';
+  const sig = JSON.stringify([cols, rows, amb, state.lights, state.walls, state.fog && state.fog.elev, state.mode]); if (LGRID.sig === sig) return LGRID.v;
+  const lv = new Int8Array(cols * rows), col = new Array(cols * rows).fill(null), near = new Float32Array(cols * rows), walls = sightWalls();
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const px = x + .5, py = y + .5; let best = amb === 'bright' ? 0 : amb === 'dim' ? 1 : 0, bc = null, torch = 0, nf = 0;
+    for (const L of state.lights || []) {
+      const r = num(L.r, 4), dd = Math.hypot(px - L.x, py - L.y); if (dd > 2 * r) continue;
+      const l = dd <= r ? 2 : 1, f = 1 - dd / (2 * r); if ((l < torch || (l === torch && f <= nf)) || !clearSight(L.x, L.y, px, py, walls) || elevBlockZ(L.x, L.y, lightZ(L), px, py, elevAt(px, py) + .05)) continue;
+      torch = l; nf = f; bc = L.color || '#ffb057';
+    }
+    const i = y * cols + x; lv[i] = amb === 'bright' ? torch : Math.max(best, torch); col[i] = torch ? bc : null; near[i] = nf;
+  }
+  LGRID = { sig, v: { cols, rows, lv, col, near } }; return LGRID.v;
+}
 function renderDarkness() {
   const board = $('#board'), tokensEl = $('#tokens'); if (!board || !tokensEl) return;
   let cv = $('#darkLayer'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'darkLayer'; } if (cv.nextSibling !== $('#glowLayer') && $('#glowLayer')) $('#glowLayer').before(cv); else if (!cv.parentNode) ($('#fog') || tokensEl).before(cv); // v.0432: under the fog
@@ -8076,33 +8100,22 @@ function renderDarkness() {
   const P = IS_PLAYER; let base = amb === 'dark' ? (P ? .82 : .55) : amb === 'dim' ? (P ? .42 : .3) : (P ? .3 : .18), dimLv = amb === 'bright' ? base * .5 : (P ? .42 : .3);
   if (pct != null) { base = (P ? .94 : .6) * pct / 100; dimLv = Math.min(base, (P ? .42 : .3) * Math.min(1, pct / 50)); } // the slider: 100% is nearly black for players
   if (base <= 0) return;
-  const c = m.cell, X = v => m.offX + v * c, Y = v => m.offY + v * c;
-  ctx.fillStyle = `rgba(3,3,9,${base})`; ctx.fillRect(0, 0, W, H);
-  ctx.globalCompositeOperation = 'destination-out';
-  const atR = Math.max(0, Math.min(1, 1 - dimLv / base)); // how much darkness is taken away at the light's radius (dim there)
-  for (const L of state.lights || []) {
-    const r = num(L.r, 4), poly = lightReach(L, 2 * r); if (!poly || !poly.length) continue;
-    ctx.save(); ctx.beginPath(); poly.forEach(([px, py], i) => i ? ctx.lineTo(X(px), Y(py)) : ctx.moveTo(X(px), Y(py))); ctx.closePath(); ctx.clip();
-    const g = ctx.createRadialGradient(X(L.x), Y(L.y), 0, X(L.x), Y(L.y), 2 * r * c);
-    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.38, 'rgba(0,0,0,.97)'); g.addColorStop(.5, `rgba(0,0,0,${atR})`); g.addColorStop(.78, `rgba(0,0,0,${atR * .45})`); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g; ctx.fillRect(X(L.x - 2 * r), Y(L.y - 2 * r), 4 * r * c, 4 * r * c); ctx.restore();
+  /* ---------- v.0458 (GM pick: "light by square, softened") ----------
+     The darkness is no longer soft circles cut by walls (they made hard light cones through doorways and could disagree with the
+     rules). Each square is shaded by its rules light level (lightGrid: bright = clear, dim = half dark, dark = full), drawn one
+     pixel per square and stretched smoothly onto the board, so the edges blend over about half a square. What you see is what
+     the rules use. Players: squares no crawler can see right now stay fully dark. */
+  const c = m.cell, G = lightGrid(), { cols, rows } = G;
+  const small = document.createElement('canvas'); small.width = cols; small.height = rows;
+  const sg = small.getContext('2d'), img = sg.createImageData(cols, rows), d = img.data;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const lv = seen && !seen.has(CK(x, y)) ? 0 : G.lv[y * cols + x], a = lv === 2 ? 0 : lv === 1 ? dimLv : base, o = (y * cols + x) * 4;
+    d[o] = 3; d[o + 1] = 3; d[o + 2] = 9; d[o + 3] = Math.round(a * 255);
   }
-  ctx.globalCompositeOperation = 'source-over';
-  if (seen) { // v.0432: squares no crawler can see keep the map's full darkness, so a light pool never shows past their line of sight
-    const { cols, rows } = gridDims(); ctx.save(); ctx.beginPath();
-    const sn = (x, y) => seen.has(CK(x, y)), e = .25; // v.0437: like the fog, sight reaches a quarter square past what's seen (walls and doors on the edge)
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!sn(x, y)) { const l = sn(x - 1, y) ? e : 0, r = sn(x + 1, y) ? e : 0, u = sn(x, y - 1) ? e : 0, d = sn(x, y + 1) ? e : 0; ctx.rect(X(x + l), Y(y + u), c * (1 - l - r), c * (1 - u - d)); }
-    ctx.clip(); ctx.clearRect(0, 0, W, H); ctx.fillStyle = `rgba(3,3,9,${base})`; ctx.fillRect(0, 0, W, H); ctx.restore();
-    // the quarter-square past the edge takes the light of the square beside it (light pools stop at the wall line, but the
-    // top of that wall should look as lit as the floor next to it): the last pixels inside the seen square are stretched out
-    const q = Math.max(1, Math.round(c * e)), k = 2;
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (sn(x, y)) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-      if (sn(x + dx, y + dy) || x + dx < 0 || y + dy < 0 || x + dx >= cols || y + dy >= rows) continue;
-      const px = X(x), py = Y(y), src = dx < 0 ? [px, py, k, c] : dx > 0 ? [px + c - k, py, k, c] : dy < 0 ? [px, py, c, k] : [px, py + c - k, c, k];
-      const dst = dx < 0 ? [px - q, py, q, c] : dx > 0 ? [px + c, py, q, c] : dy < 0 ? [px, py - q, c, q] : [px, py + c, c, q];
-      ctx.save(); ctx.beginPath(); ctx.rect(...dst); ctx.clip(); ctx.globalCompositeOperation = 'copy'; ctx.drawImage(cv, ...src, ...dst); ctx.restore();
-    }
-  }
+  sg.putImageData(img, 0, 0);
+  ctx.fillStyle = `rgba(3,3,9,${base})`; ctx.fillRect(0, 0, W, H); ctx.clearRect(m.offX, m.offY, cols * c, rows * c);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.filter = `blur(${Math.max(1, c * .12)}px)`;
+  ctx.drawImage(small, m.offX, m.offY, cols * c, rows * c); ctx.filter = 'none';
 }
 
 /* ---------- Movement rules (Core Rulebook p. 69): walls, windows, closed doors, enemies, Difficult Terrain, planned Steps ---------- */
@@ -26683,7 +26696,8 @@ function genSpecials(L, o) { // the stairwell (the far end) and the saferoom (a 
   const d = (r) => (r.cx - L.rooms[0].cx) ** 2 + (r.cy - L.rooms[0].cy) ** 2, order = L.rooms.map((r, i) => i).slice(1).sort((a, b) => d(L.rooms[b]) - d(L.rooms[a]));
   const cellsOf = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y)) out.push([x, y]); return out; };
   if (o.stairs && order.length) { const r = L.rooms[order[0]], c = cellsOf(r).find(([x, y]) => !mask(x, y)) || [r.cx, r.cy]; L.special.set(c.join(','), 'stairs'); L.stairsAt = c; L.stairRoom = order[0]; }
-  if (o.safe && order.length > 1) { for (const i of order.slice(1).reverse()) { const c = cellsOf(L.rooms[i]).find(([x, y]) => mask(x, y) === 1); if (c) { L.special.set(c.join(','), 'safe'); L.safeRoom = i; break; } } }
+  /* v.0458 (GM ruling): saferooms are an Explore thing; battle maps never get one (the ⛺ checkbox is gone from the generator). */
+  if (o.safe && state.mode === 'explore' && order.length > 1) { for (const i of order.slice(1).reverse()) { const c = cellsOf(L.rooms[i]).find(([x, y]) => mask(x, y) === 1); if (c) { L.special.set(c.join(','), 'safe'); L.safeRoom = i; break; } } }
   return L;
 }
 function genLayout(o) { // v.0409: pick the layout (the biome's own unless the GM chose one)
@@ -27195,7 +27209,7 @@ function genPanelHTML() {
       <label class="genLbl" title="Where the Monsters slider draws its Mobs from (the bestiary's neighborhoods). You can still drop Mobs by hand.">Mobs from <select class="mt-sel" data-gensel="mobZone">${genMobZones().map(([k, l]) => `<option value="${esc(k)}" ${genMobZone() === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
       <label class="genLbl">Layout <select class="mt-sel" data-gensel="layout">${GEN_LAYOUTS.map(([k, l]) => `<option value="${k}" ${genUI.layout === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="genLbl">Corners <select class="mt-sel" data-gensel="corner">${[['posts', 'Posts'], ['bevel', 'Bevelled'], ['towers', 'Towers'], ['chamfer', 'Angled'], ['mixed', 'Mixed']].map(([k, l]) => `<option value="${k}" ${genUI.corner === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk" title="Some Mobs start in the entrance room with the crawlers (normally it's always clear)"><input type="checkbox" data-genchk="ambush" ${genUI.ambush ? 'checked' : ''}> ⚔️ Ambush start</label><label class="genChk"><input type="checkbox" data-genchk="safe" ${genUI.safe ? 'checked' : ''}> ⛺ Saferoom</label></div>
+      <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk" title="Some Mobs start in the entrance room with the crawlers (normally it's always clear)"><input type="checkbox" data-genchk="ambush" ${genUI.ambush ? 'checked' : ''}> ⚔️ Ambush start</label></div>
     <div class="genFoot">
       <input class="mt-sel" data-genseed="1" value="${esc(genUI.seed)}" placeholder="seed" size="9" title="Same seed + same settings = the same map"><button class="mt-btn" data-act="genReseed" title="New random seed">🔀 New seed</button>
       <button class="mt-btn" data-act="genReset" title="Back to the default settings">↺ Defaults</button><span class="grow"></span><button class="mt-btn edit-go gen-go" data-act="genGo">🎲 Generate</button></div></div>`;
@@ -27267,7 +27281,7 @@ scenario('Maps', 'Generated battle space: everything connects, walls fit, same s
   const W = genLayout({ ...o, w: 50, h: 36, rooms: 18, hallW: 2 }); T.check('a big map with wide hallways builds', W.cols === 50 && W.rooms.length >= 10, `${W.cols}×${W.rows}, ${W.rooms.length} rooms`);
   T.check("rooms apart can't see each other through the rock", !losOK(a, m) || Math.abs(a.x - m.x) + Math.abs(a.y - m.y) < 6);
 });
-scenario('Maps', 'Generator layouts and set pieces: caves, maze, mixed; stairs, saferoom, flooded and deep rooms', 'Every layout keeps all its floor connected. A dungeon with a stairwell, saferoom, flooded and deep-water rooms gets a stairwell object, saferoom squares, knee-deep water and deep water with a shallow rim.', async T => {
+scenario('Maps', 'Generator layouts and set pieces: caves, maze, mixed; stairs, flooded and deep rooms', 'Every layout keeps all its floor connected. A dungeon with a stairwell, flooded and deep-water rooms gets a stairwell object, knee-deep water and deep water with a shallow rim. Battle maps never get a saferoom (that’s for Explore).', async T => {
   const base = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), theme: 'stone', stairs: true, safe: true };
   for (const lay of ['dungeon', 'caves', 'maze', 'mixed']) {
     const L = genLayout({ ...base, seed: 'donut', layout: lay, shapes: 100 }), floor = L.cell.reduce((a, v) => a + (v === 1 ? 1 : 0), 0), st = L.rooms[0];
@@ -27278,7 +27292,7 @@ scenario('Maps', 'Generator layouts and set pieces: caves, maze, mixed; stairs, 
   T.board({ cols: L.cols, rows: L.rows }); mutate(() => { state.walls = genWalls(L); genFurnish(L, o); });
   const W = Object.values(state.fog.water || {});
   T.check('a stairwell is placed', state.objects.some(x => x.name === 'Stairwell down'));
-  T.check('the saferoom counts as a saferoom', (state.safe || []).length > 0, (state.safe || []).length + ' squares');
+  T.check('no saferoom on a battle map, even with it asked for', !(state.safe || []).length, (state.safe || []).length + ' squares');
   T.check('knee-deep and deep water both appear', W.includes('water') && W.includes('deep'), `${W.filter(v => v === 'water').length} shallow, ${W.filter(v => v === 'deep').length} deep`);
 });
 
@@ -27739,7 +27753,7 @@ function renderHeightShade() {
 renderBoard = (orig => function (...a) { const r = orig(...a); try { renderHeightShade(); } catch (x) { console.warn('height shading', x); } return r; })(renderBoard);
 document.head.insertAdjacentHTML('beforeend', `<style>#heightLayer{position:absolute;left:0;top:0;pointer-events:none}</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0457';
+const APP_VERSION = 'v.0458';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

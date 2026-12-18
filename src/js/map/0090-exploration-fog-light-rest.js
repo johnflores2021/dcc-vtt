@@ -186,24 +186,30 @@ function lightReach(L, R) {
 /* ---------- v.0432 (GM report: crawlers saw light effects in places they have no line of sight to) ----------
    The light glow used to sit in #overlay, which is drawn above the fog, so a torch's glow showed through unexplored fog.
    The glow now has its own layer (#glowLayer) placed under the fog canvas, so fog hides it like everything else on the map. */
+/* v.0458 (GM pick: light by square): the warm glow follows the same per-square rules light as the darkness (lightGrid, 0610):
+   bright squares get a warm tint in their light's colour, dim ones a fainter one, stretched smoothly so it blends over about
+   half a square. No more circles cut by walls (they made hard cones). Players only get glow where a crawler sees right now. */
+let GLOW = { sig: '', url: '' };
 function lightGlowSVG() {
-  const m = state.map, c = m.cell; let g = '';
-  /* v.0454 (GM report: a light pool stayed glowing after the crawlers lost sight of it): on players' screens the glow is clipped
-     to the squares a crawler can see right now, like the darkness layer. Explored squares out of sight keep no light. */
-  let clip = '';
-  if (IS_PLAYER && state.fog && state.fog.on) { let seen = null; try { seen = litCells(); } catch (e) {}
-    const d = [...(seen || [])].map(k => { const [x, y] = k.split(',').map(Number); return `M${(m.offX + (x - .25) * c).toFixed(1)} ${(m.offY + (y - .25) * c).toFixed(1)}h${(c * 1.5).toFixed(1)}v${(c * 1.5).toFixed(1)}h${(-c * 1.5).toFixed(1)}Z`; }).join('');
-    g += `<defs><clipPath id="glowSeen"><path d="${d || 'M0 0'}"/></clipPath></defs>`; clip = ' clip-path="url(#glowSeen)"'; }
-  g += `<g${clip}>`;
-  for (const L of state.lights || []) { // a soft glow everyone sees (v.0429: a warmer, brighter core, for more dramatic light)
-    const id = 'lg' + String(L.id || L.x + '_' + L.y).replace(/[^\w]/g, ''), r = num(L.r, 4) * c;
-    const poly = lightReach(L, num(L.r, 4)).map(([px, py]) => `${(m.offX + px * c).toFixed(1)},${(m.offY + py * c).toFixed(1)}`).join(' '); // v.0260: the glow stops at walls
-    g += `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${esc(L.color)}" stop-opacity=".34"/><stop offset=".35" stop-color="${esc(L.color)}" stop-opacity=".16"/><stop offset="1" stop-color="${esc(L.color)}" stop-opacity="0"/></radialGradient><clipPath id="${id}c"><polygon points="${poly}"/></clipPath></defs>
-      <g clip-path="url(#${id}c)"><circle cx="${m.offX + L.x * c}" cy="${m.offY + L.y * c}" r="${r}" fill="url(#${id})">${lightAnimSVG(L, r)}</circle></g>`;
+  const m = state.map, c = m.cell; if (!(state.lights || []).length || typeof lightGrid !== 'function') return '';
+  const G = lightGrid(), { cols, rows } = G; let seen = null;
+  if (IS_PLAYER && state.fog && state.fog.on) { try { seen = litCells(); } catch (e) {} }
+  const sig = JSON.stringify([LGRID.sig, seen ? [...seen].sort() : 0]);
+  if (GLOW.sig !== sig) {
+    const cv = document.createElement('canvas'); cv.width = cols; cv.height = rows; const g = cv.getContext('2d'), img = g.createImageData(cols, rows), d = img.data;
+    for (let i = 0; i < cols * rows; i++) { const lv = G.lv[i], col = G.col[i]; if (!col || !lv) continue; const x = i % cols, y = (i / cols) | 0; if (seen && !seen.has(CK(x, y))) continue;
+      const h = String(col).replace('#', ''), n = parseInt(h.length === 3 ? h.split('').map(ch => ch + ch).join('') : h, 16) || 0xffb057, o = i * 4;
+      d[o] = n >> 16 & 255; d[o + 1] = n >> 8 & 255; d[o + 2] = n & 255; d[o + 3] = Math.round(255 * (lv === 2 ? .06 + .34 * G.near[i] * G.near[i] * 1.6 : .04 + .06 * G.near[i])); } // a warm core round each light, fading out
+    g.putImageData(img, 0, 0); GLOW = { sig, url: cv.toDataURL() };
   }
-  g += '</g>';
-  return g;
+  return `<image class="glowImg" href="${GLOW.url}" x="${m.offX}" y="${m.offY}" width="${cols * c}" height="${rows * c}" preserveAspectRatio="none" style="filter:blur(${Math.max(1, c * .18).toFixed(1)}px)"/>`;
 }
+document.head.insertAdjacentHTML('beforeend', `<style>
+  /* the light still lives: a slow, gentle flicker of the warm glow (torches' flames are still images, v.0443) */
+  #glowLayer .glowImg { animation: glowFlick 3.2s ease-in-out infinite }
+  @keyframes glowFlick { 0%, 100% { opacity: 1 } 23% { opacity: .9 } 41% { opacity: .97 } 63% { opacity: .86 } 81% { opacity: .95 } }
+  @media (prefers-reduced-motion: reduce) { #glowLayer .glowImg { animation: none } }
+</style>`);
 function geomSVG() {
   const m = state.map, c = m.cell; let g = '';
   const tool = boardMode && [...LINE_KINDS, 'door', 'light'].includes(boardMode.kind);

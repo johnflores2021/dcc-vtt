@@ -18,7 +18,7 @@ scenario('Maps', 'Generated battle space: everything connects, walls fit, same s
   const W = genLayout({ ...o, w: 50, h: 36, rooms: 18, hallW: 2 }); T.check('a big map with wide hallways builds', W.cols === 50 && W.rooms.length >= 10, `${W.cols}×${W.rows}, ${W.rooms.length} rooms`);
   T.check("rooms apart can't see each other through the rock", !losOK(a, m) || Math.abs(a.x - m.x) + Math.abs(a.y - m.y) < 6);
 });
-scenario('Maps', 'Generator layouts and set pieces: caves, maze, mixed; stairs, saferoom, flooded and deep rooms', 'Every layout keeps all its floor connected. A dungeon with a stairwell, saferoom, flooded and deep-water rooms gets a stairwell object, saferoom squares, knee-deep water and deep water with a shallow rim.', async T => {
+scenario('Maps', 'Generator layouts and set pieces: caves, maze, mixed; stairs, flooded and deep rooms', 'Every layout keeps all its floor connected. A dungeon with a stairwell, flooded and deep-water rooms gets a stairwell object, knee-deep water and deep water with a shallow rim. Battle maps never get a saferoom (that’s for Explore).', async T => {
   const base = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), theme: 'stone', stairs: true, safe: true };
   for (const lay of ['dungeon', 'caves', 'maze', 'mixed']) {
     const L = genLayout({ ...base, seed: 'donut', layout: lay, shapes: 100 }), floor = L.cell.reduce((a, v) => a + (v === 1 ? 1 : 0), 0), st = L.rooms[0];
@@ -29,7 +29,7 @@ scenario('Maps', 'Generator layouts and set pieces: caves, maze, mixed; stairs, 
   T.board({ cols: L.cols, rows: L.rows }); mutate(() => { state.walls = genWalls(L); genFurnish(L, o); });
   const W = Object.values(state.fog.water || {});
   T.check('a stairwell is placed', state.objects.some(x => x.name === 'Stairwell down'));
-  T.check('the saferoom counts as a saferoom', (state.safe || []).length > 0, (state.safe || []).length + ' squares');
+  T.check('no saferoom on a battle map, even with it asked for', !(state.safe || []).length, (state.safe || []).length + ' squares');
   T.check('knee-deep and deep water both appear', W.includes('water') && W.includes('deep'), `${W.filter(v => v === 'water').length} shallow, ${W.filter(v => v === 'deep').length} deep`);
 });
 

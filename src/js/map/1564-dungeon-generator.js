@@ -191,7 +191,8 @@ function genSpecials(L, o) { // the stairwell (the far end) and the saferoom (a 
   const d = (r) => (r.cx - L.rooms[0].cx) ** 2 + (r.cy - L.rooms[0].cy) ** 2, order = L.rooms.map((r, i) => i).slice(1).sort((a, b) => d(L.rooms[b]) - d(L.rooms[a]));
   const cellsOf = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y)) out.push([x, y]); return out; };
   if (o.stairs && order.length) { const r = L.rooms[order[0]], c = cellsOf(r).find(([x, y]) => !mask(x, y)) || [r.cx, r.cy]; L.special.set(c.join(','), 'stairs'); L.stairsAt = c; L.stairRoom = order[0]; }
-  if (o.safe && order.length > 1) { for (const i of order.slice(1).reverse()) { const c = cellsOf(L.rooms[i]).find(([x, y]) => mask(x, y) === 1); if (c) { L.special.set(c.join(','), 'safe'); L.safeRoom = i; break; } } }
+  /* v.0458 (GM ruling): saferooms are an Explore thing; battle maps never get one (the ⛺ checkbox is gone from the generator). */
+  if (o.safe && state.mode === 'explore' && order.length > 1) { for (const i of order.slice(1).reverse()) { const c = cellsOf(L.rooms[i]).find(([x, y]) => mask(x, y) === 1); if (c) { L.special.set(c.join(','), 'safe'); L.safeRoom = i; break; } } }
   return L;
 }
 function genLayout(o) { // v.0409: pick the layout (the biome's own unless the GM chose one)
@@ -703,7 +704,7 @@ function genPanelHTML() {
       <label class="genLbl" title="Where the Monsters slider draws its Mobs from (the bestiary's neighborhoods). You can still drop Mobs by hand.">Mobs from <select class="mt-sel" data-gensel="mobZone">${genMobZones().map(([k, l]) => `<option value="${esc(k)}" ${genMobZone() === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
       <label class="genLbl">Layout <select class="mt-sel" data-gensel="layout">${GEN_LAYOUTS.map(([k, l]) => `<option value="${k}" ${genUI.layout === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="genLbl">Corners <select class="mt-sel" data-gensel="corner">${[['posts', 'Posts'], ['bevel', 'Bevelled'], ['towers', 'Towers'], ['chamfer', 'Angled'], ['mixed', 'Mixed']].map(([k, l]) => `<option value="${k}" ${genUI.corner === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk" title="Some Mobs start in the entrance room with the crawlers (normally it's always clear)"><input type="checkbox" data-genchk="ambush" ${genUI.ambush ? 'checked' : ''}> ⚔️ Ambush start</label><label class="genChk"><input type="checkbox" data-genchk="safe" ${genUI.safe ? 'checked' : ''}> ⛺ Saferoom</label></div>
+      <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk" title="Some Mobs start in the entrance room with the crawlers (normally it's always clear)"><input type="checkbox" data-genchk="ambush" ${genUI.ambush ? 'checked' : ''}> ⚔️ Ambush start</label></div>
     <div class="genFoot">
       <input class="mt-sel" data-genseed="1" value="${esc(genUI.seed)}" placeholder="seed" size="9" title="Same seed + same settings = the same map"><button class="mt-btn" data-act="genReseed" title="New random seed">🔀 New seed</button>
       <button class="mt-btn" data-act="genReset" title="Back to the default settings">↺ Defaults</button><span class="grow"></span><button class="mt-btn edit-go gen-go" data-act="genGo">🎲 Generate</button></div></div>`;

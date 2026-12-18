@@ -207,6 +207,11 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   turns it on and resets it.
   v.0451: nothing is explored (fog uncovered) while in Edit mode, so generating a map or dragging crawlers around while
   editing doesn't reveal anything; exploring starts from where the crawlers stand once it's live.
+- **Lighting by square (v.0458, GM pick):** the darkness and the warm glow are drawn per square from the rules' light level
+  (`lightGrid` in 0610: bright clear, dim half dark, dark full), one pixel per square stretched smoothly onto the board so
+  edges blend over about half a square; the warm tint is strongest near each light and fades out, with a gentle flicker.
+  No more circles cut by walls (they made hard light cones and could disagree with the rules). The notes below describe
+  the older circle look where they talk about pools and radii.
 - **Lighting look (v.0429):** smooth darkness with soft light pools (full light to a light's radius, dim to twice it, the
   same numbers as `lightLevelAt`), each pool cut off by walls so corners and the far side of walls stay in shadow; warm
   glow with a brighter core. Players see it darker than the GM. Generated maps get a light mood shade even when Lit (look
@@ -320,7 +325,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   Rules and walls come from the same map data either way. All six biomes have textures (brick, tile and carpet ones shift by whole squares so their
   grid lines up with the map). Without any art a placeholder look is
   drawn in code. More sheets per theme = more variety. Biomes (Stone dungeon, Caves, Sewer, Office, Hellfire, Frozen) pick tile
-  art, default layout (Dungeon, Caves, Maze, Dungeon + caves), pool liquid and cover; set pieces: stairwell, a real saferoom,
+  art, default layout (Dungeon, Caves, Maze, Dungeon + caves), pool liquid and cover; set pieces: stairwell, a real saferoom (Explore only since v.0458: battle maps never get one),
   pools, flooded (knee-deep) and deep-water rooms (shallow rim, deep core), loot boxes, cover, light level. Border sheets
   (`--layout blend`, folder `A-B`) are for where two grounds meet; blending them into maps is the next step. Cut so far:
   grass-dirt, stone-grass, stone-water, shallow-deep, rock-lava, brick-sludge, snow-ice, cave-water, stone-cave, cave-acid, carpet-tile, brick-stone. Gemini often

@@ -112,6 +112,24 @@ function envFlagsHTML(t) {
    get a light mood shade when the map is Lit and has lights in it, so torches read as torches; it's only a look (the
    rules still treat Lit as Lit), and library maps are left as painted. Players see it darker than the GM. */
 let darkSig = '';
+// v.0458: every square's light by the rules, once per change: lv 2 bright, 1 dim, 0 dark (from torches when the map is Lit, so
+// generated maps' mood shade still shows the pools), and the colour of the light that lights it (for the warm glow)
+let LGRID = { sig: '', v: null };
+function lightGrid() {
+  const { cols, rows } = gridDims(), amb = state.mode === 'combat' ? ambientLight() : 'bright';
+  const sig = JSON.stringify([cols, rows, amb, state.lights, state.walls, state.fog && state.fog.elev, state.mode]); if (LGRID.sig === sig) return LGRID.v;
+  const lv = new Int8Array(cols * rows), col = new Array(cols * rows).fill(null), near = new Float32Array(cols * rows), walls = sightWalls();
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const px = x + .5, py = y + .5; let best = amb === 'bright' ? 0 : amb === 'dim' ? 1 : 0, bc = null, torch = 0, nf = 0;
+    for (const L of state.lights || []) {
+      const r = num(L.r, 4), dd = Math.hypot(px - L.x, py - L.y); if (dd > 2 * r) continue;
+      const l = dd <= r ? 2 : 1, f = 1 - dd / (2 * r); if ((l < torch || (l === torch && f <= nf)) || !clearSight(L.x, L.y, px, py, walls) || elevBlockZ(L.x, L.y, lightZ(L), px, py, elevAt(px, py) + .05)) continue;
+      torch = l; nf = f; bc = L.color || '#ffb057';
+    }
+    const i = y * cols + x; lv[i] = amb === 'bright' ? torch : Math.max(best, torch); col[i] = torch ? bc : null; near[i] = nf;
+  }
+  LGRID = { sig, v: { cols, rows, lv, col, near } }; return LGRID.v;
+}
 function renderDarkness() {
   const board = $('#board'), tokensEl = $('#tokens'); if (!board || !tokensEl) return;
   let cv = $('#darkLayer'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'darkLayer'; } if (cv.nextSibling !== $('#glowLayer') && $('#glowLayer')) $('#glowLayer').before(cv); else if (!cv.parentNode) ($('#fog') || tokensEl).before(cv); // v.0432: under the fog
@@ -125,32 +143,21 @@ function renderDarkness() {
   const P = IS_PLAYER; let base = amb === 'dark' ? (P ? .82 : .55) : amb === 'dim' ? (P ? .42 : .3) : (P ? .3 : .18), dimLv = amb === 'bright' ? base * .5 : (P ? .42 : .3);
   if (pct != null) { base = (P ? .94 : .6) * pct / 100; dimLv = Math.min(base, (P ? .42 : .3) * Math.min(1, pct / 50)); } // the slider: 100% is nearly black for players
   if (base <= 0) return;
-  const c = m.cell, X = v => m.offX + v * c, Y = v => m.offY + v * c;
-  ctx.fillStyle = `rgba(3,3,9,${base})`; ctx.fillRect(0, 0, W, H);
-  ctx.globalCompositeOperation = 'destination-out';
-  const atR = Math.max(0, Math.min(1, 1 - dimLv / base)); // how much darkness is taken away at the light's radius (dim there)
-  for (const L of state.lights || []) {
-    const r = num(L.r, 4), poly = lightReach(L, 2 * r); if (!poly || !poly.length) continue;
-    ctx.save(); ctx.beginPath(); poly.forEach(([px, py], i) => i ? ctx.lineTo(X(px), Y(py)) : ctx.moveTo(X(px), Y(py))); ctx.closePath(); ctx.clip();
-    const g = ctx.createRadialGradient(X(L.x), Y(L.y), 0, X(L.x), Y(L.y), 2 * r * c);
-    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.38, 'rgba(0,0,0,.97)'); g.addColorStop(.5, `rgba(0,0,0,${atR})`); g.addColorStop(.78, `rgba(0,0,0,${atR * .45})`); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g; ctx.fillRect(X(L.x - 2 * r), Y(L.y - 2 * r), 4 * r * c, 4 * r * c); ctx.restore();
+  /* ---------- v.0458 (GM pick: "light by square, softened") ----------
+     The darkness is no longer soft circles cut by walls (they made hard light cones through doorways and could disagree with the
+     rules). Each square is shaded by its rules light level (lightGrid: bright = clear, dim = half dark, dark = full), drawn one
+     pixel per square and stretched smoothly onto the board, so the edges blend over about half a square. What you see is what
+     the rules use. Players: squares no crawler can see right now stay fully dark. */
+  const c = m.cell, G = lightGrid(), { cols, rows } = G;
+  const small = document.createElement('canvas'); small.width = cols; small.height = rows;
+  const sg = small.getContext('2d'), img = sg.createImageData(cols, rows), d = img.data;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const lv = seen && !seen.has(CK(x, y)) ? 0 : G.lv[y * cols + x], a = lv === 2 ? 0 : lv === 1 ? dimLv : base, o = (y * cols + x) * 4;
+    d[o] = 3; d[o + 1] = 3; d[o + 2] = 9; d[o + 3] = Math.round(a * 255);
   }
-  ctx.globalCompositeOperation = 'source-over';
-  if (seen) { // v.0432: squares no crawler can see keep the map's full darkness, so a light pool never shows past their line of sight
-    const { cols, rows } = gridDims(); ctx.save(); ctx.beginPath();
-    const sn = (x, y) => seen.has(CK(x, y)), e = .25; // v.0437: like the fog, sight reaches a quarter square past what's seen (walls and doors on the edge)
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!sn(x, y)) { const l = sn(x - 1, y) ? e : 0, r = sn(x + 1, y) ? e : 0, u = sn(x, y - 1) ? e : 0, d = sn(x, y + 1) ? e : 0; ctx.rect(X(x + l), Y(y + u), c * (1 - l - r), c * (1 - u - d)); }
-    ctx.clip(); ctx.clearRect(0, 0, W, H); ctx.fillStyle = `rgba(3,3,9,${base})`; ctx.fillRect(0, 0, W, H); ctx.restore();
-    // the quarter-square past the edge takes the light of the square beside it (light pools stop at the wall line, but the
-    // top of that wall should look as lit as the floor next to it): the last pixels inside the seen square are stretched out
-    const q = Math.max(1, Math.round(c * e)), k = 2;
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (sn(x, y)) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-      if (sn(x + dx, y + dy) || x + dx < 0 || y + dy < 0 || x + dx >= cols || y + dy >= rows) continue;
-      const px = X(x), py = Y(y), src = dx < 0 ? [px, py, k, c] : dx > 0 ? [px + c - k, py, k, c] : dy < 0 ? [px, py, c, k] : [px, py + c - k, c, k];
-      const dst = dx < 0 ? [px - q, py, q, c] : dx > 0 ? [px + c, py, q, c] : dy < 0 ? [px, py - q, c, q] : [px, py + c, c, q];
-      ctx.save(); ctx.beginPath(); ctx.rect(...dst); ctx.clip(); ctx.globalCompositeOperation = 'copy'; ctx.drawImage(cv, ...src, ...dst); ctx.restore();
-    }
-  }
+  sg.putImageData(img, 0, 0);
+  ctx.fillStyle = `rgba(3,3,9,${base})`; ctx.fillRect(0, 0, W, H); ctx.clearRect(m.offX, m.offY, cols * c, rows * c);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.filter = `blur(${Math.max(1, c * .12)}px)`;
+  ctx.drawImage(small, m.offX, m.offY, cols * c, rows * c); ctx.filter = 'none';
 }
 
