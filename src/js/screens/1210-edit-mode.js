@@ -78,7 +78,10 @@ renderMapTools = (orig => function () {
   document.body.classList.toggle('gm-edit', editOn());
   el.querySelectorAll('.edit-ins').forEach(x => x.remove()); // setHTML keeps unchanged markup, so clear what was added last time
   el.querySelectorAll('.mt-bar').forEach(x => x.classList.remove('mt-slide', 'mt-closing'));
-  const bar = el.querySelector('.mt-bar'); if (!bar) return;
+  /* v.0436 (GM report: closing Edit made the ✏️ Edit button vanish): the generator's panel (1564) sits in the toolbar while
+     editing and is only cleared after this runs, so on the way out the button was being put inside that panel and thrown
+     away with it. It now always goes into the toolbar's own bar. */
+  const bar = el.querySelector('.mt-bar:not(.gen-ins):not(.edit-ins)'); if (!bar) return;
   if (editOn()) {
     const mins = state.edit.since ? Math.max(0, Math.round((Date.now() - state.edit.since) / 60000)) : 0;
     el.insertAdjacentHTML('afterbegin', `<div class="mt-bar edit-banner edit-ins"><button class="mt-btn edit-btn on" data-act="editToggle" title="Close the edit tools and go live (same as ✅ Done)">✏️ Edit</button><b>EDIT MODE</b><span class="mt-note">The TV and players still see the live version${editLive ? '' : ' (page reloaded: nothing goes out until you publish)'}${mins ? ` · editing ${mins} min` : ''}.</span>

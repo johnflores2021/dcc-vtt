@@ -61,3 +61,12 @@ scenario('Maps', 'Deep-water rooms are a big puddle with a deep middle', 'Deep-w
   T.check('the middles are deep water', deep.every(p => p.cells.every(q => F[q] === 'deep')));
   T.check('both wadeable and deep squares exist', W.includes('water') && W.includes('deep'), `${W.filter(v => v === 'water').length} shallow, ${W.filter(v => v === 'deep').length} deep`);
 });
+/* ---------- v.0436 (GM report): the ✏️ Edit button vanished after closing Edit ---------- */
+scenario('Maps', 'Closing Edit keeps the ✏️ Edit button', 'Open ✏️ Edit (the generator panel shows), then close it again: the toolbar folds back to the ✏️ Edit button, which must still be there to open it next time.', async T => {
+  if (IS_PLAYER) return; const btn = () => document.querySelectorAll('#maptools [data-act="editToggle"]').length;
+  if (editOn()) editPublish(true);
+  renderMapTools(); T.check('the ✏️ Edit button is there to start with', btn() === 1);
+  editStart(); renderMapTools(); T.check('Edit opens with the generator panel', editOn() && !!document.querySelector('#maptools .gen-panel'));
+  await T.wait(300); editPublish(true); renderMapTools();
+  T.check('after closing, the ✏️ Edit button is still there', !editOn() && btn() === 1, btn() + ' button(s)');
+});

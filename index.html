@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0435</title>
+<title>DCC VTT — Combat Core v.0436</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -14463,7 +14463,10 @@ renderMapTools = (orig => function () {
   document.body.classList.toggle('gm-edit', editOn());
   el.querySelectorAll('.edit-ins').forEach(x => x.remove()); // setHTML keeps unchanged markup, so clear what was added last time
   el.querySelectorAll('.mt-bar').forEach(x => x.classList.remove('mt-slide', 'mt-closing'));
-  const bar = el.querySelector('.mt-bar'); if (!bar) return;
+  /* v.0436 (GM report: closing Edit made the ✏️ Edit button vanish): the generator's panel (1564) sits in the toolbar while
+     editing and is only cleared after this runs, so on the way out the button was being put inside that panel and thrown
+     away with it. It now always goes into the toolbar's own bar. */
+  const bar = el.querySelector('.mt-bar:not(.gen-ins):not(.edit-ins)'); if (!bar) return;
   if (editOn()) {
     const mins = state.edit.since ? Math.max(0, Math.round((Date.now() - state.edit.since) / 60000)) : 0;
     el.insertAdjacentHTML('afterbegin', `<div class="mt-bar edit-banner edit-ins"><button class="mt-btn edit-btn on" data-act="editToggle" title="Close the edit tools and go live (same as ✅ Done)">✏️ Edit</button><b>EDIT MODE</b><span class="mt-note">The TV and players still see the live version${editLive ? '' : ' (page reloaded: nothing goes out until you publish)'}${mins ? ` · editing ${mins} min` : ''}.</span>
@@ -27357,6 +27360,15 @@ scenario('Maps', 'Deep-water rooms are a big puddle with a deep middle', 'Deep-w
   T.check('the middles are deep water', deep.every(p => p.cells.every(q => F[q] === 'deep')));
   T.check('both wadeable and deep squares exist', W.includes('water') && W.includes('deep'), `${W.filter(v => v === 'water').length} shallow, ${W.filter(v => v === 'deep').length} deep`);
 });
+/* ---------- v.0436 (GM report): the ✏️ Edit button vanished after closing Edit ---------- */
+scenario('Maps', 'Closing Edit keeps the ✏️ Edit button', 'Open ✏️ Edit (the generator panel shows), then close it again: the toolbar folds back to the ✏️ Edit button, which must still be there to open it next time.', async T => {
+  if (IS_PLAYER) return; const btn = () => document.querySelectorAll('#maptools [data-act="editToggle"]').length;
+  if (editOn()) editPublish(true);
+  renderMapTools(); T.check('the ✏️ Edit button is there to start with', btn() === 1);
+  editStart(); renderMapTools(); T.check('Edit opens with the generator panel', editOn() && !!document.querySelector('#maptools .gen-panel'));
+  await T.wait(300); editPublish(true); renderMapTools();
+  T.check('after closing, the ✏️ Edit button is still there', !editOn() && btn() === 1, btn() + ' button(s)');
+});
 /* ---------- v.0426 (GM request): live doors on 🎲 generated maps ----------
    The old doors were painted into the map picture, so an opened door still looked shut (only the little marker changed),
    and their angled art clashed with the flat top-down walls. Now the generator leaves doorways empty in the picture and
@@ -27476,7 +27488,7 @@ waterGeometry = (orig => function () {
   state.fog.waterFine = keep; try { return orig.apply(this, arguments); } finally { state.fog.waterFine = F; }
 })(waterGeometry);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0435';
+const APP_VERSION = 'v.0436';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
