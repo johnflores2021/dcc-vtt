@@ -193,7 +193,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   square: one unbroken floor under all open ground (one texture spans 6 squares), wall strips cut from the wall tiles laid
   along every floor/rock edge (inside corners use the corner tile's join, outside corners a solid wall block; no corner
   caps), and soft-edged stickers for stairs, saferoom, pillars, rubble and a few decorated squares.
-  **Wall pieces (v.0417):** a walls-only Gemini sheet (5×4 on magenta: straight ×5, inside corner ×5, outside block ×5,
+  **Flat walls (v.0421, current look):** walls are fully top-down, only their tops showing (GM: the three-quarter wall faces
+  made turns and hallway joins look wrong). A flat corner sheet (5 styles: posts, bevelled, towers, angled, crumbling × 4
+  directions, magenta, no gutters) cut with `tools/cut_flatwalls.py SHEET THEME`: straight runs come from the arms, walls
+  sit centred on the wall line, and the same corner piece serves inside and outside corners. The generator's Corners choice
+  picks the style (Posts default, Bevelled, Towers, Angled, Mixed). Stone has them; other biomes use the older pieces below.
+  **Wall pieces (v.0417, older three-quarter look, now only a fallback):** a walls-only Gemini sheet (5×4 on magenta: straight ×5, inside corner ×5, outside block ×5,
   end, end, door frame, broken, torch; white or magenta gutters) cut with `tools/cut_walls.py SHEET THEME` replaces the
   trimmed wall strips: drawn in three-quarter view (top walls thick, side/bottom walls thin, as painted), straddling the wall
   line (45% in the rock). Outside corners: the room-side wall runs on past the corner and stops with the sheet's finished

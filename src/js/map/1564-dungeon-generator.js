@@ -31,7 +31,7 @@ const GEN_THEMES = {
   hell: { label: 'Hellfire', organic: true, tiles: 'hell', filter: 'sepia(.6) hue-rotate(-35deg) saturate(2.2) brightness(.85)', layout: 'caves', liquid: 'lava', cover: ['Stone Sarcophagus'] },
   ice: { label: 'Frozen', organic: true, tiles: 'ice', filter: 'hue-rotate(170deg) saturate(.7) brightness(1.15)', layout: 'mixed', liquid: 'deep', cover: [] } };
 const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves', 'Caves'], ['maze', 'Maze'], ['mixed', 'Dungeon + caves']];
-let genUI = { adv: false, min: false, theme: 'stone', layout: 'auto', light: 'bright', stairs: true, safe: true, seed: '', ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])) };
+let genUI = { adv: false, min: false, theme: 'stone', layout: 'auto', light: 'bright', corner: 'posts', stairs: true, safe: true, seed: '', ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])) };
 function genRng(seed) { // seeded random numbers (mulberry32 on a hash of the seed text)
   let h = 1779033703 ^ String(seed).length; for (const ch of String(seed)) { h = Math.imul(h ^ ch.charCodeAt(0), 3432918353); h = h << 13 | h >>> 19; }
   let a = h >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -191,8 +191,10 @@ function genLoadArt(theme) { // assets/tiles/<theme>/manifest.json, written by t
     const got = m.tiles.map(() => null);
     const load = f => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = `assets/tiles/${theme}/${f}`; });
     const tex = Object.entries(m.textures || {}); // v.0412: seamless ground textures (tools/add_texture.py) for the continuous floor
+    const fw = m.flatwalls, fwl = fw ? [...fw.straight.map((f, i) => ['s', i, f]), ...Object.entries(fw.corners).flatMap(([st, ds]) => Object.entries(ds).map(([d, f]) => [st, d, f]))] : []; // v.0421: flat top-down walls
+    if (fw) set.fw = { thick: fw.thick, centre: fw.centre, straight: [], corners: {} };
     const wl = Object.entries(m.walls || {}).filter(([k]) => k !== 'thick'); if (m.walls && m.walls.thick) set.wthick = m.walls.thick; // v.0417: walls-only pieces (tools/cut_walls.py)
-    return Promise.all([...m.tiles.map((t, i) => load(t.file).then(im => { got[i] = im; })), ...tex.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['tex_' + k] = ims; })), ...wl.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['wl_' + k] = ims; }))])
+    return Promise.all([...m.tiles.map((t, i) => load(t.file).then(im => { got[i] = im; })), ...tex.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['tex_' + k] = ims; })), ...fwl.map(([a, b, f]) => load(f).then(im => { if (!im) return; if (a === 's') set.fw.straight.push(im); else (set.fw.corners[a] = set.fw.corners[a] || {})[b] = im; })), ...wl.map(([k, fs]) => Promise.all(fs.map(load)).then(ims => { ims = ims.filter(Boolean); if (ims.length) set['wl_' + k] = ims; }))])
       .then(() => { m.tiles.forEach((t, i) => { if (got[i]) (set[t.kind] = set[t.kind] || []).push(got[i]); }); return (GEN_ART.set = Object.keys(set).length ? set : null); }); // manifest order, so a seed always draws the same art
   }).catch(() => null);
 }
@@ -233,6 +235,37 @@ const GEN_TEX_SQ = 6;
    (thicker, "top"), walls on the sides and bottom show their edge (thinner, "side"). Each wall straddles its wall line,
    GEN_WALL_OUT of it sitting in the rock, so a 1-square hallway keeps most of its floor. Inside corners use the inside-corner
    art, outside corners (where a wall turns around a block of rock) get the corner block, so wall runs always meet cleanly. ---------- */
+/* ---------- v.0421 (GM request): walls fully top-down. The three-quarter walls showed their faces, which made every turn
+   and every hallway join look wrong; with only the tops showing, a wall looks the same from every side. Pieces come from
+   the GM's flat corner sheet (tools/cut_flatwalls.py): five corner styles in four directions, and straight runs cut from
+   their arms. Each wall sits centred on its wall line (half over the rock, half over the floor). Wherever two walls meet at
+   a corner point (inside or outside corner, it's the same piece) the corner piece for those two directions goes on top.
+   The generator's "Corners" choice picks the style (Posts, Bevelled, Towers, Angled, or Mixed). ---------- */
+const GEN_FLAT_SCALE = 1.2; // the art's walls are a bit thin at map size; draw them 20% larger
+function genFlatWalls(g, L, set, ground, R) {
+  const s = GEN_PX, fw = set.fw, K = GEN_FLAT_SCALE, tw = fw.thick * K * s, c = fw.centre;
+  // straight runs: one repeating band per direction, anchored to the map so neighbouring squares continue each other
+  const band = fw.straight[0], bl = tw * band.naturalWidth / band.naturalHeight;
+  const mk = (rot) => { const cv = document.createElement('canvas'); cv.width = Math.round(rot ? tw : bl); cv.height = Math.round(rot ? bl : tw); const cg = cv.getContext('2d');
+    if (rot) { cg.translate(cv.width, 0); cg.rotate(Math.PI / 2); } cg.drawImage(band, 0, 0, bl, tw); return g.createPattern(cv, rot ? 'repeat-y' : 'repeat-x'); };
+  const hp = mk(false), vp = mk(true);
+  const wallH = (x0, y) => { g.save(); g.translate(0, y - tw / 2); g.fillStyle = hp; g.fillRect(x0, 0, s, tw); g.restore(); };
+  const wallV = (x, y0) => { g.save(); g.translate(x - tw / 2, 0); g.fillStyle = vp; g.fillRect(0, y0, tw, s); g.restore(); };
+  for (let y = 0; y <= L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y - 1) !== ground(x, y)) wallH(x * s, y * s);
+  for (let y = 0; y < L.rows; y++) for (let x = 0; x <= L.cols; x++) if (ground(x - 1, y) !== ground(x, y)) wallV(x * s, y * s);
+  // corners
+  const styles = Object.keys(fw.corners).filter(k => k !== 'crumbling'), pickStyle = () => L.corner === 'mixed' || !fw.corners[L.corner] ? genPick(styles, R) : L.corner;
+  const at = { rd: [c, c], ld: [1 - c, c], ru: [c, 1 - c], lu: [1 - c, 1 - c] }, win = .34; // window of art kept around the corner point
+  const corner = (vx, vy, d) => { const sty = pickStyle(), im = fw.corners[sty] && fw.corners[sty][d]; if (!im) return;
+    const [ax, ay] = at[d], W = im.naturalWidth, H = im.naturalHeight, x0 = Math.max(0, ax - win), y0 = Math.max(0, ay - win), x1 = Math.min(1, ax + win), y1 = Math.min(1, ay + win), S = K * s;
+    g.drawImage(im, x0 * W, y0 * H, (x1 - x0) * W, (y1 - y0) * H, vx * s + (x0 - ax) * S, vy * s + (y0 - ay) * S, (x1 - x0) * S, (y1 - y0) * S); };
+  for (let vy = 0; vy <= L.rows; vy++) for (let vx = 0; vx <= L.cols; vx++) {
+    const up = ground(vx - 1, vy - 1) !== ground(vx, vy - 1), down = ground(vx - 1, vy) !== ground(vx, vy);
+    const left = ground(vx - 1, vy - 1) !== ground(vx - 1, vy), right = ground(vx, vy - 1) !== ground(vx, vy);
+    if (!((left || right) && (up || down))) continue; // a straight run carries on: no corner
+    if (right && down) corner(vx, vy, 'rd'); if (left && down) corner(vx, vy, 'ld'); if (right && up) corner(vx, vy, 'ru'); if (left && up) corner(vx, vy, 'lu');
+  }
+}
 const GEN_WALL_OUT = .45;
 function genWallPieces(g, L, set, ground, R) {
   const s = GEN_PX, th = set.wthick, T = th.top * s, S = th.side * s, B = (th.bottom || th.side) * s, f = GEN_WALL_OUT, e = .07; // v.0419: bottom walls as thick as painted
@@ -292,7 +325,7 @@ function genLayered(g, L, theme, set, ground, fl) {
   g.save(); g.beginPath(); for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) g.rect(x * s, y * s, s, s);
   g.clip(); g.translate(-ox, -oy); g.fillStyle = pat; g.fillRect(ox, oy, L.cols * s, L.rows * s); g.restore();
   // 2. walls
-  if (set.wl_straight && set.wthick) genWallPieces(g, L, set, ground, R); else {
+  if (set.fw && set.fw.straight.length) genFlatWalls(g, L, set, ground, R); else if (set.wl_straight && set.wthick) genWallPieces(g, L, set, ground, R); else {
   // 2. wall strips, cut from the top of each wall1 tile and faded out toward the room. Two passes: first every strip with its
     //    fade, then only the solid wall part on top, so one wall's faded edge never smears over a neighbouring wall.
     const deep = band * 1.4, bs = Math.round(s * band), cut = (im, h, fade) => { const c = document.createElement('canvas'); c.width = s; c.height = Math.ceil(s * h); const cg = c.getContext('2d');
@@ -418,7 +451,7 @@ function genApply(o) {
   if (state.mode === 'explore') return toast('Explore mode is under construction: generate battle spaces for now.');
   if (!o.seed) o.seed = genUI.seed = genNewSeed();
   return genLoadArt(o.theme).then(() => {
-    const L = genLayout(o), img = genRender(L, o.theme), walls = genWalls(L), im = new Image();
+    const L = genLayout(o); L.corner = o.corner || genUI.corner || 'posts'; const img = genRender(L, o.theme), walls = genWalls(L), im = new Image();
     im.onload = () => {
       mapImage = img;
       mutate(() => {
@@ -446,6 +479,7 @@ function genPanelHTML() {
     <div class="genGrid">${GEN_SLIDERS.map(sl).join('')}</div>
     <div class="genFoot"><label class="genLbl">Biome <select class="mt-sel" data-gensel="theme">${Object.entries(GEN_THEMES).map(([k, t]) => `<option value="${k}" ${genUI.theme === k ? 'selected' : ''}>${t.label}</option>`).join('')}</select></label>
       <label class="genLbl">Layout <select class="mt-sel" data-gensel="layout">${GEN_LAYOUTS.map(([k, l]) => `<option value="${k}" ${genUI.layout === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="genLbl">Corners <select class="mt-sel" data-gensel="corner">${[['posts', 'Posts'], ['bevel', 'Bevelled'], ['towers', 'Towers'], ['chamfer', 'Angled'], ['mixed', 'Mixed']].map(([k, l]) => `<option value="${k}" ${genUI.corner === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="genLbl">Light <select class="mt-sel" data-gensel="light">${[['bright', 'Lit'], ['dim', 'Dim'], ['dark', 'Dark']].map(([k, l]) => `<option value="${k}" ${genUI.light === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk"><input type="checkbox" data-genchk="safe" ${genUI.safe ? 'checked' : ''}> ⛺ Saferoom</label></div>
     <div class="genFoot">

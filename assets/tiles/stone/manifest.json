@@ -240,5 +240,47 @@
    "wall_outerX_4.webp",
    "wall_outerX_5.webp"
   ]
+ },
+ "flatwalls": {
+  "thick": 0.219,
+  "centre": 0.227,
+  "straight": [
+   "flat_straight_1.webp",
+   "flat_straight_2.webp",
+   "flat_straight_3.webp",
+   "flat_straight_4.webp"
+  ],
+  "corners": {
+   "posts": {
+    "rd": "flat_posts_rd.webp",
+    "ld": "flat_posts_ld.webp",
+    "ru": "flat_posts_ru.webp",
+    "lu": "flat_posts_lu.webp"
+   },
+   "bevel": {
+    "rd": "flat_bevel_rd.webp",
+    "ld": "flat_bevel_ld.webp",
+    "ru": "flat_bevel_ru.webp",
+    "lu": "flat_bevel_lu.webp"
+   },
+   "towers": {
+    "rd": "flat_towers_rd.webp",
+    "ld": "flat_towers_ld.webp",
+    "ru": "flat_towers_ru.webp",
+    "lu": "flat_towers_lu.webp"
+   },
+   "chamfer": {
+    "rd": "flat_chamfer_rd.webp",
+    "ld": "flat_chamfer_ld.webp",
+    "ru": "flat_chamfer_ru.webp",
+    "lu": "flat_chamfer_lu.webp"
+   },
+   "crumbling": {
+    "rd": "flat_crumbling_rd.webp",
+    "ld": "flat_crumbling_ld.webp",
+    "ru": "flat_crumbling_ru.webp",
+    "lu": "flat_crumbling_lu.webp"
+   }
+  }
  }
 }
