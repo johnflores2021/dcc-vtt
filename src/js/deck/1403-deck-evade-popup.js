@@ -22,13 +22,21 @@ function dkEvbTaunt(t) { // the Taunt picker inside the banner
     <div class="row"><span class="grow"></span><button class="pri" data-deck="rx" data-a="rxTaunt" data-id="${t.id}" ${busy || t.actions < 1 ? 'disabled' : ''}>📢 Taunt them</button></div></div>`;
   return { btn, box };
 }
+/* v.0437 (GM report: Alyssa's banner offered only Evade, Pass or Step): 🛡 Block joins the banner for a crawler holding a shield
+   when a physical single-target attack is coming (Shield Block, p. 198, 1265: 1 Action, half the damage on a success; it still
+   counts as a hit). Like Evade it sends the choice and closes the banner. Untrained it's rolled at Disadvantage. */
+function dkEvbBlock(t) {
+  if (typeof shieldOf !== 'function' || !shieldOf(t) || !blockable(t).length) return '';
+  const rk = rankOf(t, 'Shield Block');
+  return `<button class="big" data-dkevb="block" ${t.actions < 1 ? 'disabled title="No Actions left"' : `title="Shield Block: half the damage on a success (still a hit)${rk ? '' : '. Untrained: Disadvantage'}"`}>🛡 Block <small>(1 Action${rk ? '' : ', untrained'})</small></button>`;
+}
 function dkEvpHTML(t) {
   const inc = incomingFor(t), step = deckStepBtn(t, false), ta = dkEvbTaunt(t);
   const rows = inc.map(({ d, zone }) => { const m = tok(d.mobId);
     return `<span class="dkEvbAtk"><b>${esc(m ? m.name : d.unseen ? 'Something unseen' : 'A Mob')}</b> ${esc(d.attackName || (d.unseen ? 'unknown attack' : 'attack'))}${zone && zone !== 'single' ? ` <i>${zone === 'splash' ? 'Splash' : 'area'}</i>` : ''}</span>`; }).join('');
   if (!inc.length) return `<div class="dkEvb slim"><div class="dkEvbRow"><span class="dkEvbT">🛡️ React</span><span class="grow muted">Nothing's coming at you.</span>${ta.btn}${step}<button class="pri" data-dkevb="pass">Done</button></div>${ta.box}</div>`;
   return `<div class="dkEvb"><div class="dkEvbHead"><span class="dkEvbT">⚔️ Incoming!</span><span class="dkEvbList">${rows}</span></div>
-    <div class="dkEvbBtns"><button class="pri big" data-dkevb="evade" ${t.actions < 1 ? 'disabled title="No Actions left"' : ''}>🛡️ Evade <small>(1 Action)</small></button><button class="big" data-dkevb="pass" title="Take it: no Evade roll">Pass</button>${ta.btn}${step}</div>${ta.box}
+    <div class="dkEvbBtns"><button class="pri big" data-dkevb="evade" ${t.actions < 1 ? 'disabled title="No Actions left"' : ''}>🛡️ Evade <small>(1 Action)</small></button>${dkEvbBlock(t)}<button class="big" data-dkevb="pass" title="Take it: no Evade roll">Pass</button>${ta.btn}${step}</div>${ta.box}
     <div class="dkEvbFoot muted small">Actions left: ${t.actions}${t.actions < 1 ? ' · no Action to Evade with' : ''}</div></div>`;
 }
 function renderDeckEvadePop() {
@@ -48,6 +56,7 @@ if (IS_DECK) document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-dkevb]'); if (!b || b.disabled) return;
   const t = tok(deckClaim()); if (!t) return;
   if (b.dataset.dkevb === 'evade') deckSend('rx', { a: 'rxEvade', P: {} });
+  else if (b.dataset.dkevb === 'block') deckSend('rx', { a: 'rxShield', P: {} });
   else deckSend('lock', {});
   dkEvp.done = true; dkStepMode = false; renderDeckEvadePop(); renderBoard();
 });

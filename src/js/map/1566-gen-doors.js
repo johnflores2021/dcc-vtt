@@ -27,7 +27,7 @@ function genDoorsHTML() {
     const pick = (list) => list[ki != null && ki < list.length ? ki : Math.abs(Math.round(ax * 7 + ay * 13)) % list.length];
     const f = info.barricade && A.barricade ? A.barricade : info.broken ? pick(A.broken) : w[4] === 'open' ? pick(A.open) : pick(A.closed);
     const ang = Math.round(Math.atan2(by - ay, bx - ax) * 180 / Math.PI), ox = G.outer0 * Wi, oy = G.y * Wi;
-    return `<img class="genDoor" src="${url(f)}" alt="" draggable="false" style="left:${m.offX + ax * c - ox}px;top:${m.offY + ay * c - oy}px;width:${Wi}px;height:${Wi}px;transform-origin:${ox}px ${oy}px;transform:rotate(${ang}deg)">`;
+    return `<img class="genDoor" src="${url(f)}" alt="" draggable="false" style="left:${m.offX + ax * c - ox}px;top:${m.offY + ay * c - oy}px;width:${Wi}px;height:${Wi}px;transform-origin:${ox}px ${oy}px;transform:rotate(${ang}deg)${w[4] === 'open' && !info.broken && !info.barricade && info.swing === -1 ? ' scaleY(-1)' : ''}">`; // v.0436: an open door lies on the side it swung to
   }).join('');
 }
 document.head.insertAdjacentHTML('beforeend', `<style>

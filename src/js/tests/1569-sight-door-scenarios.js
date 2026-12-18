@@ -1,0 +1,29 @@
+/* ---------- v.0437 (GM reports): sight through door joints, doors closing from the wrong side, 🛡 Block in the React banner ---------- */
+scenario('Seeing', 'No peeking through a closed door’s joint', 'Testy stands at an angle to a closed door. Sight lines that pass exactly through the points where the door meets the wall used to slip through, lighting a diagonal line of squares on the far side. Now the whole far side stays hidden until the door opens.', async T => {
+  T.board({ cols: 20, rows: 12, walls: ONE_DOOR(8, 4) }); const t = T.crawler({ name: 'Testy', x: 6, y: 2 }); mutate(() => { state.fog.on = true; state.fog.radius = 6; }); T.show();
+  const far = () => [...litCells()].filter(k => +k.split(',')[0] >= 8);
+  T.check('with the door shut, nothing past the wall is seen', far().length === 0, far().join(' '));
+  mutate(() => { doorW()[4] = 'open'; }); T.show(); await T.wait(600);
+  T.check('with the door open, Testy sees through it', far().length > 0, far().length + ' squares');
+  T.board({ cols: 20, rows: 12, walls: [[0, 6, 20, 6, 'wall'], [4, 2, 4, 6, 'wall']] }); T.crawler({ name: 'Testy', x: 1, y: 3 }); T.show();
+  T.check('a lone wall end can still be seen past (no joint there)', litCells().has(CK(5, 1)) || litCells().has(CK(5, 0)), 'around the end of a free-standing wall');
+});
+scenario('Doors', 'A door closes back the way it opened', 'Testy opens a door from the left, so it swings into the right-hand room. Proxy closes it from the right: it swings shut from the same side it opened to, and the open-door picture lies on that side too.', async T => {
+  T.board({ cols: 20, rows: 12, walls: ONE_DOOR(8, 4) }); const a = T.crawler({ name: 'Testy', x: 7, y: 4 }), b = T.crawler({ name: 'Proxy', x: 8, y: 5 }); T.show();
+  mutate(() => doorAct(a, doorW(), 'open')); await T.wait(1400);
+  const sw = (dInfoPeek(doorW()) || {}).swing, ev1 = (state.doorfx || []).slice(-1)[0];
+  T.check('opened from the left, it swings away from Testy', sw === 1 || sw === -1, 'swing ' + sw);
+  mutate(() => doorAct(b, doorW(), 'close')); await T.wait(1200);
+  const ev2 = (state.doorfx || []).slice(-1)[0];
+  T.check('closing from the other side swings it back from the same side', ev2 && ev2.kind === 'close' && ev2.swing === sw && ev1.swing === sw, `${ev1 && ev1.swing} / ${ev2 && ev2.swing}`);
+  mutate(() => doorAct(b, doorW(), 'open')); await T.wait(600);
+  T.check('opened again from the right, it now swings the other way', (dInfoPeek(doorW()) || {}).swing === -sw);
+});
+scenario('Crawlers', '🛡 Block in the Incoming banner', 'Testy holds a shield and a Goblin swings at her. The deck’s Incoming banner offers 🛡 Block next to Evade and Pass; without a shield it doesn’t.', async T => {
+  T.board({ cols: 14, rows: 10 }); const t = T.crawler({ name: 'Testy', x: 5, y: 5, actions: 3 }), g = T.mob({ name: 'Goblin', x: 6, y: 5 }); T.show();
+  const sh = normItem({ id: 'sh1', name: 'Wooden Shield', shield: true, hands: 1, slot: 'hand' }); t.inventory.push(sh); t.equip = { ...(t.equip || {}), handL: 'sh1' };
+  await T.fight(g); while (state.combat.step !== 1) await T.next(1);
+  T.check('a Goblin attack is coming at Testy', incomingFor(t).length > 0);
+  T.check('the banner offers 🛡 Block', /data-dkevb="block"/.test(dkEvpHTML(t)) && /data-dkevb="evade"/.test(dkEvpHTML(t)));
+  t.equip.handL = null; T.check('no shield, no Block', !/data-dkevb="block"/.test(dkEvpHTML(t)));
+});

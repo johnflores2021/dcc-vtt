@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0436</title>
+<title>DCC VTT — Combat Core v.0437</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1915,8 +1915,24 @@ function wallIndex(walls) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = x * 100003 + y; let a = b.get(k); if (!a) b.set(k, a = []); a.push(i); } });
   ix = { n: walls.length, b, stamp: new Uint32Array(walls.length), gen: 0 }; WALL_IDX.set(walls, ix); return ix;
 }
+/* v.0437 (GM report: Alyssa saw through a closed door, a diagonal line of squares lit up): a sight line passing exactly
+   through the point where two walls meet (say a door and the wall it sits in) touched both only at their ends, and touching an
+   end didn't count, so it slipped through the joint. Now a line that passes through a wall end is blocked when walls leave
+   that point on both sides of the line (it really passes between them); grazing a lone wall end (a doorway's edge, a pillar's
+   corner) still sees past it. */
+function wallTouch(ax, ay, bx, by, w, V) { // 1 = crosses; else notes a wall end on the line and which side the wall goes
+  const [cx, cy, dx, dy] = w;
+  if (Math.max(ax, bx) < Math.min(cx, dx) || Math.min(ax, bx) > Math.max(cx, dx) || Math.max(ay, by) < Math.min(cy, dy) || Math.min(ay, by) > Math.max(cy, dy)) return 0;
+  const d1 = orient(cx, cy, dx, dy, ax, ay), d2 = orient(cx, cy, dx, dy, bx, by), d3 = orient(ax, ay, bx, by, cx, cy), d4 = orient(ax, ay, bx, by, dx, dy);
+  if ((d1 === 0 && d2 === 0) || d1 * d2 > 0) return 0;
+  if (d3 * d4 < 0) return 1;
+  const note = (px, py, side) => { if (!side) return 0; const k = px + ',' + py, b = (V.get(k) || 0) | (side > 0 ? 1 : 2); V.set(k, b); return b === 3 ? 1 : 0; };
+  if (d3 === 0 && d4 !== 0) return note(cx, cy, d4);
+  if (d4 === 0 && d3 !== 0) return note(dx, dy, d3);
+  return 0;
+}
 function anyCross(walls, ax, ay, bx, by) { // does the line A→B cross any of these walls?
-  const n = walls.length; if (!n) return false;
+  const n = walls.length; if (!n) return false; const V = new Map(), crosses = (ax, ay, bx, by, w) => wallTouch(ax, ay, bx, by, w, V) === 1;
   if (n < 24) { for (let i = 0; i < n; i++) if (crosses(ax, ay, bx, by, walls[i])) return true; return false; }
   const ix = wallIndex(walls), st = ix.stamp, g = ++ix.gen; if (g === 0xffffffff) { st.fill(0); ix.gen = 1; }
   const gen = ix.gen, test = (cx, cy) => { const a = ix.b.get(cx * 100003 + cy); if (!a) return false;
@@ -1986,14 +2002,24 @@ function rest(kind) { // p. 93–96: short 2 h, long 8 h, full day 30 h — only
 function renderFog() {
   const cv = $('#fog'), f = state.fog, m = state.map;
   if (!f || !f.on) { cv.style.display = 'none'; return; }
-  const { cols, rows } = gridDims(); cv.style.display = 'block';
-  if (cv.width !== cols) cv.width = cols; if (cv.height !== rows) cv.height = rows;
+  /* v.0437 (GM report: crawlers couldn't see the door): the fog was one pixel per square, stretched and blurred, so the edge of
+     what a crawler sees faded out across the whole border square and the walls and doors that sit on that border were half
+     fogged. It's now drawn at 8 pixels per square with crisp edges, and sight reaches a quarter square past the edge of every
+     square a crawler sees (into the next square, across a wall too), so the wall tops and doors on the border show in full. */
+  const { cols, rows } = gridDims(), S = 8, R = 2; cv.style.display = 'block';
+  if (cv.width !== cols * S) cv.width = cols * S; if (cv.height !== rows * S) cv.height = rows * S;
   Object.assign(cv.style, { left: m.offX + 'px', top: m.offY + 'px', width: cols * m.cell + 'px', height: rows * m.cell + 'px' });
-  const ctx = cv.getContext('2d'), img = ctx.createImageData(cols, rows), ex = new Set(f.explored), lit = litCells();
+  const ctx = cv.getContext('2d'), W = cols * S, img = ctx.createImageData(W, rows * S), ex = new Set(f.explored), lit = litCells();
   const A = IS_PLAYER ? [255, 175, 0] : [150, 80, 0]; // unexplored, explored but dark, lit
+  const L = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && lit.has(CK(x, y));
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    const k = CK(x, y), i = (y * cols + x) * 4;
-    img.data[i] = 8; img.data[i + 1] = 7; img.data[i + 2] = 16; img.data[i + 3] = lit.has(k) ? A[2] : ex.has(k) ? A[1] : A[0];
+    const k = CK(x, y), a = lit.has(k) ? A[2] : ex.has(k) ? A[1] : A[0];
+    const nl = a !== A[2] && L(x - 1, y), nr = a !== A[2] && L(x + 1, y), nu = a !== A[2] && L(x, y - 1), nd = a !== A[2] && L(x, y + 1);
+    const c1 = a !== A[2] && L(x - 1, y - 1), c2 = a !== A[2] && L(x + 1, y - 1), c3 = a !== A[2] && L(x - 1, y + 1), c4 = a !== A[2] && L(x + 1, y + 1);
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+      const near = (nl && i < R) || (nr && i >= S - R) || (nu && j < R) || (nd && j >= S - R) || (c1 && i < R && j < R) || (c2 && i >= S - R && j < R) || (c3 && i < R && j >= S - R) || (c4 && i >= S - R && j >= S - R);
+      const p = ((y * S + j) * W + x * S + i) * 4; img.data[p] = 8; img.data[p + 1] = 7; img.data[p + 2] = 16; img.data[p + 3] = near ? A[2] : a;
+    }
   }
   ctx.putImageData(img, 0, 0);
 }
@@ -6295,13 +6321,19 @@ function rollFlare() {
   const ok = SUCCESS_TIERS.includes(r.tier), helped = (r.intervene || []).length > 0;
   const lvl = r.tier === 'Critical Hit' ? 'crit' : helped && ok ? 'assist' : r.tier === 'Amazing Success' ? 'great' : ok ? 'std' : 'fail';
   const key = `${r.id}|${r.tier}|${(r.intervene || []).length}`;
-  glow.style.width = card.offsetWidth + 'px'; glow.style.height = card.offsetHeight + 'px';
+  /* v.0437 (GM report: the glow for an Amazing Success or Critical pulsed around an empty spot): the roll card moved into the
+     🎲 Rolls box, but the glow and sparks were still pinned where the old floating card used to be. They now sit on the card
+     wherever it is, and stay off while the card can't be seen (Rolls box folded, or another tab). */
+  const cr = card.getBoundingClientRect(), seen = cr.width > 0 && cr.height > 0 && card.offsetParent !== null;
+  const pin = el => Object.assign(el.style, { position: 'fixed', left: cr.left + 'px', top: cr.top + 'px', transform: 'none', width: cr.width + 'px', height: cr.height + 'px', zIndex: '60' });
+  if (glow.parentNode !== document.body) document.body.appendChild(glow); // on the page itself, so nothing around the card can shift it
+  pin(glow); if (!seen) { glow.classList.remove('on'); rollFlareKey = ''; return; }
   if (key === rollFlareKey) return; rollFlareKey = key;
   card.classList.remove('fl-std', 'fl-great', 'fl-crit', 'fl-assist', 'fl-fail'); void card.offsetWidth; card.classList.add('fl-' + lvl);
   glow.className = ['great', 'crit', 'assist'].includes(lvl) ? 'on ' + lvl : '';
   if (['great', 'crit', 'assist'].includes(lvl)) {
     const n = lvl === 'assist' ? 34 : lvl === 'crit' ? 28 : 16, pal = lvl === 'assist' ? ['#fde047', '#22d3ee', '#34d399', '#ffffff', '#f59e0b', '#a5f3fc'] : lvl === 'crit' ? ['#fde047', '#f59e0b', '#fb923c', '#ffffff', '#38bdf8'] : ['#34d399', '#22d3ee', '#a7f3d0', '#fde047'];
-    const box = document.createElement('div'); box.className = 'sparkBox'; box.style.width = card.offsetWidth + 'px'; box.style.height = card.offsetHeight + 'px'; card.after(box);
+    const box = document.createElement('div'); box.className = 'sparkBox'; pin(box); document.body.appendChild(box);
     for (let i = 0; i < n; i++) { const p = document.createElement('span'), a = Math.PI * 2 * i / n + (Math.random() - .5) * .35, d = (lvl === 'assist' ? 88 : lvl === 'crit' ? 75 : 52) + Math.random() * 65, s = (lvl === 'assist' ? 6 : lvl === 'crit' ? 5 : 4) + Math.floor(Math.random() * 4);
       p.style.cssText = `width:${s}px;height:${s}px;left:${20 + Math.random() * 60}%;top:${25 + Math.random() * 50}%;background:${pal[i % pal.length]};box-shadow:0 0 8px ${pal[i % pal.length]};--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d)}px`;
       box.appendChild(p); }
@@ -8032,8 +8064,18 @@ function renderDarkness() {
   ctx.globalCompositeOperation = 'source-over';
   if (seen) { // v.0432: squares no crawler can see keep the map's full darkness, so a light pool never shows past their line of sight
     const { cols, rows } = gridDims(); ctx.save(); ctx.beginPath();
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!seen.has(CK(x, y))) ctx.rect(X(x), Y(y), c, c);
+    const sn = (x, y) => seen.has(CK(x, y)), e = .25; // v.0437: like the fog, sight reaches a quarter square past what's seen (walls and doors on the edge)
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!sn(x, y)) { const l = sn(x - 1, y) ? e : 0, r = sn(x + 1, y) ? e : 0, u = sn(x, y - 1) ? e : 0, d = sn(x, y + 1) ? e : 0; ctx.rect(X(x + l), Y(y + u), c * (1 - l - r), c * (1 - u - d)); }
     ctx.clip(); ctx.clearRect(0, 0, W, H); ctx.fillStyle = `rgba(3,3,9,${base})`; ctx.fillRect(0, 0, W, H); ctx.restore();
+    // the quarter-square past the edge takes the light of the square beside it (light pools stop at the wall line, but the
+    // top of that wall should look as lit as the floor next to it): the last pixels inside the seen square are stretched out
+    const q = Math.max(1, Math.round(c * e)), k = 2;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (sn(x, y)) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      if (sn(x + dx, y + dy) || x + dx < 0 || y + dy < 0 || x + dx >= cols || y + dy >= rows) continue;
+      const px = X(x), py = Y(y), src = dx < 0 ? [px, py, k, c] : dx > 0 ? [px + c - k, py, k, c] : dy < 0 ? [px, py, c, k] : [px, py + c - k, c, k];
+      const dst = dx < 0 ? [px - q, py, q, c] : dx > 0 ? [px + c, py, q, c] : dy < 0 ? [px, py - q, c, q] : [px, py + c, c, q];
+      ctx.save(); ctx.beginPath(); ctx.rect(...dst); ctx.clip(); ctx.globalCompositeOperation = 'copy'; ctx.drawImage(cv, ...src, ...dst); ctx.restore();
+    }
   }
 }
 
@@ -17108,13 +17150,21 @@ function dkEvbTaunt(t) { // the Taunt picker inside the banner
     <div class="row"><span class="grow"></span><button class="pri" data-deck="rx" data-a="rxTaunt" data-id="${t.id}" ${busy || t.actions < 1 ? 'disabled' : ''}>📢 Taunt them</button></div></div>`;
   return { btn, box };
 }
+/* v.0437 (GM report: Alyssa's banner offered only Evade, Pass or Step): 🛡 Block joins the banner for a crawler holding a shield
+   when a physical single-target attack is coming (Shield Block, p. 198, 1265: 1 Action, half the damage on a success; it still
+   counts as a hit). Like Evade it sends the choice and closes the banner. Untrained it's rolled at Disadvantage. */
+function dkEvbBlock(t) {
+  if (typeof shieldOf !== 'function' || !shieldOf(t) || !blockable(t).length) return '';
+  const rk = rankOf(t, 'Shield Block');
+  return `<button class="big" data-dkevb="block" ${t.actions < 1 ? 'disabled title="No Actions left"' : `title="Shield Block: half the damage on a success (still a hit)${rk ? '' : '. Untrained: Disadvantage'}"`}>🛡 Block <small>(1 Action${rk ? '' : ', untrained'})</small></button>`;
+}
 function dkEvpHTML(t) {
   const inc = incomingFor(t), step = deckStepBtn(t, false), ta = dkEvbTaunt(t);
   const rows = inc.map(({ d, zone }) => { const m = tok(d.mobId);
     return `<span class="dkEvbAtk"><b>${esc(m ? m.name : d.unseen ? 'Something unseen' : 'A Mob')}</b> ${esc(d.attackName || (d.unseen ? 'unknown attack' : 'attack'))}${zone && zone !== 'single' ? ` <i>${zone === 'splash' ? 'Splash' : 'area'}</i>` : ''}</span>`; }).join('');
   if (!inc.length) return `<div class="dkEvb slim"><div class="dkEvbRow"><span class="dkEvbT">🛡️ React</span><span class="grow muted">Nothing's coming at you.</span>${ta.btn}${step}<button class="pri" data-dkevb="pass">Done</button></div>${ta.box}</div>`;
   return `<div class="dkEvb"><div class="dkEvbHead"><span class="dkEvbT">⚔️ Incoming!</span><span class="dkEvbList">${rows}</span></div>
-    <div class="dkEvbBtns"><button class="pri big" data-dkevb="evade" ${t.actions < 1 ? 'disabled title="No Actions left"' : ''}>🛡️ Evade <small>(1 Action)</small></button><button class="big" data-dkevb="pass" title="Take it: no Evade roll">Pass</button>${ta.btn}${step}</div>${ta.box}
+    <div class="dkEvbBtns"><button class="pri big" data-dkevb="evade" ${t.actions < 1 ? 'disabled title="No Actions left"' : ''}>🛡️ Evade <small>(1 Action)</small></button>${dkEvbBlock(t)}<button class="big" data-dkevb="pass" title="Take it: no Evade roll">Pass</button>${ta.btn}${step}</div>${ta.box}
     <div class="dkEvbFoot muted small">Actions left: ${t.actions}${t.actions < 1 ? ' · no Action to Evade with' : ''}</div></div>`;
 }
 function renderDeckEvadePop() {
@@ -17134,6 +17184,7 @@ if (IS_DECK) document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-dkevb]'); if (!b || b.disabled) return;
   const t = tok(deckClaim()); if (!t) return;
   if (b.dataset.dkevb === 'evade') deckSend('rx', { a: 'rxEvade', P: {} });
+  else if (b.dataset.dkevb === 'block') deckSend('rx', { a: 'rxShield', P: {} });
   else deckSend('lock', {});
   dkEvp.done = true; dkStepMode = false; renderDeckEvadePop(); renderBoard();
 });
@@ -19241,9 +19292,20 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    🪑 Barricade: planks slam across it with hammer taps.   🪑 Clear: the planks fly off.   🛡 Hold: the crawler braces and the door
    strains. Only what the crawler does is shown, never what they hear or see (that stays on their own deck). */
 let doorFxBy = null;
+/* v.0436 (GM report: a door closed from the other side than it opened): which way a door swings is now decided once, when
+   it opens (away from whoever opens it), and kept on the door (doorInfo.swing: +1 or -1 along the door's normal, the door
+   taken left-to-right / top-to-bottom). Closing swings it back from that same side, and the open-door art (1566) lies on
+   that side too, so the open picture, the opening and the closing all agree. */
+const doorNormal = w => { let [ax, ay, bx, by] = w.map(Number); if (bx < ax || by < ay) [ax, ay, bx, by] = [bx, by, ax, ay]; const L = Math.hypot(bx - ax, by - ay) || 1; return [-(by - ay) / L, (bx - ax) / L, (ax + bx) / 2, (ay + by) / 2]; };
+function doorSwingFor(w, c) { // +1: the door swings toward its normal side; -1: the other way. Away from the one opening it.
+  const [nx, ny, mx, my] = doorNormal(w); if (!c) return 1;
+  const ex = c.x + (c.size || 1) / 2, ey = c.y + (c.size || 1) / 2; return (ex - mx) * nx + (ey - my) * ny > 0 ? -1 : 1;
+}
 function pushDoorFx(kind, w, c) {
   if (IS_PLAYER || !w) return;
-  (state.doorfx = (state.doorfx || []).filter(e => Date.now() - e.t < 8000).slice(-12)).push({ id: uid(), t: Date.now(), kind, door: [w[0], w[1], w[2], w[3]], by: c ? c.id : null });
+  let swing = null;
+  if (typeof dInfo === 'function') { const i = dInfo(w); if (kind === 'open' || kind === 'quiet') i.swing = doorSwingFor(w, c); else if (i.swing == null) i.swing = doorSwingFor(w, c); swing = i.swing; }
+  (state.doorfx = (state.doorfx || []).filter(e => Date.now() - e.t < 8000).slice(-12)).push({ id: uid(), t: Date.now(), kind, door: [w[0], w[1], w[2], w[3]], by: c ? c.id : null, swing });
 }
 doorFlip = (orig => function (w) { const open = orig.apply(this, arguments); pushDoorFx(open ? 'open' : 'close', w, doorFxBy ? tok(doorFxBy) : null); return open; })(doorFlip);
 doorAct = (orig => function (c, w, how) {
@@ -19277,10 +19339,11 @@ function doorFxShow(e) {
   const m = state.map, c = m.cell, P = (x, y) => [m.offX + x * c, m.offY + y * c];
   // v.0230: the hinge is the end that's joined to a wall, so the door swings open from the wall it hangs on
   const joined = (x, y) => (state.walls || []).some(w => !isDoorW(w) && w[4] !== 'open' && [[w[0], w[1]], [w[2], w[3]]].some(([a, b]) => Math.abs(a - x) < .02 && Math.abs(b - y) < .02));
-  const hingeA = joined(e.door[0], e.door[1]) || !joined(e.door[2], e.door[3]), D = hingeA ? e.door : [e.door[2], e.door[3], e.door[0], e.door[1]];
+  const jA = joined(e.door[0], e.door[1]), jB = joined(e.door[2], e.door[3]), firstA = e.door[0] < e.door[2] || (e.door[0] === e.door[2] && e.door[1] <= e.door[3]), hingeA = jA && jB ? firstA : (jA || !jB), D = hingeA ? e.door : [e.door[2], e.door[3], e.door[0], e.door[1]];
   const [x1, y1] = P(D[0], D[1]), [x2, y2] = P(D[2], D[3]), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, len = Math.hypot(x2 - x1, y2 - y1) || 1;
   let nx = -(y2 - y1) / len, ny = (x2 - x1) / len; // unit normal; point it away from the crawler (toward the far side)
-  const cr = e.by && tok(e.by); if (cr) { const ex = m.offX + (cr.x + (cr.size || 1) / 2) * c, ey = m.offY + (cr.y + (cr.size || 1) / 2) * c; if ((ex - mx) * nx + (ey - my) * ny > 0) { nx = -nx; ny = -ny; } }
+  const cr = e.by && tok(e.by); if (e.swing) { const [cx, cy] = doorNormal(e.door); nx = cx * e.swing; ny = cy * e.swing; } // v.0436: the side the door was opened to
+  else if (cr) { const ex = m.offX + (cr.x + (cr.size || 1) / 2) * c, ey = m.offY + (cr.y + (cr.size || 1) / 2) * c; if ((ex - mx) * nx + (ey - my) * ny > 0) { nx = -nx; ny = -ny; } }
   const ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, side = (-(y2 - y1) * nx + (x2 - x1) * ny) >= 0 ? 1 : -1; // swing toward the far side
   const doorLine = (cls, extra = '') => `<g class="${cls}" style="transform-origin:${x1}px ${y1}px;${extra}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2a1a08" stroke-width="${c * .26}" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#9a6a3c" stroke-width="${c * .17}" stroke-linecap="round"/></g>`;
   const far = k => [mx + nx * c * k, my + ny * c * k], near = k => [mx - nx * c * k, my - ny * c * k];
@@ -27398,7 +27461,7 @@ function genDoorsHTML() {
     const pick = (list) => list[ki != null && ki < list.length ? ki : Math.abs(Math.round(ax * 7 + ay * 13)) % list.length];
     const f = info.barricade && A.barricade ? A.barricade : info.broken ? pick(A.broken) : w[4] === 'open' ? pick(A.open) : pick(A.closed);
     const ang = Math.round(Math.atan2(by - ay, bx - ax) * 180 / Math.PI), ox = G.outer0 * Wi, oy = G.y * Wi;
-    return `<img class="genDoor" src="${url(f)}" alt="" draggable="false" style="left:${m.offX + ax * c - ox}px;top:${m.offY + ay * c - oy}px;width:${Wi}px;height:${Wi}px;transform-origin:${ox}px ${oy}px;transform:rotate(${ang}deg)">`;
+    return `<img class="genDoor" src="${url(f)}" alt="" draggable="false" style="left:${m.offX + ax * c - ox}px;top:${m.offY + ay * c - oy}px;width:${Wi}px;height:${Wi}px;transform-origin:${ox}px ${oy}px;transform:rotate(${ang}deg)${w[4] === 'open' && !info.broken && !info.barricade && info.swing === -1 ? ' scaleY(-1)' : ''}">`; // v.0436: an open door lies on the side it swung to
   }).join('');
 }
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -27487,8 +27550,37 @@ waterGeometry = (orig => function () {
   for (const k in F) if (!skip.has(k)) keep[k] = F[k];
   state.fog.waterFine = keep; try { return orig.apply(this, arguments); } finally { state.fog.waterFine = F; }
 })(waterGeometry);
+/* ---------- v.0437 (GM reports): sight through door joints, doors closing from the wrong side, 🛡 Block in the React banner ---------- */
+scenario('Seeing', 'No peeking through a closed door’s joint', 'Testy stands at an angle to a closed door. Sight lines that pass exactly through the points where the door meets the wall used to slip through, lighting a diagonal line of squares on the far side. Now the whole far side stays hidden until the door opens.', async T => {
+  T.board({ cols: 20, rows: 12, walls: ONE_DOOR(8, 4) }); const t = T.crawler({ name: 'Testy', x: 6, y: 2 }); mutate(() => { state.fog.on = true; state.fog.radius = 6; }); T.show();
+  const far = () => [...litCells()].filter(k => +k.split(',')[0] >= 8);
+  T.check('with the door shut, nothing past the wall is seen', far().length === 0, far().join(' '));
+  mutate(() => { doorW()[4] = 'open'; }); T.show(); await T.wait(600);
+  T.check('with the door open, Testy sees through it', far().length > 0, far().length + ' squares');
+  T.board({ cols: 20, rows: 12, walls: [[0, 6, 20, 6, 'wall'], [4, 2, 4, 6, 'wall']] }); T.crawler({ name: 'Testy', x: 1, y: 3 }); T.show();
+  T.check('a lone wall end can still be seen past (no joint there)', litCells().has(CK(5, 1)) || litCells().has(CK(5, 0)), 'around the end of a free-standing wall');
+});
+scenario('Doors', 'A door closes back the way it opened', 'Testy opens a door from the left, so it swings into the right-hand room. Proxy closes it from the right: it swings shut from the same side it opened to, and the open-door picture lies on that side too.', async T => {
+  T.board({ cols: 20, rows: 12, walls: ONE_DOOR(8, 4) }); const a = T.crawler({ name: 'Testy', x: 7, y: 4 }), b = T.crawler({ name: 'Proxy', x: 8, y: 5 }); T.show();
+  mutate(() => doorAct(a, doorW(), 'open')); await T.wait(1400);
+  const sw = (dInfoPeek(doorW()) || {}).swing, ev1 = (state.doorfx || []).slice(-1)[0];
+  T.check('opened from the left, it swings away from Testy', sw === 1 || sw === -1, 'swing ' + sw);
+  mutate(() => doorAct(b, doorW(), 'close')); await T.wait(1200);
+  const ev2 = (state.doorfx || []).slice(-1)[0];
+  T.check('closing from the other side swings it back from the same side', ev2 && ev2.kind === 'close' && ev2.swing === sw && ev1.swing === sw, `${ev1 && ev1.swing} / ${ev2 && ev2.swing}`);
+  mutate(() => doorAct(b, doorW(), 'open')); await T.wait(600);
+  T.check('opened again from the right, it now swings the other way', (dInfoPeek(doorW()) || {}).swing === -sw);
+});
+scenario('Crawlers', '🛡 Block in the Incoming banner', 'Testy holds a shield and a Goblin swings at her. The deck’s Incoming banner offers 🛡 Block next to Evade and Pass; without a shield it doesn’t.', async T => {
+  T.board({ cols: 14, rows: 10 }); const t = T.crawler({ name: 'Testy', x: 5, y: 5, actions: 3 }), g = T.mob({ name: 'Goblin', x: 6, y: 5 }); T.show();
+  const sh = normItem({ id: 'sh1', name: 'Wooden Shield', shield: true, hands: 1, slot: 'hand' }); t.inventory.push(sh); t.equip = { ...(t.equip || {}), handL: 'sh1' };
+  await T.fight(g); while (state.combat.step !== 1) await T.next(1);
+  T.check('a Goblin attack is coming at Testy', incomingFor(t).length > 0);
+  T.check('the banner offers 🛡 Block', /data-dkevb="block"/.test(dkEvpHTML(t)) && /data-dkevb="evade"/.test(dkEvpHTML(t)));
+  t.equip.handL = null; T.check('no shield, no Block', !/data-dkevb="block"/.test(dkEvpHTML(t)));
+});
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0436';
+const APP_VERSION = 'v.0437';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

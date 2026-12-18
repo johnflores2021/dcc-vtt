@@ -195,6 +195,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   v.0433: the move-area overlay fades with each square's light (full in light, ~half in dim, faint in darkness) so the
   ground stays visible; outlines stay readable. Water is drawn still (`WATER_ANIM = false` in `0740-liquids.js`): the animated
   WebGL water made the GM's laptop spin up; parked until asked for.
+  v.0437: sight reaches a quarter square past every square a crawler sees (fog at 8 px per square, crisp; the player darkness
+  borrows the light of the floor beside it), so wall tops and doors on the edge of sight show in full. A sight line through
+  a wall joint (where two walls meet, e.g. a door and its wall) is blocked; grazing a lone wall end still sees past it.
+  An open door lies on the side it swung to (doorInfo.swing, set when it opens, away from the opener) and closes from there.
+  The deck's Incoming banner offers 🛡 Block (Shield Block) to a crawler holding a shield. The success glow and sparks sit
+  on the roll card wherever it is (the Rolls box), off while it's hidden.
 - **Animations:** each spell and skill gets its own animation over time (Magic Missile: two red laser beams from the eyes,
   sized by Mana spent).
 

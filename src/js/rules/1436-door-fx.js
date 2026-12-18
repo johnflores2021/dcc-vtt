@@ -5,9 +5,20 @@
    🪑 Barricade: planks slam across it with hammer taps.   🪑 Clear: the planks fly off.   🛡 Hold: the crawler braces and the door
    strains. Only what the crawler does is shown, never what they hear or see (that stays on their own deck). */
 let doorFxBy = null;
+/* v.0436 (GM report: a door closed from the other side than it opened): which way a door swings is now decided once, when
+   it opens (away from whoever opens it), and kept on the door (doorInfo.swing: +1 or -1 along the door's normal, the door
+   taken left-to-right / top-to-bottom). Closing swings it back from that same side, and the open-door art (1566) lies on
+   that side too, so the open picture, the opening and the closing all agree. */
+const doorNormal = w => { let [ax, ay, bx, by] = w.map(Number); if (bx < ax || by < ay) [ax, ay, bx, by] = [bx, by, ax, ay]; const L = Math.hypot(bx - ax, by - ay) || 1; return [-(by - ay) / L, (bx - ax) / L, (ax + bx) / 2, (ay + by) / 2]; };
+function doorSwingFor(w, c) { // +1: the door swings toward its normal side; -1: the other way. Away from the one opening it.
+  const [nx, ny, mx, my] = doorNormal(w); if (!c) return 1;
+  const ex = c.x + (c.size || 1) / 2, ey = c.y + (c.size || 1) / 2; return (ex - mx) * nx + (ey - my) * ny > 0 ? -1 : 1;
+}
 function pushDoorFx(kind, w, c) {
   if (IS_PLAYER || !w) return;
-  (state.doorfx = (state.doorfx || []).filter(e => Date.now() - e.t < 8000).slice(-12)).push({ id: uid(), t: Date.now(), kind, door: [w[0], w[1], w[2], w[3]], by: c ? c.id : null });
+  let swing = null;
+  if (typeof dInfo === 'function') { const i = dInfo(w); if (kind === 'open' || kind === 'quiet') i.swing = doorSwingFor(w, c); else if (i.swing == null) i.swing = doorSwingFor(w, c); swing = i.swing; }
+  (state.doorfx = (state.doorfx || []).filter(e => Date.now() - e.t < 8000).slice(-12)).push({ id: uid(), t: Date.now(), kind, door: [w[0], w[1], w[2], w[3]], by: c ? c.id : null, swing });
 }
 doorFlip = (orig => function (w) { const open = orig.apply(this, arguments); pushDoorFx(open ? 'open' : 'close', w, doorFxBy ? tok(doorFxBy) : null); return open; })(doorFlip);
 doorAct = (orig => function (c, w, how) {
@@ -41,10 +52,11 @@ function doorFxShow(e) {
   const m = state.map, c = m.cell, P = (x, y) => [m.offX + x * c, m.offY + y * c];
   // v.0230: the hinge is the end that's joined to a wall, so the door swings open from the wall it hangs on
   const joined = (x, y) => (state.walls || []).some(w => !isDoorW(w) && w[4] !== 'open' && [[w[0], w[1]], [w[2], w[3]]].some(([a, b]) => Math.abs(a - x) < .02 && Math.abs(b - y) < .02));
-  const hingeA = joined(e.door[0], e.door[1]) || !joined(e.door[2], e.door[3]), D = hingeA ? e.door : [e.door[2], e.door[3], e.door[0], e.door[1]];
+  const jA = joined(e.door[0], e.door[1]), jB = joined(e.door[2], e.door[3]), firstA = e.door[0] < e.door[2] || (e.door[0] === e.door[2] && e.door[1] <= e.door[3]), hingeA = jA && jB ? firstA : (jA || !jB), D = hingeA ? e.door : [e.door[2], e.door[3], e.door[0], e.door[1]];
   const [x1, y1] = P(D[0], D[1]), [x2, y2] = P(D[2], D[3]), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, len = Math.hypot(x2 - x1, y2 - y1) || 1;
   let nx = -(y2 - y1) / len, ny = (x2 - x1) / len; // unit normal; point it away from the crawler (toward the far side)
-  const cr = e.by && tok(e.by); if (cr) { const ex = m.offX + (cr.x + (cr.size || 1) / 2) * c, ey = m.offY + (cr.y + (cr.size || 1) / 2) * c; if ((ex - mx) * nx + (ey - my) * ny > 0) { nx = -nx; ny = -ny; } }
+  const cr = e.by && tok(e.by); if (e.swing) { const [cx, cy] = doorNormal(e.door); nx = cx * e.swing; ny = cy * e.swing; } // v.0436: the side the door was opened to
+  else if (cr) { const ex = m.offX + (cr.x + (cr.size || 1) / 2) * c, ey = m.offY + (cr.y + (cr.size || 1) / 2) * c; if ((ex - mx) * nx + (ey - my) * ny > 0) { nx = -nx; ny = -ny; } }
   const ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, side = (-(y2 - y1) * nx + (x2 - x1) * ny) >= 0 ? 1 : -1; // swing toward the far side
   const doorLine = (cls, extra = '') => `<g class="${cls}" style="transform-origin:${x1}px ${y1}px;${extra}"><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2a1a08" stroke-width="${c * .26}" stroke-linecap="round"/><line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#9a6a3c" stroke-width="${c * .17}" stroke-linecap="round"/></g>`;
   const far = k => [mx + nx * c * k, my + ny * c * k], near = k => [mx - nx * c * k, my - ny * c * k];

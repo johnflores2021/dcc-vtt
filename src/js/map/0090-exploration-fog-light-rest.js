@@ -56,8 +56,24 @@ function wallIndex(walls) {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const k = x * 100003 + y; let a = b.get(k); if (!a) b.set(k, a = []); a.push(i); } });
   ix = { n: walls.length, b, stamp: new Uint32Array(walls.length), gen: 0 }; WALL_IDX.set(walls, ix); return ix;
 }
+/* v.0437 (GM report: Alyssa saw through a closed door, a diagonal line of squares lit up): a sight line passing exactly
+   through the point where two walls meet (say a door and the wall it sits in) touched both only at their ends, and touching an
+   end didn't count, so it slipped through the joint. Now a line that passes through a wall end is blocked when walls leave
+   that point on both sides of the line (it really passes between them); grazing a lone wall end (a doorway's edge, a pillar's
+   corner) still sees past it. */
+function wallTouch(ax, ay, bx, by, w, V) { // 1 = crosses; else notes a wall end on the line and which side the wall goes
+  const [cx, cy, dx, dy] = w;
+  if (Math.max(ax, bx) < Math.min(cx, dx) || Math.min(ax, bx) > Math.max(cx, dx) || Math.max(ay, by) < Math.min(cy, dy) || Math.min(ay, by) > Math.max(cy, dy)) return 0;
+  const d1 = orient(cx, cy, dx, dy, ax, ay), d2 = orient(cx, cy, dx, dy, bx, by), d3 = orient(ax, ay, bx, by, cx, cy), d4 = orient(ax, ay, bx, by, dx, dy);
+  if ((d1 === 0 && d2 === 0) || d1 * d2 > 0) return 0;
+  if (d3 * d4 < 0) return 1;
+  const note = (px, py, side) => { if (!side) return 0; const k = px + ',' + py, b = (V.get(k) || 0) | (side > 0 ? 1 : 2); V.set(k, b); return b === 3 ? 1 : 0; };
+  if (d3 === 0 && d4 !== 0) return note(cx, cy, d4);
+  if (d4 === 0 && d3 !== 0) return note(dx, dy, d3);
+  return 0;
+}
 function anyCross(walls, ax, ay, bx, by) { // does the line A→B cross any of these walls?
-  const n = walls.length; if (!n) return false;
+  const n = walls.length; if (!n) return false; const V = new Map(), crosses = (ax, ay, bx, by, w) => wallTouch(ax, ay, bx, by, w, V) === 1;
   if (n < 24) { for (let i = 0; i < n; i++) if (crosses(ax, ay, bx, by, walls[i])) return true; return false; }
   const ix = wallIndex(walls), st = ix.stamp, g = ++ix.gen; if (g === 0xffffffff) { st.fill(0); ix.gen = 1; }
   const gen = ix.gen, test = (cx, cy) => { const a = ix.b.get(cx * 100003 + cy); if (!a) return false;
@@ -127,14 +143,24 @@ function rest(kind) { // p. 93–96: short 2 h, long 8 h, full day 30 h — only
 function renderFog() {
   const cv = $('#fog'), f = state.fog, m = state.map;
   if (!f || !f.on) { cv.style.display = 'none'; return; }
-  const { cols, rows } = gridDims(); cv.style.display = 'block';
-  if (cv.width !== cols) cv.width = cols; if (cv.height !== rows) cv.height = rows;
+  /* v.0437 (GM report: crawlers couldn't see the door): the fog was one pixel per square, stretched and blurred, so the edge of
+     what a crawler sees faded out across the whole border square and the walls and doors that sit on that border were half
+     fogged. It's now drawn at 8 pixels per square with crisp edges, and sight reaches a quarter square past the edge of every
+     square a crawler sees (into the next square, across a wall too), so the wall tops and doors on the border show in full. */
+  const { cols, rows } = gridDims(), S = 8, R = 2; cv.style.display = 'block';
+  if (cv.width !== cols * S) cv.width = cols * S; if (cv.height !== rows * S) cv.height = rows * S;
   Object.assign(cv.style, { left: m.offX + 'px', top: m.offY + 'px', width: cols * m.cell + 'px', height: rows * m.cell + 'px' });
-  const ctx = cv.getContext('2d'), img = ctx.createImageData(cols, rows), ex = new Set(f.explored), lit = litCells();
+  const ctx = cv.getContext('2d'), W = cols * S, img = ctx.createImageData(W, rows * S), ex = new Set(f.explored), lit = litCells();
   const A = IS_PLAYER ? [255, 175, 0] : [150, 80, 0]; // unexplored, explored but dark, lit
+  const L = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && lit.has(CK(x, y));
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
-    const k = CK(x, y), i = (y * cols + x) * 4;
-    img.data[i] = 8; img.data[i + 1] = 7; img.data[i + 2] = 16; img.data[i + 3] = lit.has(k) ? A[2] : ex.has(k) ? A[1] : A[0];
+    const k = CK(x, y), a = lit.has(k) ? A[2] : ex.has(k) ? A[1] : A[0];
+    const nl = a !== A[2] && L(x - 1, y), nr = a !== A[2] && L(x + 1, y), nu = a !== A[2] && L(x, y - 1), nd = a !== A[2] && L(x, y + 1);
+    const c1 = a !== A[2] && L(x - 1, y - 1), c2 = a !== A[2] && L(x + 1, y - 1), c3 = a !== A[2] && L(x - 1, y + 1), c4 = a !== A[2] && L(x + 1, y + 1);
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+      const near = (nl && i < R) || (nr && i >= S - R) || (nu && j < R) || (nd && j >= S - R) || (c1 && i < R && j < R) || (c2 && i >= S - R && j < R) || (c3 && i < R && j >= S - R) || (c4 && i >= S - R && j >= S - R);
+      const p = ((y * S + j) * W + x * S + i) * 4; img.data[p] = 8; img.data[p + 1] = 7; img.data[p + 2] = 16; img.data[p + 3] = near ? A[2] : a;
+    }
   }
   ctx.putImageData(img, 0, 0);
 }

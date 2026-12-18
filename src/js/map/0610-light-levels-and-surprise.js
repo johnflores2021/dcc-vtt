@@ -139,8 +139,18 @@ function renderDarkness() {
   ctx.globalCompositeOperation = 'source-over';
   if (seen) { // v.0432: squares no crawler can see keep the map's full darkness, so a light pool never shows past their line of sight
     const { cols, rows } = gridDims(); ctx.save(); ctx.beginPath();
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!seen.has(CK(x, y))) ctx.rect(X(x), Y(y), c, c);
+    const sn = (x, y) => seen.has(CK(x, y)), e = .25; // v.0437: like the fog, sight reaches a quarter square past what's seen (walls and doors on the edge)
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!sn(x, y)) { const l = sn(x - 1, y) ? e : 0, r = sn(x + 1, y) ? e : 0, u = sn(x, y - 1) ? e : 0, d = sn(x, y + 1) ? e : 0; ctx.rect(X(x + l), Y(y + u), c * (1 - l - r), c * (1 - u - d)); }
     ctx.clip(); ctx.clearRect(0, 0, W, H); ctx.fillStyle = `rgba(3,3,9,${base})`; ctx.fillRect(0, 0, W, H); ctx.restore();
+    // the quarter-square past the edge takes the light of the square beside it (light pools stop at the wall line, but the
+    // top of that wall should look as lit as the floor next to it): the last pixels inside the seen square are stretched out
+    const q = Math.max(1, Math.round(c * e)), k = 2;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (sn(x, y)) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      if (sn(x + dx, y + dy) || x + dx < 0 || y + dy < 0 || x + dx >= cols || y + dy >= rows) continue;
+      const px = X(x), py = Y(y), src = dx < 0 ? [px, py, k, c] : dx > 0 ? [px + c - k, py, k, c] : dy < 0 ? [px, py, c, k] : [px, py + c - k, c, k];
+      const dst = dx < 0 ? [px - q, py, q, c] : dx > 0 ? [px + c, py, q, c] : dy < 0 ? [px, py - q, c, q] : [px, py + c, c, q];
+      ctx.save(); ctx.beginPath(); ctx.rect(...dst); ctx.clip(); ctx.globalCompositeOperation = 'copy'; ctx.drawImage(cv, ...src, ...dst); ctx.restore();
+    }
   }
 }
 
