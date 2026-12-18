@@ -244,6 +244,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - **Mob hits on the deck (v.0439):** when a Mob's attack lands on a crawler (Evaded or not), the deck's 🎲 Rolls box gets a
   damage entry: the Mob's damage dice (tumbling in), any flat bonus, the total, and what that crawler took. Recorded only when
   the damage lands (`state.mobHits`, `1570-mob-hit-dice.js`); a 🤖 System roll for the filter; unseen attackers stay unnamed.
+- **Wall edges (v.0462, GM: walls blended into the background):** on generated maps each wall gets a dark shadow line with a
+  pale stone highlight on top (`1572-wall-edges.js`, own layer above darkness and glow, under the fog), strongest where the
+  wall is lit, ~half in dim light, faint in the dark; players only get it beside squares a crawler sees right now.
 - **Height look (v.0450, GM picked style B):** raised squares +6%/step brighter with a soft shadow down-right onto lower floor;
   sunken squares −14%/step darker with the rim's shadow inside along their top/left; a dark step face hangs off the
   bottom/right of every drop (thicker for bigger drops), faint light line on top/left edges. `1571-height-shading.js`, drawn
