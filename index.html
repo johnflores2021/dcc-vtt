@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0440</title>
+<title>DCC VTT — Combat Core v.0441</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -27295,7 +27295,12 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
     // the wall edge; corner torches: the corner; braziers: the middle), and the light moves with the shrunken flame.
     const S = GEN_LIGHT_SIZE[kind] || .72, [ax, ay] = kind === 'stand' ? [.5, .5] : kind === 'corner' ? [0, 0] : [.5, 0];
     const fx0 = art ? art.fx : .5, fy0 = art ? art.fy : .6, [px, py] = rot(ax + (fx0 - ax) * S, ay + (fy0 - ay) * S, k);
-    state.lights.push({ id: 'gen' + uid(), x: x + px, y: y + py, r, color: '#ffb057', name: kind === 'stand' ? 'Brazier' : 'Torch', fx: 'flicker', ...(art ? { sprite: { dir: LA.dir, f: art.file, fl: art.flame || null, x, y, k, s: S, a: [ax, ay] } } : {}) });
+    /* v.0440 (GM report: torch fire floating in the air): the upright flame was centred on the light point, which is the middle of
+       the painted flame; on a torch lying sideways that's well out past the torch's head. The flame's base now sits on the
+       torch head: the end of the painted flame nearest the bracket. */
+    let hd = null; if (art && art.fbox && kind !== 'stand') { const [x0, y0, x1, y1] = art.fbox, vx = fx0 - ax, vy = fy0 - ay, L = Math.hypot(vx, vy) || 1, ux = vx / L, uy = vy / L;
+      const half = Math.abs(ux) * (x1 - x0) / 2 + Math.abs(uy) * (y1 - y0) / 2, hx = fx0 - ux * half, hy = fy0 - uy * half; hd = rot(ax + (hx - ax) * S, ay + (hy - ay) * S, k).map((v, i) => +(v + (i ? y : x)).toFixed(3)); }
+    state.lights.push({ id: 'gen' + uid(), x: x + px, y: y + py, r, color: '#ffb057', name: kind === 'stand' ? 'Brazier' : 'Torch', fx: 'flicker', ...(art ? { sprite: { dir: LA.dir, f: art.file, fl: art.flame || null, x, y, k, s: S, a: [ax, ay], ...(hd ? { h: hd } : {}) } } : {}) });
     used.add(x + ',' + y); };
   for (let i = 0; i < num(o.torches); i++) {
     const roll = R();
@@ -27539,7 +27544,7 @@ function genLightsHTML() {
     const url = f => `assets/tiles/${sp.dir}/${f}`, x = m.offX + sp.x * c, y = m.offY + sp.y * c, S = sp.s || 1, [ax, ay] = sp.a || [.5, .5], fs = c * .85 * S;
     // v.0428: the square turns to face the wall; inside it the sprite is drawn at size S, held at its anchor (wall edge, corner or middle)
     const body = `<div class="genLightSq" style="left:${x}px;top:${y}px;width:${c}px;height:${c}px;transform:rotate(${(sp.k || 0) * 90}deg)${live ? '' : ';filter:brightness(.35)'}"><img src="${url(sp.f)}" alt="" draggable="false" style="left:${ax * c * (1 - S)}px;top:${ay * c * (1 - S)}px;width:${c * S}px;height:${c * S}px"></div>`;
-    const flame = sp.fl && live ? `<img class="genFlame" src="${url(sp.fl)}" alt="" draggable="false" style="left:${m.offX + l.x * c - fs / 2}px;top:${m.offY + l.y * c - fs * .62}px;width:${fs}px;height:${fs}px;animation-delay:${-(i * 0.37) % 2}s">` : '';
+    const flame = sp.fl && live ? `<img class="genFlame" src="${url(sp.fl)}" alt="" draggable="false" style="left:${m.offX + (sp.h ? sp.h[0] : l.x) * c - fs / 2}px;top:${m.offY + (sp.h ? sp.h[1] : l.y) * c - fs * (sp.h ? .64 : .62)}px;width:${fs}px;height:${fs}px;animation-delay:${-(i * 0.37) % 2}s">` : ''; // v.0440: with sp.h, the flame's base sits on the torch head
     return body + flame;
   }).join('');
 }
@@ -27721,7 +27726,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   @keyframes dkHitRow { 0% { box-shadow: 0 0 0 2px rgba(248,113,113,.9) } 100% { box-shadow: 0 0 0 0 rgba(248,113,113,0) } }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0440';
+const APP_VERSION = 'v.0441';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

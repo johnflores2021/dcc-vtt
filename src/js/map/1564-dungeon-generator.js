@@ -535,7 +535,12 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
     // the wall edge; corner torches: the corner; braziers: the middle), and the light moves with the shrunken flame.
     const S = GEN_LIGHT_SIZE[kind] || .72, [ax, ay] = kind === 'stand' ? [.5, .5] : kind === 'corner' ? [0, 0] : [.5, 0];
     const fx0 = art ? art.fx : .5, fy0 = art ? art.fy : .6, [px, py] = rot(ax + (fx0 - ax) * S, ay + (fy0 - ay) * S, k);
-    state.lights.push({ id: 'gen' + uid(), x: x + px, y: y + py, r, color: '#ffb057', name: kind === 'stand' ? 'Brazier' : 'Torch', fx: 'flicker', ...(art ? { sprite: { dir: LA.dir, f: art.file, fl: art.flame || null, x, y, k, s: S, a: [ax, ay] } } : {}) });
+    /* v.0440 (GM report: torch fire floating in the air): the upright flame was centred on the light point, which is the middle of
+       the painted flame; on a torch lying sideways that's well out past the torch's head. The flame's base now sits on the
+       torch head: the end of the painted flame nearest the bracket. */
+    let hd = null; if (art && art.fbox && kind !== 'stand') { const [x0, y0, x1, y1] = art.fbox, vx = fx0 - ax, vy = fy0 - ay, L = Math.hypot(vx, vy) || 1, ux = vx / L, uy = vy / L;
+      const half = Math.abs(ux) * (x1 - x0) / 2 + Math.abs(uy) * (y1 - y0) / 2, hx = fx0 - ux * half, hy = fy0 - uy * half; hd = rot(ax + (hx - ax) * S, ay + (hy - ay) * S, k).map((v, i) => +(v + (i ? y : x)).toFixed(3)); }
+    state.lights.push({ id: 'gen' + uid(), x: x + px, y: y + py, r, color: '#ffb057', name: kind === 'stand' ? 'Brazier' : 'Torch', fx: 'flicker', ...(art ? { sprite: { dir: LA.dir, f: art.file, fl: art.flame || null, x, y, k, s: S, a: [ax, ay], ...(hd ? { h: hd } : {}) } } : {}) });
     used.add(x + ',' + y); };
   for (let i = 0; i < num(o.torches); i++) {
     const roll = R();
