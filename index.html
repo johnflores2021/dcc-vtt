@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0442</title>
+<title>DCC VTT — Combat Core v.0443</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -27029,6 +27029,7 @@ const genPick = (pool, R) => pool[Math.floor(R() * pool.length)];
    3. details as stickers with soft round edges: stairs, the saferoom tile, pillars, rubble, and now and then a decorated floor
       square (bones, puddles, cracks).
    Only the painting changes: walls, doors, line of sight and movement come from the same map data as before. ---------- */
+const GEN_TORCH_ONLY = true; // v.0443: wall torches only (GM's newest four)
 const GEN_TEX_SQ = 6, GEN_ROCK_SQ = 8, GEN_LIGHT_SIZE = { wall: .7, wallx: .7, corner: .7, stand: .8 };
 /* ---------- v.0417 (GM request): real wall pieces. The GM made a walls-only Gemini sheet (straight walls, inside corners,
    outside corners on magenta), cut by tools/cut_walls.py into transparent pieces with their painted thickness measured.
@@ -27308,9 +27309,13 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
     used.add(x + ',' + y); };
   for (let i = 0; i < num(o.torches); i++) {
     const roll = R();
-    if (roll < .16 && LA && LA.stand) { const rm = genPick(later, R), c = pickIn(rm); if (c) { addLight(c[0], c[1], 'stand', 0, 5); continue; } }
-    if (roll < .3 && corners.length) { const [x, y, k] = corners.splice(ri(0, corners.length - 1), 1)[0]; if (!used.has(x + ',' + y)) { addLight(x, y, 'corner', k, 4); continue; } }
-    while (tspots.length) { const [x, y, k] = tspots.splice(ri(0, tspots.length - 1), 1)[0]; if (used.has(x + ',' + y)) continue; addLight(x, y, R() < .1 && LA && LA.wallx ? 'wallx' : 'wall', k, 4); break; }
+    /* v.0443 (GM request): only the four wall torches from the GM's newest torch row are used (the fire basket's angle was
+       wrong, and the older corner torches, braziers and candle/bowl pieces are retired): a corner spot gets a wall torch on
+       one of its two walls, and no free-standing braziers are placed. */
+    if (GEN_TORCH_ONLY) { if (roll < .3 && corners.length) { const [x, y, k] = corners.splice(ri(0, corners.length - 1), 1)[0]; if (!used.has(x + ',' + y)) { addLight(x, y, 'wall', k, 4); continue; } } }
+    else if (roll < .16 && LA && LA.stand) { const rm = genPick(later, R), c = pickIn(rm); if (c) { addLight(c[0], c[1], 'stand', 0, 5); continue; } }
+    if (!GEN_TORCH_ONLY && roll < .3 && corners.length) { const [x, y, k] = corners.splice(ri(0, corners.length - 1), 1)[0]; if (!used.has(x + ',' + y)) { addLight(x, y, 'corner', k, 4); continue; } }
+    while (tspots.length) { const [x, y, k] = tspots.splice(ri(0, tspots.length - 1), 1)[0]; if (used.has(x + ',' + y)) continue; addLight(x, y, !GEN_TORCH_ONLY && R() < .1 && LA && LA.wallx ? 'wallx' : 'wall', k, 4); break; }
   }
 }
 function genApply(o) {
@@ -27559,7 +27564,7 @@ function genLightsHTML() {
 document.head.insertAdjacentHTML('beforeend', `<style>
   #genLights{position:absolute;inset:0;pointer-events:none}
   #genLights img,#genLights .genLightSq{position:absolute;pointer-events:none;user-select:none}
-  #genLights .genFlame{transform-origin:50% 85%;animation:genFlick 1.9s ease-in-out infinite;filter:drop-shadow(0 0 4px rgba(255,170,60,.85))}
+  #genLights .genFlame{filter:drop-shadow(0 0 4px rgba(255,170,60,.85))} /* v.0443 (GM request): the painted flame stays still; the flicker comes from the light it casts */
   @keyframes genFlick{0%,100%{transform:scale(1,1) rotate(-2deg)}23%{transform:scale(.94,1.07) rotate(2deg)}48%{transform:scale(1.05,.95) rotate(-1deg)}71%{transform:scale(.97,1.05) rotate(3deg)}}
 </style>`);
 renderBoard = (orig => function (...a) {
@@ -27734,7 +27739,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   @keyframes dkHitRow { 0% { box-shadow: 0 0 0 2px rgba(248,113,113,.9) } 100% { box-shadow: 0 0 0 0 rgba(248,113,113,0) } }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0442';
+const APP_VERSION = 'v.0443';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

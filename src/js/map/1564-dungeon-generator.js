@@ -265,6 +265,7 @@ const genPick = (pool, R) => pool[Math.floor(R() * pool.length)];
    3. details as stickers with soft round edges: stairs, the saferoom tile, pillars, rubble, and now and then a decorated floor
       square (bones, puddles, cracks).
    Only the painting changes: walls, doors, line of sight and movement come from the same map data as before. ---------- */
+const GEN_TORCH_ONLY = true; // v.0443: wall torches only (GM's newest four)
 const GEN_TEX_SQ = 6, GEN_ROCK_SQ = 8, GEN_LIGHT_SIZE = { wall: .7, wallx: .7, corner: .7, stand: .8 };
 /* ---------- v.0417 (GM request): real wall pieces. The GM made a walls-only Gemini sheet (straight walls, inside corners,
    outside corners on magenta), cut by tools/cut_walls.py into transparent pieces with their painted thickness measured.
@@ -544,9 +545,13 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
     used.add(x + ',' + y); };
   for (let i = 0; i < num(o.torches); i++) {
     const roll = R();
-    if (roll < .16 && LA && LA.stand) { const rm = genPick(later, R), c = pickIn(rm); if (c) { addLight(c[0], c[1], 'stand', 0, 5); continue; } }
-    if (roll < .3 && corners.length) { const [x, y, k] = corners.splice(ri(0, corners.length - 1), 1)[0]; if (!used.has(x + ',' + y)) { addLight(x, y, 'corner', k, 4); continue; } }
-    while (tspots.length) { const [x, y, k] = tspots.splice(ri(0, tspots.length - 1), 1)[0]; if (used.has(x + ',' + y)) continue; addLight(x, y, R() < .1 && LA && LA.wallx ? 'wallx' : 'wall', k, 4); break; }
+    /* v.0443 (GM request): only the four wall torches from the GM's newest torch row are used (the fire basket's angle was
+       wrong, and the older corner torches, braziers and candle/bowl pieces are retired): a corner spot gets a wall torch on
+       one of its two walls, and no free-standing braziers are placed. */
+    if (GEN_TORCH_ONLY) { if (roll < .3 && corners.length) { const [x, y, k] = corners.splice(ri(0, corners.length - 1), 1)[0]; if (!used.has(x + ',' + y)) { addLight(x, y, 'wall', k, 4); continue; } } }
+    else if (roll < .16 && LA && LA.stand) { const rm = genPick(later, R), c = pickIn(rm); if (c) { addLight(c[0], c[1], 'stand', 0, 5); continue; } }
+    if (!GEN_TORCH_ONLY && roll < .3 && corners.length) { const [x, y, k] = corners.splice(ri(0, corners.length - 1), 1)[0]; if (!used.has(x + ',' + y)) { addLight(x, y, 'corner', k, 4); continue; } }
+    while (tspots.length) { const [x, y, k] = tspots.splice(ri(0, tspots.length - 1), 1)[0]; if (used.has(x + ',' + y)) continue; addLight(x, y, !GEN_TORCH_ONLY && R() < .1 && LA && LA.wallx ? 'wallx' : 'wall', k, 4); break; }
   }
 }
 function genApply(o) {

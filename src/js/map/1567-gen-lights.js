@@ -24,7 +24,7 @@ function genLightsHTML() {
 document.head.insertAdjacentHTML('beforeend', `<style>
   #genLights{position:absolute;inset:0;pointer-events:none}
   #genLights img,#genLights .genLightSq{position:absolute;pointer-events:none;user-select:none}
-  #genLights .genFlame{transform-origin:50% 85%;animation:genFlick 1.9s ease-in-out infinite;filter:drop-shadow(0 0 4px rgba(255,170,60,.85))}
+  #genLights .genFlame{filter:drop-shadow(0 0 4px rgba(255,170,60,.85))} /* v.0443 (GM request): the painted flame stays still; the flicker comes from the light it casts */
   @keyframes genFlick{0%,100%{transform:scale(1,1) rotate(-2deg)}23%{transform:scale(.94,1.07) rotate(2deg)}48%{transform:scale(1.05,.95) rotate(-1deg)}71%{transform:scale(.97,1.05) rotate(3deg)}}
 </style>`);
 renderBoard = (orig => function (...a) {
