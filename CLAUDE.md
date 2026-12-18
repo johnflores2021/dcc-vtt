@@ -184,7 +184,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   Friend/foe base colours (blue crawlers, red Mobs). Crawler tokens show Health as a red overlay on the portrait
   (no HP/Mana rings). The deck Health bar stays green until 2 or fewer slots, then red.
 - **GM toolbar:** collapsed to a single ✏️ Edit button; opening it starts Edit mode, Select always picked; closing goes live.
-  Edit opens on the 🎲 generator (sliders: width, height, rooms, room size, hallway width, extra hallways, doors, features,
+  Edit opens on the 🎲 generator (sliders: width, height, rooms, room size, widest hallway, extra hallways, doors, features,
   treasure, traps, torches; theme; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
   (walls, doors, lights, props, fog and brushes) sit behind 🛠 Advanced edit. No Ruler or Fit buttons.
 - **Lighting look (v.0429):** smooth darkness with soft light pools (full light to a light's radius, dim to twice it, the
@@ -219,7 +219,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   of the same battle map allowed) without changing the library.
 - **🎲 Generated battle spaces** (`src/js/map/1564-dungeon-generator.js`): ✏️ Edit builds rooms, corridors, doors and real
   walls from a seed (same seed + settings = same map), plus features (pillars, rubble as Difficult Terrain), treasure piles,
-  hidden traps and wall torches; nothing is placed in the first room, where the crawlers start. Art comes from labeled square tiles: Gemini sheets
+  hidden traps and wall torches; nothing is placed in the first room, where the crawlers start.
+  v.0445 (GM: too many rectangles joined by 1-square halls): rooms come as small chambers, ordinary rooms, long galleries
+  and big halls; shapes add T, U, diamond, ragged blob and notched corners (Odd room shapes default 70%); each hallway picks
+  its own width up to the Widest hallway slider (default 3: mostly 1, some 2, a few 3) and about a third wind with two turns. Art comes from labeled square tiles: Gemini sheets
   (5×4, magenta gutters, straight-overhead flat light) cut with `tools/cut_tiles.py SHEET THEME` into `assets/tiles/THEME/`
   with a `manifest.json`; walls sit exactly on tile edges and pieces are rotated to fit (base pieces: wall on top; corner
   top+left; corridor top+bottom; dead end top+left+bottom). Plain floor is `floor`, decorated floor `floorx` (used less). The

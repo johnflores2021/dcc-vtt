@@ -1,7 +1,7 @@
 /* ---------- v.0405: 🧪 the battle-space generator ---------- */
 scenario('Maps', 'Generated battle space: everything connects, walls fit, same seed same map, treasure and traps placed', 'Builds a medium map from seed "carl": every floor square can be reached from the first room, every door sits in a real doorway between two floor squares, rock is walled off, and the same seed gives the same map again.', async T => {
   const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed: 'carl', theme: 'stone', features: 100, treasure: 4, traps: 3, torches: 5 }, L = genLayout(o), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
-  const seen = new Set(), r0 = L.rooms[0], q = [[r0.x, r0.y]]; seen.add(r0.x + ',' + r0.y);
+  const seen = new Set(), r0 = L.rooms[0], q = [[r0.cx, r0.cy]]; seen.add(r0.cx + ',' + r0.cy); // v.0445: from the room's centre (odd shapes can leave the corner as rock)
   while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (fl(x + dx, y + dy) && !seen.has(k)) { seen.add(k); q.push([x + dx, y + dy]); } } }
   const floor = L.cell.reduce((a, v) => a + (v === 1 ? 1 : 0), 0), pillars = L.cell.reduce((a, v) => a + (v === 2 ? 1 : 0), 0);
   T.check(`${L.rooms.length} rooms, all ${floor} floor squares connected (with ${pillars} pillars)`, seen.size === floor, `${seen.size}/${floor}`);

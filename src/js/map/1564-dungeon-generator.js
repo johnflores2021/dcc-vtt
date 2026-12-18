@@ -18,7 +18,7 @@ const GEN_PX = 56; // pixels per square in the generated picture (kept modest so
 // v.0407 (GM request): every setting is a slider: [key, label, min, max, step, default, unit]
 // v.0407 (GM request): every setting is a slider: [key, label, min, max, step, default, unit]. v.0409 adds shapes, pools, loot boxes, cover.
 const GEN_SLIDERS = [['w', 'Width', 14, 60, 1, 32, 'sq'], ['h', 'Height', 10, 44, 1, 22, 'sq'], ['rooms', 'Rooms', 2, 24, 1, 8, ''], ['roomMax', 'Room size', 4, 12, 1, 7, 'sq'],
-  ['shapes', 'Odd room shapes', 0, 100, 5, 40, '%'], ['hallW', 'Hallway width', 1, 3, 1, 1, 'sq'], ['loops', 'Extra hallways', 0, 100, 5, 30, '%'], ['doors', 'Doors', 0, 100, 5, 70, '%'],
+  ['shapes', 'Odd room shapes', 0, 100, 5, 70, '%'], ['hallW', 'Widest hallway', 1, 3, 1, 3, 'sq'], ['loops', 'Extra hallways', 0, 100, 5, 30, '%'], ['doors', 'Doors', 0, 100, 5, 70, '%'],
   ['features', 'Pillars & rubble', 0, 100, 5, 30, '%'], ['water', 'Pools', 0, 100, 5, 20, '%'], ['flood', 'Flooded rooms', 0, 100, 5, 0, '%'], ['deep', 'Deep water', 0, 100, 5, 0, '%'], ['treasure', 'Treasure', 0, 12, 1, 3, ''], ['boxes', 'Loot boxes', 0, 6, 1, 1, ''],
   ['traps', 'Traps', 0, 12, 1, 2, ''], ['cover', 'Cover', 0, 12, 1, 3, ''], ['torches', 'Torches', 0, 20, 1, 6, ''], ['dark', 'Darkness', 0, 100, 5, 100, '%']];
 /* v.0409 (GM request): biomes. Each picks its tile art (assets/tiles/<tiles>/; until a biome has its own Gemini sheets it tints the
@@ -44,14 +44,28 @@ function genDungeon(o) {
   const cell = new Uint8Array(cols * rows), at = (x, y) => y * cols + x, inside = (x, y) => x >= 1 && y >= 1 && x < cols - 1 && y < rows - 1;
   const want = clamp(num(o.rooms, 8), 2, 40), big = clamp(num(o.roomMax, 7), 3, 16), rooms = [];
   for (let tries = 0; tries < want * 60 && rooms.length < want; tries++) {
-    const w = ri(3, Math.min(big, cols - 4)), h = ri(3, Math.min(big, rows - 4)), x = ri(1, cols - w - 1), y = ri(1, rows - h - 1);
+    /* v.0445 (GM request: maps were mostly rectangles joined by 1-square hallways): rooms come in kinds now: small chambers,
+       ordinary rooms, long galleries and the odd big hall, so sizes and proportions vary a lot more. */
+    const kind = R(), long = R() < .5;
+    let w, h;
+    if (kind < .2) { w = ri(3, 4); h = ri(3, 4); }                                                   // a small chamber
+    else if (kind < .38) { const L = ri(Math.max(6, big), big + 5), S = ri(3, 4); w = long ? L : S; h = long ? S : L; } // a long gallery
+    else if (kind < .5) { w = ri(big, big + 4); h = ri(big - 1, big + 3); }                          // a big hall
+    else { w = ri(4, big); h = ri(4, big); }                                                          // an ordinary room
+    w = Math.min(w, cols - 4); h = Math.min(h, rows - 4); if (w < 3 || h < 3) continue;
+    const x = ri(1, cols - w - 1), y = ri(1, rows - h - 1);
     if (x < 1 || y < 1 || rooms.some(r => x < r.x + r.w + 2 && x + w + 2 > r.x && y < r.y + r.h + 2 && y + h + 2 > r.y)) continue;
     rooms.push({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1) });
   }
   if (rooms.length < 2) { rooms.length = 0; rooms.push({ x: 1, y: 1, w: 3, h: 3, cx: 2, cy: 2 }, { x: cols - 4, y: rows - 4, w: 3, h: 3, cx: cols - 3, cy: rows - 3 }); }
   const oddP = clamp(num(o.shapes, 0), 0, 100) / 100;
-  rooms.forEach(r => { r.shape = r.w >= 5 && r.h >= 5 && R() < oddP ? ['round', 'cross', 'L', 'oct'][ri(0, 3)] : 'rect'; r.q = ri(0, 3);
-    for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (genInShape(r, x, y)) cell[at(x, y)] = 1; });
+  const SHAPES = ['round', 'cross', 'L', 'oct', 'T', 'U', 'diamond', 'blob', 'notch', 'blob']; // v.0445: more shapes (blobs twice as likely)
+  rooms.forEach(r => { r.shape = r.w >= 5 && r.h >= 5 && R() < oddP ? SHAPES[ri(0, SHAPES.length - 1)] : r.w >= 4 && r.h >= 4 && R() < oddP * .4 ? 'notch' : 'rect'; r.q = ri(0, 3); r.n = ri(1, 999);
+    const mine = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (genInShape(r, x, y)) mine.push([x, y]);
+    // keep only the part joined to the centre (a ragged edge can leave a stray square on its own)
+    const set = new Set(mine.map(([x, y]) => x + ',' + y)), keep = new Set([r.cx + ',' + r.cy]), q = [[r.cx, r.cy]];
+    while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (set.has(k) && !keep.has(k)) { keep.add(k); q.push([x + dx, y + dy]); } } }
+    keep.forEach(k => { const [x, y] = k.split(',').map(Number); cell[at(x, y)] = 1; }); });
   const roomAt = (x, y) => rooms.findIndex(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
   const d2 = (a, b) => (a.cx - b.cx) ** 2 + (a.cy - b.cy) ** 2, linked = [0], links = [];
   while (linked.length < rooms.length) { let best = null; for (const i of linked) rooms.forEach((r, j) => { if (linked.includes(j)) return; const d = d2(rooms[i], r); if (!best || d < best.d) best = { i, j, d }; }); links.push([best.i, best.j]); linked.push(best.j); }
@@ -59,10 +73,16 @@ function genDungeon(o) {
   for (let k = 0, tries = 0; k < extra && tries < 300; tries++) { const i = ri(0, rooms.length - 1), near = rooms.map((r, j) => [j, d2(rooms[i], r)]).filter(([j]) => j !== i).sort((a, b) => a[1] - b[1]).slice(0, 3); if (!near.length) break; const j = near[ri(0, near.length - 1)][0];
     if (links.some(([a, b]) => (a === i && b === j) || (a === j && b === i))) continue; links.push([i, j]); k++; }
   const hw = clamp(num(o.hallW, 1), 1, 3), doorP = clamp(num(o.doors, 70), 0, 100) / 100, doors = new Map();
-  for (const [i, j] of links) { // an L-shaped corridor between room centres, hw squares wide
-    const a = rooms[i], b = rooms[j], path = [], hFirst = R() < .5;
+  const hwMax = hw;
+  for (const [i, j] of links) { // a corridor between room centres
+    /* v.0445: each hallway picks its own width up to the slider (mostly narrow, some 2 wide, a few 3 wide), and about a third
+       wind: a dog-leg with two turns through a point between the rooms instead of a single L. */
+    const hw = Math.min(hwMax, (() => { const v = R(); return v < .55 ? 1 : v < .85 ? 2 : 3; })());
+    const a = rooms[i], b = rooms[j], path = [], hFirst = R() < .5, wind = R() < .35;
     let x = a.cx, y = a.cy; const step = (tx, ty) => { while (x !== tx) { x += Math.sign(tx - x); path.push([x, y, 'h']); } while (y !== ty) { y += Math.sign(ty - y); path.push([x, y, 'v']); } };
-    if (hFirst) { step(b.cx, a.cy); step(b.cx, b.cy); } else { step(a.cx, b.cy); step(b.cx, b.cy); }
+    if (wind && Math.abs(a.cx - b.cx) > 3) { const mx = clamp(ri(Math.min(a.cx, b.cx) + 1, Math.max(a.cx, b.cx) - 1), 2, cols - 3); step(mx, a.cy); step(mx, b.cy); step(b.cx, b.cy); }
+    else if (wind && Math.abs(a.cy - b.cy) > 3) { const my = clamp(ri(Math.min(a.cy, b.cy) + 1, Math.max(a.cy, b.cy) - 1), 2, rows - 3); step(a.cx, my); step(b.cx, my); step(b.cx, b.cy); }
+    else if (hFirst) { step(b.cx, a.cy); step(b.cx, b.cy); } else { step(a.cx, b.cy); step(b.cx, b.cy); }
     let prev = [a.cx, a.cy];
     for (const [px, py, dir] of path) {
       const was = roomAt(prev[0], prev[1]), now = roomAt(px, py), d = px > prev[0] ? 'E' : px < prev[0] ? 'W' : py > prev[1] ? 'S' : 'N';
@@ -95,6 +115,14 @@ function genInShape(r, x, y) { // room shapes (v.0409); every shape keeps the ce
   if (r.shape === 'cross') { const bw = Math.max(1, Math.round(w / 3)), bh = Math.max(1, Math.round(h / 3)); return Math.abs(dx - (w - 1) / 2) < bw / 2 + .6 || Math.abs(dy - (h - 1) / 2) < bh / 2 + .6; }
   if (r.shape === 'L') { const qx = r.q & 1 ? dx < Math.floor(w / 2) : dx > Math.floor(w / 2), qy = r.q & 2 ? dy < Math.floor(h / 2) : dy > Math.floor(h / 2); return !(qx && qy && x !== r.cx && y !== r.cy); }
   if (r.shape === 'oct') { const k = Math.floor(Math.min(w, h) / 3); return Math.min(dx, w - 1 - dx) + Math.min(dy, h - 1 - dy) >= k; }
+  // v.0445: more shapes. Flips come from r.q; the bar of a T or U runs along the longer side and always holds the centre square.
+  const fx = r.q & 1 ? w - 1 - dx : dx, fy = r.q & 2 ? h - 1 - dy : dy, wide = w >= h, a = wide ? fx : fy, b = wide ? fy : fx, A = wide ? w : h, B = wide ? h : w;
+  if (r.shape === 'T') { const bar = b <= Math.floor(B / 2), stem = Math.abs(a - (A - 1) / 2) < Math.max(1, A / 6) + .5; return bar || stem; }
+  if (r.shape === 'U') { const bar = b >= Math.floor(B / 2), arm = a < Math.max(1, Math.round(A / 4)) || a >= A - Math.max(1, Math.round(A / 4)); return bar || arm; }
+  if (r.shape === 'diamond') { const ex = Math.abs(dx - (w - 1) / 2) / (w / 2), ey = Math.abs(dy - (h - 1) / 2) / (h / 2); return ex + ey <= 1.15; }
+  if (r.shape === 'blob') { const ex = (dx - (w - 1) / 2) / (w / 2), ey = (dy - (h - 1) / 2) / (h / 2), j = ((Math.sin((x * 12.99 + y * 78.23 + r.n) * 43.7) * 4375.5) % 1 + 1) % 1; return ex * ex + ey * ey <= .78 + .5 * j; }
+  if (r.shape === 'notch') { const cw = Math.max(1, Math.floor(w / 3)), ch = Math.max(1, Math.floor(h / 3)), c1 = (r.n & 3), c2 = ((r.n >> 2) & 3);
+    const inCorner = c => (c & 1 ? dx >= w - cw : dx < cw) && (c & 2 ? dy >= h - ch : dy < ch); return !(inCorner(c1) || ((r.n & 16) && inCorner(c2))); }
   return true;
 }
 function genFlood(cell, cols, rows, sx, sy) { // the floor squares reachable from one square
