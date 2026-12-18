@@ -81,6 +81,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - Rounds only count while Mobs are engaged: no fight, the counter sits at 0; Round 1 starts when Mobs engage.
 - A combat map can hold several separate fights. Crawlers can fight without engaging unseen Mobs: a Mob that sees a crawler
   engages, plus the Mobs that can see it.
+- Dragging a token (GM or deck) moves a faded marker copy; the real token and any light it carries stay on the starting
+  square until the drop is accepted (v.0464), like the TV and the fog already did.
 - Walking into a Mob's view: spotted, movement stops with a "Spotted" callout. Out of combat the fight starts with Mobs
   acting first; mid-fight the newly alerted Mobs just join (no free scramble since v.0452) and the crawler keeps their remaining Actions.
 - When Mobs notice crawlers out of combat they engage automatically and the fight jumps to Declare with Mob actions queued.

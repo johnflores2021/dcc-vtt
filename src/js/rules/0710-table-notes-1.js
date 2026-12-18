@@ -146,7 +146,7 @@ renderMoveLayers = (orig => function () {
   if (dg && dg.id && dg.moved && dg.start) {
     const t = tok(dg.id); if (!t) return;
     const [sx, sy] = ctr(dg.start.x, dg.start.y, t.size), R = c * t.size * .46;
-    g.save(); g.globalAlpha = .55; g.fillStyle = hexToRgba(t.color || '#38bdf8', .25); g.strokeStyle = t.color || '#38bdf8'; g.lineWidth = 2; g.setLineDash([5, 4]);
+    g.save(); g.globalAlpha = 0; /* v.0464: the real token now stays on its start square (1573), so no start marker */ g.fillStyle = hexToRgba(t.color || '#38bdf8', .25); g.strokeStyle = t.color || '#38bdf8'; g.lineWidth = 2; g.setLineDash([5, 4]);
     g.beginPath(); g.arc(sx, sy, R, 0, Math.PI * 2); g.fill(); g.stroke(); g.restore();
     if (state.mode !== 'combat') { const [ex, ey] = ctr(Math.round(t.x), Math.round(t.y), t.size); g.save(); g.strokeStyle = 'rgba(52,211,153,.9)'; g.lineWidth = 3; g.setLineDash([2, 6]); g.lineCap = 'round'; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke(); g.restore(); }
     if (moveActCounts(t)) { // relabel with the AP cost

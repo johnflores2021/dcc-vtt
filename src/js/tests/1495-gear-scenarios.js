@@ -155,3 +155,14 @@ scenario('Crawlers', 'A lit torch lights the dark', 'Testy stands in a pitch-dar
   const G = lightGrid(); T.check('the light picture has it too', G.lv[c.y * G.cols + c.x] === 2);
   T.check('one torch used', num(itemOf(c, 'tc').qty) === 2);
 });
+scenario('Crawlers', 'Dragging keeps the token and its light in place until the drop', 'Testy carries a lit torch. While his player drags him, a faded marker follows the pointer; Testy and his light stay on his square. Only the drop moves them.', async T => {
+  T.board({ cols: 16, rows: 10 }); const c = T.crawler({ name: 'Testy', x: 3, y: 5 });
+  mutate(() => { state.mode = 'combat'; state.fog.ambient = 'dark'; state.fog.darkPct = 100; state.lights = []; c.buffs = [{ name: 'Torches', mods: {}, light: 20 }]; }); T.show();
+  drag = { id: c.id, dx: 0, dy: 0, moved: true, start: { x: 3, y: 5 } }; c.x = 10; c.y = 5; renderBoard();
+  T.check('mid-drag the light is still on the start square', carriedLights()[0].x === 3.5, carriedLights()[0].x);
+  T.check('the start square is still bright', lightLevelAt(3.5, 5.5) === 'bright');
+  T.check('a marker follows the pointer', !!document.querySelector('#tokens .dragMarker'));
+  drag = null; mutate(() => {}); renderBoard();
+  T.check('after the drop the light moved with him', carriedLights()[0].x === 10.5 && lightLevelAt(10.5, 5.5) === 'bright');
+  T.check('no marker left', !document.querySelector('#tokens .dragMarker'));
+});
