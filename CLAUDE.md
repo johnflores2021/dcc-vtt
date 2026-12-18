@@ -187,6 +187,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   Edit opens on the 🎲 generator (sliders: width, height, rooms, room size, widest hallway, extra hallways, doors, features,
   treasure, traps, torches, darkness, monsters; biome, Mobs from; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
   (walls, doors, lights, props, fog and brushes) sit behind 🛠 Advanced edit. No Ruler or Fit buttons.
+  The Edit bar has 📢 Publish, ✅ Done: go live, ↩ Discard and 🗑️ Clear canvas (v.0449: same as Blank canvas; Mobs go, crawlers stay).
 - **Lighting look (v.0429):** smooth darkness with soft light pools (full light to a light's radius, dim to twice it, the
   same numbers as `lightLevelAt`), each pool cut off by walls so corners and the far side of walls stay in shadow; warm
   glow with a brighter core. Players see it darker than the GM. Generated maps get a light mood shade even when Lit (look
