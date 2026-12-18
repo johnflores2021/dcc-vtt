@@ -25,7 +25,10 @@ sneakWhy = function (t) {
 sneakStart = function (t) {
   const why = sneakWhy(t); if (why) return why;
   const look = { ...t, sneak: false }, inFight = state.combat.active;
-  const watch = state.tokens.filter(m => m.kind === 'mob' && !m.dead && !m.hidden && !m.mindControl && inScene(m) && m.x != null && mobSeesCrawler(m, look));
+  /* v.0453 (GM ruling): in a fight, a Mob already fighting the party with a line to the crawler makes sneaking a roll even when it
+     can't see them in the dark; it just doesn't watch as well (Advantage to the sneaker, which cancels the fight's Disadvantage). */
+  const fighting = m => inFight && !m.unaware && distFt(m, look) <= MOB_SIGHT_FT && losOK(m, look);
+  const watch = state.tokens.filter(m => m.kind === 'mob' && !m.dead && !m.hidden && !m.mindControl && inScene(m) && m.x != null && (mobSeesCrawler(m, look) || fighting(m)));
   const rk = rankOf(t, 'Stealth'), rkTxt = rk ? ` R${rk}` : ', untrained';
   if (!watch.length) {
     t.sneak = { rank: rk, vs: {} };
@@ -41,7 +44,7 @@ sneakStart = function (t) {
   const hot = inFight && watch.some(m => !m.unaware);
   const vs = {}, caught = [], shook = [];
   for (const m of watch) { const close = distFt(t, m) <= 10; vs[m.id] = close ? 'near' : 'far';
-    if (stealthVs(t, m, `Trying to sneak in front of ${m.name}`, close, hot)) { if (inFight && !m.unaware) shook.push(m); } else caught.push(m); }
+    if (stealthVs(t, m, `Trying to sneak in front of ${m.name}`, close, hot, mobSeesCrawler(m, look) ? '' : 'it can\u2019t see them in the dark')) { if (inFight && !m.unaware) shook.push(m); } else caught.push(m); }
   log(`🥷 ${t.name} tries to sneak in sight of ${watch.map(m => m.name).join(', ')} (Stealth${rkTxt}${inFight ? ', 1 Action' : ''}${hot ? ', Disadvantage: Mobs in the fight are watching' : ''}).`);
   if (!caught.length) {
     t.sneak = { rank: rk, vs, lost: shook.map(m => m.id) };

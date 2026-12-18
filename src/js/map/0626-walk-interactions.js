@@ -39,11 +39,14 @@ function walkSneakCheck(t, pos) {
   }
   return caught;
 }
-function stealthVs(t, m, label, close, forceDis) { // one Stealth Check against one Mob's Surprise, logged in 🙈 Hidden rolls; true = unnoticed
+function stealthVs(t, m, label, close, forceDis, adv) { // one Stealth Check against one Mob's Surprise, logged in 🙈 Hidden rolls; true = unnoticed
+  // v.0453 (GM ruling): untrained (Disadvantage), in the thick of a fight (Disadvantage) and adv (Advantage, e.g. the Mob can't see
+  // in the dark) are added up; whichever has more wins (combineModes).
   const rk = rankOf(t, 'Stealth'), mod = rk + statMod(st(t, 'dex'));
   const helped = !rk && state.tokens.some(o => o.kind === 'crawler' && o !== t && !o.dead && rankOf(o, 'Stealth') >= 10);
-  const dis = (!rk && !helped) || !!forceDis, r = throwD20(stunMode(t, dis ? 'dis' : 'normal')), total = r.kept + mod, dc = surpriseOf(m), ok = r.kept !== 1 && (r.kept === 20 || total >= dc);
-  if (typeof hiddenLog === 'function') hiddenLog('stealth', { who: t, label: `${label} (Stealth vs Surprise${close ? ', within 10 ft' : ''}${forceDis ? ', Disadvantage: in the thick of a fight' : ''})`, total, nat: r.kept, ok, dc, dis, detail: ok ? `unnoticed by ${m.name}` : `noticed by ${m.name}` });
+  const mode = combineModes([...(!rk && !helped ? ['dis'] : []), ...(forceDis ? ['dis'] : []), ...(adv ? ['adv'] : [])]), dis = mode === 'dis';
+  const r = throwD20(stunMode(t, mode)), total = r.kept + mod, dc = surpriseOf(m), ok = r.kept !== 1 && (r.kept === 20 || total >= dc);
+  if (typeof hiddenLog === 'function') hiddenLog('stealth', { who: t, label: `${label} (Stealth vs Surprise${close ? ', within 10 ft' : ''}${forceDis ? ', Disadvantage: in the thick of a fight' : ''}${adv ? `, Advantage: ${adv}` : ''})`, total, nat: r.kept, ok, dc, dis, detail: ok ? `unnoticed by ${m.name}` : `noticed by ${m.name}` });
   return ok;
 }
 function walkInteract(t, d) { // returns true if the crawler was stopped early

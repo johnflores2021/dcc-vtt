@@ -93,3 +93,15 @@ scenario('Rounds & board', 'No moving from the deck in Clean Up', 'In Clean Up (
   handleRequest({ kind: 'deckMove', crawlerId: c.id, dev: 'scn', x: 2, y: 3 }); await T.wait(200);
   T.check('Testy stays put in Clean Up', c.y === 5, `${c.x},${c.y}`);
 });
+/* ---------- v.0453 (GM ruling) ---------- */
+scenario('Seeing', 'Sneaking in the dark next to a Mob in the fight', 'Testy fights a Goblin in total darkness and tries to sneak. The Goblin can’t see him, but it’s in the fight with him, so it’s still a roll and an Action. The fight’s Disadvantage and the dark’s Advantage cancel out: a plain d20.', async T => {
+  T.board({ cols: 16, rows: 10 }); const c = T.crawler({ name: 'Testy', x: 5, y: 5, dex: 14, skills: [{ name: 'Stealth', rank: 3 }] }), g = T.mob({ name: 'Goblin', x: 6, y: 5 });
+  mutate(() => { state.fog.ambient = 'dark'; state.fog.darkPct = 100; state.lights = []; }); T.show(); await T.fight(g);
+  while (state.combat.step !== 3) await T.next(1);
+  mutate(() => { delete g.unaware; c.actions = 2; }); T.check('the Goblin can’t see Testy in the dark', !mobSeesCrawler(g, c));
+  const n0 = (state.gmHidden || []).length; mutate(() => sneakStart(c)); await T.wait(400);
+  const hr = (state.gmHidden || []).slice(n0).find(h => /sneak in front/.test(h.label || '')) || {};
+  T.check('it was a roll', !!hr.label, hr.label); T.check('one Action spent', c.actions === 1, c.actions);
+  T.check('plain d20 (Disadvantage and Advantage cancel)', !hr.dis && /Advantage: it can.t see them in the dark/.test(hr.label || ''), hr.label);
+  T.check('two Disadvantages beat one Advantage', combineModes(['dis', 'dis', 'adv']) === 'dis' && combineModes(['adv', 'dis']) === 'normal');
+});

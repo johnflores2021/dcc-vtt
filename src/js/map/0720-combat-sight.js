@@ -90,7 +90,7 @@ function sfxCheck() {
 handleMsg = (orig => function (m) { orig(m); if (m && m.t === 'state') sfxCheck(); })(handleMsg);
 
 // ===== Movement: the reachable area flows out from the token like water, around walls, tokens and up or down height =====
-let MOVE_LOOK = 'lines'; // v.0452: 'lines' (filled bands with outlines), 'glow', 'tiles', 'dots'
+let MOVE_LOOK = 'glow'; // v.0452: 'lines' (filled bands with outlines), 'glow', 'tiles', 'dots'. v.0453: GM picked 'glow'
 let fieldMemo = { key: '', val: null }, fieldAnim = { key: '', t0: 0 };
 function moveBands(t) { // [ft, label, colour]: a 10 ft Step, Move + Step, then a second Move + Step (crawlers and mobs alike)
   const c0 = state.combat, fat = t.debuffs.some(d => d.name === 'Fatigued'), noStep = t.debuffs.some(d => d.name === 'Stiff Legs' || d.name === 'Held' || d.name === 'Terrified');

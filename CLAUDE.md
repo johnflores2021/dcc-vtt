@@ -109,6 +109,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 **Stealth, spotting, doors, noise**
 - Sneaking starts with no check; every Mob that gets line of sight on a sneaking crawler rolls (Surprise vs Stealth). Starting
   to sneak in a Mob's view takes a roll and an Action (failure shown in a banner), at Disadvantage while engaged.
+- In a fight, a Mob already fighting the party with a line to the crawler makes starting to sneak a roll even in the dark
+  (v.0453); it can't see them there, which gives Advantage and cancels the fight's Disadvantage.
+- **Advantage and Disadvantage add up (v.0453):** count every source of each; whichever has more wins; a tie rolls normally
+  (`combineModes`).
 - Once a Mob detects a sneaking crawler, stealth is broken for everyone; only a new successful Stealth makes Mobs roll again.
 - Out of combat, crawlers get two spot checks per hidden Mob: one at first, one more within 10 ft.
 - Peeking through a door (or opening one quietly) is high risk: about 90% to be spotted with no Stealth, better with it. Mobs
@@ -220,7 +224,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   bottom/right of every drop (thicker for bigger drops), faint light line on top/left edges. `1571-height-shading.js`, drawn
   from `state.fog.elev` just above the map picture on every screen, under props, tokens and fog.
 - **Move area (v.0452):** no text labels on the move bands (GM: busy, out of place); the colours carry it (blue = a 10 ft Step,
-  green = the 1st Action's Move, yellow = the 2nd). `MOVE_LOOK` in `0720-combat-sight.js` picks the drawing style.
+  green = the 1st Action's Move, yellow = the 2nd). `MOVE_LOOK` in `0720-combat-sight.js` picks the drawing style;
+  v.0453: GM picked 'glow' (faint tint, a glowing outer edge per band, thin inner lines).
 - **Deck Commit (v.0452):** if the GM side doesn't lock in a deck's Commit, the deck is told why (never a silent dead button).
 - **Animations:** each spell and skill gets its own animation over time (Magic Missile: two red laser beams from the eyes,
   sized by Mana spent).

@@ -13,7 +13,9 @@ function tierOf(nat, total, dc) {
   return 'Major Fail';
 }
 const d20 = () => 1 + Math.floor(Math.random() * 20);
-function combineModes(list) { const a = list.includes('adv'), d = list.includes('dis'); return a && d ? 'normal' : a ? 'adv' : d ? 'dis' : 'normal'; }
+/* v.0453 (GM ruling): several things giving Advantage or Disadvantage are added up and whichever has more wins (two Disadvantages
+   and one Advantage = Disadvantage); a tie rolls normally. (Before, any Advantage plus any Disadvantage always cancelled out.) */
+function combineModes(list) { const a = list.filter(m => m === 'adv').length, d = list.filter(m => m === 'dis').length; return a > d ? 'adv' : d > a ? 'dis' : 'normal'; }
 function throwD20(mode) { const a = d20(); if (mode === 'normal') return { dice: [a], kept: a }; const b = d20(); return { dice: [a, b], kept: mode === 'adv' ? Math.max(a, b) : Math.min(a, b) }; }
 // Debuffs that change a crawler's own Checks (Table 11)
 function debuffEffects(t) {
