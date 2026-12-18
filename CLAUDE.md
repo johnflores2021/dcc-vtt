@@ -335,6 +335,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   grass-dirt, stone-grass, stone-water, shallow-deep, rock-lava, brick-sludge, snow-ice, cave-water, stone-cave, cave-acid, carpet-tile, brick-stone. Gemini often
   swaps the last-row strip/cap/inner tiles, so check each sheet's labels by eye after cutting. The same tiles
   and rules are meant to grow into Explore-mode floors later.
+- Round puddles are out (v.0461, GM): puddles 1-5 of the Stone sheet (near-perfect circles) are marked `"kind": "round"` in
+  `assets/tiles/stone/manifest.json` and never used; only the irregular ones (6-15) make pools. Re-cutting the sheet with
+  `cut_puddles.py` writes them back as pools, so mark them again.
 - Water sliders (v.0457): Pools, Flooded rooms and Deep water are the share of rooms that get them; any setting above 0 gives
   at least one (roomiest rooms first), and a pool that doesn't fit tries other spots.
 - Generating a map or a Blank canvas also washes away the blood from earlier fights (v.0455).

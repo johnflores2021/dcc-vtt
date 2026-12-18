@@ -458,7 +458,7 @@
  "puddles": [
   {
    "file": "puddle_1.webp",
-   "kind": "pool",
+   "kind": "round",
    "w": 183,
    "h": 183,
    "mask": [
@@ -498,7 +498,7 @@
   },
   {
    "file": "puddle_2.webp",
-   "kind": "pool",
+   "kind": "round",
    "w": 264,
    "h": 261,
    "mask": [
@@ -538,7 +538,7 @@
   },
   {
    "file": "puddle_3.webp",
-   "kind": "pool",
+   "kind": "round",
    "w": 349,
    "h": 344,
    "mask": [
@@ -578,7 +578,7 @@
   },
   {
    "file": "puddle_4.webp",
-   "kind": "pool",
+   "kind": "round",
    "w": 235,
    "h": 210,
    "mask": [
@@ -618,7 +618,7 @@
   },
   {
    "file": "puddle_5.webp",
-   "kind": "pool",
+   "kind": "round",
    "w": 132,
    "h": 122,
    "mask": [
