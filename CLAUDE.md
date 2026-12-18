@@ -82,7 +82,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - A combat map can hold several separate fights. Crawlers can fight without engaging unseen Mobs: a Mob that sees a crawler
   engages, plus the Mobs that can see it.
 - Walking into a Mob's view: spotted, movement stops with a "Spotted" callout. Out of combat the fight starts with Mobs
-  acting first; mid-fight the newly alerted Mobs get a free move-only scramble, then the crawler keeps their remaining Actions.
+  acting first; mid-fight the newly alerted Mobs just join (no free scramble since v.0452) and the crawler keeps their remaining Actions.
 - When Mobs notice crawlers out of combat they engage automatically and the fight jumps to Declare with Mob actions queued.
 - The GM dragging a Mob into view outside a fight triggers nothing.
 - During combat Setup (Step 0) players can't move their crawlers from the deck; the GM places everyone (v.0440). Nor in
@@ -210,7 +210,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   on the roll card wherever it is (the Rolls box), off while it's hidden.
 - **Pacing (v.0438):** with the dice in the 🎲 Rolls box, 🤖 Auto moves on quicker once nothing's left to do (1.2-1.5 s per
   step; a finished card closes after 1.5 s, an Evade card 2.5 s). Door bash cards play slower: the d20 tumbles ~1.6 s, a
-  holder's Str die then rolls on its own, and the card stays ~4.5 s. A scrambling Mob walks square by square. Decks no
+  holder's Str die then rolls on its own, and the card stays ~4.5 s. Decks no
   longer flash "📣 Sent to the GM". A swarm's creatures wait for the hit to land like its Health Bar does.
 - **Mob hits on the deck (v.0439):** when a Mob's attack lands on a crawler (Evaded or not), the deck's 🎲 Rolls box gets a
   damage entry: the Mob's damage dice (tumbling in), any flat bonus, the total, and what that crawler took. Recorded only when
@@ -219,6 +219,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   sunken squares −14%/step darker with the rim's shadow inside along their top/left; a dark step face hangs off the
   bottom/right of every drop (thicker for bigger drops), faint light line on top/left edges. `1571-height-shading.js`, drawn
   from `state.fog.elev` just above the map picture on every screen, under props, tokens and fog.
+- **Move area (v.0452):** no text labels on the move bands (GM: busy, out of place); the colours carry it (blue = a 10 ft Step,
+  green = the 1st Action's Move, yellow = the 2nd). `MOVE_LOOK` in `0720-combat-sight.js` picks the drawing style.
+- **Deck Commit (v.0452):** if the GM side doesn't lock in a deck's Commit, the deck is told why (never a silent dead button).
 - **Animations:** each spell and skill gets its own animation over time (Magic Missile: two red laser beams from the eyes,
   sized by Mana spent).
 

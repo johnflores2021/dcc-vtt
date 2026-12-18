@@ -24,7 +24,7 @@ scenario('Seeing', 'Spot rolls on the way past', 'Testy walks past a hidden Lurk
   const n = (state.gmHidden || []).filter(h => h.cat === 'spot').length;
   T.check('two spot rolls, logged in 🙈 Hidden rolls', n === 2, n);
 });
-scenario('Rounds & board', 'Spotted mid-fight: the Mobs scramble', 'In his Act step Testy steps into an unaware Goblin’s view: it joins, gets a free Move toward him (no attack), and Testy only pays for what he walked.', async T => {
+scenario('Rounds & board', 'Spotted mid-fight: the Mob joins', 'In his Act step Testy steps into an unaware Goblin’s view: it joins the fight but stays where it is until its own turn (no free scramble since v.0452), and Testy only pays for what he walked.', async T => {
   T.board({ cols: 40, walls: SCN_GAP });
   const cody = T.crawler({ name: 'Testy', x: 8, y: 6 }), br = T.mob({ name: 'Brute', x: 4, y: 10 }), g = T.mob({ name: 'Goblin', x: 30, y: 2 }); T.show();
   await T.fight(br); while (state.combat.step !== 3) await T.next(1);
@@ -32,8 +32,7 @@ scenario('Rounds & board', 'Spotted mid-fight: the Mobs scramble', 'In his Act s
   await T.say('Testy heads up through the gap…'); scnDrag(cody, 13, 2); await T.wait(1500);
   T.check('he stopped in the gap', cody.x === 10 && cody.y === 2, `${cody.x},${cody.y}`);
   T.check('the Goblin joined the fight', !g.unaware);
-  { const t0 = Date.now(); while (g.x >= 30 && Date.now() - t0 < 5000) await scnSleep(100); await T.wait(1500); } // v.0438: it walks there now
-  T.check('it scrambled closer', g.x < 30, g.x);
+  await T.wait(1500); T.check('it stays put (no scramble)', g.x === 30 && g.y === 2, `${g.x},${g.y}`);
   T.check('one Move Action spent, one left', cody.actions === 1, cody.actions);
 });
 scenario('Traps', 'Traps follow the path you walked', 'A pit around a corner goes off when Testy walks over it; a pit in the next room doesn’t, even though a straight line would cross it.', async T => {

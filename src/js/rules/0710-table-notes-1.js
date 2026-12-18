@@ -53,9 +53,18 @@ function retargetRoll(r, tid) {
 revealRoll = (orig => function () { const r = state.roll; if (r && r.ctx && r.ctx.retarget) { toast('Pick a new target for this roll first (or let the attack go).'); return false; } return orig(); })(revealRoll);
 
 // Deck: a player's reroll / reveal works on their own roll even when another one is in focus
+/* v.0452 (GM report: Alyssa's Commit on a missed attack did nothing on her deck but worked from the GM screen; couldn't be
+   reproduced from a clean start): when the GM side doesn't lock in a deck's Commit, that deck is now told why (the GM screen's
+   own message, or that this deck no longer holds the crawler's claim), so it's never a silent dead button. */
 handleRequest = (orig => function (m) {
-  if (m && m.kind === 'rx' && ['rxFavor', 'rxReveal'].includes(m.a)) { const r = rollOf(m.crawlerId); if (r && r !== state.roll) focusRoll(r.id); }
-  return orig(m);
+  if (!(m && m.kind === 'rx' && ['rxFavor', 'rxReveal'].includes(m.a))) return orig(m);
+  const r = rollOf(m.crawlerId); if (r && r !== state.roll) focusRoll(r.id);
+  if (m.a !== 'rxReveal' || !r || r.revealed) return orig(m);
+  const said = [], t0 = toast; toast = (s, ...a) => { said.push(s); return t0(s, ...a); };
+  let res; try { res = orig(m); } finally { toast = t0; }
+  if (!r.revealed) { const t = tok(m.crawlerId), why = said.length ? said[said.length - 1] : !deckClaimOK(m) ? 'This deck isn’t holding the crawler’s claim on the GM screen any more: reclaim the crawler, or ask the GM to Commit.' : 'The GM screen couldn’t lock in the roll right now. Ask the GM to Commit.';
+    console.warn('deck Commit refused', m, why); if (t) { deckNote(t, `🎲 Commit didn’t go through: ${why}`); commit(); } }
+  return res;
 })(handleRequest);
 deckRollHTML = (orig => function (t) { const mine = rollOf(t.id), saved = state.roll; if (!mine || mine === saved) return orig(t); state.roll = mine; try { return orig(t); } finally { state.roll = saved; } })(deckRollHTML);
 

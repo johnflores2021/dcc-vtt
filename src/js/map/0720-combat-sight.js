@@ -90,6 +90,7 @@ function sfxCheck() {
 handleMsg = (orig => function (m) { orig(m); if (m && m.t === 'state') sfxCheck(); })(handleMsg);
 
 // ===== Movement: the reachable area flows out from the token like water, around walls, tokens and up or down height =====
+let MOVE_LOOK = 'lines'; // v.0452: 'lines' (filled bands with outlines), 'glow', 'tiles', 'dots'
 let fieldMemo = { key: '', val: null }, fieldAnim = { key: '', t0: 0 };
 function moveBands(t) { // [ft, label, colour]: a 10 ft Step, Move + Step, then a second Move + Step (crawlers and mobs alike)
   const c0 = state.combat, fat = t.debuffs.some(d => d.name === 'Fatigued'), noStep = t.debuffs.some(d => d.name === 'Stiff Legs' || d.name === 'Held' || d.name === 'Terrified');
@@ -143,28 +144,32 @@ function moveFieldDraw(g) {
   /* v.0433 (GM request): in dim light and darkness the coloured move area drowned out the dark ground, so it fades with
      the light of each square: full in light, about half in dim light, a faint tint in darkness (the outline stays readable). */
   const lv = new Map(), fade = (x, y) => { const k = CK(x, y); if (!lv.has(k)) { let l = 'bright'; try { l = state.mode === 'combat' ? lightLevelAt(x + .5, y + .5) : 'bright'; } catch (e) {} lv.set(k, l === 'dark' ? .3 : l === 'dim' ? .55 : 1); } return lv.get(k); };
+  /* v.0452 (GM request): the band labels ("Move (1st Action) 30 ft"…) are gone: busy and out of place on the map. The colours
+     carry it (blue = a 10 ft Step, green = 1st Action's Move, yellow = 2nd). MOVE_LOOK picks how the area is drawn. */
+  const look = MOVE_LOOK, edge = (x, y, b, cb) => { for (const [dx, dy, x1, y1, x2, y2] of [[1, 0, 1, 0, 1, 1], [-1, 0, 0, 0, 0, 1], [0, 1, 0, 1, 1, 1], [0, -1, 0, 0, 1, 0]]) {
+    const n = cell.get(CK(x + dx, y + dy)); if (n && n[1] <= b && n[0] <= front) continue; cb(x1, y1, x2, y2, !n); } };
   g.save();
-  for (const [q, [cost, b]] of cell) { // the water: fills band by band, a bright crest at the leading edge
-    if (cost > front) continue; const [x, y] = q.split(',').map(Number), px = m.offX + x * c, py = m.offY + y * c - L(x, y), col = bands[b][2];
-    const crest = p < 1 && cost > front - 12 ? .32 : 0;
-    g.fillStyle = hexToRgba(col, (.11 + crest) * fade(x, y)); g.fillRect(px, py, c, c);
+  for (const [q, [cost, b]] of cell) { // the fill
+    if (cost > front) continue; const [x, y] = q.split(',').map(Number), px = m.offX + x * c, py = m.offY + y * c - L(x, y), col = bands[b][2], f = fade(x, y);
+    if (look === 'lines') { g.fillStyle = hexToRgba(col, .11 * f); g.fillRect(px, py, c, c); }
+    else if (look === 'glow') { g.fillStyle = hexToRgba(col, .07 * f); g.fillRect(px, py, c, c); }
+    else if (look === 'tiles') { const i = c * .1, r = c * .14; g.fillStyle = hexToRgba(col, .16 * Math.max(.5, f)); g.beginPath(); g.roundRect(px + i, py + i, c - 2 * i, c - 2 * i, r); g.fill();
+      g.strokeStyle = hexToRgba(col, .45 * Math.max(.6, f)); g.lineWidth = 1.2; g.stroke(); }
+    else if (look === 'dots') { g.fillStyle = hexToRgba(col, .8 * Math.max(.6, f)); g.beginPath(); g.arc(px + c / 2, py + c / 2, c * .08, 0, 7); g.fill(); }
   }
-  g.lineWidth = 2; g.lineCap = 'round';
-  for (const [q, [cost, b]] of cell) { // each band's outer shore
-    if (cost > front) continue; const [x, y] = q.split(',').map(Number), px = m.offX + x * c, py = m.offY + y * c - L(x, y);
-    g.strokeStyle = hexToRgba(bands[b][2], .85 * Math.max(.6, fade(x, y)));
-    for (const [dx, dy, x1, y1, x2, y2] of [[1, 0, 1, 0, 1, 1], [-1, 0, 0, 0, 0, 1], [0, 1, 0, 1, 1, 1], [0, -1, 0, 0, 1, 0]]) {
-      const n = cell.get(CK(x + dx, y + dy)); if (n && n[1] <= b && n[0] <= front) continue;
-      g.beginPath(); g.moveTo(px + x1 * c, py + y1 * c); g.lineTo(px + x2 * c, py + y2 * c); g.stroke();
+  g.lineCap = 'round';
+  if (look === 'glow') { // only the reach edges, soft and glowing; the inner band edges are thin
+    for (const pass of [0, 1]) for (const [q, [cost, b]] of cell) { if (cost > front) continue; const [x, y] = q.split(',').map(Number), px = m.offX + x * c, py = m.offY + y * c - L(x, y), col = bands[b][2];
+      edge(x, y, b, (x1, y1, x2, y2, outer) => { if (!pass) { if (!outer) return; g.strokeStyle = hexToRgba(col, .35); g.lineWidth = 7; g.shadowColor = col; g.shadowBlur = 10; }
+        else { g.shadowBlur = 0; g.strokeStyle = hexToRgba(col, outer ? .95 : .4); g.lineWidth = outer ? 2.2 : 1; }
+        g.beginPath(); g.moveTo(px + x1 * c, py + y1 * c); g.lineTo(px + x2 * c, py + y2 * c); g.stroke(); }); }
+  } else if (look !== 'tiles') {
+    g.lineWidth = look === 'dots' ? 1.6 : 2;
+    for (const [q, [cost, b]] of cell) { // each band's outer shore
+      if (cost > front) continue; const [x, y] = q.split(',').map(Number), px = m.offX + x * c, py = m.offY + y * c - L(x, y);
+      g.strokeStyle = hexToRgba(bands[b][2], .85 * Math.max(.6, fade(x, y)));
+      edge(x, y, b, (x1, y1, x2, y2) => { g.beginPath(); g.moveTo(px + x1 * c, py + y1 * c); g.lineTo(px + x2 * c, py + y2 * c); g.stroke(); });
     }
-  }
-  if (p >= 1) { // labels at each band's top-right corner, drawn on top
-    g.globalCompositeOperation = 'source-over'; g.font = '800 11px system-ui'; g.textAlign = 'right'; g.textBaseline = 'top';
-    bands.forEach(([ft, lab, col], b) => {
-      let best = null; for (const [q, v] of cell) if (v[1] === b) { const [x, y] = q.split(',').map(Number); if (!best || y < best[1] || (y === best[1] && x > best[0])) best = [x, y]; }
-      if (!best) return; const tx = m.offX + (best[0] + 1) * c - 4, ty = m.offY + best[1] * c - L(best[0], best[1]) + 3, txt = `${lab} ${ft} ft`;
-      g.fillStyle = 'rgba(7,9,14,.75)'; const w = g.measureText(txt).width + 8; g.fillRect(tx - w + 4, ty - 2, w, 15); g.fillStyle = col; g.fillText(txt, tx, ty);
-    });
   }
   g.restore();
   if (p < 1) requestAnimationFrame(() => renderMoveLayers());

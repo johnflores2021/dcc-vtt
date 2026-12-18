@@ -7,7 +7,7 @@
    Mob's Surprise. Two chances per Mob, the same as crawlers spotting a hidden Mob: when it first sees them, and once more
    within 10 ft. That holds whether the crawler walks into view, starts sneaking in plain sight, or the Mob (or a door, or a
    light) is what moved. Every roll goes to 🙈 Hidden rolls (Stealth).
-   A failure: spotted. Out of a fight the fight starts, Mobs first; in a fight that Mob joins and scrambles. A crawler who was
+   A failure: spotted. Out of a fight the fight starts, Mobs first; in a fight that Mob joins. A crawler who was
    walking stops where they were noticed. In a fight, a Mob that's already fighting the party sees right through it (no roll).
    Still the same: a sneaking crawler's first Attack on an unaware Mob is a surprise (Advantage), and starting combat while
    anyone is sneaking gives them the surprise round (Stealth Rank 5+ for that Action to be an Attack). */
@@ -21,7 +21,7 @@ sneakWhy = function (t) {
 // Stealth vs its Surprise), it costs 1 Action in a fight (Step 4, Act), and a failure gets its own "SNEAK FAILED" banner.
 // Out of sight of every Mob it's still free and rollless. Beating a Mob that's already fighting you shakes it off: it loses
 // track of you for as long as you keep sneaking. Failing against an unaware Mob: spotted,
-// as usual (out of a fight the fight starts, Mobs first; in a fight it joins and scrambles).
+// as usual (out of a fight the fight starts, Mobs first; in a fight it joins).
 sneakStart = function (t) {
   const why = sneakWhy(t); if (why) return why;
   const look = { ...t, sneak: false }, inFight = state.combat.active;
@@ -80,7 +80,7 @@ function sneakCaught(t, caught) {
   if (!state.combat.active) noticedFight(t, caught, `${names} notice${caught.length > 1 ? '' : 's'} ${t.name} sneaking`);
   else { // v.0295 (GM ruling): stealth is broken, so every Mob that can see them now sees them (no chain through the Mobs' own sight)
     const joined = [...new Set([...caught, ...sightOf(t)])]; joined.forEach(m => { delete m.unaware; delete m.engFresh; m.aiGrudge = m.aiGrudge || t.id; });
-    log(`👀 ${names} notice${caught.length > 1 ? '' : 's'} ${t.name} sneaking and join${caught.length > 1 ? '' : 's'} the fight.`); walkScramble(joined); }
+    log(`👀 ${names} notice${caught.length > 1 ? '' : 's'} ${t.name} sneaking and join${caught.length > 1 ? '' : 's'} the fight.`); }
   celebrate('👀 SPOTTED!', [`${names} spotted ${t.name}`, state.combat.round === 1 && state.combat.step === 0 ? 'Round 1 · Mobs act first' : 'They join the fight'], '#ef4444');
   deckNote(t, `👀 Spotted! ${caught[0].name} saw through your sneaking.`);
 }
