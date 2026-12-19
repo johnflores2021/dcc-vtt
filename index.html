@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0494</title>
+<title>DCC VTT — Combat Core v.0495</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -5232,6 +5232,12 @@ const OBJECT_TEMPLATES = [
   { name: 'Stone Sarcophagus', icon: '🪦', color: '#94a3b8', light: 0, cat: 'Cover', notes: 'Half cover. Heavy lid (Str check to open).' },
   { name: 'Industrial Cable Reel', icon: '🧵', color: '#64748b', light: 0, cat: 'Cover', notes: 'Waist-high cover; can be rolled with a Str check.' },
   { name: 'Phosphorescent Stone', icon: '💎', color: '#2dd4bf', light: 15, cat: 'Light', notes: 'Glows a soft blue-green.' },
+  /* v.0495 (GM request: crates, barrel and keg from the GM's Gemini sheet, shown as 3D props on the 2.5D board). Plain Cover
+     objects like the sarcophagus: half cover in the sight rules (0610), placed by the generator's Cover slider on Stone maps. */
+  { name: 'Wooden Crate', icon: '📦', color: '#a16207', light: 0, cat: 'Cover', notes: 'Half cover. A Str check pushes it a square.' },
+  { name: 'Iron-bound Crate', icon: '🧰', color: '#78716c', light: 0, cat: 'Cover', notes: 'Half cover. Too heavy to push alone.' },
+  { name: 'Barrel', icon: '🛢️', color: '#92400e', light: 0, cat: 'Cover', notes: 'Half cover. Can be tipped over and rolled.' },
+  { name: 'Keg', icon: '🍺', color: '#b45309', light: 0, cat: 'Cover', notes: 'Half cover. Lying on its side; something sloshes inside.' },
   { name: 'Dungeon Loot Box', icon: '📦', color: '#fbbf24', light: 5, cat: 'Loot', notes: 'Opened only in a saferoom.' },
   { name: 'Potion of Clarity', icon: '🧪', color: '#a78bfa', light: 5, cat: 'Loot', notes: 'Removes Confused.' }];
 let objUI = { custom: { name: '', icon: '📦', light: 0, trap: false, detect: 12, disarm: 13, hit: 12, dmg: '1d6+F', type: 'Piercing', debuff: '', aoe: 5, notes: '', hidden: false } };
@@ -26373,7 +26379,7 @@ const GEN_SLIDERS = [['w', 'Width', 14, 60, 1, 32, 'sq'], ['h', 'Height', 10, 44
 /* v.0409 (GM request): biomes. Each picks its tile art (assets/tiles/<tiles>/; until a biome has its own Gemini sheets it tints the
    stone set), its default layout, its liquid for pools, and the cover objects it scatters. */
 const GEN_THEMES = {
-  stone: { label: 'Stone dungeon', tiles: 'stone', filter: 'none', layout: 'dungeon', liquid: 'water', cover: ['Stone Sarcophagus'] },
+  stone: { label: 'Stone dungeon', tiles: 'stone', filter: 'none', layout: 'dungeon', liquid: 'water', cover: ['Stone Sarcophagus', 'Wooden Crate', 'Iron-bound Crate', 'Barrel', 'Keg'] }, // v.0495: the GM's crates, barrel and keg
   caves: { label: 'Caves', organic: true, tiles: 'caves', filter: 'sepia(.35) saturate(.75) brightness(.85)', layout: 'caves', liquid: 'water', cover: [] },
   sewer: { label: 'Sewer', tiles: 'sewer', filter: 'sepia(.45) hue-rotate(50deg) saturate(1.3) brightness(.9)', layout: 'mixed', liquid: 'murky', cover: ['Industrial Cable Reel'] },
   office: { label: 'Office', tiles: 'office', filter: 'sepia(.25) saturate(.6) brightness(1.1)', layout: 'dungeon', liquid: 'water', cover: ['Industrial Cable Reel'] },
@@ -28272,13 +28278,40 @@ function v25ChestModel() {
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }
+/* ---------- v.0495 (GM request): crates, barrel and keg as 3D props ----------
+   From the GM's sheet (tools/cut_props3d.py → assets/tiles/stone/prop3d_*.webp): a wooden crate (braced sides, plank top), an
+   iron-bound crate, an upright barrel (its unrolled side wrapped round a gently bulging body, lids on both ends) and a keg lying
+   on its side (bung hole up). They stand for the Wooden Crate, Iron-bound Crate, Barrel and Keg cover objects. */
+function v25PropModel(name) {
+  const T = V25.T, u = n => 'assets/tiles/stone/prop3d_' + n + '.webp';
+  const mat = (n, cut) => { const t = v25Tex(u(n)); return v25Vis(new T.MeshStandardMaterial({ map: t, roughness: 0.85, metalness: 0.1, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: IS_PLAYER ? 0.06 : 0.12, alphaTest: cut ? 0.3 : 0, transparent: !!cut })); };
+  const g = new T.Group();
+  if (name === 'Wooden Crate' || name === 'Iron-bound Crate') {
+    const S = 0.6, side = mat(name === 'Wooden Crate' ? 'crate_side' : 'crate_iron'), top = name === 'Wooden Crate' ? mat('crate_top') : side;
+    const m = new T.Mesh(new T.BoxGeometry(S, S, S), [side, side, top, top, side, side]); m.position.y = S / 2; g.add(m);
+  } else { // a barrel (upright) or a keg (lying down): a slightly bulging round body with a lid on each end
+    const keg = name === 'Keg', L = keg ? 0.62 : 0.72, R = keg ? 0.24 : 0.27, pts = [];
+    for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new T.Vector2(R * (0.88 + 0.12 * Math.sin(Math.PI * t)), L * t)); }
+    const body = new T.Mesh(new T.LatheGeometry(pts, 28), mat(keg ? 'keg_side' : 'barrel_side'));
+    const lid = mat(keg ? 'keg_end' : 'barrel_lid', true), endR = R * 0.88;
+    const top = new T.Mesh(new T.CircleGeometry(endR, 28), lid); top.rotation.x = -Math.PI / 2; top.position.y = L;
+    const bot = new T.Mesh(new T.CircleGeometry(endR, 28), lid); bot.rotation.x = Math.PI / 2;
+    const b = new T.Group(); b.add(body, top, bot); b.position.y = -L / 2; // centred, so it can be laid down
+    const holder = new T.Group(); holder.add(b);
+    if (keg) { holder.rotation.z = Math.PI / 2; holder.rotation.x = Math.PI; holder.position.y = R; } else holder.position.y = L / 2;
+    g.add(holder);
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+const V25_PROPS = ['Wooden Crate', 'Iron-bound Crate', 'Barrel', 'Keg'];
 function v25Objects() {
-  const T = V25.T, list = (state.objects || []).filter(o => o && o.name === 'Dungeon Loot Box' && (typeof inScene !== 'function' || inScene(o)));
-  const key = list.map(o => o.id + ':' + o.x + ',' + o.y).join(';'); if (key === V25.objKey) return; V25.objKey = key;
+  const T = V25.T, list = (state.objects || []).filter(o => o && (o.name === 'Dungeon Loot Box' || V25_PROPS.includes(o.name)) && !o.hidden && (typeof inScene !== 'function' || inScene(o)));
+  const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y).join(';'); if (key === V25.objKey) return; V25.objKey = key;
   if (V25.objs) { V25.scene.remove(V25.objs); V25.objs.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   const grp = new T.Group();
   for (const o of list) {
-    const m = v25ChestModel(), id = String(o.id || ''); let hsh = 0; for (const ch of id) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
+    const m = o.name === 'Dungeon Loot Box' ? v25ChestModel() : v25PropModel(o.name), id = String(o.id || ''); let hsh = 0; for (const ch of id) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
     m.position.set(num(o.x) + 0.5, 0, num(o.y) + 0.5); m.rotation.y = (((hsh % 4) + 4) % 4) * Math.PI / 2; grp.add(m);
   }
   V25.scene.add(grp); V25.objs = grp; V25.shadowsDirty = true; V25.dirty = true;
@@ -28470,7 +28503,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.view25d #board { visibility: hidden } /* the 2D board stops painting while the 3D view is up */
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0494';
+const APP_VERSION = 'v.0495';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

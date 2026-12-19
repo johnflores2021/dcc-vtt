@@ -7,6 +7,12 @@ const OBJECT_TEMPLATES = [
   { name: 'Stone Sarcophagus', icon: '🪦', color: '#94a3b8', light: 0, cat: 'Cover', notes: 'Half cover. Heavy lid (Str check to open).' },
   { name: 'Industrial Cable Reel', icon: '🧵', color: '#64748b', light: 0, cat: 'Cover', notes: 'Waist-high cover; can be rolled with a Str check.' },
   { name: 'Phosphorescent Stone', icon: '💎', color: '#2dd4bf', light: 15, cat: 'Light', notes: 'Glows a soft blue-green.' },
+  /* v.0495 (GM request: crates, barrel and keg from the GM's Gemini sheet, shown as 3D props on the 2.5D board). Plain Cover
+     objects like the sarcophagus: half cover in the sight rules (0610), placed by the generator's Cover slider on Stone maps. */
+  { name: 'Wooden Crate', icon: '📦', color: '#a16207', light: 0, cat: 'Cover', notes: 'Half cover. A Str check pushes it a square.' },
+  { name: 'Iron-bound Crate', icon: '🧰', color: '#78716c', light: 0, cat: 'Cover', notes: 'Half cover. Too heavy to push alone.' },
+  { name: 'Barrel', icon: '🛢️', color: '#92400e', light: 0, cat: 'Cover', notes: 'Half cover. Can be tipped over and rolled.' },
+  { name: 'Keg', icon: '🍺', color: '#b45309', light: 0, cat: 'Cover', notes: 'Half cover. Lying on its side; something sloshes inside.' },
   { name: 'Dungeon Loot Box', icon: '📦', color: '#fbbf24', light: 5, cat: 'Loot', notes: 'Opened only in a saferoom.' },
   { name: 'Potion of Clarity', icon: '🧪', color: '#a78bfa', light: 5, cat: 'Loot', notes: 'Removes Confused.' }];
 let objUI = { custom: { name: '', icon: '📦', light: 0, trap: false, detect: 12, disarm: 13, hit: 12, dmg: '1d6+F', type: 'Piercing', debuff: '', aoe: 5, notes: '', hidden: false } };

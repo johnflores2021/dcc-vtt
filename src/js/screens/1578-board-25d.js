@@ -372,13 +372,40 @@ function v25ChestModel() {
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }
+/* ---------- v.0495 (GM request): crates, barrel and keg as 3D props ----------
+   From the GM's sheet (tools/cut_props3d.py → assets/tiles/stone/prop3d_*.webp): a wooden crate (braced sides, plank top), an
+   iron-bound crate, an upright barrel (its unrolled side wrapped round a gently bulging body, lids on both ends) and a keg lying
+   on its side (bung hole up). They stand for the Wooden Crate, Iron-bound Crate, Barrel and Keg cover objects. */
+function v25PropModel(name) {
+  const T = V25.T, u = n => 'assets/tiles/stone/prop3d_' + n + '.webp';
+  const mat = (n, cut) => { const t = v25Tex(u(n)); return v25Vis(new T.MeshStandardMaterial({ map: t, roughness: 0.85, metalness: 0.1, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: IS_PLAYER ? 0.06 : 0.12, alphaTest: cut ? 0.3 : 0, transparent: !!cut })); };
+  const g = new T.Group();
+  if (name === 'Wooden Crate' || name === 'Iron-bound Crate') {
+    const S = 0.6, side = mat(name === 'Wooden Crate' ? 'crate_side' : 'crate_iron'), top = name === 'Wooden Crate' ? mat('crate_top') : side;
+    const m = new T.Mesh(new T.BoxGeometry(S, S, S), [side, side, top, top, side, side]); m.position.y = S / 2; g.add(m);
+  } else { // a barrel (upright) or a keg (lying down): a slightly bulging round body with a lid on each end
+    const keg = name === 'Keg', L = keg ? 0.62 : 0.72, R = keg ? 0.24 : 0.27, pts = [];
+    for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new T.Vector2(R * (0.88 + 0.12 * Math.sin(Math.PI * t)), L * t)); }
+    const body = new T.Mesh(new T.LatheGeometry(pts, 28), mat(keg ? 'keg_side' : 'barrel_side'));
+    const lid = mat(keg ? 'keg_end' : 'barrel_lid', true), endR = R * 0.88;
+    const top = new T.Mesh(new T.CircleGeometry(endR, 28), lid); top.rotation.x = -Math.PI / 2; top.position.y = L;
+    const bot = new T.Mesh(new T.CircleGeometry(endR, 28), lid); bot.rotation.x = Math.PI / 2;
+    const b = new T.Group(); b.add(body, top, bot); b.position.y = -L / 2; // centred, so it can be laid down
+    const holder = new T.Group(); holder.add(b);
+    if (keg) { holder.rotation.z = Math.PI / 2; holder.rotation.x = Math.PI; holder.position.y = R; } else holder.position.y = L / 2;
+    g.add(holder);
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+const V25_PROPS = ['Wooden Crate', 'Iron-bound Crate', 'Barrel', 'Keg'];
 function v25Objects() {
-  const T = V25.T, list = (state.objects || []).filter(o => o && o.name === 'Dungeon Loot Box' && (typeof inScene !== 'function' || inScene(o)));
-  const key = list.map(o => o.id + ':' + o.x + ',' + o.y).join(';'); if (key === V25.objKey) return; V25.objKey = key;
+  const T = V25.T, list = (state.objects || []).filter(o => o && (o.name === 'Dungeon Loot Box' || V25_PROPS.includes(o.name)) && !o.hidden && (typeof inScene !== 'function' || inScene(o)));
+  const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y).join(';'); if (key === V25.objKey) return; V25.objKey = key;
   if (V25.objs) { V25.scene.remove(V25.objs); V25.objs.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   const grp = new T.Group();
   for (const o of list) {
-    const m = v25ChestModel(), id = String(o.id || ''); let hsh = 0; for (const ch of id) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
+    const m = o.name === 'Dungeon Loot Box' ? v25ChestModel() : v25PropModel(o.name), id = String(o.id || ''); let hsh = 0; for (const ch of id) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
     m.position.set(num(o.x) + 0.5, 0, num(o.y) + 0.5); m.rotation.y = (((hsh % 4) + 4) % 4) * Math.PI / 2; grp.add(m);
   }
   V25.scene.add(grp); V25.objs = grp; V25.shadowsDirty = true; V25.dirty = true;

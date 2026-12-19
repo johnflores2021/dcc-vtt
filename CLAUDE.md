@@ -342,6 +342,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,
   a cutter, a small model builder. Look only; the objects players get are unchanged.
+  v.0495 (GM art): new Cover objects Wooden Crate, Iron-bound Crate, Barrel and Keg (`0320-objects.js`; half cover like the
+  sarcophagus, in Stone's generator cover list), drawn in 3D from the GM's sheet (`tools/cut_props3d.py` → `prop3d_*.webp`,
+  `v25PropModel`): crates as boxes, the barrel upright with a gentle bulge, the keg lying down.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.
