@@ -220,7 +220,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   Friend/foe base colours (blue crawlers, red Mobs). Crawler tokens show Health as a red overlay on the portrait
   (no HP/Mana rings). The deck Health bar stays green until 2 or fewer slots, then red.
 - **GM toolbar:** collapsed to a single ✏️ Edit button; opening it starts Edit mode, Select always picked; closing goes live.
-  Edit opens on the 🎲 generator (sliders: width, height, rooms, room size, widest hallway, extra hallways, doors, features,
+  Edit opens on the 🎲 generator (sliders: width, height, rooms, room size, widest hallway, extra hallways, doors,
   treasure, traps, torches, darkness, monsters; biome, Mobs from; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
   (walls, doors, lights, props, fog and brushes) sit behind 🛠 Advanced edit. No Ruler or Fit buttons.
   The Edit bar has 📢 Publish, ✅ Done: go live, ↩ Discard and 🗑️ Clear canvas (v.0449: same as Blank canvas; Mobs go, crawlers stay).
@@ -350,8 +350,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   library maps from the app. Separately, a neighborhood → board selection loads saved, already-set-up boards (several versions
   of the same battle map allowed) without changing the library.
 - **🎲 Generated battle spaces** (`src/js/map/1564-dungeon-generator.js`): ✏️ Edit builds rooms, corridors, doors and real
-  walls from a seed (same seed + settings = same map), plus features (pillars, rubble as Difficult Terrain), treasure piles,
-  hidden traps and wall torches; nothing is placed in the first room, where the crawlers start.
+  walls from a seed (same seed + settings = same map), plus treasure piles, hidden traps and wall torches; nothing is placed in
+  the first room, where the crawlers start.
+  **Plain ground (v.0493, GM):** no painted ground stuff any more: rubble, pillars, decorated floor squares, the stairwell sticker
+  and the flat wall edging are out of generation (`GEN_PLAIN_GROUND`), and rubble/pillars are gone from the rules side too (the
+  Pillars & rubble slider is gone). Generated maps are plain floor + rock texture; the GM will add real objects instead (3D-first).
+  The notes below on pillars, rubble, stickers and flat walls describe the parked look.
   v.0445 (GM: too many rectangles joined by 1-square halls): rooms come as small chambers, ordinary rooms, long galleries
   and big halls; shapes add T, U, diamond, ragged blob and notched corners (Odd room shapes default 70%); each hallway picks
   its own width up to the Widest hallway slider (default 3: mostly 1, some 2, a few 3) and about a third wind with two turns.

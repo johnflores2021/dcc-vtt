@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0492</title>
+<title>DCC VTT — Combat Core v.0493</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -26368,7 +26368,7 @@ const GEN_PX = 56; // pixels per square in the generated picture (kept modest so
 // v.0407 (GM request): every setting is a slider: [key, label, min, max, step, default, unit]. v.0409 adds shapes, pools, loot boxes, cover.
 const GEN_SLIDERS = [['w', 'Width', 14, 60, 1, 32, 'sq'], ['h', 'Height', 10, 44, 1, 22, 'sq'], ['rooms', 'Rooms', 2, 24, 1, 8, ''], ['roomMax', 'Room size', 4, 12, 1, 7, 'sq'],
   ['shapes', 'Odd room shapes', 0, 100, 5, 70, '%'], ['hallW', 'Widest hallway', 1, 3, 1, 3, 'sq'], ['loops', 'Extra hallways', 0, 100, 5, 30, '%'], ['doors', 'Doors', 0, 100, 5, 70, '%'],
-  ['features', 'Pillars & rubble', 0, 100, 5, 30, '%'], ['water', 'Pools', 0, 100, 5, 20, '%'], ['flood', 'Flooded rooms', 0, 100, 5, 0, '%'], ['deep', 'Deep water', 0, 100, 5, 0, '%'], ['treasure', 'Treasure', 0, 12, 1, 3, ''], ['boxes', 'Loot boxes', 0, 6, 1, 1, ''],
+  ['water', 'Pools', 0, 100, 5, 20, '%'], ['flood', 'Flooded rooms', 0, 100, 5, 0, '%'], ['deep', 'Deep water', 0, 100, 5, 0, '%'], ['treasure', 'Treasure', 0, 12, 1, 3, ''], ['boxes', 'Loot boxes', 0, 6, 1, 1, ''],
   ['traps', 'Traps', 0, 12, 1, 2, ''], ['cover', 'Cover', 0, 12, 1, 3, ''], ['torches', 'Torches', 0, 20, 1, 6, ''], ['dark', 'Darkness', 0, 100, 5, 100, '%'], ['mobs', 'Monsters', 0, 100, 5, 40, '%']]; // v.0447: Monsters = how many rooms get a group of Mobs
 /* v.0409 (GM request): biomes. Each picks its tile art (assets/tiles/<tiles>/; until a biome has its own Gemini sheets it tints the
    stone set), its default layout, its liquid for pools, and the cover objects it scatters. */
@@ -26386,6 +26386,14 @@ const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves'
    untouched for when they come back. Un-shelve one by adding its key here. */
 const GEN_OPEN_BIOMES = ['stone'];
 const GEN_SHELVED = k => !GEN_OPEN_BIOMES.includes(k);
+/* ---------- v.0493 (GM request): plain ground, ready for real objects ----------
+   GM: take the painted ground stuff out of generation (rubble, pillars, decorated floor squares, the stairwell sticker and the
+   flat wall edging painted along every wall), to be replaced by proper objects later. Generated maps now get plain floor and
+   the rock texture only. Rubble and pillars are dropped from the rules side too (GM: drop them fully), so there's no invisible
+   Difficult Terrain or blocking post: the Pillars & rubble slider is gone. The saferoom sticker (Explore only) stays. The 2D board
+   still shows walls as rock against floor plus the wall-edge lines (1572); the 3D board raises them. Turn back on by setting
+   GEN_PLAIN_GROUND to false. */
+const GEN_PLAIN_GROUND = true;
 let genUI = { adv: false, min: false, theme: 'stone', layout: 'auto', corner: 'posts', stairs: true, safe: true, seed: '', ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])) };
 function genRng(seed) { // seeded random numbers (mulberry32 on a hash of the seed text)
   let h = 1779033703 ^ String(seed).length; for (const ch of String(seed)) { h = Math.imul(h ^ ch.charCodeAt(0), 3432918353); h = h << 13 | h >>> 19; }
@@ -26395,7 +26403,7 @@ const genNewSeed = () => Math.random().toString(36).slice(2, 8);
 // ---- layout ----
 // cell values: 0 rock, 1 floor, 2 pillar (a blocked square inside a room). L.rubble: floor squares with rubble (difficult terrain).
 function genDungeon(o) {
-  const cols = clamp(num(o.w, 32), 8, 80), rows = clamp(num(o.h, 22), 8, 60), R = genRng(`${o.seed}|${cols}x${rows}|${o.rooms}|${o.roomMax}|${o.hallW}|${o.loops}|${o.doors}|${o.features}`), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+  const cols = clamp(num(o.w, 32), 8, 80), rows = clamp(num(o.h, 22), 8, 60), R = genRng(`${o.seed}|${cols}x${rows}|${o.rooms}|${o.roomMax}|${o.hallW}|${o.loops}|${o.doors}|${o.features ?? 30}`), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
   const cell = new Uint8Array(cols * rows), at = (x, y) => y * cols + x, inside = (x, y) => x >= 1 && y >= 1 && x < cols - 1 && y < rows - 1;
   const want = clamp(num(o.rooms, 8), 2, 40), big = clamp(num(o.roomMax, 7), 3, 16), rooms = [];
   for (let tries = 0; tries < want * 60 && rooms.length < want; tries++) {
@@ -26458,7 +26466,7 @@ function genDungeon(o) {
     const side = dx ? [[X + dx, Y - 1], [X + dx, Y + 1]] : [[X - 1, Y + dy], [X + 1, Y + dy]]; if (side.some(([a, b]) => fl(a, b))) continue;
     out.push({ x: X, y: Y, d }); }
   // features: pillars near the corners of bigger rooms (never on the lines hallways come in on), and rubble patches
-  const feat = clamp(num(o.features, 30), 0, 100) / 100, rubble = new Set(), roomOf = new Map();
+  const feat = GEN_PLAIN_GROUND ? 0 : clamp(num(o.features, 30), 0, 100) / 100, rubble = new Set(), roomOf = new Map();
   rooms.forEach((r, i) => { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) roomOf.set(at(x, y), i); });
   rooms.forEach((r, i) => {
     if (r.w >= 5 && r.h >= 5 && R() < feat) for (const [x, y] of [[r.x + 1, r.y + 1], [r.x + r.w - 2, r.y + 1], [r.x + 1, r.y + r.h - 2], [r.x + r.w - 2, r.y + r.h - 2]])
@@ -26525,7 +26533,7 @@ function genCaves(o, base) { // cellular automaton caves: random rock, smoothed 
   }
   cell = cave; genConnect(cell, cols, rows, clamp(num(o.hallW, 1), 1, 3));
   const rooms = genPseudoRooms(cell, cols, rows, 7); if (!rooms.length) rooms.push({ x: 1, y: 1, w: cols - 2, h: rows - 2, cx: Math.floor(cols / 2), cy: Math.floor(rows / 2), shape: 'area' });
-  const rubble = new Set(), feat = clamp(num(o.features, 30), 0, 100) / 100; for (let k = 0; k < cell.length; k++) if (cell[k] === 1 && R() < feat * .08) rubble.add(`${k % cols},${(k / cols) | 0}`);
+  const rubble = new Set(), feat = GEN_PLAIN_GROUND ? 0 : clamp(num(o.features, 30), 0, 100) / 100; for (let k = 0; k < cell.length; k++) if (cell[k] === 1 && R() < feat * .08) rubble.add(`${k % cols},${(k / cols) | 0}`);
   return { cols, rows, cell, rooms, doors: [], rubble, seed: o.seed };
 }
 function genMaze(o) { // a maze of 1-wide passages, braided by "Extra hallways", with a few rooms cut into it
@@ -26757,7 +26765,7 @@ function genLayered(g, L, theme, set, ground, fl) {
   g.save(); g.beginPath(); for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) g.rect(x * s, y * s, s, s);
   g.clip(); g.translate(-ox, -oy); g.fillStyle = pat; g.fillRect(ox, oy, L.cols * s, L.rows * s); g.restore();
   // 2. walls
-  if (set.fw && set.fw.straight.length) genFlatWalls(g, L, set, ground, R); else if (set.wl_straight && set.wthick) genWallPieces(g, L, set, ground, R); else {
+  if (GEN_PLAIN_GROUND) { /* v.0493: no painted wall edging */ } else if (set.fw && set.fw.straight.length) genFlatWalls(g, L, set, ground, R); else if (set.wl_straight && set.wthick) genWallPieces(g, L, set, ground, R); else {
   // 2. wall strips, cut from the top of each wall1 tile and faded out toward the room. Two passes: first every strip with its
     //    fade, then only the solid wall part on top, so one wall's faded edge never smears over a neighbouring wall.
     const deep = band * 1.4, bs = Math.round(s * band), cut = (im, h, fade) => { const c = document.createElement('canvas'); c.width = s; c.height = Math.ceil(s * h); const cg = c.getContext('2d');
@@ -26788,6 +26796,7 @@ function genLayered(g, L, theme, set, ground, fl) {
     cg.globalCompositeOperation = 'destination-in'; cg.fillStyle = gr; cg.fillRect(0, 0, s, s); g.drawImage(c, x * s, y * s); };
   for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) {
     if (!ground(x, y)) continue; const key = x + ',' + y, sp = L.special && L.special.get(key), open = [[0, -1], [1, 0], [0, 1], [-1, 0]].every(([dx, dy]) => ground(x + dx, y + dy));
+    if (GEN_PLAIN_GROUND && sp !== 'safe') continue; // v.0493: no stairwell, pillar, rubble or decorated-floor stickers
     if (sp && set[sp]) sticker(set[sp][0], x, y, .4, 0, false);
     else if (L.cell[y * L.cols + x] === 2 && set.pillar) sticker(genPick(set.pillar, R), x, y, .36, 0, false);
     else if (L.rubble && L.rubble.has(key) && set.rubble) sticker(genPick(set.rubble, R), x, y, .3, Math.floor(R() * 4), R() < .5);
@@ -28418,7 +28427,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.view25d #board { visibility: hidden } /* the 2D board stops painting while the 3D view is up */
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0492';
+const APP_VERSION = 'v.0493';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
