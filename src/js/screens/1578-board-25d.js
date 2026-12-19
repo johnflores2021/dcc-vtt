@@ -161,7 +161,7 @@ function v25WallFaces(cells) {
      iron bars into darkness, broken stone and breach, recessed stone vault, iron rings and reinforced), cut with
      tools/cut_wall3d.py --roof into assets/tiles/stone/roof3d_*.webp. One tile per square, picked from its place (same map =
      same tops everywhere): mostly standard stone, the four special ones scattered. Look only: the bars and the hole are paint. */
-  const ROOF = [['stone', 80], ['bars', 4], ['breach', 4], ['vault', 6], ['rings', 6]];
+  const ROOF = [['stone', 83], ['bars', 4], ['breach', 1], ['vault', 6], ['rings', 6]]; // v.0484 (GM): holes 1 in 100
   const roofKind = (x, z) => { let h = Math.imul(x, 668265263) ^ Math.imul(z, 374761393); h = Math.imul(h ^ (h >>> 15), 2246822519); h = ((h ^ (h >>> 13)) >>> 0) % 100;
     for (const [k, n] of ROOF) { if (h < n) return k; h -= n; } return 'stone'; };
   const tops = {}, y = V25_H + 0.002;
