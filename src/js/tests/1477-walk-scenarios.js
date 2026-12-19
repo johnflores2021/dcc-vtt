@@ -139,3 +139,14 @@ scenario('Rounds & board', 'A moved token walks around a wall', 'A wall stands b
   T.check('it never crosses the wall above the gap', sq.every((q, i) => i === 0 || !((sq[i - 1].x < 6) !== (q.x < 6) && Math.max(sq[i - 1].y, q.y) < 7)));
   await T.wait(2000);
 });
+
+// v.0469 (GM request): straight moves walk square by square too
+scenario('Rounds & board', 'A straight move walks too', 'Testy moves 5 squares in a straight line on an open floor. He walks it square by square like any other move.', async T => {
+  T.board({ cols: 16, rows: 10 });
+  const cody = T.crawler({ name: 'Testy', x: 2, y: 4 }); T.show(); await T.wait(600);
+  mutate(() => { cody.x = 7; }); renderBoard();
+  const el = document.querySelector(`#tokens [data-id="${CSS.escape(cody.id)}"]`), a = el && el.getAnimations().find(x => x.effect && x.effect.getKeyframes().some(k => k.translate));
+  const n = a ? a.effect.getKeyframes().length : 0;
+  T.check('the token walks each square', n === 6, n + ' steps');
+  await T.wait(1200);
+});
