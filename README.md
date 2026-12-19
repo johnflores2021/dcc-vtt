@@ -30,13 +30,13 @@ You only need Python 3. There are no packages to install.
 | `src/online/` | Online rooms (Firebase) |
 | `src/data/` | Bestiary, catalog (skills/spells/debuffs), races & classes, neighborhood guides |
 | `src/data/art/` | Built-in token pictures (`slug.webp`) and their crop and group info (`art.json`) |
-| `maps/` | All neighborhoods and their maps (`maps/<Neighborhood>/neighborhood.json` + one file per map). The GM app opens them from the top bar (Neighborhood ▾ / Map ▾) and saves back here with the GitHub token (💾). This repo is public: no licensed map art here |
+| `maps/` | All neighborhoods and their maps (`maps/<Neighborhood>/neighborhood.json` + one file per map). A **read-only library**: the GM app's 🗺 Map library shows them and imports one onto the board being edited (`1416-online-maps.js`, `1417-map-gallery.js`); maps are added or removed in the repo, not from the app. Saved, already-set-up boards are separate (`boards/`). This repo is public: no licensed map art here |
 
 ## How the code fits together
 
 - **All `src/js` files run as one script, in number order.** The folders are only for finding things. `0230-gm-side-panel.js` runs before `1190-loot-names.js` no matter which folder each is in. A later file can use, or wrap, anything defined in an earlier one.
 - **To add code, add a file** whose number falls between its neighbours, for example `1195-my-feature.js`. The numbers go up in steps of 10 to leave room. The build stops if two files share a number.
-- **Many features are layered:** a later file replaces a function with a version that calls the earlier one (`fn = (orig => function (...) { … orig(...) … })(fn)`). When you change a behaviour, search all of `src/js` for the function's name to find every layer. Merging those layers back into one plain function, whenever a function gets touched, is the ongoing cleanup.
+- **Many features are layered:** a later file replaces a function with a version that calls the earlier one (`fn = (orig => function (...) { … orig(...) … })(fn)`). When you change a behaviour, search all of `src/js` for the function's name to find every layer. Merging those layers back into one plain function, whenever a function gets touched, is the ongoing cleanup. Already merged: `playerState()` is one function in `src/js/net/0170-sync.js` (v.0471); add a step there, don't wrap it.
 - **The GM screen holds the real state.** Players only ever receive `playerState()`, a filtered copy. Players send requests that the GM side checks in `handleRequest`.
 
 ## Conventions for new features

@@ -51,7 +51,8 @@ The README covers the folder layout and how the code fits together; read it too.
 
 These are the most important rules in the app. Players must never learn more than their crawlers could.
 
-- **Filter in `playerState()`.** Anything secret is removed there, not just hidden in the deck's UI.
+- **Filter in `playerState()`.** Anything secret is removed there, not just hidden in the deck's UI. Since v.0471 it is one
+  function in `src/js/net/0170-sync.js` with every filter step in order: add a new step there (with its version), never a new layer.
 - **Mob stats and DCs stay with the GM.** Players see a Mob's name, type, size, Health %, distance, line of sight, and only
   the Debuffs the party put on it. A 📚 Lore check on that Mob type (per floor, party-wide) reveals more, and higher Lore
   Ranks reveal more (`src/js/rules/1560-mob-lore.js`).
@@ -393,7 +394,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - Shops overhaul (incl. ammo packs like a box of 20 bullets).
 - Rework of the "?" encounter markers.
 - Video overlays for map effects (e.g. a real explosion clip).
-- An organizing pass on the app (scope to be agreed with the GM).
+- **Organizing pass** (started Dec 2026; GM picked: dead code, unwinding the worst layer stacks, docs). Done: v.0470 dead code
+  sweep (retired features' leftovers, HTML built only to be stripped out later), v.0471 `playerState()` merged into one function.
+  Still to do, each its own careful pass: `renderBoard` / `renderDeck` (some layers run the draw inside a hold or held-damage mode,
+  so they can't simply become after-hooks), `startRoll` (a pipeline of roll modifiers), `act` (73 layers) and `handleRequest`
+  (47 layers; the ✏️ Edit-mode gate in `1210-edit-mode.js` only covers requests handled in files numbered below 1210, so merging
+  it needs a GM ruling on whether every deck request should wait while the GM edits). No file regrouping (GM: not now).
 - Possibly offering the app to other groups later (each downloads or imports their own maps).
 
 ## 9. Local copy
