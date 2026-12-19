@@ -317,7 +317,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   (GM: square panels, so bricks keep their shape). ~78% plain stone, the four special panels scattered by square and side
   (`V25_WALL_KINDS`; same map = same walls everywhere). Look only: bars and the breach aren't openings.
   v.0483 (GM: not a fan of the rock tops): the wall tops wear the GM's matching roof tiles (`cut_wall3d.py SHEET THEME --roof` →
-  `roof3d_{stone,bars,breach,vault,rings}.webp`), one per square, stitched edge to edge; ~83% plain stone, holes 1 in 100 (v.0484, GM), the rest scattered
+  `roof3d_{stone,bars,breach,vault,rings}.webp`), one per square, stitched edge to edge; plain stone except each special tile about 1 in 100 (v.0485, GM), scattered
   the same way. The rock box keeps only its sides (its top is an invisible material).
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
