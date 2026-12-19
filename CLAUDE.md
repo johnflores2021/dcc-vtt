@@ -292,9 +292,13 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - **🧊 2.5D board (v.0475, GM: first test; plan: PCs and the TV in 2.5D, phones in 2D):** `1578-board-25d.js`, drawn by the graphics
   card with Three.js (`assets/vendor/three`, MIT). Shift+D or ⚙️ Toggles → 🧊 2.5D board switches the screen you're on (remembered per
   device, so a TV window on the same PC follows). It's a second way of drawing the same state, never a second set of rules:
-  map picture as the floor, generated rock raised as blocks (re-run from the seed), walls raised on other maps, closed doors as
-  panels, tokens as standing miniatures that glide, torches as flickering lights with shadows. Players' screens keep the fog
-  (unexplored squares are solid black). For now it's view-only: every action still happens on the 2D board.
+  map picture as the floor, rock raised as blocks, closed doors as panels, tokens as standing miniatures that glide, torches as
+  flickering lights with shadows. For now it's view-only: every action still happens on the 2D board.
+  v.0477 (GM): rock is found from the map's real walls (a fill from the tokens and start spots that never crosses a wall; what it
+  can't reach is rock), never by re-running the generator (old or hand-edited maps didn't match and buried tokens); maps whose
+  walls aren't on grid lines get raised wall lines instead. Fog on players' screens is soft shading by square (`v25Vis`: unexplored
+  dark, explored-but-unseen dim, in sight full), never black boxes. The 3D view's mouse and wheel events stop at its own layer,
+  so the 2D board's drag handlers can't grab the mouse (left-drag turns, right-drag slides, wheel zooms).
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.

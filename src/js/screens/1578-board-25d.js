@@ -6,7 +6,7 @@
    • closed doors stand in their doorways as wooden panels; open and smashed doors leave the way clear
    • tokens are standing miniatures (their portrait on a blue or red base) and glide to where they move
    • torches and other lights are real flickering lights that throw shadows off the walls, in the map's own darkness
-   • players' screens (TV, decks) keep the fog: squares nobody has explored are solid black, so nothing leaks
+   • players' screens (TV, decks) keep the fog: unexplored ground fades into darkness (v.0477: soft, by square), so nothing leaks
    Test only: it's a view, not a play surface (drag to turn, right-drag to slide, wheel to zoom). Shift+D, or ⚙️ Toggles →
    🧊 2.5D board on the GM screen, switches the screen you're on between 2D and 2.5D (remembered per device). Phones stay 2D
    unless switched. Every action still happens on the 2D board. */
@@ -32,6 +32,10 @@ function v25Build() {
   V25.el = document.createElement('div'); V25.el.id = 'board25d';
   V25.el.innerHTML = '<div class="b25Note">🧊 2.5D test view · drag to turn, right-drag to slide, wheel to zoom · <b>Shift+D</b> back to 2D</div>';
   wrapEl.appendChild(V25.el);
+  // v.0477 (GM: the camera stuck to the mouse): the 2D board below listens for drags on its frame and grabbed the mouse for its own
+  // pan, so the 3D view never heard the button go up. Its mouse and wheel events now stop here.
+  ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'contextmenu', 'click', 'dblclick'].forEach(ev =>
+    V25.el.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'contextmenu') e.preventDefault(); }));
   const r = V25.r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   // v.0476 (GM: 30-45 fps in 2.5D): shadows are worked out once and again only when walls, doors, rock or lights change (a torch's
   // flicker only changes its brightness, not its shadows; each shadow-throwing torch redrew the whole scene 6 times every frame);
@@ -39,9 +43,12 @@ function v25Build() {
   r.setPixelRatio(1); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false;
   r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
   V25.el.prepend(r.domElement);
-  V25.scene = new T.Scene(); V25.scene.background = new T.Color('#05070b');
+  // the fog shading's inputs start as "all clear" (a 1x1 white picture), so screens without fog (the GM's) have something to read
+  V25U.uVis.value = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, T.RGBAFormat); V25U.uVis.value.needsUpdate = true;
+  V25U.uDims.value = new T.Vector2(1, 1);
+  V25.scene = new T.Scene(); V25.scene.background = new T.Color(IS_PLAYER ? '#000000' : '#05070b'); // players: unexplored ground melts into the background, no outline of the map
   V25.cam = new T.PerspectiveCamera(38, 1, 0.1, 400);
-  V25.ctl = new V25.OC(V25.cam, r.domElement); V25.ctl.enableDamping = true; V25.ctl.dampingFactor = 0.12;
+  V25.ctl = new V25.OC(V25.cam, r.domElement); V25.ctl.enableDamping = true; V25.ctl.dampingFactor = 0.2; // v.0477: firmer, less drift after letting go
   V25.ctl.addEventListener('change', () => { V25.dirty = true; }); // the camera moved: draw
   V25.ctl.maxPolarAngle = 1.25; V25.ctl.minDistance = 3; V25.ctl.maxDistance = 120; V25.ctl.screenSpacePanning = false;
   V25.amb = new T.AmbientLight('#8fa3c7', 0.3); V25.scene.add(V25.amb);
@@ -63,7 +70,7 @@ function v25Floor() {
   const T = V25.T, m = state.map, cols = num(m.cols, 30), rows = num(m.rows, 20), src = mapImage || '', key = src.length + '|' + src.slice(-64) + '|' + cols + 'x' + rows;
   if (V25.floor && V25.floorSrc === key) return; V25.floorSrc = key; V25.dirty = true;
   if (V25.floor) { V25.scene.remove(V25.floor); V25.floor.geometry.dispose(); V25.floor.material.dispose(); }
-  const mat = new T.MeshStandardMaterial({ color: src ? '#ffffff' : '#2a2a30', roughness: 0.95, metalness: 0 });
+  const mat = v25Vis(new T.MeshStandardMaterial({ color: src ? '#ffffff' : '#2a2a30', roughness: 0.95, metalness: 0 }));
   if (src) { const t = new T.TextureLoader().load(src, () => { V25.dirty = true; }); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; mat.map = t; }
   // a picture that covers more than the grid (offset maps) is placed by its own size and offset
   const cell = num(m.cell, 50), pw = num(m.width) > 0 ? num(m.width) / cell : cols, ph = num(m.height) > 0 ? num(m.height) / cell : rows;
@@ -72,38 +79,61 @@ function v25Floor() {
   f.position.set((src ? pw : cols) / 2 - (src ? num(m.offX) / cell : 0), 0, (src ? ph : rows) / 2 - (src ? num(m.offY) / cell : 0));
   V25.scene.add(f); V25.floor = f;
 }
-// ----- solid rock (generated maps) -----
-const v25GenKey = g => g ? [g.seed, g.w, g.h, g.rooms, g.roomMax, g.shapes, g.hallW, g.loops, g.layout, g.theme, g.doors, g.features].join('|') : '';
+// ----- solid rock -----
+/* v.0477 (GM: tokens couldn't be seen, big black squares): rock is found from the walls actually on the map. Starting where the
+   tokens and start spots stand, it fills outward across open floor without crossing a wall (doors count as open); every square
+   it can't reach is rock. Before, the generator was re-run from the seed, which no longer matched maps made with an older
+   generator or edited by hand, so rock blocks could land on the floor and bury the tokens standing there. Maps whose walls
+   aren't on the grid lines (most library maps) leak everywhere, so they get raised wall lines instead. */
 function v25RockCells() {
-  const g = state.map.gen; if (!g || typeof genLayout !== 'function') return null;
-  try { const L = genLayout({ ...g }); if (!L || !L.cell || L.cols !== num(state.map.cols) || L.rows !== num(state.map.rows)) return null;
-    const out = []; for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (!L.cell[y * L.cols + x]) out.push([x, y]); return out; }
-  catch (e) { console.warn('2.5D rock', e); return null; }
+  const cols = num(state.map.cols), rows = num(state.map.rows); if (!cols || !rows) return null;
+  const block = new Set();
+  for (const w of state.walls || []) {
+    if (w[4] !== 'wall' && w[4] !== 'window') continue;
+    const x1 = num(w[0]), y1 = num(w[1]), x2 = num(w[2]), y2 = num(w[3]);
+    if (y1 === y2 && Number.isInteger(y1)) for (let x = Math.floor(Math.min(x1, x2)); x < Math.ceil(Math.max(x1, x2)); x++) block.add('h' + x + ',' + y1);
+    else if (x1 === x2 && Number.isInteger(x1)) for (let y = Math.floor(Math.min(y1, y2)); y < Math.ceil(Math.max(y1, y2)); y++) block.add('v' + x1 + ',' + y);
+  }
+  if (!block.size) return null;
+  const seen = new Uint8Array(cols * rows), q = [];
+  const seed = (x, y) => { x = Math.floor(x); y = Math.floor(y); if (x >= 0 && y >= 0 && x < cols && y < rows && !seen[y * cols + x]) { seen[y * cols + x] = 1; q.push(x, y); } };
+  for (const t of state.tokens || []) if (inScene(t) && !t.dead) seed(num(t.x), num(t.y));
+  const sp = state.startSpots && state.startSpots[state.mode]; (sp || []).forEach(p => seed(num(p.x), num(p.y)));
+  if (!q.length) return null;
+  while (q.length) {
+    const y = q.pop(), x = q.pop();
+    if (x > 0 && !block.has('v' + x + ',' + y)) seed(x - 1, y);
+    if (x < cols - 1 && !block.has('v' + (x + 1) + ',' + y)) seed(x + 1, y);
+    if (y > 0 && !block.has('h' + x + ',' + y)) seed(x, y - 1);
+    if (y < rows - 1 && !block.has('h' + x + ',' + (y + 1))) seed(x, y + 1);
+  }
+  const out = []; for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!seen[y * cols + x]) out.push([x, y]);
+  return out.length && out.length < cols * rows * 0.9 ? out : null; // nothing walled off (or everything): no rock
 }
 function v25Rock() {
-  const T = V25.T, key = v25GenKey(state.map.gen) + '|' + state.map.cols + 'x' + state.map.rows;
+  const T = V25.T, key = v25WallsKey(true) + '|' + state.map.cols + 'x' + state.map.rows;
   if (key === V25.rockKey) return; V25.rockKey = key;
   if (V25.rock) { V25.scene.remove(V25.rock); V25.rock.geometry.dispose(); V25.rock = null; }
   const cells = v25RockCells(); V25.hasRock = !!(cells && cells.length);
   if (!V25.hasRock) return;
-  const theme = state.map.gen.theme || 'stone';
+  const theme = (state.map.gen && state.map.gen.theme) || 'stone';
   // the rock's own texture glows faintly, so in a fully dark dungeon the blocks still read as stone (like the darkened rock in 2D)
   const rt = v25Tex(`assets/tiles/${theme}/tex_rock_1.webp`, [1, 1]);
-  const mat = new T.MeshStandardMaterial({ map: rt, color: '#6f6962', roughness: 1, emissive: '#ffffff', emissiveMap: rt, emissiveIntensity: IS_PLAYER ? 0.07 : 0.11 });
+  const mat = v25Vis(new T.MeshStandardMaterial({ map: rt, color: '#6f6962', roughness: 1, emissive: '#ffffff', emissiveMap: rt, emissiveIntensity: IS_PLAYER ? 0.07 : 0.11 }));
   const geo = new T.BoxGeometry(1, V25_H, 1); geo.translate(0.5, V25_H / 2, 0.5);
   const inst = new T.InstancedMesh(geo, mat, cells.length), M = new T.Matrix4();
   cells.forEach(([x, y], i) => { M.makeTranslation(x, 0, y); inst.setMatrixAt(i, M); });
   inst.castShadow = true; inst.receiveShadow = true; V25.scene.add(inst); V25.rock = inst; V25.shadowsDirty = true;
 }
 // ----- walls (maps without a rock grid) and doors (every map) -----
-function v25WallsKey() { let h = (state.walls || []).length; for (const w of state.walls || []) { for (let i = 0; i < 4; i++) h = (h * 31 + Math.round(num(w[i]) * 16)) | 0; h = (h * 31 + String(w[4] || '').length + (doorBroken(w) ? 7 : 0)) | 0; } return h + '|' + !!V25.hasRock; }
+function v25WallsKey(geomOnly) { let h = (state.walls || []).length; for (const w of state.walls || []) { for (let i = 0; i < 4; i++) h = (h * 31 + Math.round(num(w[i]) * 16)) | 0; h = (h * 31 + String(w[4] || '').length + (doorBroken(w) ? 7 : 0)) | 0; } return geomOnly ? String(h) : h + '|' + !!V25.hasRock; }
 function v25Walls() {
   const T = V25.T, key = v25WallsKey(); if (key === V25.wallKey) return; V25.wallKey = key;
   if (V25.walls) { V25.scene.remove(V25.walls); V25.walls.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   const grp = new T.Group(), theme = (state.map.gen && state.map.gen.theme) || 'stone';
   const wt = v25Tex(`assets/tiles/${theme}/tex_rock_1.webp`, [1, 1]);
-  const wallMat = new T.MeshStandardMaterial({ map: wt, color: '#a39d94', roughness: 1, emissive: '#ffffff', emissiveMap: wt, emissiveIntensity: IS_PLAYER ? 0.1 : 0.18 });
-  const doorMat = new T.MeshStandardMaterial({ color: '#6b4524', roughness: 0.8 });
+  const wallMat = v25Vis(new T.MeshStandardMaterial({ map: wt, color: '#a39d94', roughness: 1, emissive: '#ffffff', emissiveMap: wt, emissiveIntensity: IS_PLAYER ? 0.1 : 0.18 }));
+  const doorMat = v25Vis(new T.MeshStandardMaterial({ color: '#6b4524', roughness: 0.8 }));
   for (const w of state.walls || []) {
     const k = w[4], dx = num(w[2]) - num(w[0]), dz = num(w[3]) - num(w[1]), len = Math.hypot(dx, dz); if (len < 0.01) continue;
     let h = 0, th = 0.2, mat = wallMat;
@@ -117,22 +147,43 @@ function v25Walls() {
   }
   V25.scene.add(grp); V25.walls = grp; V25.shadowsDirty = true;
 }
-// ----- fog (players' screens only): squares nobody has explored are solid black -----
+// ----- fog (players' screens only) -----
+/* v.0477 (GM: the inky black squares weren't nice to look at): no more black boxes. Every surface (floor, rock, walls, doors) is
+   shaded by a small picture with one pixel per square: unexplored 0 (dark), explored but not in sight right now ~0.35 (the dim
+   memory, like the 2D ghost map), in sight 1. The picture is smoothed, so darkness fades in over about a square instead of
+   stopping in hard square edges. It hides exactly what the black boxes hid: nothing unexplored is drawn. */
+const V25U = { uVis: { value: null }, uDims: { value: null }, uOn: { value: 0 } };
+function v25Vis(mat) {
+  mat.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, V25U);
+    sh.vertexShader = 'varying vec3 vV25;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec4 v25w = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        v25w = instanceMatrix * v25w;
+      #endif
+      vV25 = (modelMatrix * v25w).xyz;`);
+    sh.fragmentShader = 'varying vec3 vV25;\nuniform sampler2D uVis;\nuniform vec2 uDims;\nuniform float uOn;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      if (uOn > 0.5) { float v25 = texture2D(uVis, vec2(vV25.x / uDims.x, vV25.z / uDims.y)).r; gl_FragColor.rgb *= v25; }`);
+  };
+  return mat;
+}
 function v25Fog() {
-  const T = V25.T;
-  const want = IS_PLAYER && state.fog && state.fog.on;
-  let seen = null; if (want) { seen = new Set(state.fog.explored || []); try { litCells().forEach(k => seen.add(k)); } catch (e) {} }
-  const key = want ? seen.size + '|' + (state.fog.explored || []).length + '|' + state.map.cols + 'x' + state.map.rows : 'off';
+  const T = V25.T, want = !!(IS_PLAYER && state.fog && state.fog.on);
+  const cols = num(state.map.cols), rows = num(state.map.rows);
+  let lit = null; if (want) { lit = new Set(); try { litCells().forEach(k => lit.add(k)); } catch (e) {} }
+  const ex = want ? (state.fog.explored || []) : [];
+  const key = want ? lit.size + '|' + ex.length + '|' + [...lit].slice(0, 4).join(';') + '|' + cols + 'x' + rows : 'off';
   if (key === V25.fogKey) return; V25.fogKey = key; V25.dirty = true;
-  if (V25.fogMesh) { V25.scene.remove(V25.fogMesh); V25.fogMesh.geometry.dispose(); V25.fogMesh = null; }
-  if (!want) return;
-  const cols = num(state.map.cols), rows = num(state.map.rows), dark = [];
-  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!seen.has(CK(x, y))) dark.push([x, y]);
-  if (!dark.length) return;
-  const geo = new T.BoxGeometry(1.002, V25_H + 0.08, 1.002); geo.translate(0.5, (V25_H + 0.08) / 2 - 0.01, 0.5);
-  const inst = new T.InstancedMesh(geo, new T.MeshBasicMaterial({ color: '#000000' }), dark.length), M = new T.Matrix4();
-  dark.forEach(([x, y], i) => { M.makeTranslation(x, 0, y); inst.setMatrixAt(i, M); });
-  V25.scene.add(inst); V25.fogMesh = inst;
+  V25U.uOn.value = want ? 1 : 0; if (!want || !cols || !rows) return;
+  const data = new Uint8Array(cols * rows * 4), exs = new Set(ex);
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const k = CK(x, y), v = lit.has(k) ? 255 : exs.has(k) ? 90 : 0, i = (y * cols + x) * 4;
+    data[i] = data[i + 1] = data[i + 2] = v; data[i + 3] = 255;
+  }
+  if (V25U.uVis.value && (V25U.uVis.value.image.width !== cols || V25U.uVis.value.image.height !== rows)) { V25U.uVis.value.dispose(); V25U.uVis.value = null; }
+  if (!V25U.uVis.value) { const t = new T.DataTexture(data, cols, rows, T.RGBAFormat); t.magFilter = T.LinearFilter; t.minFilter = T.LinearFilter; V25U.uVis.value = t; }
+  else V25U.uVis.value.image.data.set(data);
+  V25U.uVis.value.needsUpdate = true; V25U.uDims.value = new T.Vector2(cols, rows);
 }
 // ----- lights -----
 function v25Lights() {
