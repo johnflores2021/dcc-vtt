@@ -289,7 +289,11 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - **📈 Frame-rate meter (v.0474, GM):** ⚙️ Toggles → 📈 Frame-rate meter shows it on every screen (GM, TV, decks); Shift+F toggles it
   on one screen until the GM flips the switch again (`1577-fps-meter.js`). Reads fps, the slowest frame in 5 s and stutters
   (frames over 50 ms) in 10 s, with a bar per frame. Use it to judge smoothness on the table's own devices.
-- **🧊 2.5D board (v.0475, GM: first test; plan: PCs and the TV in 2.5D, phones in 2D):** `1578-board-25d.js`, drawn by the graphics
+- **🧊 2.5D board (v.0475, GM: first test).** Direction (GM, Dec 2026): the 3D board is the future of the app. Players use laptops,
+  so phones are low priority: 3D becomes the default on every screen (GM, TV, decks), with 2D kept only as a fallback and for
+  ✏️ Edit until 3D covers it. While 3D is in progress, new visuals go into 3D, not the 2D board. Stay in the browser (Three.js);
+  a game engine (Unity/Godot) is for the later real-time DCC game, not the VTT.
+  Details: `1578-board-25d.js`, drawn by the graphics
   card with Three.js (`assets/vendor/three`, MIT). Shift+D or ⚙️ Toggles → 🧊 2.5D board switches the screen you're on (remembered per
   device, so a TV window on the same PC follows). It's a second way of drawing the same state, never a second set of rules:
   map picture as the floor, rock raised as blocks, closed doors as panels, tokens as standing miniatures that glide, torches as
