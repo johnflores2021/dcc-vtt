@@ -45,7 +45,7 @@ def cut(sheet, name, eight=False):
     bg = np.isin(lab, list(edge))
     # holes right through the figure (a torn cloak) show the white paper too: enclosed white patches bigger than an eye white
     white = (dist < 110) if keyed else ((mn > 200) & (mx - mn < 22)); wl, wn = ndimage.label(white & ~bg)
-    if wn: sizes = ndimage.sum(np.ones_like(wl), wl, range(1, wn + 1)); bg |= np.isin(wl, 1 + np.where(sizes > 40)[0])
+    if wn: sizes = ndimage.sum(np.ones_like(wl), wl, range(1, wn + 1)); bg |= np.isin(wl, 1 + np.where(sizes > (3 if keyed else 40))[0])  # a flat key colour can't be part of the figure, even in tiny gaps
     fg = ndimage.binary_opening(~bg, iterations=2)
     if keyed:  # the outline's blended pixels: drop the ones still close to the key, pull the key's tint out of the rest
         for _ in range(2):
@@ -69,6 +69,14 @@ def cut(sheet, name, eight=False):
     out = os.path.join('assets', 'figures', name); os.makedirs(out, exist_ok=True)
     soft = ndimage.gaussian_filter(fg.astype(np.float32), 0.8)
     for v, s in zip(names, views):
+        if keyed:  # v.0491 (GM: the painted floor shadow looks meh): drop the shadow under the feet. It's the key
+            # colour darkened (on magenta: red and blue alike, green low), in the bottom of the figure's box
+            sub = a[s]; r, g, b = sub[..., 0], sub[..., 1], sub[..., 2]; hgt = sub.shape[0]
+            low = np.mgrid[0:hgt, 0:sub.shape[1]][0] > hgt * (0.0 if v == 'top' else 0.8)  # the top-down view's shadow is all round it
+            shade = (r > g + 8) & (b > g + 8) & (np.abs(r - b) < (25 if v == 'top' else 40)) & low
+            shade = ndimage.binary_dilation(shade, iterations=1) & (np.abs(r - b) < 60)
+            fgv = fg[s].copy(); fgv &= ~shade; fg[s] = fgv
+            soft = ndimage.gaussian_filter(fg.astype(np.float32), 0.8)
         alpha = (np.clip(soft[s] * 1.4 - 0.2, 0, 1) * 255).astype(np.uint8)
         rgba = np.dstack([a[s].astype(np.uint8), alpha])
         ys, xs = np.where(alpha > 20); rgba = rgba[ys.min():ys.max() + 1, xs.min():xs.max() + 1]

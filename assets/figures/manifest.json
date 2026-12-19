@@ -24,5 +24,44 @@
    "sw",
    "top"
   ]
+ },
+ "frank": {
+  "views": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n",
+   "nw",
+   "w",
+   "sw",
+   "top"
+  ]
+ },
+ "david": {
+  "views": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n",
+   "nw",
+   "w",
+   "sw",
+   "top"
+  ]
+ },
+ "donny": {
+  "views": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n",
+   "nw",
+   "w",
+   "sw",
+   "top"
+  ]
  }
 }
