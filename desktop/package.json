@@ -1,0 +1,60 @@
+{
+  "name": "dcc-vtt-desktop",
+  "productName": "DCC VTT",
+  "version": "1.0.0",
+  "description": "Dungeon Crawler Carl virtual tabletop: the installed desktop app",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win dir"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0"
+  },
+  "build": {
+    "appId": "io.github.johnflores2021.dccvtt",
+    "productName": "DCC VTT",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "server.js",
+      "updater.js",
+      "launcher-preload.js",
+      "launcher.html",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../",
+        "to": "web",
+        "filter": [
+          "index.html",
+          "version.json",
+          "manifest.json",
+          "assets/**",
+          "!assets/skin/source/**",
+          "maps/**",
+          "crawlers/**",
+          "boards/**"
+        ]
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "DCC VTT"
+    }
+  }
+}

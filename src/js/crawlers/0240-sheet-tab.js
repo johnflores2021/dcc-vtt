@@ -228,7 +228,7 @@ function coverSection() {
 function sessionTab() {
   return coverSection() + `<div class="sec"><h3>Player window</h3>
       <div class="row"><button class="pri" data-act="openPlayer">Open Player Window</button></div>
-      <div class="muted small">Drag it to your shared screen. It shows Health Bars as slots (no exact numbers), crawler Actions, Debuffs and the clock, and hides hidden tokens.</div></div>${netSection()}
+      <div class="muted small">Drag it to your shared screen. It shows Health Bars as slots (no exact numbers), crawler Actions, Debuffs and the clock, and hides hidden tokens.</div></div>${lanSection()}${netSection()}
     <div class="sec"><h3>Save & load</h3>
       <div class="muted small" style="margin-bottom:6px">Everything auto-saves in this browser. Export to keep a copy or move to another computer.</div>
       <div class="row"><button data-act="export">Export encounter (.json)</button></div>

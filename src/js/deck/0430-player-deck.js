@@ -4,8 +4,7 @@ let deckTab = 'combat';
 function deckClaim() { try { return sessionStorage.getItem(DECK_KEY) || ''; } catch (e) { return ''; } }
 function playerRequest(kind, crawlerId, extra = {}) {
   const msg = { t: 'req', kind, crawlerId, ...extra };
-  if (window.NET && window.NET.status === 'on') window.NET.send(msg); // v.0046: online decks talk to the GM only through the room, so nothing arrives twice
-  else try { if (chan) chan.postMessage(msg); else if (window.opener) window.opener.postMessage(msg, '*'); } catch (e) {}
+  sendToGM(msg); // v.0478: online room, table network or in-browser channel (0172-table-network.js), one route each, so nothing arrives twice
   // v.0438 (GM request): no more "📣 Sent to the GM" flash on every action; the action's own result shows instead
 }
 function handleRequest(m) { // GM side: player decks ask, the GM's app decides

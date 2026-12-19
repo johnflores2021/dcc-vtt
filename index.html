@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0477</title>
+<title>DCC VTT — Combat Core v.0478</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -2713,6 +2713,7 @@ function broadcast(msg) {
   if (IS_PLAYER) return;
   if (msg.t === 'state') msg = { t: 'state', state: playerState() };
   try { window.NET && window.NET.out(msg); } catch (e) {} // v.0046: online room (Firebase), if one is open
+  try { LAN.out(msg); } catch (e) {} // v.0478: the desktop app's table network, if this is its host page
   try { chan && chan.postMessage(msg); } catch (e) {}
   try { if (playerWin && !playerWin.closed) playerWin.postMessage(msg, '*'); } catch (e) {}
 }
@@ -2878,10 +2879,65 @@ function netSection() {
     ${location.protocol === 'file:' ? '<div class="small" style="color:#fbbf24;margin-top:6px">This copy is opened from a file, so these links only work on this PC. Players on other devices need the hosted copy.</div>' : ''}</div>`;
 }
 function sayHello() {
+  try { LAN.send({ t: 'hello' }); } catch (e) {} // v.0478 (also sent when the table network connects)
   try { chan && chan.postMessage({ t: 'hello' }); } catch (e) {}
   try { window.opener && window.opener.postMessage({ t: 'hello' }, '*'); } catch (e) {}
 }
 
+/* ---------- v.0478 (GM request): the installed desktop app hosts the game on the table's own network ----------
+   The GM's desktop app serves the VTT on this PC (port 47800) and relays messages between screens. Players' desktop apps load
+   the game from the GM's PC, so everyone always runs the GM's version, and nothing needs GitHub or the internet to play.
+   • The GM page served by the desktop app (http://localhost:47800, no #) connects to the relay as the host: everything
+     broadcast() sends goes out to the players' screens too, and their requests come back in through requestIn(), the same
+     one door as every other request (Edit-mode waiting, claims and all the GM-side checks apply unchanged).
+   • A deck or TV loaded from another PC (http://<gm-pc>:47800/#deck) connects as a client: it receives exactly what local
+     decks receive (playerState()), and its requests go to the GM only.
+   • Screens on the GM's own PC (TV window, a deck opened there) keep using the in-browser channel, as before.
+   Anywhere else (GitHub Pages, C:\DCC, a plain browser) none of this runs. */
+const TABLE_PORT = '47800';
+const LAN = window.LAN = { on: false, role: '', ws: null, players: 0, retry: 0 };
+LAN.role = (() => {
+  if (location.port !== TABLE_PORT || !/^https?:$/.test(location.protocol)) return '';
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  if (local) return IS_PLAYER ? '' : 'host';
+  return IS_PLAYER ? 'client' : '';
+})();
+LAN.out = msg => { if (LAN.on && LAN.role === 'host' && msg) try { LAN.ws.send(JSON.stringify(msg)); } catch (e) {} };
+LAN.send = msg => { if (LAN.on && LAN.role === 'client' && msg) try { LAN.ws.send(JSON.stringify(msg)); } catch (e) {} };
+function lanConnect() {
+  if (!LAN.role) return;
+  let ws; try { ws = new WebSocket(`ws://${location.host}/relay?role=${LAN.role}`); } catch (e) { return lanRetry(); }
+  LAN.ws = ws;
+  ws.onopen = () => { LAN.on = true; LAN.retry = 0; if (LAN.role === 'client') LAN.send({ t: 'hello' }); else try { sendAll(); } catch (e) {} };
+  ws.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (LAN.role === 'host') {
+      if (m && m.t === 'lanCount') { const was = LAN.players; LAN.players = num(m.n); if (LAN.players > was) toast(`🖧 A player joined over the table network (${LAN.players} connected).`); try { renderSide(); } catch (e) {} return; }
+      handleMsg(m); // hello → sendAll, req → requestIn
+    } else handleMsg(m);
+  };
+  ws.onclose = () => { LAN.on = false; LAN.ws = null; lanRetry(); };
+  ws.onerror = () => {};
+}
+function lanRetry() { clearTimeout(LAN.retry); LAN.retry = setTimeout(lanConnect, 2000); }
+// one way for a player screen to reach the GM: online room, table network, or the in-browser channel
+function sendToGM(msg) {
+  if (window.NET && window.NET.status === 'on') return window.NET.send(msg); // v.0046: online decks talk to the GM only through the room
+  if (LAN.on && LAN.role === 'client') return LAN.send(msg);
+  try { if (chan) chan.postMessage(msg); else if (window.opener) window.opener.postMessage(msg, '*'); } catch (e) {}
+}
+// the GM's Session tab: how players join (the desktop app's server says this PC's name and addresses)
+let lanInfo = null;
+function lanSection() {
+  if (LAN.role !== 'host') return '';
+  if (!lanInfo) { lanInfo = {}; fetch('/table-info.json').then(r => r.json()).then(j => { lanInfo = j || {}; renderSide.panelH = null; renderSide(); }).catch(() => {}); }
+  const ips = (lanInfo.ips || []).map(ip => `<code>${esc(ip)}</code>`).join(' or ');
+  return `<div class="sec"><h3>🖧 Table network</h3>
+    <div class="row"><b>${LAN.on ? `${LAN.players} player${LAN.players === 1 ? '' : 's'} connected` : 'Starting…'}</b></div>
+    <div class="muted small">Players open <b>DCC VTT</b> on their laptop and press <b>Join</b>: this game shows up by itself as
+    <b>${esc(lanInfo.name || 'this PC')}</b>${ips ? `, or they type ${ips}` : ''}. Everyone plays your version; no internet needed.</div></div>`;
+}
+lanConnect();
 /* ---------- Helpers ---------- */
 function initials(name) {
   const w = String(name || '?').trim().split(/\s+/).filter(Boolean);
@@ -3922,7 +3978,7 @@ function coverSection() {
 function sessionTab() {
   return coverSection() + `<div class="sec"><h3>Player window</h3>
       <div class="row"><button class="pri" data-act="openPlayer">Open Player Window</button></div>
-      <div class="muted small">Drag it to your shared screen. It shows Health Bars as slots (no exact numbers), crawler Actions, Debuffs and the clock, and hides hidden tokens.</div></div>${netSection()}
+      <div class="muted small">Drag it to your shared screen. It shows Health Bars as slots (no exact numbers), crawler Actions, Debuffs and the clock, and hides hidden tokens.</div></div>${lanSection()}${netSection()}
     <div class="sec"><h3>Save & load</h3>
       <div class="muted small" style="margin-bottom:6px">Everything auto-saves in this browser. Export to keep a copy or move to another computer.</div>
       <div class="row"><button data-act="export">Export encounter (.json)</button></div>
@@ -5913,8 +5969,7 @@ let deckTab = 'combat';
 function deckClaim() { try { return sessionStorage.getItem(DECK_KEY) || ''; } catch (e) { return ''; } }
 function playerRequest(kind, crawlerId, extra = {}) {
   const msg = { t: 'req', kind, crawlerId, ...extra };
-  if (window.NET && window.NET.status === 'on') window.NET.send(msg); // v.0046: online decks talk to the GM only through the room, so nothing arrives twice
-  else try { if (chan) chan.postMessage(msg); else if (window.opener) window.opener.postMessage(msg, '*'); } catch (e) {}
+  sendToGM(msg); // v.0478: online room, table network or in-browser channel (0172-table-network.js), one route each, so nothing arrives twice
   // v.0438 (GM request): no more "📣 Sent to the GM" flash on every action; the action's own result shows instead
 }
 function handleRequest(m) { // GM side: player decks ask, the GM's app decides
@@ -12395,8 +12450,7 @@ const dkMe = () => { const t = tok(deckClaim()); return t && t.kind === 'crawler
 const dkCanLead = () => { const t = dkMe(); return !!t && !t.dead && t.dying == null; };
 function dkSend(kind, extra) { // like deckSend, without the "Sent to the GM" flash on every move
   const msg = { t: 'req', kind, crawlerId: deckClaim(), dev: DEV, ...extra };
-  if (window.NET && window.NET.status === 'on') window.NET.send(msg);
-  else try { if (chan) chan.postMessage(msg); else if (window.opener) window.opener.postMessage(msg, '*'); } catch (e) {}
+  sendToGM(msg); // v.0478: the same one route as playerRequest
 }
 function dkLayout() {
   if (!IS_DECK) return;
@@ -14490,6 +14544,7 @@ let editSnap = null; // { json, map }: everything as it was when Edit mode began
 function editOn() { return !IS_PLAYER && !!(state.edit && state.edit.on); }
 function rawSend(msg) { // the same three routes broadcast() uses, without recomputing the player view
   try { window.NET && window.NET.out(msg); } catch (e) {}
+  try { LAN.out(msg); } catch (e) {} // v.0478
   try { chan && chan.postMessage(msg); } catch (e) {}
   try { if (playerWin && !playerWin.closed) playerWin.postMessage(msg, '*'); } catch (e) {}
 }
@@ -28121,7 +28176,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.view25d #board { visibility: hidden } /* the 2D board stops painting while the 3D view is up */
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0477';
+const APP_VERSION = 'v.0478';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

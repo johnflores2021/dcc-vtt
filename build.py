@@ -21,12 +21,34 @@ How src/ is laid out
   data/*.json            bestiary, catalog (skills/spells/debuffs), races & classes, neighborhood guides
   data/art/              built-in token pictures (slug.webp; .jpg/.png also work) and their crop/group info (art.json)
 """
-import base64, json, os, re, sys
+import base64, hashlib, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, 'src')
 OUT = os.path.join(ROOT, 'index.html')
 VER_OUT = os.path.join(ROOT, 'version.json')
+MAN_OUT = os.path.join(ROOT, 'manifest.json')
+# v.0478: every file the desktop app needs, with its size and fingerprint, so an installed app can download just what changed
+MAN_DIRS = ['assets', 'maps', 'crawlers', 'boards']
+MAN_SKIP = ('assets/skin/source/',)  # the GM's original Gemini sheets: never used by the game
+
+
+def manifest_json():
+    files = []
+    for rel in ['index.html', 'version.json']:
+        files.append(rel)
+    for d in MAN_DIRS:
+        for base, _dirs, names in os.walk(os.path.join(ROOT, d)):
+            for n in names:
+                rel = os.path.relpath(os.path.join(base, n), ROOT).replace(os.sep, '/')
+                if not rel.startswith(MAN_SKIP):
+                    files.append(rel)
+    out = []
+    for rel in sorted(files):
+        with open(os.path.join(ROOT, rel), 'rb') as f:
+            b = f.read()
+        out.append({'path': rel, 'size': len(b), 'sha256': hashlib.sha256(b).hexdigest()})
+    return json.dumps({'files': out}, separators=(',', ':')) + '\n'
 
 
 def read(rel):
@@ -99,7 +121,8 @@ def main():
         cur = open(OUT, encoding='utf-8', newline='').read() if os.path.exists(OUT) else ''
         vj = json.dumps({'version': ver}) + '\n'
         vcur = open(VER_OUT, encoding='utf-8').read() if os.path.exists(VER_OUT) else ''
-        if cur == html and vcur == vj:
+        mcur = open(MAN_OUT, encoding='utf-8').read() if os.path.exists(MAN_OUT) else ''
+        if cur == html and vcur == vj and mcur == manifest_json():
             print(f'index.html is up to date ({ver}).')
             return
         sys.exit('index.html differs from src/ — run: python build.py')
@@ -107,6 +130,8 @@ def main():
         f.write(html)
     with open(VER_OUT, 'w', encoding='utf-8', newline='\n') as f:  # tiny file the app checks to know a newer version is out
         f.write(json.dumps({'version': ver}) + '\n')
+    with open(MAN_OUT, 'w', encoding='utf-8', newline='\n') as f:  # v.0478: what the desktop app's updater compares against
+        f.write(manifest_json())
     print(f'Built index.html — {ver}, {len(html) / 1e6:.2f} MB, {len(js_files())} code files.')
 
 

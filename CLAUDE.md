@@ -432,7 +432,25 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   (47 layers; the Edit-mode gate question is settled: v.0472 moved it to `requestIn()`, so every request waits while editing). No file regrouping (GM: not now).
 - Possibly offering the app to other groups later (each downloads or imports their own maps).
 
-## 9. Local copy
+## 9. Desktop app (v.0478, GM: an installed .exe that doesn't need GitHub)
+
+- `desktop/` is the Windows app (Electron). The GM presses **Host a game**: the app serves the game from its own copy of the files
+  on port 47800 (`desktop/server.js`) and announces it on the network every 2 s (UDP 47801). Players press **Join a game** in
+  their own app: it lists announced games (or takes the GM PC's address) and opens `http://<gm-pc>:47800/index.html#deck`, so
+  players always run the GM's version. The server only passes messages: GM page → all players; each player → the GM.
+- In the game, `src/js/net/0172-table-network.js` (`LAN`) is the third route next to the in-browser channel and the Firebase room:
+  `broadcast()` (and Edit mode's `rawSend`) send through `LAN.out`, players' requests go through `sendToGM()` (the one way a
+  player screen reaches the GM), and arrive at `requestIn()` like every other request. Screens on the GM's own PC keep using the
+  in-browser channel. New sending code must use these, never its own route.
+- Updates: `build.py` writes `manifest.json` (every game file with size and SHA-256; `assets/skin/source/` left out). The app checks
+  `version.json` on GitHub Pages when online, downloads only changed files, checks each, then swaps the copy (`desktop/updater.js`).
+  Changing `desktop/` itself (the shell) needs a new installer.
+- Building the installer: `cd desktop && npm install && npx electron-builder --win dir` (makes `dist/win-unpacked`), then
+  `makensis -DVERSION=x.y.z installer.nsi` (NSIS's Linux compiler, e.g. from electron-builder's cache) for `dist/DCC VTT Setup x.y.z.exe`
+  (per-user install, Desktop + Start menu shortcuts, uninstalls from Windows' app list). Wine isn't needed for this route.
+- First time hosting, Windows asks to let DCC VTT through the firewall: allow **Private networks**, or players can't connect.
+
+## 10. Local copy
 
 The GM's PC keeps an older copy in `C:\DCC` (`dcc_vtt_core.html`, versions backed up in `C:\DCC\backups`). It does not update
 itself and lacks the `assets/` folder, so the GitHub Pages link is the up-to-date version. Don't overwrite files there

@@ -31,6 +31,7 @@ You only need Python 3. There are no packages to install.
 | `src/data/` | Bestiary, catalog (skills/spells/debuffs), races & classes, neighborhood guides |
 | `src/data/art/` | Built-in token pictures (`slug.webp`) and their crop and group info (`art.json`) |
 | `assets/vendor/three/` | Three.js (MIT licence), used by the 🧊 2.5D board |
+| `desktop/` | The installed Windows app (Electron): Host / Join launcher, game server and relay, updater, installer script |
 | `maps/` | All neighborhoods and their maps (`maps/<Neighborhood>/neighborhood.json` + one file per map). A **read-only library**: the GM app's 🗺 Map library shows them and imports one onto the board being edited (`1416-online-maps.js`, `1417-map-gallery.js`); maps are added or removed in the repo, not from the app. Saved, already-set-up boards are separate (`boards/`). This repo is public: no licensed map art here |
 
 ## How the code fits together

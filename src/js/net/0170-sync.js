@@ -6,6 +6,7 @@ function broadcast(msg) {
   if (IS_PLAYER) return;
   if (msg.t === 'state') msg = { t: 'state', state: playerState() };
   try { window.NET && window.NET.out(msg); } catch (e) {} // v.0046: online room (Firebase), if one is open
+  try { LAN.out(msg); } catch (e) {} // v.0478: the desktop app's table network, if this is its host page
   try { chan && chan.postMessage(msg); } catch (e) {}
   try { if (playerWin && !playerWin.closed) playerWin.postMessage(msg, '*'); } catch (e) {}
 }
@@ -171,6 +172,7 @@ function netSection() {
     ${location.protocol === 'file:' ? '<div class="small" style="color:#fbbf24;margin-top:6px">This copy is opened from a file, so these links only work on this PC. Players on other devices need the hosted copy.</div>' : ''}</div>`;
 }
 function sayHello() {
+  try { LAN.send({ t: 'hello' }); } catch (e) {} // v.0478 (also sent when the table network connects)
   try { chan && chan.postMessage({ t: 'hello' }); } catch (e) {}
   try { window.opener && window.opener.postMessage({ t: 'hello' }, '*'); } catch (e) {}
 }

@@ -80,8 +80,7 @@ const dkMe = () => { const t = tok(deckClaim()); return t && t.kind === 'crawler
 const dkCanLead = () => { const t = dkMe(); return !!t && !t.dead && t.dying == null; };
 function dkSend(kind, extra) { // like deckSend, without the "Sent to the GM" flash on every move
   const msg = { t: 'req', kind, crawlerId: deckClaim(), dev: DEV, ...extra };
-  if (window.NET && window.NET.status === 'on') window.NET.send(msg);
-  else try { if (chan) chan.postMessage(msg); else if (window.opener) window.opener.postMessage(msg, '*'); } catch (e) {}
+  sendToGM(msg); // v.0478: the same one route as playerRequest
 }
 function dkLayout() {
   if (!IS_DECK) return;

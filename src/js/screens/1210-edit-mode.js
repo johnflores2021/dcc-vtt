@@ -21,6 +21,7 @@ let editSnap = null; // { json, map }: everything as it was when Edit mode began
 function editOn() { return !IS_PLAYER && !!(state.edit && state.edit.on); }
 function rawSend(msg) { // the same three routes broadcast() uses, without recomputing the player view
   try { window.NET && window.NET.out(msg); } catch (e) {}
+  try { LAN.out(msg); } catch (e) {} // v.0478
   try { chan && chan.postMessage(msg); } catch (e) {}
   try { if (playerWin && !playerWin.closed) playerWin.postMessage(msg, '*'); } catch (e) {}
 }
