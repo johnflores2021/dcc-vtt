@@ -418,9 +418,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   (2) a full crawl on the generated Explore maze (encounters, traps, saferooms, loot, floor timer); (3) a System AI narrator
   (canned lines; any live-AI narrator must be optional, since no API keys can live in this public repo). Waits until combat
   is locked in and Explore mode is back. Also a testbed for the later real-time DCC game.
-- **Focus: the Stone dungeon (first-floor) look first.** New map art and features (doors, torches, details) are built and
-  polished on Stone only until the look and the process are ironed out; other biomes get their sheets afterwards and borrow
-  Stone's pieces meanwhile (GM, Dec 2026).
+- **Other biomes are shelved (v.0481, GM: focus on the one).** Only the Stone dungeon (first-floor look) is worked on: new map
+  art and features (2D and 3D) are built for Stone only. Caves, Sewer, Office, Hellfire and Frozen show greyed out as
+  "(shelved)" in the generator's Biome list (`GEN_OPEN_BIOMES` in `1564-dungeon-generator.js`); their art and code stay, and
+  they borrow Stone's pieces when they come back. Don't spend work on them unless the GM un-shelves one.
 - Remake the floor stickers (rubble, bones, puddles, stairs, saferoom tile…) as cut-out objects with no background, so they
   sit on any floor without a halo (GM, later).
 - Make each biome's walls look more distinct (GM: the six flat-wall sets are a bit samey; fine for now, revisit once the
