@@ -303,6 +303,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   walls aren't on grid lines get raised wall lines instead. Fog on players' screens is soft shading by square (`v25Vis`: unexplored
   dark, explored-but-unseen dim, in sight full), never black boxes. The 3D view's mouse and wheel events stop at its own layer,
   so the 2D board's drag handlers can't grab the mouse (left-drag turns, right-drag slides, wheel zooms).
+  **New 3D test features are on by default (v.0479, GM):** anything being tried in the 2.5D board starts switched on, with a
+  per-device off switch in ⚙️ Toggles, so the GM sees it without hunting for it.
+  💨 Smoke fog (v.0479, GM picked the painted-smoke option): three see-through noise layers just above the rock tops, thick over
+  unexplored ground, a thin haze over explored-but-unseen, none in sight; GM sees it at half strength. Every layer stays above the
+  rock (a lower layer hides inside rock but not over floor, so unexplored rooms would show through). Unexplored ground stays solid
+  dark underneath on players' screens. While there's smoke the view draws ~30 times a second when idle.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.

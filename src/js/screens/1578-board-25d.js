@@ -168,13 +168,13 @@ function v25Vis(mat) {
   return mat;
 }
 function v25Fog() {
-  const T = V25.T, want = !!(IS_PLAYER && state.fog && state.fog.on);
+  const T = V25.T, want = !!(state.fog && state.fog.on); // v.0479: built on the GM screen too (the smoke reads it); only players' surfaces darken
   const cols = num(state.map.cols), rows = num(state.map.rows);
   let lit = null; if (want) { lit = new Set(); try { litCells().forEach(k => lit.add(k)); } catch (e) {} }
   const ex = want ? (state.fog.explored || []) : [];
   const key = want ? lit.size + '|' + ex.length + '|' + [...lit].slice(0, 4).join(';') + '|' + cols + 'x' + rows : 'off';
   if (key === V25.fogKey) return; V25.fogKey = key; V25.dirty = true;
-  V25U.uOn.value = want ? 1 : 0; if (!want || !cols || !rows) return;
+  V25U.uOn.value = want && IS_PLAYER ? 1 : 0; if (!want || !cols || !rows) return;
   const data = new Uint8Array(cols * rows * 4), exs = new Set(ex);
   for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
     const k = CK(x, y), v = lit.has(k) ? 255 : exs.has(k) ? 90 : 0, i = (y * cols + x) * 4;
@@ -184,6 +184,69 @@ function v25Fog() {
   if (!V25U.uVis.value) { const t = new T.DataTexture(data, cols, rows, T.RGBAFormat); t.magFilter = T.LinearFilter; t.minFilter = T.LinearFilter; V25U.uVis.value = t; }
   else V25U.uVis.value.image.data.set(data);
   V25U.uVis.value.needsUpdate = true; V25U.uDims.value = new T.Vector2(cols, rows);
+}
+/* ---------- v.0479 (GM request): 💨 smoke for the fog of war, on by default in the 2.5D board ----------
+   GM: try "option 1", painted smoke. Three see-through layers lie over the map at different heights (all just above the rock
+   tops), and the graphics card paints slowly drifting, swirling smoke on them from a noise pattern, so turning
+   the camera gives the smoke depth. How thick it is comes from the same one-pixel-per-square picture as the soft fog above:
+   thick over unexplored ground, a thin haze over explored ground out of sight, none where a crawler sees right now. It runs past
+   the map's edge and fades out, so there's no hard rectangle. Information rule: the smoke is only a look. Unexplored ground stays
+   solid dark underneath it on players' screens, so a thin patch of smoke never shows a wall or doorway nobody has explored. The
+   GM sees the smoke at half strength over a board that isn't darkened (like the GM's 2D fog). Cost: about one extra pass over the
+   screen; while there's smoke the board draws ~30 times a second when nothing else moves (15 before), so it can drift.
+   ⚙️ Toggles → 💨 2.5D smoke fog switches it per device (remembered); on unless switched off. */
+const V25_SMOKE_KEY = 'dccvtt.smoke25d';
+const v25SmokeWanted = () => { try { return localStorage.getItem(V25_SMOKE_KEY) !== 'off'; } catch (e) { return true; } };
+const V25S = { uTime: { value: 0 } };
+// heights in squares. All three sit just above the rock tops (rock is 1.0 tall): a layer lower down would be hidden inside the rock
+// but not over floor, so unexplored floor would get more smoke than unexplored rock and show the shape of rooms nobody has seen
+const V25_SMOKE_LAYERS = [{ y: 1.04, a: 0.55 }, { y: 1.25, a: 0.45 }, { y: 1.5, a: 0.45 }];
+const V25_SMOKE_FS = `
+  uniform sampler2D uVis; uniform vec2 uDims; uniform float uTime, uLayer, uAlpha, uStrength; varying vec2 vXZ;
+  float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }
+  float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * vnoise(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; } return v; }
+  void main() {
+    vec2 uv = vXZ / uDims;
+    bool inMap = uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0;
+    float vis = inMap ? texture2D(uVis, uv).r : 0.0;
+    vec2 out2 = max(max(-vXZ, vXZ - uDims), 0.0);
+    float edge = 1.0 - smoothstep(1.0, 6.0, length(out2)); // fades out past the map's edge
+    float dens = (1.0 - smoothstep(0.0, 0.5, vis)) * edge; // unexplored 1, explored-but-unseen ~0.2, in sight 0
+    if (dens < 0.004) discard;
+    vec2 p = vXZ * 0.18 + vec2(uLayer * 13.7, uLayer * 7.1);
+    float t = uTime * 0.05 * (1.0 + uLayer * 0.45);
+    vec2 q = vec2(fbm(p + vec2(t, -0.7 * t)), fbm(p + vec2(5.2, 1.3) - vec2(0.6 * t, t)));
+    float n = fbm(p * 1.7 + q * 1.6 + vec2(0.8 * t, 0.3 * t));
+    float wisp = smoothstep(0.25, 0.85, n);
+    float a = dens * mix(0.35, 1.0, wisp) * uAlpha * uStrength;
+    vec3 col = mix(vec3(0.07, 0.08, 0.10), vec3(0.30, 0.32, 0.37), wisp * (0.6 + 0.4 * q.x));
+    gl_FragColor = vec4(col, a);
+  }`;
+function v25Smoke() {
+  const T = V25.T, cols = num(state.map.cols), rows = num(state.map.rows);
+  const want = !!(v25SmokeWanted() && state.fog && state.fog.on && cols && rows);
+  if (V25.smoke) V25.smoke.visible = want;
+  if (want !== !!V25.smokeLive) { V25.smokeLive = want; V25.dirty = true; }
+  if (!want) return;
+  const key = cols + 'x' + rows; if (V25.smoke && V25.smokeKey === key) return;
+  if (V25.smoke) { V25.scene.remove(V25.smoke); V25.smoke.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); }
+  const M = 6, grp = new T.Group();
+  V25_SMOKE_LAYERS.forEach((L, i) => {
+    const mat = new T.ShaderMaterial({
+      uniforms: { uVis: V25U.uVis, uDims: V25U.uDims, uTime: V25S.uTime, uLayer: { value: i }, uAlpha: { value: L.a }, uStrength: { value: IS_PLAYER ? 1 : 0.5 } },
+      vertexShader: 'varying vec2 vXZ; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXZ = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: V25_SMOKE_FS, transparent: true, depthWrite: false, toneMapped: false });
+    const m = new T.Mesh(new T.PlaneGeometry(cols + M * 2, rows + M * 2), mat);
+    m.rotation.x = -Math.PI / 2; m.position.set(cols / 2, L.y, rows / 2); m.renderOrder = 10 + i; grp.add(m);
+  });
+  V25.scene.add(grp); V25.smoke = grp; V25.smokeKey = key; V25.dirty = true;
+}
+function v25SmokeToggle() {
+  const on = !v25SmokeWanted(); try { localStorage.setItem(V25_SMOKE_KEY, on ? 'on' : 'off'); } catch (e) {}
+  toast(on ? '💨 2.5D smoke fog on (this screen)' : '💨 2.5D smoke fog off (this screen)');
+  if (!IS_PLAYER) try { renderChrome(); } catch (e) {}
 }
 // ----- lights -----
 function v25Lights() {
@@ -248,7 +311,7 @@ function v25Frame(now) {
   if (!V25.on) return;
   const dt = Math.min(0.1, (now - (v25Last || now)) / 1000); v25Last = now;
   if (now - v25SyncAt > 120) { v25SyncAt = now; // the slower-changing parts, a few times a second
-    try { v25Floor(); v25Rock(); v25Walls(); v25Fog(); v25Lights(); } catch (e) { console.warn('2.5D sync', e); } }
+    try { v25Floor(); v25Rock(); v25Walls(); v25Fog(); v25Smoke(); v25Lights(); } catch (e) { console.warn('2.5D sync', e); } }
   try { v25Tokens(dt); } catch (e) { console.warn('2.5D tokens', e); }
   if (!V25.fitted && num(state.map.cols)) v25Fit();
   for (const o of V25.lights) { // flicker: a few slow waves, no strobing
@@ -257,7 +320,8 @@ function v25Frame(now) {
   // v.0476: draw every frame only while something moves (camera, a gliding token, a change in the game); when everything is
   // still, about 15 times a second is enough for the torch flicker, which leaves the graphics card free for other windows
   V25.ctl.update();
-  if (!V25.dirty && !V25.shadowsDirty && now - (V25.drawAt || 0) < 66) return;
+  if (V25.smokeLive) V25S.uTime.value = now / 1000; // v.0479: the smoke drifts, so it draws ~30 times a second when nothing else moves
+  if (!V25.dirty && !V25.shadowsDirty && now - (V25.drawAt || 0) < (V25.smokeLive ? 33 : 66)) return;
   V25.dirty = false; V25.drawAt = now;
   if (V25.shadowsDirty) { V25.r.shadowMap.needsUpdate = true; V25.shadowsDirty = false; }
   V25.r.render(V25.scene, V25.cam);
