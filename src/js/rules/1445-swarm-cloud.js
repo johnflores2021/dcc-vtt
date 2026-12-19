@@ -86,7 +86,6 @@ swarmMoveCheck = function () {
     t.squeeze = { id: uid(), at: Date.now(), from: { x: was.x, y: was.y }, path: path.slice(0, 80), s: 1, s1: 1, u: 1 };
   }
 };
-playerState = (orig => function () { const s = orig.apply(this, arguments); for (const t of s.tokens || []) { const o = tok(t.id); if (o && o.cells && swarmOn(o)) t.cells = o.cells; } return s; })(playerState);
 // drawing: the little creatures on each of its squares (inside the lead token, so they move and select with it)
 crowdHTML = (orig => function (t, r) {
   if (!cloudOn(t)) return orig.apply(this, arguments);

@@ -88,7 +88,6 @@ deployParty = (orig => function () {
   if (state.mode === 'combat' && startSpots('combat').length) placeOnStart(livingCrawlers());
   return r;
 })(deployParty);
-playerState = (orig => function () { const s = orig.apply(this, arguments); delete s.startSpots; delete s.startMeta; return s; })(playerState);
 // Map tab
 mapTab = (orig => function () {
   const h = orig.apply(this, arguments), meta = (state.startMeta || {})[state.mode], sp = startSpots(), board = state.mode === 'explore' ? 'Explore' : 'Battle';

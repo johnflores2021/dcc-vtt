@@ -74,6 +74,6 @@ resolveAll = (orig => function () {
 nextStep = (orig => function () { resolveFlush(); return orig.apply(this, arguments); })(nextStep);
 skipAnims = (orig => function () { const had = resolveFlush(); orig(); if (had && !IS_PLAYER) commit(); })(skipAnims);
 undo = (orig => function () { resolveTimers.forEach(clearTimeout); resolveTimers = []; return orig.apply(this, arguments); })(undo);
-playerState = (orig => function () { const s = orig(); delete s.resolveQ; (s.tokens || []).forEach(x => { const t = tok(x.id); if (t && t.walking) x.walking = true; }); return s; })(playerState); // what's coming next stays with the GM
+ // what's coming next stays with the GM
 spawnVfx = (orig => function (ev) { orig(ev); const v = FXI[FXI.length - 1]; if (ev && v && v.id === ev.id) v.durationMs *= ev.mob ? MOB_FX_SLOW : CRAWLER_FX_SLOW; })(spawnVfx);
 if (!IS_PLAYER) setTimeout(() => { if (state.resolveQ && !resolveTimers.length) { resolveFlush(); commit(); } }, 1500); // a reload mid-show: put everyone where they belong

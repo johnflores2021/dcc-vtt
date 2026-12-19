@@ -4,22 +4,6 @@
    • Silhouettes: from Step 2 (React) on, what those unseen Mobs declared shows as a dark silhouette: the dashed move to where
      they'll end up, the line to the crawler they're attacking, or the outline of an area attack. No name, no attack name.
    The GM screen already sees everything, so nothing changes there. The deck's minimap gets the red pings too. */
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments); s.ghosts = []; s.ghostDecls = [];
-  const c = state.combat; if (!c.active || (s.cover && s.cover.on)) return s;
-  const seen = new Set((s.tokens || []).map(t => t.id)), ids = new Map();
-  for (const m of state.tokens) {
-    if (m.kind !== 'mob' || m.dead || !inScene(m) || m.hidden || m.unaware || seen.has(m.id)) continue;
-    const gid = 'gh' + ids.size; ids.set(m.id, gid);
-    s.ghosts.push({ id: gid, x: m.x, y: m.y, size: m.size || 1, scene: m.scene });
-  }
-  if (c.round > 0 && c.step >= 1) for (const d of state.decls) {
-    if (d.resolved || !ids.has(d.mobId)) continue;
-    s.ghostDecls.push({ id: d.id, n: d.n, mobId: ids.get(d.mobId), moveTo: d.moveTo || null, atkIdx: d.atkIdx, targetId: d.targetId || null,
-      areaSpec: d.areaSpec || null, aim: d.aim || null, type: d.type || '', resolved: false });
-  }
-  return s;
-})(playerState);
 const ghostTokens = () => (state.ghosts || []).map(g => ({ ...g, kind: 'mob', name: '?', color: '#0f0f12', debuffs: [], attacks: [], tier: 'mob', ghost: true }));
 function ghostSVG() {
   const gs = state.ghosts || []; if (!IS_PLAYER || !gs.length || !state.combat.active) return '';

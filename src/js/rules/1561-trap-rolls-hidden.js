@@ -27,12 +27,6 @@ if (!IS_PLAYER) {
     return res;
   })(revealRoll);
 }
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments);
-  if (s.roll && s.roll.ctx && s.roll.ctx.trapCheck && trapSecret(s.roll.ctx.trapCheck)) s.roll = null; // players don't see it happen
-  s.trapRollsOut = (state.trapRollsHeld || []).filter(x => !trapSecret(x.trap)).map(({ trap, ...x }) => x); delete s.trapRollsHeld;
-  return s;
-})(playerState);
 // deck: released trap rolls join the history at the time they were rolled
 if (IS_DECK) renderDeck = (orig => function () {
   try { (state.trapRollsOut || []).forEach(x => {

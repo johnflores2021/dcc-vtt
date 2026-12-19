@@ -70,5 +70,4 @@ sessionTab = (orig => function () {
   const L = state.crawlerReqs || [];
   return (L.length ? `<div class="sec" style="border-color:#22d3ee"><div class="row"><b class="grow">🎭 ${L.length} new crawler${L.length > 1 ? 's' : ''} waiting for you</b><button class="sm pri" data-act="crwOpen">Review</button></div></div>` : '') + orig();
 })(sessionTab);
-playerState = (orig => function () { const s = orig(); delete s.crawlerReqs; return s; })(playerState);
 

@@ -62,7 +62,6 @@ function swarmMoveCheck() {
   }
 }
 mutate = (orig => function (fn) { return orig(() => { const r = fn(); if (r !== false) { try { swarmMoveCheck(); } catch (e) { console.error(e); } } return r; }); })(mutate);
-playerState = (orig => function () { const s = orig.apply(this, arguments); for (const t of s.tokens || []) { const o = tok(t.id); if (o && o.squeeze) t.squeeze = o.squeeze; } return s; })(playerState);
 // ===== Every screen: a swarm that just squeezed through snaps to its new spot (no slide); the pack look is drawn by 1446 =====
 // v.0470 cleanup: the conga-line animation itself was retired in v.0247 (1446 stubbed it out); its code is removed here.
 const congaSeen = new Set();

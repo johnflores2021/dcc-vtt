@@ -135,7 +135,6 @@ renderTopbar = (orig => function () {
   if (n.length && nb) nb.insertAdjacentHTML('afterend', `<button id="cpuGoBtn" class="tb-btn" data-act="cpuGo" title="Let the CPU crawlers take their Act turn now: ${esc(n.map(t => t.name).join(', '))}">🤖 Act (${n.length})</button>`);
   return r;
 })(renderTopbar);
-playerState = (orig => function () { const s = orig.apply(this, arguments); (s.tokens || []).forEach(t => { delete t.cpuTurn; delete t.cpuGo; }); return s; })(playerState);
 // the switch on the crawler's Inspect page
 inspectCrawler = (orig => function (t) {
   const h = orig.apply(this, arguments); if (IS_PLAYER) return h;

@@ -152,7 +152,6 @@ resolveAll = (orig => function () {
   }
   return r;
 })(resolveAll);
-playerState = (orig => function () { const s = orig.apply(this, arguments); (s.decls || []).forEach(d => { delete d.aiDoors; delete d.bashDoor; delete d.doorsDone; delete d.bashDone; }); return s; })(playerState);
 // GM control: Inspect → 🤖 Mob AI → Doors
 inspectMob = (orig => function (m) {
   const h = orig.apply(this, arguments); if (IS_PLAYER) return h;

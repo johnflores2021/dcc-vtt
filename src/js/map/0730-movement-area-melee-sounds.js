@@ -101,12 +101,6 @@ function renderFloats() {
     layer.appendChild(el); setTimeout(() => el.remove(), 3000);
   }
 }
-playerState = (orig => function () {
-  const s = orig();
-  s.tokens.forEach(x => { const t = tok(x.id); if (t && x.kind === 'mob') { x.move = t.move; x.bumpAt = t.bumpAt; x.bumpTo = t.bumpTo; } });
-  s.floats = (s.floats || []).filter(f => !f.hide && s.tokens.some(x => x.id === f.tokenId));
-  return s;
-})(playerState);
 
 // ===== Step 2 (React): crawlers with nothing to react to are locked in automatically (they can unlock to plan a Step) =====
 nextStep = (orig => function () { // leaving Act: a Step used early whose Action was never taken counts as a Move Action

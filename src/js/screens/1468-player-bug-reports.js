@@ -14,7 +14,6 @@ handleRequest = (orig => function (m) {
   }
   return orig(m);
 })(handleRequest);
-playerState = (orig => function () { const s = orig.apply(this, arguments); delete s.bugInbox; return s; })(playerState);
 bugOpen = (orig => function () {
   const r = orig.apply(this, arguments), box = bugInbox(), card = document.querySelector('#modal .mdl-card'); if (!card || !box.length) return r;
   const h3 = card.querySelector('h3');

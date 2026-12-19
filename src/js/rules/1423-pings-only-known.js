@@ -23,11 +23,3 @@ tidy = (orig => function () {
   return r;
 })(tidy);
 applyDamage = (orig => function (t) { const r = orig.apply(this, arguments); try { const rr = state.roll; if (t && t.kind === 'mob' && rr && rr.crawlerId) t.crewKnows = 1; } catch (e) {} return r; })(applyDamage);
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments); if (!s.ghosts || !s.ghosts.length) return s;
-  // ghosts were numbered in token order; keep only the known ones (and their declarations)
-  const unseen = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && !m.unaware && !(s.tokens || []).some(t => t.id === m.id));
-  const keep = new Set(); unseen.forEach((m, i) => { if (m.crewKnows) keep.add('gh' + i); });
-  s.ghosts = s.ghosts.filter(g => keep.has(g.id)); s.ghostDecls = (s.ghostDecls || []).filter(d => keep.has(d.mobId));
-  return s;
-})(playerState);

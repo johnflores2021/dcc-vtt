@@ -125,7 +125,6 @@ if (!IS_PLAYER) document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-gtrade]'); if (!b) return;
   mutate(() => tradeAnswer(b.dataset.id, b.dataset.gtrade === 'yes', null)); renderInbox();
 });
-playerState = (orig => function () { const s = orig.apply(this, arguments); s.trades = (state.trades || []).map(o => ({ ...o })); return s; })(playerState);
 document.head.insertAdjacentHTML('beforeend', `<style>
   .deckCall.trade { border-color: rgba(56,189,248,.5) } .tradePanel { border: 1px solid rgba(56,189,248,.45); border-radius: 10px; padding: 8px; margin-bottom: 8px; background: rgba(56,189,248,.06) }
   .tradePanel .trCols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px } .tradePanel .trRow { display: flex; align-items: center; gap: 6px; padding: 2px 0 }

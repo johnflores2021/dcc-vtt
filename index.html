@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0470</title>
+<title>DCC VTT — Combat Core v.0471</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -2748,6 +2748,94 @@ function playerState() {
     s.cover.dots = mobs.length; s.cover.threat = mobs.some(isBoss) ? 'Boss level threat' : mobs.some(t => t.tier === 'elite') ? 'Elite threat' : '';
     s.tokens = s.tokens.filter(t => t.kind === 'crawler'); s.drops = []; s.decls = []; s.roll = null; s.sel = { ...s.sel, attacker: null, target: null };
   }
+  /* ---------- v.0471 (GM request, code cleanup): everything players may not know is filtered here, in one place ----------
+     These steps used to be 31 separate layers wrapped around this function, one per feature file (the info rules in CLAUDE.md
+     §3 say "filter in playerState()"). They run in the same order as before; each says which version added it and why. */
+  const src = id => tok(id), cover = !!(s.cover && s.cover.on);
+  // v.0730 movement area: Mobs' move (for their reach) and the bump animation; floating numbers only for tokens players can see
+  s.tokens.forEach(x => { const t = src(x.id); if (t && x.kind === 'mob') { x.move = t.move; x.bumpAt = t.bumpAt; x.bumpTo = t.bumpTo; } });
+  s.floats = (s.floats || []).filter(f => !f.hide && s.tokens.some(x => x.id === f.tokenId));
+  // 1020: the attacks coming at each crawler; a Mob nobody can see stays unnamed. The deck can't see sealed Evades, so the GM says who's locked in
+  s.incoming = {};
+  try { for (const c of state.tokens) if (c.kind === 'crawler' && !c.dead) {
+    const inc = incomingFor(c); if (!inc.length) continue;
+    s.incoming[c.id] = inc.map(({ d, zone }) => { const seen = s.tokens.some(t => t.id === d.mobId);
+      return { zone, d: { id: d.id, mobId: seen ? d.mobId : null, attackName: seen ? (d.attackName || ((src(d.mobId) || {}).attacks || [])[d.atkIdx]?.name || '') : '', atkIdx: d.atkIdx, unseen: !seen } }; });
+  } } catch (e) {}
+  try { s.lockedIds = state.tokens.filter(c => c.kind === 'crawler' && isLocked(c)).map(c => c.id); } catch (e) {}
+  // GM-only bookkeeping never leaves this screen: crawler wizard requests (1050), the edit snapshot (1210), the resolve queue (1245),
+  // the GM inbox (1411), door listening (1422), start spots (1431), hidden rolls (1435), bug reports (1468)
+  delete s.crawlerReqs; delete s.edit; delete s.resolveQ; delete s.gmInbox; delete s.gmInboxRead; delete s.listenHeard;
+  delete s.startSpots; delete s.startMeta; delete s.gmTrapRolls; delete s.gmTrapRead; delete s.gmHidden; delete s.gmHiddenRead; delete s.bugInbox;
+  // 1215: the TV cover screen shows no map details at all
+  if (cover) { s.walls = []; s.lights = []; s.objects = []; s.drops = []; if (s.fog) s.fog = { ...s.fog, explored: [] }; }
+  // 1245: a token walking its route (look only)
+  s.tokens.forEach(x => { const t = src(x.id); if (t && t.walking) x.walking = true; });
+  // 1255: trap detection rolls are secret (who saw it, who rolled)
+  (s.objects || []).forEach(o => { if (o.trap) { delete o.trap.seen; delete o.trap.rolled; delete o.trap.detLast; } });
+  // 1360 Mob AI, 1415 CPU crawlers, 1421 Mob doors, 1430 Intimidate: the AI's reasons and plans stay with the GM
+  (s.decls || []).forEach(d => { delete d.aiWhy; delete d.aiDoors; delete d.bashDoor; delete d.doorsDone; delete d.bashDone; });
+  s.tokens.forEach(t => { delete t.aiPersona; delete t.aiGrudge; delete t.aiHome; delete t.aiOff; delete t.aiPrevTargets; delete t.cpuTurn; delete t.cpuGo; delete t.fleeFrom; });
+  // 1398 + 1423: in a fight, Mobs the crawlers can't see but already know about show as red pings (numbered in token order), with their declarations
+  s.ghosts = []; s.ghostDecls = [];
+  if (state.combat.active && !cover) {
+    const c = state.combat, seen = new Set(s.tokens.map(t => t.id)), ids = new Map();
+    for (const m of state.tokens) {
+      if (m.kind !== 'mob' || m.dead || !inScene(m) || m.hidden || m.unaware || seen.has(m.id)) continue;
+      const gid = 'gh' + ids.size; ids.set(m.id, gid);
+      if (m.crewKnows) s.ghosts.push({ id: gid, x: m.x, y: m.y, size: m.size || 1, scene: m.scene });
+    }
+    const known = new Set(s.ghosts.map(g => g.id));
+    if (c.round > 0 && c.step >= 1) for (const d of state.decls) {
+      if (d.resolved || !ids.has(d.mobId) || !known.has(ids.get(d.mobId))) continue;
+      s.ghostDecls.push({ id: d.id, n: d.n, mobId: ids.get(d.mobId), moveTo: d.moveTo || null, atkIdx: d.atkIdx, targetId: d.targetId || null,
+        areaSpec: d.areaSpec || null, aim: d.aim || null, type: d.type || '', resolved: false });
+    }
+  }
+  // 1410: who spotted a trap and when (for the trap alert)
+  (s.objects || []).forEach(o => { const t = o.trap && (state.objects || []).find(x => x.id === o.id); if (t && t.trap) { o.trap.spotAt = t.trap.spotAt; o.trap.spotBy = t.trap.spotBy; } });
+  // 1441: open trades
+  s.trades = (state.trades || []).map(o => ({ ...o }));
+  // 1444 / 1445 / 1446: swarms' squares and the route their pack takes
+  // (the old conga-line "squeeze" path was copied in, then always deleted again by the pack layer, so it's simply never sent)
+  for (const t of s.tokens) { const o = src(t.id); delete t.squeeze; if (o && swarmOn(o)) { if (o.cells) t.cells = o.cells; if (o.packPath) t.packPath = o.packPath; } }
+  // 1450: Mobs stay known once seen or peeked at; out of sight they show as the red ping (out of a fight, or still unaware in one)
+  if (!cover) {
+    const shown = new Set(s.tokens.map(t => t.id)), have = new Set(s.ghosts.map(g => `${g.x},${g.y}`)); let n = 0;
+    for (const m of state.tokens) {
+      if (m.kind !== 'mob' || m.dead || !inScene(m) || m.hidden || !m.crewKnows || shown.has(m.id)) continue;
+      if (state.combat.active && !m.unaware) continue; // already a ping from the fight's own list
+      if (have.has(`${m.x},${m.y}`)) continue;
+      s.ghosts.push({ id: 'gk' + (n++), x: m.x, y: m.y, size: m.size || 1, scene: m.scene });
+    }
+  }
+  // 1457: the damage card's "before" picture; a Mob's Health only as a percentage
+  const db = state.roll && state.roll.dmg && state.roll.dmg.before;
+  if (db && s.roll && s.roll.dmg) { const t = src(db.id); s.roll.dmg.before = t && t.kind === 'mob' ? { ...db, hb: Math.round(100 * num(db.hb) / Math.max(1, num(t.hbSlots))) } : { ...db }; }
+  // 1458: barricade notes in words, not numbers
+  (s.objects || []).forEach((o, i) => { if (o && /barricade a door: \+/i.test(o.notes || '')) s.objects[i] = { ...o, notes: barNoteWords(o.notes) }; });
+  s.tokens.forEach(t => { if (Array.isArray(t.inventory) && t.inventory.some(i => /barricade a door: \+/i.test(i && i.notes || ''))) t.inventory = t.inventory.map(i => i && /barricade a door: \+/i.test(i.notes || '') ? { ...i, notes: barNoteWords(i.notes) } : i); });
+  // 1486: only the reveal holds still running
+  if (s.holds) s.holds = s.holds.filter(h => h.end > Date.now());
+  // 1546: objects under the fog stay hidden until explored or in sight
+  try { if (state.fog && state.fog.on && Array.isArray(s.objects)) {
+    const seen = new Set(state.fog.explored || []); litCells().forEach(k => seen.add(k));
+    s.objects = s.objects.filter(o => seen.has(CK(Math.floor(num(o.x)), Math.floor(num(o.y)))));
+  } } catch (e) { console.warn('objects in fog', e); }
+  // 1560: Mob Lore. Without it, only the Debuffs the party put on a Mob; higher Lore Ranks reveal more
+  s.tokens.forEach(p => {
+    if (p.kind !== 'mob') return; const m = src(p.id); if (!m) return; const L = loreOf(m);
+    if (!L) { p.buffs = []; p.debuffs = (m.debuffs || []).filter(partySees).map(d => ({ ...d })); return; }
+    const R = num(L.rank);
+    p.lore = { rank: R, by: L.by, notes: m.noteNames || [], dr: R >= 10 ? drOf(m) : undefined, evade: R >= 10 ? num(m.evade) : undefined,
+      attacks: (m.attacks || []).map(a => ({ name: a.name, range: a.range, type: a.type, dmg: R >= 5 ? a.dmg : undefined, hit: R >= 10 ? a.hit : undefined,
+        effects: R >= 5 ? (a.effects || []).map(e => ({ trigger: e.trigger, debuff: e.debuff })) : undefined })) };
+  });
+  // 1561: trap rolls stay GM-only until the trap no longer matters
+  if (s.roll && s.roll.ctx && s.roll.ctx.trapCheck && trapSecret(s.roll.ctx.trapCheck)) s.roll = null;
+  s.trapRollsOut = (state.trapRollsHeld || []).filter(x => !trapSecret(x.trap)).map(({ trap, ...x }) => x); delete s.trapRollsHeld;
+  // 1570: Mob hits on the deck's Rolls box (recent ones only)
+  s.mobHits = (state.mobHits || []).filter(h => Date.now() - h.t < MOB_HIT_KEEP_MS);
   return s;
 }
 function sendAll() { broadcast({ t: 'state', state }); broadcast({ t: 'map', img: mapImage }); broadcast({ t: 'art', art: tokenArt }); broadcast({ t: 'propart', art: propArt }); }
@@ -9786,12 +9874,6 @@ function renderFloats() {
     layer.appendChild(el); setTimeout(() => el.remove(), 3000);
   }
 }
-playerState = (orig => function () {
-  const s = orig();
-  s.tokens.forEach(x => { const t = tok(x.id); if (t && x.kind === 'mob') { x.move = t.move; x.bumpAt = t.bumpAt; x.bumpTo = t.bumpTo; } });
-  s.floats = (s.floats || []).filter(f => !f.hide && s.tokens.some(x => x.id === f.tokenId));
-  return s;
-})(playerState);
 
 // ===== Step 2 (React): crawlers with nothing to react to are locked in automatically (they can unlock to plan a Step) =====
 nextStep = (orig => function () { // leaving Act: a Step used early whose Action was never taken counts as a Move Action
@@ -12669,16 +12751,6 @@ handleRequest = (orig => function (m) {
    A deck used to work out "what's aimed at me" from the player view, which leaves out mobs nobody can see (fog, darkness)
    and every mob's stats (a swarm's reach). It found nothing, auto-locked the crawler and hid the Evade button.
    Now the GM app sends the list; a mob the players can't see shows as "Something unseen". */
-playerState = (orig => function () {
-  const s = orig(); s.incoming = {};
-  try { for (const c of state.tokens) if (c.kind === 'crawler' && !c.dead) {
-    const inc = incomingFor(c); if (!inc.length) continue;
-    s.incoming[c.id] = inc.map(({ d, zone }) => { const seen = s.tokens.some(t => t.id === d.mobId);
-      return { zone, d: { id: d.id, mobId: seen ? d.mobId : null, attackName: seen ? (d.attackName || ((tok(d.mobId) || {}).attacks || [])[d.atkIdx]?.name || '') : '', atkIdx: d.atkIdx, unseen: !seen } }; });
-  } } catch (e) {}
-  try { s.lockedIds = state.tokens.filter(c => c.kind === 'crawler' && isLocked(c)).map(c => c.id); } catch (e) {} // the deck can't see sealed Evades, so the GM app says who's locked in
-  return s;
-})(playerState);
 isLocked = (orig => c => IS_PLAYER && c && Array.isArray(state.lockedIds) ? state.lockedIds.includes(c.id) : orig(c))(isLocked);
 incomingFor = (orig => function (c) {
   if (IS_PLAYER && state.incoming && c) return (state.incoming[c.id] || []).map(x => ({ zone: x.zone, d: x.d }));
@@ -12806,7 +12878,6 @@ sessionTab = (orig => function () {
   const L = state.crawlerReqs || [];
   return (L.length ? `<div class="sec" style="border-color:#22d3ee"><div class="row"><b class="grow">🎭 ${L.length} new crawler${L.length > 1 ? 's' : ''} waiting for you</b><button class="sm pri" data-act="crwOpen">Review</button></div></div>` : '') + orig();
 })(sessionTab);
-playerState = (orig => function () { const s = orig(); delete s.crawlerReqs; return s; })(playerState);
 
 /* ---------- v.0077: Traps get their own tab, more traps, and spring on their own ----------
    A trap fires when a crawler steps on it, walks across it, or comes within its trigger range. Its damage is rolled once;
@@ -14308,7 +14379,6 @@ function rawSend(msg) { // the same three routes broadcast() uses, without recom
   try { chan && chan.postMessage(msg); } catch (e) {}
   try { if (playerWin && !playerWin.closed) playerWin.postMessage(msg, '*'); } catch (e) {}
 }
-playerState = (orig => function () { const s = orig(); delete s.edit; return s; })(playerState);
 broadcast = (orig => function (msg) {
   if (!editOn() || !msg) return orig(msg);
   if (!editLive) return; // reloaded mid-edit: nothing goes out until you publish
@@ -14423,11 +14493,6 @@ if (!IS_PLAYER) {
      any hint the GM chose: red-dot count / threat level), plus their own crawler's sheet as usual;
    • what goes out to players carries no walls, doors, lights, objects/traps or loot piles either (mobs were already removed),
      so nothing about the layout leaks before the reveal. */
-playerState = (orig => function () {
-  const s = orig(); if (!(s.cover && s.cover.on)) return s;
-  s.walls = []; s.lights = []; s.objects = []; s.drops = []; if (s.fog) s.fog = { ...s.fog, explored: [] };
-  return s;
-})(playerState);
 function dkCovered() { return IS_DECK && !!(state.cover && state.cover.on); }
 renderDeck = (orig => function () {
   orig(); if (!IS_DECK) return;
@@ -14733,7 +14798,7 @@ resolveAll = (orig => function () {
 nextStep = (orig => function () { resolveFlush(); return orig.apply(this, arguments); })(nextStep);
 skipAnims = (orig => function () { const had = resolveFlush(); orig(); if (had && !IS_PLAYER) commit(); })(skipAnims);
 undo = (orig => function () { resolveTimers.forEach(clearTimeout); resolveTimers = []; return orig.apply(this, arguments); })(undo);
-playerState = (orig => function () { const s = orig(); delete s.resolveQ; (s.tokens || []).forEach(x => { const t = tok(x.id); if (t && t.walking) x.walking = true; }); return s; })(playerState); // what's coming next stays with the GM
+ // what's coming next stays with the GM
 spawnVfx = (orig => function (ev) { orig(ev); const v = FXI[FXI.length - 1]; if (ev && v && v.id === ev.id) v.durationMs *= ev.mob ? MOB_FX_SLOW : CRAWLER_FX_SLOW; })(spawnVfx);
 if (!IS_PLAYER) setTimeout(() => { if (state.resolveQ && !resolveTimers.length) { resolveFlush(); commit(); } }, 1500); // a reload mid-show: put everyone where they belong
 /* ---------- v.0114: engagement — a combat map is an area where several fights can happen ----------
@@ -14947,7 +15012,6 @@ function earsSweep() {
 }
 mutate = (orig => function (fn) { return orig(() => { const r = fn(); if (r !== false) { try { trapSweep(); earsSweep(); } catch (e) { console.error(e); } } return r; }); })(mutate);
 commit = (orig => function () { if (!IS_PLAYER && drag == null) { try { earsSweep(); } catch (e) {} } return orig.apply(this, arguments); })(commit);
-playerState = (orig => function () { const s = orig(); (s.objects || []).forEach(o => { if (o.trap) { delete o.trap.seen; delete o.trap.rolled; delete o.trap.detLast; } }); return s; })(playerState);
 
 // drawing the blips on the deck's map and minimap
 function myHeard() { if (!IS_DECK) return []; const id = deckClaim(); return (state.heard && state.heard[id]) || []; }
@@ -16348,7 +16412,6 @@ nextStep = (orig => function () {
 })(nextStep);
 // grudges: the crawler whose attack last hurt a Mob
 applyDamage = (orig => function (t) { const r = orig.apply(this, arguments); try { const rr = state.roll; if (t && t.kind === 'mob' && rr && rr.kind === 'attack' && rr.crawlerId) t.aiGrudge = rr.crawlerId; } catch (e) {} return r; })(applyDamage);
-playerState = (orig => function () { const s = orig.apply(this, arguments); (s.decls || []).forEach(d => { delete d.aiWhy; }); (s.tokens || []).forEach(t => { delete t.aiPersona; delete t.aiGrudge; delete t.aiHome; delete t.aiOff; delete t.aiPrevTargets; }); return s; })(playerState);
 
 // ----- GM controls: Inspect → 🤖 Mob AI; Toggles → Mob AI on/off and the wild pick -----
 inspectMob = (orig => function (m) {
@@ -16773,22 +16836,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    • Silhouettes: from Step 2 (React) on, what those unseen Mobs declared shows as a dark silhouette: the dashed move to where
      they'll end up, the line to the crawler they're attacking, or the outline of an area attack. No name, no attack name.
    The GM screen already sees everything, so nothing changes there. The deck's minimap gets the red pings too. */
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments); s.ghosts = []; s.ghostDecls = [];
-  const c = state.combat; if (!c.active || (s.cover && s.cover.on)) return s;
-  const seen = new Set((s.tokens || []).map(t => t.id)), ids = new Map();
-  for (const m of state.tokens) {
-    if (m.kind !== 'mob' || m.dead || !inScene(m) || m.hidden || m.unaware || seen.has(m.id)) continue;
-    const gid = 'gh' + ids.size; ids.set(m.id, gid);
-    s.ghosts.push({ id: gid, x: m.x, y: m.y, size: m.size || 1, scene: m.scene });
-  }
-  if (c.round > 0 && c.step >= 1) for (const d of state.decls) {
-    if (d.resolved || !ids.has(d.mobId)) continue;
-    s.ghostDecls.push({ id: d.id, n: d.n, mobId: ids.get(d.mobId), moveTo: d.moveTo || null, atkIdx: d.atkIdx, targetId: d.targetId || null,
-      areaSpec: d.areaSpec || null, aim: d.aim || null, type: d.type || '', resolved: false });
-  }
-  return s;
-})(playerState);
 const ghostTokens = () => (state.ghosts || []).map(g => ({ ...g, kind: 'mob', name: '?', color: '#0f0f12', debuffs: [], attacks: [], tier: 'mob', ghost: true }));
 function ghostSVG() {
   const gs = state.ghosts || []; if (!IS_PLAYER || !gs.length || !state.combat.active) return '';
@@ -17452,11 +17499,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>.abBtn[disabled] { cursor:
    v.0470 (code cleanup): part 1's code is gone: the drop-down and the Hotlist strip it served were already removed (v.0185, v.0217). */
 // ----- the trap alert -----
 trapSpotted = (orig => function (c, o) { const r = orig.apply(this, arguments); try { if (o && o.trap) o.trap.spotBy = c && c.name; } catch (e) {} return r; })(trapSpotted);
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments);
-  (s.objects || []).forEach(o => { const src = o.trap && (state.objects || []).find(x => x.id === o.id); if (src && src.trap) { o.trap.spotAt = src.trap.spotAt; o.trap.spotBy = src.trap.spotBy; } });
-  return s;
-})(playerState);
 const trapAlerted = new Set(); let trapAlertInit = false;
 function trapAlertCheck() {
   const vis = (state.objects || []).filter(o => o.trap && !o.enc && o.trap.detected && (!IS_PLAYER || !o.hidden));
@@ -17517,7 +17559,6 @@ handleRequest = (orig => function (m) {
       if (box.length > 200) box.splice(0, box.length - 200); commit(); renderInbox(); } }
   return r;
 })(handleRequest);
-playerState = (orig => function () { const s = orig.apply(this, arguments); delete s.gmInbox; delete s.gmInboxRead; return s; })(playerState);
 let inboxOpen = false;
 const inboxUnread = () => (state.gmInbox || []).filter(x => x.at > num(state.gmInboxRead)).length;
 function renderInbox() {
@@ -17817,7 +17858,6 @@ renderTopbar = (orig => function () {
   if (n.length && nb) nb.insertAdjacentHTML('afterend', `<button id="cpuGoBtn" class="tb-btn" data-act="cpuGo" title="Let the CPU crawlers take their Act turn now: ${esc(n.map(t => t.name).join(', '))}">🤖 Act (${n.length})</button>`);
   return r;
 })(renderTopbar);
-playerState = (orig => function () { const s = orig.apply(this, arguments); (s.tokens || []).forEach(t => { delete t.cpuTurn; delete t.cpuGo; }); return s; })(playerState);
 // the switch on the crawler's Inspect page
 inspectCrawler = (orig => function (t) {
   const h = orig.apply(this, arguments); if (IS_PLAYER) return h;
@@ -18161,7 +18201,6 @@ resolveAll = (orig => function () {
   }
   return r;
 })(resolveAll);
-playerState = (orig => function () { const s = orig.apply(this, arguments); (s.decls || []).forEach(d => { delete d.aiDoors; delete d.bashDoor; delete d.doorsDone; delete d.bashDone; }); return s; })(playerState);
 // GM control: Inspect → 🤖 Mob AI → Doors
 inspectMob = (orig => function (m) {
   const h = orig.apply(this, arguments); if (IS_PLAYER) return h;
@@ -18289,7 +18328,6 @@ earsSweep = (orig => function () {
   }
   return r;
 })(earsSweep);
-playerState = (orig => function () { const s = orig.apply(this, arguments); delete s.listenHeard; return s; })(playerState);
 // which door actions this crawler can take here
 function doorActsFor(c, w) {
   if (w[4] === 'open') return ['close'];
@@ -18472,14 +18510,6 @@ tidy = (orig => function () {
   return r;
 })(tidy);
 applyDamage = (orig => function (t) { const r = orig.apply(this, arguments); try { const rr = state.roll; if (t && t.kind === 'mob' && rr && rr.crawlerId) t.crewKnows = 1; } catch (e) {} return r; })(applyDamage);
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments); if (!s.ghosts || !s.ghosts.length) return s;
-  // ghosts were numbered in token order; keep only the known ones (and their declarations)
-  const unseen = state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && !m.unaware && !(s.tokens || []).some(t => t.id === m.id));
-  const keep = new Set(); unseen.forEach((m, i) => { if (m.crewKnows) keep.add('gh' + i); });
-  s.ghosts = s.ghosts.filter(g => keep.has(g.id)); s.ghostDecls = (s.ghostDecls || []).filter(d => keep.has(d.mobId));
-  return s;
-})(playerState);
 /* ---------- v.0211 (GM request): only Mobs that can actually see a crawler join the fight ----------
    Before: at the start of combat, if no Mob could see any crawler, every Mob joined ("the GM started this on purpose"), and a
    joining Mob pulled in every unaware Mob that could see it, so whole maps woke up at once.
@@ -18765,7 +18795,6 @@ aiPlanOne = (orig => function (m, reserved) {
   const to = spots.sort((a, b) => distFt({ ...m, x: b.x, y: b.y }, c) - distFt({ ...m, x: a.x, y: a.y }, c) || a.cost - b.cost)[0];
   return { moveTo: to && to.cost ? to : null, cost: to ? to.cost : 0, atkIdx: -1, why: `😱 Intimidated: backs away from ${c.name}` };
 })(aiPlanOne);
-playerState = (orig => function () { const s = orig.apply(this, arguments); (s.tokens || []).forEach(t => { delete t.fleeFrom; }); return s; })(playerState);
 // targets in the Skills panel (the icon then aims like an attack: ghost lines, tap a Mob)
 skillsBarHTML = (orig => function (t, deck) {
   let h = orig.apply(this, arguments); if (!effectiveSkills(t).some(s => low(s.name) === 'intimidate')) return h;
@@ -18910,7 +18939,6 @@ deployParty = (orig => function () {
   if (state.mode === 'combat' && startSpots('combat').length) placeOnStart(livingCrawlers());
   return r;
 })(deployParty);
-playerState = (orig => function () { const s = orig.apply(this, arguments); delete s.startSpots; delete s.startMeta; return s; })(playerState);
 // Map tab
 mapTab = (orig => function () {
   const h = orig.apply(this, arguments), meta = (state.startMeta || {})[state.mode], sp = startSpots(), board = state.mode === 'explore' ? 'Explore' : 'Battle';
@@ -19025,7 +19053,6 @@ trapRoll = (orig => function (c, o, dis) {
   }
   return r;
 })(trapRoll);
-playerState = (orig => function () { const s = orig.apply(this, arguments); delete s.gmTrapRolls; delete s.gmTrapRead; delete s.gmHidden; delete s.gmHiddenRead; return s; })(playerState);
 function trapRollFloat(c, r) { // GM screen only: not part of the shared state
   const board = $('#board'); if (!board) return; const eye = doorEye(c), m = state.map, cell = m.cell;
   const el = document.createElement('div'); el.className = 'trapRollTag ' + (r.ok ? 'ok' : 'miss'); el.textContent = `🔍 ${r.total} vs ${r.dc}${r.ok ? ' ✓' : ''}`;
@@ -19487,7 +19514,6 @@ if (!IS_PLAYER) document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-gtrade]'); if (!b) return;
   mutate(() => tradeAnswer(b.dataset.id, b.dataset.gtrade === 'yes', null)); renderInbox();
 });
-playerState = (orig => function () { const s = orig.apply(this, arguments); s.trades = (state.trades || []).map(o => ({ ...o })); return s; })(playerState);
 document.head.insertAdjacentHTML('beforeend', `<style>
   .deckCall.trade { border-color: rgba(56,189,248,.5) } .tradePanel { border: 1px solid rgba(56,189,248,.45); border-radius: 10px; padding: 8px; margin-bottom: 8px; background: rgba(56,189,248,.06) }
   .tradePanel .trCols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px } .tradePanel .trRow { display: flex; align-items: center; gap: 6px; padding: 2px 0 }
@@ -19711,7 +19737,6 @@ function swarmMoveCheck() {
   }
 }
 mutate = (orig => function (fn) { return orig(() => { const r = fn(); if (r !== false) { try { swarmMoveCheck(); } catch (e) { console.error(e); } } return r; }); })(mutate);
-playerState = (orig => function () { const s = orig.apply(this, arguments); for (const t of s.tokens || []) { const o = tok(t.id); if (o && o.squeeze) t.squeeze = o.squeeze; } return s; })(playerState);
 // ===== Every screen: a swarm that just squeezed through snaps to its new spot (no slide); the pack look is drawn by 1446 =====
 // v.0470 cleanup: the conga-line animation itself was retired in v.0247 (1446 stubbed it out); its code is removed here.
 const congaSeen = new Set();
@@ -19813,7 +19838,6 @@ swarmMoveCheck = function () {
     t.squeeze = { id: uid(), at: Date.now(), from: { x: was.x, y: was.y }, path: path.slice(0, 80), s: 1, s1: 1, u: 1 };
   }
 };
-playerState = (orig => function () { const s = orig.apply(this, arguments); for (const t of s.tokens || []) { const o = tok(t.id); if (o && o.cells && swarmOn(o)) t.cells = o.cells; } return s; })(playerState);
 // drawing: the little creatures on each of its squares (inside the lead token, so they move and select with it)
 crowdHTML = (orig => function (t, r) {
   if (!cloudOn(t)) return orig.apply(this, arguments);
@@ -19880,7 +19904,6 @@ resolveSlotStep = (orig => function (sid, phase) {
   if (phase === 'move') { const q = state.resolveQ || [], s = q.find(x => (x.sid || x.mobId) === sid), m = s && tok(s.mobId); if (m && swarmOn(m) && s.from) m._walkFrom = { x: Math.round(s.from.x), y: Math.round(s.from.y) }; }
   return orig.apply(this, arguments);
 })(resolveSlotStep);
-playerState = (orig => function () { const s = orig.apply(this, arguments); for (const t of s.tokens || []) { const o = tok(t.id); if (o && o.packPath && swarmOn(o)) t.packPath = o.packPath; delete t.squeeze; } return s; })(playerState);
 // the token itself only draws the faint squares it covers (clickable); the creatures are drawn in their own layer
 crowdHTML = (orig => function (t, r) {
   if (!cloudOn(t)) return orig.apply(this, arguments);
@@ -20187,18 +20210,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    can see it, the TV and decks show it as a 🔴 red ping on its square, in a fight or not, and whether or not it has joined the
    fight yet (a 💤 Mob you peeked at behind a door shows up as a ping once the door shuts). Players still get no name or stats.
    ↺ Reset to start and loading a saved board forget what the crawlers knew. */
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments); if (s.cover && s.cover.on) return s;
-  const shown = new Set((s.tokens || []).map(t => t.id)), have = new Set((s.ghosts || []).map(g => `${g.x},${g.y}`)); s.ghosts = s.ghosts || [];
-  let n = 0;
-  for (const m of state.tokens) {
-    if (m.kind !== 'mob' || m.dead || !inScene(m) || m.hidden || !m.crewKnows || shown.has(m.id)) continue;
-    if (state.combat.active && !m.unaware) continue; // already a ping (with its silhouettes) from the fight's own list
-    if (have.has(`${m.x},${m.y}`)) continue;
-    s.ghosts.push({ id: 'gk' + (n++), x: m.x, y: m.y, size: m.size || 1, scene: m.scene });
-  }
-  return s;
-})(playerState);
 const forgetKnown = () => { for (const t of state.tokens) if (t.kind === 'mob') delete t.crewKnows; };
 if (typeof startReset === 'function') startReset = (orig => async function () { const n0 = (state.log || []).length, r = await orig.apply(this, arguments); if ((state.log || []).length !== n0) { forgetKnown(); commit(); } return r; })(startReset);
 if (typeof sbLoad === 'function') sbLoad = (orig => async function () { const r = await orig.apply(this, arguments); forgetKnown(); commit(); return r; })(sbLoad);
@@ -20744,12 +20755,6 @@ autoTick = (orig => function () {
    stripped with the Mob's exact numbers), so there the damage and the death played at once, before the dice had rolled.
    They get it now, with a Mob's Health Bar as a percentage like everything else they see. And Dirt Clod lands when the clod
    does (about 1.6 s into its 2.3 s throw), not when it leaves the caster's hand. */
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments), d = state.roll && state.roll.dmg, b = d && d.before;
-  if (b && s.roll && s.roll.dmg) { const t = tok(b.id);
-    s.roll.dmg.before = t && t.kind === 'mob' ? { ...b, hb: Math.round(100 * num(b.hb) / Math.max(1, num(t.hbSlots))) } : { ...b }; }
-  return s;
-})(playerState);
 dmgImpactMs = (orig => function (d) {
   if (d && !state.fxOff && /dirt clod/i.test(String(d.name || ''))) return Math.round(DIRT_MS * DIRT_FLY);
   return orig.apply(this, arguments);
@@ -20778,12 +20783,6 @@ Object.assign(DOOR_ACT_TIPS, {
 function barWord(bonus) { const b = num(bonus); return b <= 3 ? 'a little harder to break' : b <= 5 ? 'harder to break' : b <= 8 ? 'much harder to break' : b <= 12 ? 'far harder to break' : 'very hard to break'; }
 // furniture and Door Braces made before this still carry "+N" in their notes: players get the words instead
 const barNoteWords = s => typeof s !== 'string' ? s : s.replace(/(Can barricade a door|Barricade a door): \+(\d+)( to break it)?/g, (all, lead, n) => `${lead}: ${barWord(n)}`);
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments);
-  (s.objects || []).forEach((o, i) => { if (o && /barricade a door: \+/i.test(o.notes || '')) s.objects[i] = { ...o, notes: barNoteWords(o.notes) }; });
-  (s.tokens || []).forEach(t => { if (Array.isArray(t.inventory) && t.inventory.some(i => /barricade a door: \+/i.test(i && i.notes || ''))) t.inventory = t.inventory.map(i => i && /barricade a door: \+/i.test(i.notes || '') ? { ...i, notes: barNoteWords(i.notes) } : i); });
-  return s;
-})(playerState);
 /* ---------- v.0270 (GM note): a crawler's deck keeps its zoom ----------
    The deck re-fit the whole map every time its map area changed size (a round starting, a pop-up, the Deck/Map switch, a
    phone's address bar), so a player's zoom and position snapped back to "whole map" every round. Now, once the player has
@@ -22032,7 +22031,6 @@ handleRequest = (orig => function (m) {
   }
   return orig(m);
 })(handleRequest);
-playerState = (orig => function () { const s = orig.apply(this, arguments); delete s.bugInbox; return s; })(playerState);
 bugOpen = (orig => function () {
   const r = orig.apply(this, arguments), box = bugInbox(), card = document.querySelector('#modal .mdl-card'); if (!card || !box.length) return r;
   const h3 = card.querySelector('h3');
@@ -23479,7 +23477,6 @@ if (typeof renderChrome === 'function') renderChrome = (orig => function () { re
 renderCelebrate = (orig => function () { return withHolds(() => orig.apply(this, arguments)); })(renderCelebrate);
 renderFloats = (orig => function () { return withHolds(() => orig.apply(this, arguments)); })(renderFloats);
 // holds are for the show only: they don't travel in saves
-playerState = (orig => function () { const s = orig(); if (s && s.holds) s.holds = s.holds.filter(h => h.end > Date.now()); return s; })(playerState);
 
 // ---- where holds come from ----
 // 1. Step 3 (Resolve): each target lands when its Mob's attack does; the rest when the show ends
@@ -25391,16 +25388,6 @@ if (IS_DECK) {
   lightLitCells = (orig => function () { return dkPendHold(() => orig.apply(this, arguments)); })(lightLitCells);
   handleMsg = (orig => function (m) { if (m && m.t === 'state' && dkPend) { dkPend = null; clearTimeout(dkPendSet.h); } return orig.apply(this, arguments); })(handleMsg);
 }
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments);
-  try {
-    if (state.fog && state.fog.on && Array.isArray(s.objects)) {
-      const seen = new Set(state.fog.explored || []); litCells().forEach(k => seen.add(k));
-      s.objects = s.objects.filter(o => seen.has(CK(Math.floor(num(o.x)), Math.floor(num(o.y)))));
-    }
-  } catch (e) { console.warn('objects in fog', e); }
-  return s;
-})(playerState);
 /* ---------- v.0356: Mob nicknames — every ordinary Mob gets a plain first name ("Tim", "Skat") ----------
    Players kept asking what the numbers meant, so the number on the base is gone (v.0355) and numbered Mobs get a name instead.
    Where a Mob is described (GM inspect header, the hover card, the Hostiles cards, the deck's Inspect), its type goes on top and
@@ -25983,18 +25970,6 @@ addDebuff = (orig => function (t, name, opts = {}) {
   return res;
 })(addDebuff);
 const partySees = d => !d.by || d.by === 'party'; // older Debuffs (no tag) stay visible
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments);
-  s.tokens.forEach(p => {
-    if (p.kind !== 'mob') return; const m = tok(p.id); if (!m) return; const L = loreOf(m);
-    if (!L) { p.buffs = []; p.debuffs = (m.debuffs || []).filter(partySees).map(d => ({ ...d })); return; }
-    const R = num(L.rank);
-    p.lore = { rank: R, by: L.by, notes: m.noteNames || [], dr: R >= 10 ? drOf(m) : undefined, evade: R >= 10 ? num(m.evade) : undefined,
-      attacks: (m.attacks || []).map(a => ({ name: a.name, range: a.range, type: a.type, dmg: R >= 5 ? a.dmg : undefined, hit: R >= 10 ? a.hit : undefined,
-        effects: R >= 5 ? (a.effects || []).map(e => ({ trigger: e.trigger, debuff: e.debuff })) : undefined })) };
-  });
-  return s;
-})(playerState);
 function loreCheck(t, m) { // GM side: set up and throw the check
   if (!t || !m || m.kind !== 'mob') return 'Pick a Mob.';
   if (loreOf(m) && num(loreOf(m).rank) >= Math.max(1, num((effectiveSkills(t).find(s => low(s.name) === 'lore') || {}).rank))) return `The party already knows what ${t.name} could tell them about ${m.name}.`;
@@ -26073,12 +26048,6 @@ if (!IS_PLAYER) {
     return res;
   })(revealRoll);
 }
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments);
-  if (s.roll && s.roll.ctx && s.roll.ctx.trapCheck && trapSecret(s.roll.ctx.trapCheck)) s.roll = null; // players don't see it happen
-  s.trapRollsOut = (state.trapRollsHeld || []).filter(x => !trapSecret(x.trap)).map(({ trap, ...x }) => x); delete s.trapRollsHeld;
-  return s;
-})(playerState);
 // deck: released trap rolls join the history at the time they were rolled
 if (IS_DECK) renderDeck = (orig => function () {
   try { (state.trapRollsOut || []).forEach(x => {
@@ -27366,7 +27335,6 @@ applyPendingTarget = (orig => function (p, tg, mode) {
   } catch (e) { console.warn('mob hit dice', e); }
   return res;
 })(applyPendingTarget);
-playerState = (orig => function () { const s = orig.apply(this, arguments); s.mobHits = (state.mobHits || []).filter(h => Date.now() - h.t < MOB_HIT_KEEP_MS); return s; })(playerState);
 newRoundState = (orig => function () { if (state.mobHits) state.mobHits = state.mobHits.filter(h => Date.now() - h.t < MOB_HIT_KEEP_MS); return orig.apply(this, arguments); })(newRoundState);
 if (IS_DECK) {
   // record each hit into the Rolls box history (once), with its dice
@@ -27641,7 +27609,7 @@ renderBoard = (orig => function () {
   return res;
 })(renderBoard);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0470';
+const APP_VERSION = 'v.0471';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

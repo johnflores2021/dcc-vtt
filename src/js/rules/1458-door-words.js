@@ -18,9 +18,3 @@ Object.assign(DOOR_ACT_TIPS, {
 function barWord(bonus) { const b = num(bonus); return b <= 3 ? 'a little harder to break' : b <= 5 ? 'harder to break' : b <= 8 ? 'much harder to break' : b <= 12 ? 'far harder to break' : 'very hard to break'; }
 // furniture and Door Braces made before this still carry "+N" in their notes: players get the words instead
 const barNoteWords = s => typeof s !== 'string' ? s : s.replace(/(Can barricade a door|Barricade a door): \+(\d+)( to break it)?/g, (all, lead, n) => `${lead}: ${barWord(n)}`);
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments);
-  (s.objects || []).forEach((o, i) => { if (o && /barricade a door: \+/i.test(o.notes || '')) s.objects[i] = { ...o, notes: barNoteWords(o.notes) }; });
-  (s.tokens || []).forEach(t => { if (Array.isArray(t.inventory) && t.inventory.some(i => /barricade a door: \+/i.test(i && i.notes || ''))) t.inventory = t.inventory.map(i => i && /barricade a door: \+/i.test(i.notes || '') ? { ...i, notes: barNoteWords(i.notes) } : i); });
-  return s;
-})(playerState);

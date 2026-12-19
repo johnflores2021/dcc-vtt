@@ -19,7 +19,6 @@ applyPendingTarget = (orig => function (p, tg, mode) {
   } catch (e) { console.warn('mob hit dice', e); }
   return res;
 })(applyPendingTarget);
-playerState = (orig => function () { const s = orig.apply(this, arguments); s.mobHits = (state.mobHits || []).filter(h => Date.now() - h.t < MOB_HIT_KEEP_MS); return s; })(playerState);
 newRoundState = (orig => function () { if (state.mobHits) state.mobHits = state.mobHits.filter(h => Date.now() - h.t < MOB_HIT_KEEP_MS); return orig.apply(this, arguments); })(newRoundState);
 if (IS_DECK) {
   // record each hit into the Rolls box history (once), with its dice

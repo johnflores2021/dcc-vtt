@@ -5,11 +5,6 @@
      any hint the GM chose: red-dot count / threat level), plus their own crawler's sheet as usual;
    • what goes out to players carries no walls, doors, lights, objects/traps or loot piles either (mobs were already removed),
      so nothing about the layout leaks before the reveal. */
-playerState = (orig => function () {
-  const s = orig(); if (!(s.cover && s.cover.on)) return s;
-  s.walls = []; s.lights = []; s.objects = []; s.drops = []; if (s.fog) s.fog = { ...s.fog, explored: [] };
-  return s;
-})(playerState);
 function dkCovered() { return IS_DECK && !!(state.cover && state.cover.on); }
 renderDeck = (orig => function () {
   orig(); if (!IS_DECK) return;

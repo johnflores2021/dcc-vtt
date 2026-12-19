@@ -11,7 +11,6 @@ handleRequest = (orig => function (m) {
       if (box.length > 200) box.splice(0, box.length - 200); commit(); renderInbox(); } }
   return r;
 })(handleRequest);
-playerState = (orig => function () { const s = orig.apply(this, arguments); delete s.gmInbox; delete s.gmInboxRead; return s; })(playerState);
 let inboxOpen = false;
 const inboxUnread = () => (state.gmInbox || []).filter(x => x.at > num(state.gmInboxRead)).length;
 function renderInbox() {

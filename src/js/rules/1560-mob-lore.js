@@ -18,18 +18,6 @@ addDebuff = (orig => function (t, name, opts = {}) {
   return res;
 })(addDebuff);
 const partySees = d => !d.by || d.by === 'party'; // older Debuffs (no tag) stay visible
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments);
-  s.tokens.forEach(p => {
-    if (p.kind !== 'mob') return; const m = tok(p.id); if (!m) return; const L = loreOf(m);
-    if (!L) { p.buffs = []; p.debuffs = (m.debuffs || []).filter(partySees).map(d => ({ ...d })); return; }
-    const R = num(L.rank);
-    p.lore = { rank: R, by: L.by, notes: m.noteNames || [], dr: R >= 10 ? drOf(m) : undefined, evade: R >= 10 ? num(m.evade) : undefined,
-      attacks: (m.attacks || []).map(a => ({ name: a.name, range: a.range, type: a.type, dmg: R >= 5 ? a.dmg : undefined, hit: R >= 10 ? a.hit : undefined,
-        effects: R >= 5 ? (a.effects || []).map(e => ({ trigger: e.trigger, debuff: e.debuff })) : undefined })) };
-  });
-  return s;
-})(playerState);
 function loreCheck(t, m) { // GM side: set up and throw the check
   if (!t || !m || m.kind !== 'mob') return 'Pick a Mob.';
   if (loreOf(m) && num(loreOf(m).rank) >= Math.max(1, num((effectiveSkills(t).find(s => low(s.name) === 'lore') || {}).rank))) return `The party already knows what ${t.name} could tell them about ${m.name}.`;

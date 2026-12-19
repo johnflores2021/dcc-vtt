@@ -45,7 +45,6 @@ resolveSlotStep = (orig => function (sid, phase) {
   if (phase === 'move') { const q = state.resolveQ || [], s = q.find(x => (x.sid || x.mobId) === sid), m = s && tok(s.mobId); if (m && swarmOn(m) && s.from) m._walkFrom = { x: Math.round(s.from.x), y: Math.round(s.from.y) }; }
   return orig.apply(this, arguments);
 })(resolveSlotStep);
-playerState = (orig => function () { const s = orig.apply(this, arguments); for (const t of s.tokens || []) { const o = tok(t.id); if (o && o.packPath && swarmOn(o)) t.packPath = o.packPath; delete t.squeeze; } return s; })(playerState);
 // the token itself only draws the faint squares it covers (clickable); the creatures are drawn in their own layer
 crowdHTML = (orig => function (t, r) {
   if (!cloudOn(t)) return orig.apply(this, arguments);

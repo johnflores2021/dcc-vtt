@@ -78,7 +78,6 @@ function earsSweep() {
 }
 mutate = (orig => function (fn) { return orig(() => { const r = fn(); if (r !== false) { try { trapSweep(); earsSweep(); } catch (e) { console.error(e); } } return r; }); })(mutate);
 commit = (orig => function () { if (!IS_PLAYER && drag == null) { try { earsSweep(); } catch (e) {} } return orig.apply(this, arguments); })(commit);
-playerState = (orig => function () { const s = orig(); (s.objects || []).forEach(o => { if (o.trap) { delete o.trap.seen; delete o.trap.rolled; delete o.trap.detLast; } }); return s; })(playerState);
 
 // drawing the blips on the deck's map and minimap
 function myHeard() { if (!IS_DECK) return []; const id = deckClaim(); return (state.heard && state.heard[id]) || []; }

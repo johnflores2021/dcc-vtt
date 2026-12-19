@@ -234,7 +234,6 @@ nextStep = (orig => function () {
 })(nextStep);
 // grudges: the crawler whose attack last hurt a Mob
 applyDamage = (orig => function (t) { const r = orig.apply(this, arguments); try { const rr = state.roll; if (t && t.kind === 'mob' && rr && rr.kind === 'attack' && rr.crawlerId) t.aiGrudge = rr.crawlerId; } catch (e) {} return r; })(applyDamage);
-playerState = (orig => function () { const s = orig.apply(this, arguments); (s.decls || []).forEach(d => { delete d.aiWhy; }); (s.tokens || []).forEach(t => { delete t.aiPersona; delete t.aiGrudge; delete t.aiHome; delete t.aiOff; delete t.aiPrevTargets; }); return s; })(playerState);
 
 // ----- GM controls: Inspect → 🤖 Mob AI; Toggles → Mob AI on/off and the wild pick -----
 inspectMob = (orig => function (m) {

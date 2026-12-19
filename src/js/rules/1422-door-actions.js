@@ -113,7 +113,6 @@ earsSweep = (orig => function () {
   }
   return r;
 })(earsSweep);
-playerState = (orig => function () { const s = orig.apply(this, arguments); delete s.listenHeard; return s; })(playerState);
 // which door actions this crawler can take here
 function doorActsFor(c, w) {
   if (w[4] === 'open') return ['close'];

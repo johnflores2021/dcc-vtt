@@ -25,7 +25,6 @@ trapRoll = (orig => function (c, o, dis) {
   }
   return r;
 })(trapRoll);
-playerState = (orig => function () { const s = orig.apply(this, arguments); delete s.gmTrapRolls; delete s.gmTrapRead; delete s.gmHidden; delete s.gmHiddenRead; return s; })(playerState);
 function trapRollFloat(c, r) { // GM screen only: not part of the shared state
   const board = $('#board'); if (!board) return; const eye = doorEye(c), m = state.map, cell = m.cell;
   const el = document.createElement('div'); el.className = 'trapRollTag ' + (r.ok ? 'ok' : 'miss'); el.textContent = `🔍 ${r.total} vs ${r.dc}${r.ok ? ' ✓' : ''}`;

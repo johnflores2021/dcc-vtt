@@ -60,7 +60,6 @@ aiPlanOne = (orig => function (m, reserved) {
   const to = spots.sort((a, b) => distFt({ ...m, x: b.x, y: b.y }, c) - distFt({ ...m, x: a.x, y: a.y }, c) || a.cost - b.cost)[0];
   return { moveTo: to && to.cost ? to : null, cost: to ? to.cost : 0, atkIdx: -1, why: `😱 Intimidated: backs away from ${c.name}` };
 })(aiPlanOne);
-playerState = (orig => function () { const s = orig.apply(this, arguments); (s.tokens || []).forEach(t => { delete t.fleeFrom; }); return s; })(playerState);
 // targets in the Skills panel (the icon then aims like an attack: ghost lines, tap a Mob)
 skillsBarHTML = (orig => function (t, deck) {
   let h = orig.apply(this, arguments); if (!effectiveSkills(t).some(s => low(s.name) === 'intimidate')) return h;

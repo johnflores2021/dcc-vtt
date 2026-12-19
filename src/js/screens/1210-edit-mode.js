@@ -23,7 +23,6 @@ function rawSend(msg) { // the same three routes broadcast() uses, without recom
   try { chan && chan.postMessage(msg); } catch (e) {}
   try { if (playerWin && !playerWin.closed) playerWin.postMessage(msg, '*'); } catch (e) {}
 }
-playerState = (orig => function () { const s = orig(); delete s.edit; return s; })(playerState);
 broadcast = (orig => function (msg) {
   if (!editOn() || !msg) return orig(msg);
   if (!editLive) return; // reloaded mid-edit: nothing goes out until you publish

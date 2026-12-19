@@ -6,11 +6,6 @@
    v.0470 (code cleanup): part 1's code is gone: the drop-down and the Hotlist strip it served were already removed (v.0185, v.0217). */
 // ----- the trap alert -----
 trapSpotted = (orig => function (c, o) { const r = orig.apply(this, arguments); try { if (o && o.trap) o.trap.spotBy = c && c.name; } catch (e) {} return r; })(trapSpotted);
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments);
-  (s.objects || []).forEach(o => { const src = o.trap && (state.objects || []).find(x => x.id === o.id); if (src && src.trap) { o.trap.spotAt = src.trap.spotAt; o.trap.spotBy = src.trap.spotBy; } });
-  return s;
-})(playerState);
 const trapAlerted = new Set(); let trapAlertInit = false;
 function trapAlertCheck() {
   const vis = (state.objects || []).filter(o => o.trap && !o.enc && o.trap.detected && (!IS_PLAYER || !o.hidden));

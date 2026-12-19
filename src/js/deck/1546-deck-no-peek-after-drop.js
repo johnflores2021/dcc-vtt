@@ -23,13 +23,3 @@ if (IS_DECK) {
   lightLitCells = (orig => function () { return dkPendHold(() => orig.apply(this, arguments)); })(lightLitCells);
   handleMsg = (orig => function (m) { if (m && m.t === 'state' && dkPend) { dkPend = null; clearTimeout(dkPendSet.h); } return orig.apply(this, arguments); })(handleMsg);
 }
-playerState = (orig => function () {
-  const s = orig.apply(this, arguments);
-  try {
-    if (state.fog && state.fog.on && Array.isArray(s.objects)) {
-      const seen = new Set(state.fog.explored || []); litCells().forEach(k => seen.add(k));
-      s.objects = s.objects.filter(o => seen.has(CK(Math.floor(num(o.x)), Math.floor(num(o.y)))));
-    }
-  } catch (e) { console.warn('objects in fog', e); }
-  return s;
-})(playerState);

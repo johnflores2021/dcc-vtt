@@ -93,7 +93,6 @@ if (typeof renderChrome === 'function') renderChrome = (orig => function () { re
 renderCelebrate = (orig => function () { return withHolds(() => orig.apply(this, arguments)); })(renderCelebrate);
 renderFloats = (orig => function () { return withHolds(() => orig.apply(this, arguments)); })(renderFloats);
 // holds are for the show only: they don't travel in saves
-playerState = (orig => function () { const s = orig(); if (s && s.holds) s.holds = s.holds.filter(h => h.end > Date.now()); return s; })(playerState);
 
 // ---- where holds come from ----
 // 1. Step 3 (Resolve): each target lands when its Mob's attack does; the rest when the show ends
