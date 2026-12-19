@@ -312,6 +312,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   🚪 3D doors (v.0480, GM art): a closed door's panel wears the GM's door sheet (`tools/cut_door3d.py SHEET THEME` →
   `assets/tiles/THEME/door3d_{front,back,left,right,top}.webp`): front and back on the two sides, hinge and lock edges on the
   ends, top edge on top; one door per square in wider doorways. Stone's set serves every biome for now.
+  🧱 3D walls (v.0482, GM art): every rock face that looks onto floor wears one of the GM's square stone panels
+  (`tools/cut_wall3d.py SHEET THEME` → `wall3d_{stone,bars,breach,alcove,rings}.webp`), one square wide and the full wall height
+  (GM: square panels, so bricks keep their shape). ~78% plain stone, the four special panels scattered by square and side
+  (`V25_WALL_KINDS`; same map = same walls everywhere). Look only: bars and the breach aren't openings. Rock tops keep the rock texture.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.
