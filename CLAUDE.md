@@ -40,6 +40,13 @@ The README covers the folder layout and how the code fits together; read it too.
   Before changing a behaviour, search all of `src/js` for the function's name and find every layer.
 - **Cleanup as you go:** when touching a heavily layered function, prefer merging the change into the original over adding
   yet another layer (the old Gemini build died of spaghetti; don't repeat it).
+- **Smoothness (v.0473, GM: the game should feel buttery smooth):** never throw a panel away and rebuild it. Put markup on screen
+  with `patchHTML(el, html)` (or `setHTML`, which uses it): it changes only what differs, so scroll, focus, animations and
+  pictures stay. Don't read layout (`offsetWidth`, `getBoundingClientRect`, `scrollTop`, `getComputedStyle`) right after
+  changing the page: use a ResizeObserver or remember the value. Board drawing layers listed in `INK_IDS`
+  (`0475-ink-layers.js`) take themselves out of the page while wiped clean; a new mostly-empty full-board layer belongs there.
+  Animate with `transform` / `opacity`, never `background-position`, sizes or positions. Caches compare cheap fingerprints,
+  not `JSON.stringify` of big lists.
 - **Generic parts over one-offs:** item mechanics, skill effects and animations should be reusable building blocks any item,
   skill or spell can use, so new content is data, not new code.
 - **The GM screen holds the real state.** Players only receive `playerState()`. Player actions arrive as requests and are

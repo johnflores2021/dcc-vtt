@@ -61,7 +61,7 @@ function deckHTML() {
     <div class="subtabs">${tabs.map(([k, l]) => `<button class="${deckTab === k ? 'on' : ''}" data-deck="tab" data-id="${k}">${l}</button>`).join('')}</div>
     <div class="deckBody">${body}</div>`;
 }
-function renderDeck() { if (!IS_DECK) return; const el = $('#deckApp'), a = document.activeElement, keep = a && a.id === 'deckMsg' ? a.value : null; el.innerHTML = deckHTML(); if (keep !== null) { const i = $('#deckMsg'); i.value = keep; i.focus(); } }
+function renderDeck() { if (!IS_DECK) return; const el = $('#deckApp'), a = document.activeElement, keep = a && a.id === 'deckMsg' ? a.value : null; patchHTML(el, deckHTML()); /* v.0473: patch, don't rebuild */ if (keep !== null) { const i = $('#deckMsg'); i.value = keep; i.focus(); } }
 function deckClick(e) {
   const b = e.target.closest('[data-deck]'); if (!b || b.disabled) return;
   const k = b.dataset.deck, claim = deckClaim();

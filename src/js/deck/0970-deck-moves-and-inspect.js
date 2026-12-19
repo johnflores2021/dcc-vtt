@@ -88,9 +88,15 @@ function dkLayout() {
   const on = !!dkMe(), b = document.body;
   b.classList.toggle('dkBoard', on); b.classList.toggle('dkMapView', on && dkMapView);
   const sw = $('#dkSwitch'); if (sw) sw.textContent = dkMapView ? '📋 Deck' : '🗺️ Map';
-  if (on) requestAnimationFrame(() => { // fit the map when it first shows, or when the space it has changed (phone rotated, Deck/Map switch)
-    const r = $('#wrap').getBoundingClientRect(), k = Math.round(r.width) + 'x' + Math.round(r.height);
-    if (r.width > 0 && (!dkFitDone || dkFitDone !== k)) { fitView(); dkFitDone = k; } });
+  // fit the map when it first shows, or when the space it has changed (phone rotated, Deck/Map switch).
+  // v.0473 (smoothness): a ResizeObserver tells us when that happens; measuring the map's box after every update forced a layout
+  if (on && !dkLayout.ro && window.ResizeObserver) {
+    dkLayout.ro = new ResizeObserver(es => { const r = es[0].contentRect, k = Math.round(r.width) + 'x' + Math.round(r.height);
+      if (r.width > 0 && dkMe() && dkFitDone !== k) { fitView(); dkFitDone = k; } });
+    dkLayout.ro.observe($('#wrap'));
+  }
+  if (on && dkFitDone === false) requestAnimationFrame(() => { // a new map (or the first show): one measured fit, not one per update
+    const r = $('#wrap').getBoundingClientRect(); if (r.width > 0 && dkFitDone === false) { fitView(); dkFitDone = Math.round(r.width) + 'x' + Math.round(r.height); } });
 }
 function dkMarkTokens() {
   if (!IS_DECK) return; const me = deckClaim(), lead = dkCanLead();

@@ -111,8 +111,9 @@ function emojiArtNode(n) {
   }
   if (last < v.length) frag.appendChild(document.createTextNode(tidy(v.slice(last))));
   // v.0333: inside a flex/grid row the picture and its words would become separate items (a menu row's label slid to the middle), so keep them in one span
-  if (/flex|grid/.test(getComputedStyle(p).display)) { const w = document.createElement('span'); w.className = 'emoWrap'; w.appendChild(frag); n.replaceWith(w); return; }
-  n.replaceWith(frag);
+  // v.0473: always kept in one inline span (looks the same in ordinary text). Asking the browser whether the row is flex/grid
+  // forced a style recalculation per emoji, and the span is what lets the art be prepared before it reaches the screen.
+  const w = document.createElement('span'); w.className = 'emoWrap'; w.appendChild(frag); n.replaceWith(w);
 }
 function emojiArtIn(root) {
   if (!root) return;

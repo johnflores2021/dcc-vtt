@@ -15,7 +15,9 @@ function juiceEl(t) { // the token on the board (in Explore the crawlers ride th
 }
 function juiceClass(t, cls, ms) {
   const el = juiceEl(t); if (!el) return null;
-  el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+  // v.0473 (smoothness): restart the effect without forcing a layout (reading offsetWidth made the browser lay out the whole
+  // page mid-change); the class comes back on the next frame instead
+  el.classList.remove(cls); requestAnimationFrame(() => { const e = juiceEl(t); if (e) e.classList.add(cls); });
   setTimeout(() => { const e = juiceEl(t); e && e.classList.remove(cls); }, ms); return el;
 }
 function juiceHit(t) { juiceClass(t, 'hbHit', 700); }

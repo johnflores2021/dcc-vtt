@@ -20,8 +20,10 @@ function wallPoint(h, snapGrid) {
 const OPEN_N = 16;
 let openMemo = { key: '', map: null };
 function openInfo() {
-  const walls = moveWalls(), { cols, rows } = gridDims(), key = JSON.stringify([walls, cols, rows]);
-  if (openMemo.key === key) return openMemo.map;
+  const walls = moveWalls(), { cols, rows } = gridDims();
+  const wsig = moveWallsMemo.sig; // v.0473: the walls' fingerprint (a deck gets a fresh copy of the state each update, so compare content, not the list)
+  if (openMemo.wsig === wsig && openMemo.cols === cols && openMemo.rows === rows) return openMemo.map;
+  const key = '';
   const map = new Map(); // only squares that a wall touches: "x,y" → { open, rx, ry, frac }
   const near = new Map(); // walls touching each square
   for (const w of walls) {
@@ -41,7 +43,7 @@ function openInfo() {
     const whole = frac > .999;
     map.set(k, { open: frac >= .5, frac, rx: whole ? x + .5 : big[1], ry: whole ? y + .5 : big[2] });
   }
-  openMemo = { key, map }; return map;
+  openMemo = { key, map, wsig, cols, rows }; return map;
 }
 function segHitsBox(w, x, y) { // does wall w touch square (x, y)? (edges included)
   const [ax, ay, bx, by] = w, inside = (px, py) => px >= x - 1e-6 && px <= x + 1 + 1e-6 && py >= y - 1e-6 && py <= y + 1 + 1e-6;

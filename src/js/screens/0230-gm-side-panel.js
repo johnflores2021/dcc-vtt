@@ -9,10 +9,8 @@ function renderSide() {
   // v.0086: a commit that doesn't change the panel leaves it alone (no rebuild, no forced layout). Typing or picking in the panel
   // always rebuilds once, so a rejected change still snaps back to the real value.
   if (panelH === renderSide.panelH && !renderSide.dirty && $('#panel').firstChild) { if (tab === 'assets') renderAssetResults(); return; }
-  renderSide.panelH = panelH; renderSide.dirty = false;
-  const scroll = $('#panel').scrollTop;
-  $('#panel').innerHTML = panelH;
-  $('#panel').scrollTop = scroll;
+  const force = renderSide.dirty; renderSide.panelH = panelH; renderSide.dirty = false;
+  patchHTML($('#panel'), panelH, force); // v.0473: only what changed is touched, so the scroll position stays without reading it (a forced layout)
   if (focusK) { const el = $(`#panel [data-f="${CSS.escape(focusK)}"]`); if (el) el.focus(); }
   if (tab === 'library' && ae && ae.id === 'libQ') { const i = $('#libQ'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }
   if (tab === 'assets') { renderAssetResults(); if (ae && ae.id === 'assetQ') { const i = $('#assetQ'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } }

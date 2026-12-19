@@ -170,7 +170,7 @@ function chromeAct(name, id) {
   }
   return false;
 }
-const setHTML = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
+const setHTML = (el, h) => { if (el && el._h !== h) { el._h = h; patchHTML(el, h); } }; // v.0473: patch, don't rebuild
 function renderChrome() { if (IS_PLAYER) return; renderTopbar(); renderMapTools(); renderDock(); }
 
 /* GM chrome events: menus close on outside click, dock cards select tokens, hover cards on tokens */

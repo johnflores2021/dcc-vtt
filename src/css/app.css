@@ -799,11 +799,13 @@
   /* header: glowing title + scanning rule under the bar */
   body.skinAI .tb-title{font:900 15px var(--disp2);letter-spacing:.08em;color:#fbbf24;text-shadow:0 0 12px rgba(245,158,11,.55),0 0 2px rgba(245,158,11,.8)}
   body.skinAI .tb-logo{border-radius:6px;font-family:var(--disp2);box-shadow:0 0 18px rgba(245,158,11,.45),inset 0 0 0 1px rgba(255,255,255,.25)}
-  body.skinAI #topbar{background:linear-gradient(180deg,#0b101a,#080c13)}
-  body.skinAI #topbar::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:1px;pointer-events:none;
-    background:linear-gradient(90deg,transparent,rgba(245,158,11,.9) 45%,#fff 50%,rgba(34,211,238,.9) 55%,transparent) 0 0/40% 100% no-repeat,linear-gradient(90deg,rgba(245,158,11,.15),rgba(34,211,238,.25),rgba(245,158,11,.15));
+  /* v.0473 (smoothness): the faint rule is part of the bar's own background and only the bright scan moves, by transform, so the
+     bar isn't repainted on every frame (the old background-position animation repainted it 60 times a second) */
+  body.skinAI #topbar{background:linear-gradient(90deg,rgba(245,158,11,.15),rgba(34,211,238,.25),rgba(245,158,11,.15)) left bottom/100% 1px no-repeat,linear-gradient(180deg,#0b101a,#080c13)}
+  body.skinAI #topbar::after{content:"";position:absolute;left:0;bottom:0;width:40%;height:1px;pointer-events:none;will-change:transform;
+    background:linear-gradient(90deg,transparent,rgba(245,158,11,.9) 45%,#fff 50%,rgba(34,211,238,.9) 55%,transparent);
     animation:aiScan 7s linear infinite}
-  @keyframes aiScan{0%{background-position:-60% 0,0 0}100%{background-position:160% 0,0 0}}
+  @keyframes aiScan{0%{transform:translateX(-100%)}100%{transform:translateX(150%)}}
   body.skinAI .tb-k{font-family:var(--disp2);letter-spacing:.14em;text-shadow:0 0 8px rgba(34,211,238,.5)}
   body.skinAI .tb-num,body.skinAI .tb-clock{text-shadow:0 0 8px currentColor}
   /* display font on the big readouts */

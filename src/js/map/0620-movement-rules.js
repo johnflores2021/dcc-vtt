@@ -4,7 +4,11 @@
 // Diagonals cost the same as straight moves. Hold Alt while dropping a token to skip the checks (GM override).
 let moveWallsMemo = { src: null, sig: '', out: [] };
 const moveWalls = () => { // Sight lines block sight and light only (v.0086: reused until the walls change)
-  const src = state.walls || [], sig = src.length + '|' + JSON.stringify(src);
+  // v.0473 (smoothness): a quick number fingerprint of every wall (ends and open/closed state) instead of turning all the walls
+  // into text on every call; pathfinding asks hundreds of times per move
+  const src = state.walls || []; let h = src.length;
+  for (const w of src) { for (let i = 0; i < 4; i++) h = (h * 31 + Math.round(num(w[i]) * 64)) | 0; const k = String(w[4] || ''); for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) | 0; }
+  const sig = h;
   if (moveWallsMemo.src !== src || moveWallsMemo.sig !== sig) moveWallsMemo = { src, sig, out: src.filter(w => w[4] !== 'open' && w[4] !== 'sight') };
   return moveWallsMemo.out; };
 const difficultSet = () => new Set([...((state.fog && state.fog.difficult) || []), ...waterRoughKeys()]);
