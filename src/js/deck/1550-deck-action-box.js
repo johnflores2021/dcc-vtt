@@ -98,7 +98,3 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .dkActRow .atkTabs { margin: 0 0 6px !important }
   .dkActBody { min-width: 0 }
 </style>`);
-// v.0381 (GM request): the 🌍 Around you box is retired. Everything in it lives elsewhere: doors open their menu from the map (Open,
-// Peek, Listen, Knock, Barricade, Hold…), items on the ground are in the Inventory tab's "On the ground" strip, spotted traps are on
-// the map, and the barricade objects only ever showed as info.
-envHTML = () => '';

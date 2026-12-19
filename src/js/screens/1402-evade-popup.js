@@ -48,8 +48,7 @@ if (!IS_PLAYER) {
   document.addEventListener('pointerup', () => { if (dragP) { dragP = null; evpSave(); } });
 }
 act = (orig => function (name) { if (name === 'evpShow') { delete evp.hidden; evp.min = false; return renderEvadePop(); } return orig.apply(this, arguments); })(act);
-// the glow now lives in the pop-up
-rxAttentionGM = function () {};
+// the GM's glow lives in the pop-up (v.0470 cleanup: the old side-panel glow is removed from 1396)
 document.head.insertAdjacentHTML('beforeend', `<style>
   #evadePop { position: fixed; z-index: 60; width: 380px; max-width: calc(100vw - 16px); max-height: 70vh; display: flex; flex-direction: column;
     background: rgba(12,16,26,.97); border: 1px solid rgba(245,158,11,.6); border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.55); overflow: hidden }

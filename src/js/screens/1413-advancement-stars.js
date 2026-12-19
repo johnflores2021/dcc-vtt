@@ -2,7 +2,6 @@
    The deck's 📈 bar on the Skills / Spells tabs is gone. Any Skill or Spell icon (deck and GM, learned lists, Hotlist,
    attack bar) whose Skill / Spell is marked for advancement gets a small gold star in its top-left corner. Hover the star:
    "Awaiting advancement" and how the roll works. (The tab buttons keep their little count.) */
-deckHTML = (orig => function () { return orig.apply(this, arguments).replace(/<div class="advBar">[^]*?<\/div>/, ''); })(deckHTML);
 function advMarkedName(t, name) {
   const n = low(String(name || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').trim());
   return [...(t.skills || []), ...(t.spells || [])].find(s => s.mark && low(s.name) === n);

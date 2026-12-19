@@ -41,8 +41,6 @@ if (!IS_PLAYER) {
     mutate(() => { delete dInfo(w).broken; w[4] = 'door'; log('🔧 The GM repairs a smashed door (closed).'); }); closeModal();
   }, true);
 }
-// the deck's 🌍 Around you: a smashed door has nothing to do
-if (typeof envHTML === 'function') envHTML = (orig => function (me) { return orig.apply(this, arguments).replace(/<div class="envRow"><span class="grow">🚪 <b>Door<\/b>[\s\S]*?<button class="sm" data-envdoor="([^"]+)" data-how="close">Close<\/button><\/div>/g, (all, k) => { const w = doorFind(k.split(',').map(Number)); return w && doorBroken(w) ? `<div class="envRow"><span class="grow">💥 <b>Smashed doorway</b> <span class="muted small">nothing left to close</span></span></div>` : all; }); })(envHTML);
 // the shatter animation: splinters fly away from whoever bashed it, into the room beyond
 doorFxShow = (orig => function (e) {
   if (e.kind !== 'shatter') return orig.apply(this, arguments);

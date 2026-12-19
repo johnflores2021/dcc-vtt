@@ -103,11 +103,6 @@ renderDeck = (orig => function () {
     const rows = [...document.querySelectorAll('#deckApp .deckBody .deckRow')].filter(row => { const b = row.querySelector('b'); return b && !row.closest('.abPop') && known.has(low(b.textContent.replace(/^\p{Extended_Pictographic}️?\s*/u, '').replace(/\s*\(Spell\)$/i, '').trim())); });
     const groups = new Map(); rows.forEach(c => { if (!groups.has(c.parentNode)) groups.set(c.parentNode, []); groups.get(c.parentNode).push(c); });
     groups.forEach(list => iconize(list, t, deckTab === 'spells' ? 'spl' : deckTab === 'skills' ? 'skl' : 'atk'));
-    // the ⚡ Hotlist chips become icons too (they still work in one tap)
-    document.querySelectorAll('#deckApp .deckHot button[data-deck="hot"]').forEach(b => { const h = (t.hotbar || [])[num(b.dataset.k)]; if (!h || b.classList.contains('abBtn')) return;
-      const it = h.type === 'item' ? itemOf(t, h.ref) : null, name = it ? it.name : h.ref, ic = iconFor(name);
-      b.classList.add('abBtn', 'ic'); const cat = it ? (/heal|health|bandage/i.test(name) ? 'heal' : 'uspell') : iconCat(t, name, crawlerAttacks(t).find(x => x.name.replace(/\s*\(Spell\)$/i, '') === name)); b.setAttribute('style', iconCatStyle(cat)); b.dataset.cat = cat; b.dataset.tip = h.type === 'spell' ? 'p:' + h.ref : h.type === 'skill' ? 'k:' + h.ref : it ? `item:${t.id}|${it.id}` : 'none';
-      b.innerHTML = `<span class="abI${ic.text && !it ? ' txt' : ''}">${it ? (/potion|elixir|antidote/i.test(name) ? '🧪' : '🎒') : esc(ic.glyph)}</span><span class="abL">${esc(name)}</span>`; });
   } } catch (e) { console.warn('deck icon bar', e); }
   return r;
 })(renderDeck);
@@ -116,7 +111,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .tp-tag.icCat { background: hsl(var(--ih) var(--is, 50%) 28%); border-color: hsl(var(--ih) var(--is, 50%) 50%); color: #fff }
   .abBtn.ic:hover { border-color: #fbbf24 }
   .abBtn .abI.txt { font: 800 20px var(--hud, system-ui); color: hsl(var(--ih) 80% 85%) }
-  .deckHot .row.chips { gap: 6px } .deckHot .abBtn { margin: 0 }
   .icWrap .abPop > .atkCard, .icWrap .abPop > .deckRow { margin: 0 }
 </style>`);
 document.head.insertAdjacentHTML('beforeend', `<style>.abBtn { position: relative } .abBtn .abAmmo { position: absolute; top: 2px; right: 3px; font: 800 10px/1 Inter, system-ui; padding: 2px 4px; border-radius: 6px; background: rgba(2,6,23,.85); border: 1px solid #a3a3a3; color: #fef3c7; pointer-events: none } .abBtn .abAmmo.out { border-color: #ef4444; color: #fecaca; background: rgba(127,29,29,.85) }</style>`); // v.0278: ammo left on the icon

@@ -1,7 +1,4 @@
 /* ---------- v.0297: explosives ---------- */
-const scnFrank = (o = {}) => { const t = T_crawlerLike({ name: 'Frank', x: 2, y: 5, str: 10, dex: 12, int: 8, ...o }); return t; };
-function T_crawlerLike(o) { const t = tokenDefaults('crawler'); Object.assign(t, { scene: 'combat', ...o }); state.tokens.push(t); return t; }
-const scnStick = t => { const it = normItem({ id: 'dyn' + uid(), name: 'Stick of Good Goblin Dynamite', slot: 'none', consumable: true, qty: 2, notes: '2d6 Bludgeoning, 5ft Blast radius +5ft Splash.' }); t.inventory.push(it); return it; };
 scenario('Explosives', 'Dynamite is four values', 'Old Dynamite read from its notes: dice, blast, splash and type, and whether it’s a Goblin device.', async T => {
   T.board();
   const g = explosiveOf({ name: 'Stick of Good Goblin Dynamite', consumable: true, notes: '2d6 Bludgeoning, 5ft Blast radius +5ft Splash.' });

@@ -5,7 +5,6 @@ function toBoard(e) { const r = wrap.getBoundingClientRect(); return { x: (e.cli
 wrap.addEventListener('pointerdown', e => {
   if (e.target.closest('#phaseBar') || e.target.closest('#pbChips') || e.target.closest('#maptools')) return;
   if (propsPointerDown(e)) return;
-  if (rulerDown(e)) return;
   if (objPointerDown(e)) return;
   if (boardMode && [...LINE_KINDS, 'door', 'light'].includes(boardMode.kind) && !IS_PLAYER && (e.button === 0 || e.button === 2)) { geomClick(e, e.button === 2); return; }
   if (boardMode && boardMode.kind === 'paint' && !IS_PLAYER && (e.button === 0 || (e.button === 2 && (boardMode.brush === 'safe' || boardMode.brush === 'rough' || boardMode.brush === 'elev' || boardMode.brush === 'water')))) { paintErase = e.button === 2; elevStroke = new Set(); paintSnap = JSON.stringify(state); painting = true; paintAt(e); wrap.setPointerCapture(e.pointerId); return; }
@@ -61,7 +60,6 @@ wrap.addEventListener('pointermove', e => {
   if (painting) { paintAt(e); return; }
   if (boardMode && boardMode.kind === 'paint') return;
   if (propsPointerMove(e)) return;
-  if (rulerMove(e)) return;
   if (objPointerMove(e)) return;
   if (boardMode && boardMode.kind === 'props') return;
   if (boardMode) { if (boardMode.dragging && Math.hypot(e.clientX - boardMode.startX, e.clientY - boardMode.startY) > 6) boardMode.movedOnce = true; const b = toBoard(e), m = state.map; boardMode.hover = { x: (b.x - m.offX) / m.cell, y: (b.y - m.offY) / m.cell }; if (!boardMode.dragging || Math.hypot(e.clientX - boardMode.startX, e.clientY - boardMode.startY) > 6) dragRender(); return; }
@@ -81,7 +79,6 @@ wrap.addEventListener('pointermove', e => {
 });
 function endPointer(e) {
   if (propsPointerUp()) return;
-  if (rulerUp()) return;
   if (objPointerUp()) return;
   if (painting) { painting = false; pushUndo(paintSnap); commit(); return; }
   if (drag && drag.partyTok) {
@@ -124,7 +121,7 @@ function endPointer(e) {
 wrap.addEventListener('pointerup', endPointer);
 wrap.addEventListener('pointercancel', endPointer);
 wrap.addEventListener('contextmenu', e => {
-  e.preventDefault(); if (boardMode && ['paint', 'wall', 'door', 'light', 'props', 'ruler', 'object'].includes(boardMode.kind)) return;
+  e.preventDefault(); if (boardMode && ['paint', 'wall', 'door', 'light', 'props', 'object'].includes(boardMode.kind)) return;
   if (e.target.closest('.obj')) return;
   const el = e.target.closest('.token');
   if (el && !IS_PLAYER) mutate(() => { state.sel.target = el.dataset.id; if (state.sel.attacker === el.dataset.id) state.sel.attacker = null; });

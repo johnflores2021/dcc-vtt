@@ -61,6 +61,4 @@ handleRequest = (orig => function (m) {
   }
   return orig.apply(this, arguments);
 })(handleRequest);
-// kept from the satchel file (1549, removed): the old drawn potion belt stays retired, and Explosives hotkeys keep their painted icons
-beltHTML = () => '';
 document.head.insertAdjacentHTML('beforeend', `<style>.dkActSwitch { grid-template-columns: 1fr 1fr 1fr !important }</style>`);

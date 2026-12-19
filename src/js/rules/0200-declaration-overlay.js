@@ -91,7 +91,6 @@ function setBanner() {
   if (!boardMode) { b.style.display = 'none'; $('#wrap').classList.remove('aiming'); return; }
   b.style.display = 'block'; $('#wrap').classList.add('aiming');
   b.textContent = boardMode.kind === 'object' ? `Placing ${boardMode.def.name}: click squares to place (keeps placing). Right-click or Esc to stop.`
-    : boardMode.kind === 'ruler' ? 'Ruler: drag from square to square. 5 ft a square (diagonals count 5 ft too). Right-click clears, Esc to finish.'
     : boardMode.kind === 'props' ? (boardMode.place ? `Placing ${assetLabel(boardMode.place)}: click to place (keeps placing). R rotates 90°, Shift+R 15°, hold Alt to skip snapping. Right-click or Esc to stop.` : 'Props: click a prop to select it, drag to move, R rotates, Delete or right-click removes. Pick art in the Assets tab. Esc to finish.')
     : boardMode.kind === 'wall' ? 'Wall: click anywhere to draw a wall (keeps going from the last point; ends snap to nearby wall ends, hold Shift to snap to grid corners). Squares left less than half open turn red: nobody can stand there. Right-click a wall to delete it, or to stop the line. Esc to finish.'
     : boardMode.kind === 'window' ? 'Window: click anywhere to draw a window (blocks movement, not sight or light). Shift snaps to grid corners. Right-click one to delete it. Esc to finish.'

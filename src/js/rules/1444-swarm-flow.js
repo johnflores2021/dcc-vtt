@@ -63,50 +63,16 @@ function swarmMoveCheck() {
 }
 mutate = (orig => function (fn) { return orig(() => { const r = fn(); if (r !== false) { try { swarmMoveCheck(); } catch (e) { console.error(e); } } return r; }); })(mutate);
 playerState = (orig => function () { const s = orig.apply(this, arguments); for (const t of s.tokens || []) { const o = tok(t.id); if (o && o.squeeze) t.squeeze = o.squeeze; } return s; })(playerState);
-// ===== Every screen: play the conga line, then pool back into the round base =====
+// ===== Every screen: a swarm that just squeezed through snaps to its new spot (no slide); the pack look is drawn by 1446 =====
+// v.0470 cleanup: the conga-line animation itself was retired in v.0247 (1446 stubbed it out); its code is removed here.
 const congaSeen = new Set();
-function congaPlay(t, el) {
-  const q = t.squeeze, c = state.map.cell, layer = el.parentNode && el.parentNode.parentNode; if (!q || !layer || state.fxOff) return;
-  const px = (x, y, sz) => ({ x: state.map.offX + (x + sz / 2) * c, y: state.map.offY + (y + sz / 2) * c });
-  const pts = [px(q.from.x, q.from.y, q.s), ...q.path.slice(1, -1).map(p => px(p.x, p.y, q.u)), px(t.x, t.y, q.s1 || q.s)];
-  const seg = []; let L = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); seg.push(d); L += d; }
-  if (L < 1) return;
-  const at = d => { let i = 0; while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; } const f = seg[i] ? Math.min(1, d / seg[i]) : 0, a = pts[i], b = pts[i + 1] || a; return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, ang: Math.atan2(b.y - a.y, b.x - a.x) }; };
-  const n = Math.max(4, Math.min(14, swarmAlive(t))), r = Math.max(6, c * .26), gap = r * 1.25, art = artFor(t);
-  const box = document.createElement('div'); box.className = 'congaFx';
-  const minis = Array.from({ length: n }, (_, i) => { const e = document.createElement('i'); e.style.cssText = `width:${2 * r}px;height:${2 * r}px;--sc:${t.color || '#b3262c'};${art ? `background-image:url(${art})` : ''}`; box.appendChild(e); return e; });
-  const blob = document.createElement('b'); blob.className = 'congaBlob'; box.appendChild(blob);
-  el.parentNode.parentNode.appendChild(box); el.classList.add('congaHide');
-  const speed = Math.max(.22, Math.min(.5, L / 1400)), dur = (L + n * gap) / speed, t0 = performance.now();
-  const step = now => {
-    const k = now - t0, head = Math.min(L + n * gap, k * speed);
-    minis.forEach((e, i) => { const d = Math.max(0, Math.min(L, head - i * gap)), p = at(d), done = head - i * gap >= L;
-      e.style.transform = `translate(${p.x - r}px,${p.y - r}px) scale(${done ? .4 : 1})`; e.style.opacity = done ? '0' : '1'; });
-    // the stretched "liquid" body: a soft capsule from the tail to the head
-    const hp = at(Math.min(L, head)), tp = at(Math.max(0, Math.min(L, head - n * gap))), len = Math.hypot(hp.x - tp.x, hp.y - tp.y) + 2 * r * 1.3;
-    blob.style.cssText = `width:${len}px;height:${2 * r * 1.3}px;transform:translate(${(hp.x + tp.x) / 2 - len / 2}px,${(hp.y + tp.y) / 2 - r * 1.3}px) rotate(${Math.atan2(hp.y - tp.y, hp.x - tp.x)}rad);--sc:${t.color || '#b3262c'}`;
-    if (k < dur) requestAnimationFrame(step);
-    else { box.remove(); el.classList.remove('congaHide'); el.classList.add('congaPool'); setTimeout(() => el.classList.remove('congaPool'), 700); }
-  };
-  requestAnimationFrame(step);
-}
 patchTokens = (orig => function (box, html) {
   const r = orig.apply(this, arguments);
   for (const t of state.tokens) {
     const q = t.squeeze; if (!q || congaSeen.has(q.id)) continue; congaSeen.add(q.id);
     if (Date.now() - q.at > 4000) continue; // old news (a screen that just opened)
-    const el = box.querySelector(`[data-id="${t.id}"]`); if (!el) continue;
-    el.style.transition = 'none'; try { congaPlay(t, el); } catch (e) { console.error(e); }
+    const el = box.querySelector(`[data-id="${t.id}"]`); if (el) el.style.transition = 'none';
   }
   return r;
 })(patchTokens);
-document.head.insertAdjacentHTML('beforeend', `<style>
-  .congaFx { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 40 }
-  .congaFx i { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--sc) center/cover; border: 2px solid rgba(0,0,0,.55);
-    box-shadow: 0 2px 4px rgba(0,0,0,.5); transition: opacity .25s, transform 0s; z-index: 2 }
-  .congaFx .congaBlob { position: absolute; left: 0; top: 0; border-radius: 999px; background: var(--sc); opacity: .28; filter: blur(3px); transform-origin: center; z-index: 1 }
-  .token.congaHide { opacity: 0 !important; transition: none !important }
-  .token.congaPool { animation: congaPool .65s cubic-bezier(.3,1.6,.5,1) }
-  @keyframes congaPool { 0% { transform: scale(.35, .35); opacity: .2 } 55% { transform: scale(1.12, .9); opacity: 1 } 80% { transform: scale(.96, 1.04) } 100% { transform: none } }
-</style>`);
 swarmHTML = (orig => function (m) { const h = orig.apply(this, arguments); return m && m.bunched && h ? h.replace(' squares</span>', ' squares · bunched up to fit</span>') : h; })(swarmHTML);

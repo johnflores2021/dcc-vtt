@@ -7,7 +7,6 @@
    • A longer jump (a drag, a move from a deck) funnels along the route it took, a few creatures at a time: 2 at a time through
      a 1-wide gap, 4 through a 2-wide one, 6 through anything wider.
    Every screen (GM, TV, decks) draws it the same way. Clicking a swarm's squares still selects it. */
-congaPlay = function () {}; // retired
 const PACK_MAX_PER_CELL = 4;
 function packWidth(t, path) { // how many squares wide the narrowest bit of the route is (1–3)
   let w = 3; const walls = moveWalls(), open = (x, y, nx, ny) => !anyCross(walls, x + .5, y + .5, nx + .5, ny + .5) && swarmFitsAt({ ...t, size: 1, cells: null }, nx, ny);

@@ -24,7 +24,6 @@ deckHTML = (orig => function () {
   const sk = (t.skills || []).filter(s => s.mark), sp = (t.spells || []).filter(s => s.mark), n = sk.length + sp.length; if (!n) return h;
   h = h.replace('data-deck="tab" data-id="skills">🛠️ Skills</button>', `data-deck="tab" data-id="skills">🛠️ Skills${sk.length ? `<span class="advDot">${sk.length}</span>` : ''}</button>`)
        .replace('data-deck="tab" data-id="spells">🔮 Spells</button>', `data-deck="tab" data-id="spells">🔮 Spells${sp.length ? `<span class="advDot">${sp.length}</span>` : ''}</button>`);
-  if (deckTab === 'skills' || deckTab === 'spells') h = h.replace('<div class="subtabs">', `<div class="advBar">📈 Waiting for an Advancement roll: ${[...sk.map(s => esc(s.name)), ...sp.map(s => '✦ ' + esc(s.name))].join(', ')}. The GM rolls these at the next Skill Advancement check.</div><div class="subtabs">`);
   return h;
 })(deckHTML);
 

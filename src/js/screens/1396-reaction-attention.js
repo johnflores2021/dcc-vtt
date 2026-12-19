@@ -21,12 +21,7 @@ function rxAttentionDeck() {
     if (b.disabled) return; const box = b.closest('.rxBox'); if (box) { rxGlow(box); any = true; } });
   if (any && deckTab !== 'combat') rxGlow(document.querySelector('#deckApp [data-deck="tab"][data-id="combat"]'));
 }
-function rxAttentionGM() {
-  if (IS_PLAYER) return;
-  document.querySelectorAll('#side [data-act="evadeAll"]').forEach(b => { const t = tok(b.dataset.id); if (t && rxMustReact(t)) rxGlow(b.closest('.sec')); });
-}
 renderDeck = (orig => function () { const r = orig.apply(this, arguments); try { rxAttentionDeck(); } catch (e) {} return r; })(renderDeck);
-renderSide = (orig => function () { const r = orig.apply(this, arguments); try { rxAttentionGM(); } catch (e) {} return r; })(renderSide);
 document.head.insertAdjacentHTML('beforeend', `<style>
   @keyframes rxNeedGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,0), 0 0 0 0 rgba(245,158,11,0) }
     50% { box-shadow: 0 0 0 2px rgba(245,158,11,.38), 0 0 16px 2px rgba(245,158,11,.22) } }

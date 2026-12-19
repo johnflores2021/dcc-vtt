@@ -286,9 +286,6 @@ inspectCrawler = (orig => function (t) {
   return orig(t) + `<div class="sec"><h3>Hotlist</h3><div class="hotbar">${t.hotbar.map((x, i) => hotSlotHTML(t, x, i)).join('')}</div>
     <div class="muted small" style="margin-top:4px">Cast a Spell or use an item = 1 Action. Spells must be here to be cast.</div></div>`;
 })(inspectCrawler);
-envFlagsHTML = (orig => function (t) { // high ground, cover, darkvision and climbing now come from the map, Races, Classes and spells
-  return orig(t).replace(/<button[^>]*data-act="tokFlag"[^>]*\|(highGround|cover|darkvision|climber)"[^>]*>[^<]*<\/button>/g, '');
-})(envFlagsHTML);
 envMods = (orig => function (c, b, a) { return orig(c && (c.highGround || c.cover) ? { ...c, highGround: false } : c, b && b.cover ? { ...b, cover: false } : b, a); })(envMods);
 
 // ===== Random Race & Class =====

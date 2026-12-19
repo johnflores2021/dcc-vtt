@@ -129,37 +129,6 @@ craftResolve = (orig => function (p, ok, miss, tier) {
   return r;
 })(craftResolve);
 
-// ===== Deck: 🌍 Around you (under the potion belt) =====
-function envHTML(me) {
-  const rows = [], c = state.combat;
-  for (const w of (state.walls || []).filter(w => isDoorW(w) && doorReach(me, w))) {
-    const i = dInfoPeek(w), h = doorHold(w), k = [w[0], w[1], w[2], w[3]].join(','), st_ = [w[4] === 'open' ? 'open' : 'closed', i.locked && '🔒 locked', i.barricade && `🪑 barricaded (${esc(i.barricade.name || '')}${IS_PLAYER ? '' : ` +${barBonus(i.barricade)}`})`, h && `🛡 held by ${esc(h.name)}`].filter(Boolean).join(' · ');
-    rows.push(`<div class="envRow"><span class="grow">🚪 <b>Door</b> <span class="muted small">${st_}</span></span>${w[4] === 'open' ? `<button class="sm" data-envdoor="${k}" data-how="close">Close</button>` : `<button class="sm pri" data-envdoor="${k}">Actions…</button>`}</div>`);
-  }
-  for (const o of (state.objects || []).filter(o => o.movable && !o.hidden && distFt(me, { x: num(o.x), y: num(o.y), size: 1 }) <= BAR_RANGE_FT)) {
-    const s = BAR_SIZE[Math.min(4, num(o.size))] || BAR_SIZE[2];
-    rows.push(`<div class="envRow"><span class="grow">${esc(o.icon || '🪑')} <b>${esc(o.name)}</b> <span class="muted small">${(ITEM_SIZES[num(o.size)] || ['?'])[0]}${o.barricadedIn ? ' · in a barricade' : ` · can barricade a door (${IS_PLAYER ? barWord(s.bonus) : '+' + s.bonus})`}</span></span></div>`);
-  }
-  for (const dp of (state.drops || []).filter(dp => distFt(me, { x: dp.x, y: dp.y, size: 1 }) <= 5))
-    rows.push(`<div class="envRow"><span class="grow">🎒 <b>${esc(dp.item.name)}</b> <span class="muted small">on the ground</span></span><button class="sm" data-inv="pickup" data-drop="${dp.id}">Pick up${c.active ? ' (Step)' : ''}</button></div>`);
-  for (const o of (state.objects || []).filter(o => o.trap && o.trap.detected && o.trap.armed && distFt(me, { x: num(o.x), y: num(o.y), size: 1 }) <= 15))
-    rows.push(`<div class="envRow"><span class="grow">⚠️ <b>${esc(o.name)}</b> <span class="muted small">spotted trap, ${distFt(me, { x: num(o.x), y: num(o.y), size: 1 })} ft away</span></span></div>`);
-  return `<div class="envMenu"><div class="g-h">🌍 Around you</div>${rows.join('') || '<div class="muted small">Nothing to interact with right here.</div>'}</div>`;
-}
-renderDeck = (orig => function () {
-  const r = orig.apply(this, arguments); if (!IS_DECK || deckTab !== 'combat') return r;
-  const t = tok(deckClaim()), body = document.querySelector('#deckApp .deckBody'); if (!t || !body || body.querySelector('.envMenu')) return r;
-  const belt = body.querySelector('.potionBelt'); (belt || body.lastElementChild || body).insertAdjacentHTML(belt ? 'afterend' : 'beforeend', envHTML(t));
-  return r;
-})(renderDeck);
-if (IS_DECK) document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-envdoor]'); if (!b) return;
-  const coords = b.dataset.envdoor.split(',').map(Number), me = tok(deckClaim()), w = doorFind(coords); if (!me || !w) return;
-  if (b.dataset.how) { dkSend('deckDoor', { door: coords, how: b.dataset.how }); return; }
-  doorMenu(me, w, coords);
-});
 document.head.insertAdjacentHTML('beforeend', `<style>
-  .envMenu { margin-top: 10px; border: 1px solid #27334d; border-radius: 10px; padding: 8px; background: rgba(15,23,42,.6) }
-  .envMenu .envRow { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-top: 1px solid rgba(148,163,184,.12) } .envMenu .envRow:first-of-type { border-top: 0 }
   .obj.inBar { outline: 2px dashed #a16207; outline-offset: -3px }
 </style>`);

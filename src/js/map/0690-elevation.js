@@ -12,7 +12,6 @@ function elevOf(t) { // the highest square under a token (a big token standing o
   for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) h = Math.max(h, elevAt(x0 + i, y0 + j));
   return h === -Infinity ? 0 : h;
 }
-const elevFt = t => elevOf(t) * ELEV_FT;
 const freeClimber = t => !!(t && (t.climber || t.flying || (t.kind === 'mob' && /flight|flying|\bfly\b|wall cling|climb/i.test(t.notes || '')) || (t.pet && (t.pet.abilities || []).some(a => a === 'fly')) ||
   (t.kind === 'crawler' && typeof rcFind === 'function' && [rcFind('race', t.race), rcFind('cls', t.cls)].some(d => d && /climb move|innate climb|flight|can fly/i.test((d.f || []).join(' '))))));
 
@@ -70,10 +69,6 @@ function renderElev() {} // the 3D height view was retired in v.0042; height is 
 function elevStyle(t) { if (!hasElev()) return ''; const h = elevOf(t); return h ? `;translate:0 ${-liftPx(h, state.map.cell)}px` : ''; }
 function elevBadge(t) { if (!hasElev()) return ''; const h = elevOf(t); return h ? `<span class="elevTag ${h < 0 ? 'down' : ''}">${h > 0 ? '▲' : '▼'}${Math.abs(h) * ELEV_FT}</span>` : ''; }
 renderBoard = (orig => function (...a) { const r = orig(...a); try { renderElev(); if (!hasElev()) { const g = $('#grid'); if (g) g.style.display = state.map.showGrid ? 'block' : 'none'; } } catch (e) { console.error(e); } return r; })(renderBoard);
-envFlagsHTML = (orig => function (t) {
-  const h = orig(t), chip = `<button class="sm ${freeClimber(t) ? 'pri' : ''}" data-act="tokFlag" data-id="${t.id}|climber" title="Climb, fly or levitate: height changes cost no extra Move">🧗 Climb/Fly</button>${hasElev() && elevOf(t) ? `<span class="muted small">${elevOf(t) > 0 ? '▲' : '▼'} ${Math.abs(elevFt(t))} ft</span>` : ''}`;
-  return h.replace(/<\/div>\s*$/, chip + '</div>');
-})(envFlagsHTML);
 function elevAct(name, id) {
   if (name === 'elevMode') { elevUI.mode = id; renderBoard(); renderChrome && renderChrome(); return true; }
   if (name === 'elevClear') { if (!confirm('Flatten every square on this map?')) return true; mutate(() => { state.fog.elev = {}; state.fog.elevFine = {}; }); return true; }

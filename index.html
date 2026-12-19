@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0469</title>
+<title>DCC VTT — Combat Core v.0470</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -945,7 +945,6 @@
 
   /* v.0078: used Skills/Spells waiting for an Advancement roll */
   .advPend{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:rgba(245,184,51,.16);border:1px solid #f5b833;color:#fde68a;white-space:nowrap}
-  .advBar{margin:6px 0 8px;padding:6px 10px;border-radius:10px;border:1px solid #f5b833;background:rgba(245,184,51,.08);font-size:12px;color:#fde68a}
   .subtabs button .advDot{display:inline-block;min-width:16px;padding:0 4px;margin-left:4px;border-radius:999px;background:#f5b833;color:#1a1205;font-size:10px;font-weight:900}
 
   /* v.0080: unnoticed (Stealth) crawlers */
@@ -2173,7 +2172,6 @@ function paintAt(e) {
 // Hand-to-hand Damage Effects (p. 179–180): which effects each Skill may choose, and when they trigger
 const DMG_EFFECTS = { 'Pugilism': ['Iron Punch', 'Dirty Fighting', 'Powerful Strike'], 'Foot Soldier': ['Smush', 'Powerful Strike'],
   'Noggin Nocker': ['Skullcracker', 'Powerful Strike'], 'Wrasslin’': ['Toss', 'Choke Out', 'Dirty Fighting'] };
-const DMG_EFFECT_NAMES = ['Iron Punch', 'Dirty Fighting', 'Powerful Strike', 'Smush', 'Skullcracker', 'Toss', 'Choke Out'];
 function effectOptions(c, atk) {
   const list = atk && !atk.untrained ? DMG_EFFECTS[Object.keys(DMG_EFFECTS).find(k => low(k) === low(atk.name))] || [] : [];
   return list.map(n => { const s = effectiveSkills(c).find(x => low(x.name) === low(n)); return s && num(s.rank) > 0 ? { name: n, rank: num(s.rank) } : null; }).filter(Boolean);
@@ -3032,7 +3030,6 @@ function setBanner() {
   if (!boardMode) { b.style.display = 'none'; $('#wrap').classList.remove('aiming'); return; }
   b.style.display = 'block'; $('#wrap').classList.add('aiming');
   b.textContent = boardMode.kind === 'object' ? `Placing ${boardMode.def.name}: click squares to place (keeps placing). Right-click or Esc to stop.`
-    : boardMode.kind === 'ruler' ? 'Ruler: drag from square to square. 5 ft a square (diagonals count 5 ft too). Right-click clears, Esc to finish.'
     : boardMode.kind === 'props' ? (boardMode.place ? `Placing ${assetLabel(boardMode.place)}: click to place (keeps placing). R rotates 90°, Shift+R 15°, hold Alt to skip snapping. Right-click or Esc to stop.` : 'Props: click a prop to select it, drag to move, R rotates, Delete or right-click removes. Pick art in the Assets tab. Esc to finish.')
     : boardMode.kind === 'wall' ? 'Wall: click anywhere to draw a wall (keeps going from the last point; ends snap to nearby wall ends, hold Shift to snap to grid corners). Squares left less than half open turn red: nobody can stand there. Right-click a wall to delete it, or to stop the line. Esc to finish.'
     : boardMode.kind === 'window' ? 'Window: click anywhere to draw a window (blocks movement, not sight or light). Shift snaps to grid corners. Right-click one to delete it. Esc to finish.'
@@ -3167,7 +3164,7 @@ function renderBoard() {
   { let gl = $('#glowLayer'); if (!gl) { gl = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); gl.id = 'glowLayer'; $('#fog').before(gl); } // v.0432: light glow under the fog
     gl.setAttribute('width', W); gl.setAttribute('height', H); const gh = lightGlowSVG() + safeSVG(); if (gl.dataset.h !== gh) { gl.innerHTML = gh; gl.dataset.h = gh; } }
   checkAnnounce();
-  let s = geomSVG() + rulerSVG() + ((!IS_PLAYER || (state.combat.active && state.combat.step >= 1)) ? declsSVG() : '');
+  let s = geomSVG() + ((!IS_PLAYER || (state.combat.active && state.combat.step >= 1)) ? declsSVG() : '');
   s += moveRingsSVG();
   const a = tok(state.sel.attacker), b = tok(state.sel.target);
   const ctr = t => ({ x: m.offX + (t.x + t.size / 2) * c, y: m.offY + (t.y + t.size / 2) * c });
@@ -3409,83 +3406,6 @@ function checkSection() {
       <span class="muted small">= ${dc}</span></div>
     <div class="row"><span class="muted small grow">${ck.dcType !== 'stat' && num(ck.rank) === 0 ? 'Rank 0 = untrained → Disadvantage (Spells and Passive Skills can\'t be used untrained).' : ''}</span>
       <button class="pri" data-act="rollCheck" ${state.roll && !state.roll.revealed ? 'disabled' : ''}>Roll</button></div>${helpRowHTML()}</div>`;
-}
-function sizeNote(a, b) {
-  const d = b.sizeClass - a.sizeClass;
-  if (d >= 4) return `<div class="ok small">Target is ${d} size classes larger → crawler attacks with Advantage.</div>`;
-  if (d <= -4) return `<div class="bad small">Target is ${-d} size classes smaller → crawler attacks with Disadvantage.</div>`;
-  return '';
-}
-function targetingDetail() {
-  const a = tok(state.sel.attacker), b = tok(state.sel.target);
-  if (!a || !b) return '<div class="muted small">Pick an attacker and a target to see to-hit numbers, ranges and damage.</div>';
-  const ft = distFt(a, b);
-  let h = `<div class="row"><span class="big">${ft} ft</span><span class="muted">${esc(a.name)} → ${esc(b.name)}</span><span class="grow"></span><button class="sm" data-act="clearSel">Clear</button></div>`;
-  if (a.kind === 'crawler' && b.kind === 'mob') {
-    h += `<div class="kv small"><span>Hit needs</span><b>${evadeOf(b)}+ (Evade = 10 + Dex ${statMod(st(b, 'dex'))} + F ${F()}${b.evadeAdj ? ' ' + (b.evadeAdj > 0 ? '+' : '') + b.evadeAdj : ''}${edgeAdj(b) ? ' ' + (edgeAdj(b) > 0 ? '+5 Adv' : '−5 Dis') : ''})</b>
-      <span>Amazing</span><b>${evadeOf(b) + 10}+ → +${F()} damage</b><span>Mob DR</span><b>${drOf(b)}</b><span>Slot value</span><b>${slotValue(b)}</b></div>`;
-    h += sizeNote(a, b);
-    const sizeMode = b.sizeClass - a.sizeClass >= 4 ? 'adv' : b.sizeClass - a.sizeClass <= -4 ? 'dis' : 'normal';
-    const cAtks = crawlerAttacks(a);
-    h += cAtks.length ? cAtks.map((k, i) => {
-      const inR = ft <= num(k.range, 5);
-      return `<div class="row"><b>${esc(k.name)}</b>${k.fromSkill ? `<span class="tag atk">R${k.rank}</span>` : ''}<span class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)}${esc(rankLabel(k))} ${esc(k.type)} · ${rangeLabel(k)}</span>
-        <span class="${inR ? 'ok' : 'bad'} small">${inR ? 'in range' : 'out of range'}</span><span class="grow"></span>
-        <button class="sm pri" data-act="rollAttack" data-id="${a.id}" data-k="${i}" data-mode="${sizeMode}" ${state.roll && !state.roll.revealed ? 'disabled' : ''}>Attack roll</button></div>`;
-    }).join('') : `<div class="muted small">${esc(a.name)} has no attacks yet. Learn Attack Skills in the Sheet tab.</div>`;
-    const untrained = CATALOG.skills.filter(sd => sd.kind === 'attack' && !sd.passive && !DMG_EFFECT_NAMES.includes(sd.n) && !requiredWeapons(sd.n) && !effectiveSkills(a).some(x => low(x.name) === low(sd.n)) && skillAttack(a, { name: sd.n, rank: 0 }));
-    if (untrained.length) h += `<div class="row small"><span class="muted">Untrained (Disadvantage):</span><select id="untrainedAtk">${untrained.map(sd => `<option>${esc(sd.n)}</option>`).join('')}</select>
-      <button class="sm" data-act="rollUntrained" data-id="${a.id}" data-mode="${sizeMode}" ${state.roll && !state.roll.revealed ? 'disabled' : ''}>Roll</button></div>`;
-    if (ft > 5) h += `<div class="muted small">Melee reach is 5 ft (Reach weapons 10 ft). Ranged attacks within an enemy's reach are at Disadvantage.</div>`;
-  }
-  if (a.kind === 'mob' && b.kind === 'crawler') {
-    h += `<div class="muted small" style="margin:4px 0">${esc(b.name)}'s Evade Check must reach the Attack's DC. Roll damage, then apply by Evade result:</div>`;
-    h += a.attacks.map((k, i) => {
-      const inR = ft <= num(k.range, 5);
-      return `<div class="row"><b>${esc(k.name)}</b><span class="muted small">DC ${atkDC(a, k)} · ${esc(k.dmg)} ${esc(k.type)} · ${rangeLabel(k)}</span>
-        <span class="${inR ? 'ok' : 'bad'} small">${inR ? 'in range' : 'out of range'}</span><span class="grow"></span>
-        <button class="sm" data-act="rollEvade" data-id="${a.id}" data-k="${i}" ${state.roll && !state.roll.revealed ? 'disabled' : ''} title="${esc(b.name)} rolls an Evade Check (d20 + Dex Mod)">Evade roll</button>
-        <button class="sm" data-act="rollAtk" data-id="${a.id}" data-k="${i}">Damage</button></div>${k.notes ? `<div class="muted small" style="margin:-4px 0 6px">${esc(k.notes)}</div>` : ''}`;
-    }).join('') || '<div class="muted small">This Mob has no attacks. Add them with the Edit button.</div>';
-    h += `<div class="kv small"><span>Crawler DR</span><b>${drOf(b)}</b><span>Slot value</span><b>${slotValue(b)}</b></div>`;
-  }
-  if (a.kind === 'crawler' && b.kind === 'crawler') h += '<div class="muted small">Crawler vs crawler: friendly fire. Area attacks hit everyone in the area.</div>';
-  // Manual damage
-  h += `<div class="roll"><div class="row"><b class="small">Apply damage to ${esc(b.name)}</b></div>
-    <div class="row"><input type="number" min="0" id="mDmg" placeholder="dmg"><select id="mType">${typeOpts('')}</select>
-      <label><input type="checkbox" id="mAP"> Armor-Piercing</label></div>
-    <div class="row"><button class="sm pri" data-act="applyManual" data-id="1">Apply</button><button class="sm" data-act="applyManual" data-id="0.5">½ (area evaded)</button>
-      <button class="sm" data-act="applyManual" data-id="0.25">¼ (splash evaded)</button><button class="sm" data-act="applyManual" data-id="2">×2</button>
-      ${a.kind === 'crawler' && b.kind === 'mob' ? `<button class="sm" data-act="applyManual" data-id="amazing">+F (Amazing)</button>` : ''}</div></div>`;
-  return h;
-}
-function rollBox() {
-  const r = state.lastRoll; if (!r) return '';
-  const tgt = tok(r.targetId);
-  if (r.targets) {
-    let h = `<div class="roll"><div class="row"><b>${esc(r.label)}</b><span class="grow"></span><span class="big">${r.total}</span></div><div class="muted small">${esc(r.detail)}</div>`;
-    for (const x of r.targets) {
-      const t = tok(x.id); if (!t) continue; const done = (r.applied || []).includes(x.id);
-      const ev = state.lastEvade && state.lastEvade.crawlerId === t.id ? ` · last Evade: ${state.lastEvade.tier}` : '';
-      h += `<div class="row small" style="margin-top:4px"><b>${esc(t.name)}</b><span class="muted">${x.zone === 'splash' ? 'Splash' : 'Full'}${ev}</span><span class="grow"></span>` + (done ? '<span class="ok">applied</span>' :
-        (x.zone === 'splash'
-          ? `<button class="sm pri" data-act="applyArea" data-id="${t.id}" data-k="0.5">½</button><button class="sm" data-act="applyArea" data-id="${t.id}" data-k="0.25">¼ evaded</button>`
-          : `<button class="sm pri" data-act="applyArea" data-id="${t.id}" data-k="1">Hit</button><button class="sm" data-act="applyArea" data-id="${t.id}" data-k="0.5">½ evaded</button>
-             <button class="sm" data-act="applyArea" data-id="${t.id}" data-k="major">+F</button><button class="sm" data-act="applyArea" data-id="${t.id}" data-k="crit">×2</button>`)) + `</div>`;
-    }
-    return h + `<div class="muted small" style="margin-top:4px">Area damage hits allies and Mobs alike. Evading halves it; evading in the Splash quarters it.</div></div>`;
-  }
-  let h = `<div class="roll"><div class="row"><b>${esc(r.label)}</b><span class="grow"></span><span class="big">${r.total}</span></div><div class="muted small">${esc(r.detail)}</div>`;
-  if (tgt && !tgt.dead) {
-    const ev = state.lastEvade && state.lastEvade.crawlerId === tgt.id ? state.lastEvade.tier : null;
-    if (ev) h += `<div class="small" style="margin-top:6px">Last Evade by ${esc(tgt.name)}: <b>${ev}</b> — ${evadeAdvice(ev)}</div>`;
-    h += `<div class="row" style="margin-top:6px"><span class="small">Apply to <b>${esc(tgt.name)}</b>:</span></div>
-      <div class="row"><button class="sm pri" data-act="applyRoll" data-id="hit">Hit (didn't Evade)</button>
-      <button class="sm" data-act="applyRoll" data-id="major">Evade Major Fail (+F, Minor Injury)</button>
-      <button class="sm" data-act="applyRoll" data-id="crit">Evade Crit Fail (×2, Major Injury)</button>
-      <button class="sm" data-act="applyRoll" data-id="half">Area, evaded (½)</button><button class="sm" data-act="applyRoll" data-id="miss">Evaded</button></div>`;
-  }
-  return h + '</div>';
 }
 
 function statCtl(t, k, label, cls, cur, max) {
@@ -4951,7 +4871,6 @@ function renderMapTools() {
       <span class="mt-amb" title="The map's own light. Lit = no light penalties. Dim/Dark: placed lights are bright to their radius and dim to twice it.">Map:${AMBIENT.map(([k, n]) => `<button class="mt-b ${ambientLight() === k ? 'on' : ''}" data-act="ambient" data-id="${k}">${n}</button>`).join('')}</span>
       <select class="mt-sel" data-lightfx="1" title="How the light moves"><option value="">Auto effect</option>${LIGHT_FX.map(([k, n]) => `<option value="${k}" ${lightPreset.fx === k ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
   if (bm === 'paint') sub = `${boardMode && boardMode.brush === 'elev' ? '' : `<select class="mt-sel" data-pbsel="brush" title="Brush size">${[1, 3, 5].map(n => `<option value="${n}" ${brushSize === n ? 'selected' : ''}>${n}×${n} brush</option>`).join('')}</select>`}${boardMode && boardMode.brush === 'elev' ? elevSubHTML() : ''}${boardMode && boardMode.brush === 'water' ? waterSubHTML() : ''}`;
-  if (bm === 'ruler') sub = `<span class="mt-note">Drag across the map. 5 ft a square${moveMetric() === 'book' ? ', diagonals too' : '; a diagonal square counts as 2 (Manhattan, house rule)'}.</span>`;
   setHTML(el, `<div class="mt-bar">
       ${t('select', '✋ Select', 'toolSelect', '', 'Select and move tokens (Esc)')}
       ${t('wall', '🧱 Wall', 'geomTool')}${t('window', '🪟 Window', 'geomTool', 'window', 'Window: blocks movement, not sight or light')}${t('sight', '👁 Sight line', 'geomTool', 'sight', 'Blocks sight and light only: tokens can walk through it')}${t('move', '🚧 Move line', 'geomTool', 'move', 'Blocks movement only: everyone can see past it')}${t('door', '🚪 Door', 'geomTool')}${t('light', '🔥 Light', 'geomTool')}
@@ -5020,33 +4939,9 @@ function hoverCardHTML(t) {
     ${t.debuffs.length || (t.buffs || []).length ? `<div class="hc-tags">${(t.buffs || []).map(b => `<em class="bf">${esc(b.name)}</em>`).join('')}${t.debuffs.map(d => `<em>${esc(d.name)}${d.stacks > 1 ? ' ×' + d.stacks : ''}</em>`).join('')}</div>` : ''}
     ${t.hidden ? '<div class="hc-note">Hidden from players</div>' : ''}`;
 }
-/* Ruler */
-function rulerSVG() {
-  if (!boardMode || boardMode.kind !== 'ruler' || !boardMode.a || !boardMode.b) return '';
-  const m = state.map, c = m.cell, A = boardMode.a, B = boardMode.b, sq = gridFt(B.x - A.x, B.y - A.y) / 5;
-  const ax = m.offX + A.x * c, ay = m.offY + A.y * c, bx = m.offX + B.x * c, by = m.offY + B.y * c;
-  return `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#fbbf24" stroke-width="3" stroke-dasharray="10 6"/>
-    <circle cx="${ax}" cy="${ay}" r="5" fill="#fbbf24"/><circle cx="${bx}" cy="${by}" r="5" fill="#fbbf24"/>
-    <rect x="${bx + 10}" y="${by - 26}" width="${sq >= 20 ? 74 : 62}" height="24" rx="6" fill="#0d111a" stroke="#f59e0b"/>
-    <text x="${bx + 16}" y="${by - 9}" fill="#fbbf24" font-size="14" font-weight="800" font-family="JetBrains Mono, ui-monospace, monospace">${sq * 5} ft</text>`;
-}
-function rulerDown(e) {
-  if (IS_PLAYER || !boardMode || boardMode.kind !== 'ruler') return false;
-  if (e.button === 2) { boardMode.a = boardMode.b = null; renderBoard(); return true; }
-  if (e.button !== 0) return false;
-  const b = toBoard(e), m = state.map, p = { x: Math.floor((b.x - m.offX) / m.cell) + .5, y: Math.floor((b.y - m.offY) / m.cell) + .5 };
-  boardMode.a = p; boardMode.b = { ...p }; boardMode.rdrag = true; wrap.setPointerCapture(e.pointerId); renderBoard(); return true;
-}
-function rulerMove(e) {
-  if (!boardMode || boardMode.kind !== 'ruler') return false;
-  if (boardMode.rdrag) { const b = toBoard(e), m = state.map; boardMode.b = { x: Math.floor((b.x - m.offX) / m.cell) + .5, y: Math.floor((b.y - m.offY) / m.cell) + .5 }; renderBoard(); }
-  return true;
-}
-function rulerUp() { if (!boardMode || boardMode.kind !== 'ruler' || !boardMode.rdrag) return false; boardMode.rdrag = false; return true; }
 function chromeAct(name, id) {
   switch (name) {
     case 'toolSelect': boardMode = null; wallAnchor = null; setBanner(); renderBoard(); return true;
-    case 'toolRuler': wallAnchor = null; boardMode = boardMode && boardMode.kind === 'ruler' ? null : { kind: 'ruler' }; setBanner(); renderBoard(); return true;
     case 'toggleDeck': toggleDeck(); return true;
     case 'gridToggle': mutate(() => { state.map.showGrid = !state.map.showGrid; }); return true;
     case 'snapToggle': mutate(() => { state.map.snap = !state.map.snap; }); return true;
@@ -5900,8 +5795,7 @@ function deckHTML() {
     const atks = crawlerAttacks(t);
     body = `${lockable ? `<div class="deckCall ${locked ? 'ok' : ''}"><b>${locked ? '✓ Locked in' : 'Step 2: React'}</b><span class="grow">${incoming.length ? `Incoming: ${incoming.map(esc).join(', ')}` : 'Choose your reaction, then lock in.'}</span>${incoming.length && !locked ? `<button data-deck="rx" data-a="rxEvade" data-id="${t.id}" ${t.actions < 1 ? 'disabled' : ''}>🛡️ Evade</button>` : ''}${deckStepBtn(t, locked)}<button class="${locked ? '' : 'pri'}" data-deck="lock">${locked ? 'Unlock' : 'Lock in'}</button></div>` : ''}
       <div class="deckMapBox"><canvas id="deckMap"></canvas></div>${deckRollHTML(t)}${rxHTML(t, true)}
-      ${atkTabsHTML(t, true)}${atks.map((k, ki) => !atkInTab(t, k, deckAtkTab) ? '' : `<div class="deckRow"><div class="grow"><b>${esc(k.name)}</b>${k.fromSkill ? ` <span class="tag atk">R${k.rank}</span>` : ''}${k.viaItem ? ` <span class="tag">✨ ${esc(k.from)} · no Mana</span>` : ''}${k.wname ? ` <span class="tag">${esc(k.wname)}</span>` : ''}<div class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)} ${esc(k.type || '')} · ${rangeLabel(k)}${k.untrained ? ' · untrained (Disadvantage)' : ''}</div></div><button data-deck="ping" data-ki="${ki}" data-text="I attack with ${esc(k.name)}">I attack</button></div>`).join('') || '<div class="muted">No attacks.</div>'}
-      <div class="row chips" style="margin-top:8px">${['I move', 'I use an item', 'I attack'].map(x => `<button class="sm" data-deck="ping" data-text="${x}">${x}</button>`).join('')}</div>`;
+      ${atkTabsHTML(t, true)}${atks.map((k, ki) => !atkInTab(t, k, deckAtkTab) ? '' : `<div class="deckRow"><div class="grow"><b>${esc(k.name)}</b>${k.fromSkill ? ` <span class="tag atk">R${k.rank}</span>` : ''}${k.viaItem ? ` <span class="tag">✨ ${esc(k.from)} · no Mana</span>` : ''}${k.wname ? ` <span class="tag">${esc(k.wname)}</span>` : ''}<div class="muted small">+${num(k.hit)} to hit · ${esc(k.dmg)} ${esc(k.type || '')} · ${rangeLabel(k)}${k.untrained ? ' · untrained (Disadvantage)' : ''}</div></div><button data-deck="ping" data-ki="${ki}" data-text="I attack with ${esc(k.name)}">I attack</button></div>`).join('') || '<div class="muted">No attacks.</div>'}`;
   } else if (deckTab === 'skills') body = (effectiveSkills(t) || []).map(s => { const d = skillDef(s.name); return `<div class="deckRow"><div class="grow"><b>${esc(s.name)}</b> <span class="tag ${d && d.kind === 'attack' ? 'atk' : 'util'}">R${s.rank}</span>${s.mark ? ' <span class="advPend" title="You used this Skill: it gets a Skill Advancement roll (d20 ≥ Rank → +1 Rank) at the next Advancement check">📈 Advancement roll pending</span>' : ''}${s.from ? ` <span class="muted small">from ${esc(s.from)}</span>` : ''}
       <div class="muted small">${esc(String(d ? d.r1 : '').split('\n').join(' ').slice(0, 120))}</div></div>${d && !d.passive ? `<button class="sm" data-deck="ping" data-text="I use ${esc(s.name)}">Use</button>` : '<span class="muted small">passive</span>'}</div>`; }).join('');
   else if (deckTab === 'spells') body = (effectiveSpells(t) || []).map(s => { const d = spellDef(s.name); return `<div class="deckRow"><div class="grow"><b>${esc(s.name)}</b> <span class="tag spell">R${s.rank}${d && d.mana ? ' · ' + esc(d.mana) + ' MP' : ''}</span>${s.viaItem ? ` <span class="muted small">from ${esc(s.from)} · no Mana · doesn't level up</span>` : ''}${!s.viaItem && ((t.spells || []).find(x => x.name === s.name) || {}).mark ? ' <span class="advPend" title="You used this Spell: it gets a Skill Advancement roll (d20 ≥ Rank → +1 Rank) at the next Advancement check">📈 Advancement roll pending</span>' : ''}<div class="muted small">${esc(String(d ? d.r1 : '').split('\n').join(' ').slice(0, 120))}</div></div><button class="sm" data-deck="ping" data-text="I cast ${esc(s.name)}">Cast</button></div>`; }).join('') || '<div class="muted">No spells.</div>';
@@ -5919,8 +5813,7 @@ function deckHTML() {
       <div class="row chips">${(t.buffs || []).map(b => `<span class="chip buff" data-tip="b:${esc(b.name)}">${esc(b.name)}</span>`).join('')}${t.debuffs.map(d => `<span class="chip" data-tip="d:${esc(d.name)}">${esc(d.name)}${d.stacks > 1 ? ' ×' + d.stacks : ''}</span>`).join('')}</div></div>
     <div class="tiles"><div class="tile"><span>Evade</span><b>+${statMod(st(t, 'dex')) + gearMod(t, 'evade')}</b></div><div class="tile"><span>DR</span><b>${drOf(t)}</b></div><div class="tile"><span>Move</span><b>${t.move} ft</b></div><div class="tile"><span>${c.active ? 'Round' : 'Mode'}</span><b>${c.active ? (c.round ? rShow() : 'S') : state.mode === 'explore' ? 'Explore' : 'Battle'}</b>${c.active && c.round ? `<i>${STEP_SHORT[c.step]}</i>` : ''}</div></div>
     <div class="subtabs">${tabs.map(([k, l]) => `<button class="${deckTab === k ? 'on' : ''}" data-deck="tab" data-id="${k}">${l}</button>`).join('')}</div>
-    <div class="deckBody">${body}</div>
-    <div class="row" style="margin-top:10px"><input id="deckMsg" class="grow" placeholder="Tell the GM something…" autocomplete="off"><button data-deck="say">Send</button></div>`;
+    <div class="deckBody">${body}</div>`;
 }
 function renderDeck() { if (!IS_DECK) return; const el = $('#deckApp'), a = document.activeElement, keep = a && a.id === 'deckMsg' ? a.value : null; el.innerHTML = deckHTML(); if (keep !== null) { const i = $('#deckMsg'); i.value = keep; i.focus(); } }
 function deckClick(e) {
@@ -6103,14 +5996,6 @@ function spawnZone(caster, target, name, spec) {
   const z = { id: uid(), name, shape: spec.shape, ft: spec.ft, rounds: spec.rounds, attach: spec.attach, scene: state.mode,
     x: tokCenter(tg).x, y: tokCenter(tg).y, sx: tokCenter(caster).x, sy: tokCenter(caster).y, color: v.color, hide: !!(caster.hidden || tg.hidden) };
   state.zones.push(z); return `${name}: ${spec.shape === 'aura' ? 'aura on ' + tg.name : spec.shape + (spec.ft ? ' ' + spec.ft + ' ft' : '')} for ${spec.rounds < 0 ? 'until removed' : spec.rounds + ' rounds'}.`;
-}
-function zonesHTML() {
-  const zs = (state.zones || []).filter(z => z.scene === state.mode);
-  return `<div class="sec"><h3>Spell zones</h3>${zs.length ? zs.map(z => `<div class="arow"><span class="dot" style="background:${esc(z.color)}"></span><b class="grow" data-tip="p:${esc(z.name)}">${esc(z.name)}</b>
-      <span class="muted small">${z.shape}${z.ft ? ' ' + z.ft + ' ft' : ''}${z.attach && tok(z.attach) ? ' on ' + esc(tok(z.attach).name) : ''}</span>
-      <button class="sm" data-act="zoneRounds" data-id="${z.id}|-1">−</button><b>${z.rounds < 0 ? '∞' : z.rounds + 'r'}</b><button class="sm" data-act="zoneRounds" data-id="${z.id}|1">+</button><button class="sm warn" data-act="zoneDel" data-id="${z.id}">✕</button></div>`).join('')
-    : '<div class="muted small">None. Lasting spells (walls, fogs, auras) appear here when cast from the Hotlist, or place one from a spell in the Library.</div>'}
-    <label class="small"><input type="checkbox" data-fxsound ${fxSoundOn() ? 'checked' : ''}> Play roll chimes on this screen</label></div>`;
 }
 
 /* ----- Drawing loop ----- */
@@ -6388,14 +6273,6 @@ function playChime(level) {
 
 /* ----- Light effects: flicker / pulse / strobe / steady (old app's light animation modes) ----- */
 const LIGHT_FX = [['flicker', '🔥 Flicker'], ['pulse', '🔮 Pulse'], ['strobe', '⚡ Strobe'], ['steady', '💡 Steady']];
-const lightFxOf = L => L.fx || (/^#(ffb057|ff8a3d|ffb347|ff6a00)$/i.test(L.color || '') || L.prop || L.obj ? 'flicker' : /^#(46d9d2|5dffb0|b07bff)$/i.test(L.color || '') ? 'pulse' : 'steady');
-function lightAnimSVG(L, r) {
-  const k = lightFxOf(L), seed = (String(L.id || '').charCodeAt(1) || 3) % 7;
-  if (k === 'flicker') return `<animate attributeName="r" values="${[1, 1.035, .985, 1.02, .97, 1.03, 1].map(v => (v * r).toFixed(1)).join(';')}" dur="${(.9 + seed * .07).toFixed(2)}s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.9;1;.94;.86;1" dur="${(.7 + seed * .05).toFixed(2)}s" repeatCount="indefinite"/>`;
-  if (k === 'pulse') return `<animate attributeName="r" values="${(r * .92).toFixed(1)};${(r * 1.06).toFixed(1)};${(r * .92).toFixed(1)}" dur="2.8s" repeatCount="indefinite"/><animate attributeName="opacity" values=".72;1;.72" dur="2.8s" repeatCount="indefinite"/>`;
-  if (k === 'strobe') return `<animate attributeName="opacity" values="1;1;.45;1;1;.5;1" keyTimes="0;.3;.34;.5;.8;.84;1" dur="${(.55 + seed * .05).toFixed(2)}s" repeatCount="indefinite"/>`;
-  return '';
-}
 
 /* ----- Actions & hooks ----- */
 function fxAct(name, id) {
@@ -8058,14 +7935,11 @@ function surpriseAttack(c) {
 function envAct(name, id) {
   if (name === 'mobEdge') { const [mid, v] = id.split('|'); mutate(() => { const m = tok(mid); if (m) { m.edge = v === 'normal' ? 'none' : v; log(`${m.name}: ${v === 'adv' ? 'Advantage' : v === 'dis' ? 'Disadvantage' : 'no edge'} from the environment.`); } }); return true; }
   if (name === 'ambient') { mutate(() => { state.fog.ambient = id; state.fog.darkPct = id === 'dark' ? 100 : id === 'dim' ? 50 : 0; /* v.0430: keep the Darkness slider in step */ log(`Map light set to ${AMBIENT.find(a => a[0] === id)[1].slice(3)}.`); }); return true; }
-  if (name === 'tokFlag') { const [tid, k] = id.split('|'); mutate(() => { const t = tok(tid); if (t) t[k] = !t[k]; }); return true; }
   return false;
 }
-function envFlagsHTML(t) {
-  const c = state.combat, lv = state.mode === 'combat' ? lightOf(t) : 'bright';
-  const chip = (k, on, label, tip) => `<button class="sm ${on ? 'pri' : ''}" data-act="tokFlag" data-id="${t.id}|${k}" title="${tip}">${label}</button>`;
-  return `<div class="row small envFlags"><span class="muted">${lv === 'bright' ? '☀️ in light' : lv === 'dim' ? '🌘 in dim light' : '🌑 in darkness'}</span>
-    ${chip('highGround', t.highGround, '⛰ High ground', 'Attacks from here roll with Advantage')}${chip('cover', t.cover, '🛡 In cover', 'Ranged attacks at this token roll with Disadvantage')}${chip('darkvision', t.darkvision, '👁 Sees in dark', 'Treats dim light and darkness as lit (some Races and Classes)')}</div>`;
+function envFlagsHTML(t) { // v.0470 cleanup: the High ground / Cover / Sees-in-dark toggles were hidden since table notes 1 (they come from the map, Races, Classes and spells); removed here
+  const lv = state.mode === 'combat' ? lightOf(t) : 'bright';
+  return `<div class="row small envFlags"><span class="muted">${lv === 'bright' ? '☀️ in light' : lv === 'dim' ? '🌘 in dim light' : '🌑 in darkness'}</span></div>`;
 }
 // The map's light, drawn as shading (GM screen and TV).
 /* v.0429 (GM request: more dramatic lighting). Was: a flat shade per square, so light edges were hard steps. Now a smooth
@@ -8831,15 +8705,11 @@ const DEV = (() => { try { let d = sessionStorage.getItem(DEV_KEY); if (!d) { d 
 let deckTgt = '', claimPing = 0;
 const deckTargets = () => { const me = tok(deckClaim()); return state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && (!me || losOK(me, m))); }; // v.0113: only what your crawler can see
 function deckCanAct(t) { const c = state.combat; return !t.dead && t.dying == null && (!c.active || (actPhase() && t.actions > 0)); }
-function deckAtkHTML(t) { // target picker + the Hotlist, above the attack list
+function deckAtkHTML(t) { // the note above the attack list (v.0470 cleanup: the target picker (gone v.0185) and the Hotlist strip (gone v.0217) are removed here at the source)
   const ts = deckTargets(); if (!ts.some(m => m.id === deckTgt)) deckTgt = ts.length === 1 ? ts[0].id : '';
   const why = state.combat.active && !actPhase() ? 'Attacks happen in Step 4 (Act).' : state.combat.active && t.actions < 1 ? 'No Actions left this round.' : '';
-  const hot = (t.hotbar || []).map((h, i) => [h, i]).filter(([h]) => h);
-  return `<div class="deckTgt"><label title="Used by Hotlist spells and skills">🎯 Hotlist target</label><select id="deckTgt"><option value="">${ts.length ? 'Pick a target…' : 'No targets in view'}</option>${ts.map(m => `<option value="${m.id}" ${deckTgt === m.id ? 'selected' : ''}>${esc(m.name)}${m.hb != null ? ` (${m.hb}% HB)` : ''}</option>`).join('')}</select></div>
-    ${why ? `<div class="muted small">${why}</div>` : ''}
-    ${hot.length ? `<div class="deckHot"><div class="muted small">⚡ Hotlist</div><div class="row chips">${hot.map(([h, i]) => `<button class="sm" data-deck="hot" data-k="${i}" ${deckCanAct(t) ? '' : 'disabled'} title="${h.type === 'spell' ? 'Cast (1 Action)' : h.type === 'skill' ? 'Use the Skill' : 'Use the item (1 Action)'}">${h.type === 'spell' ? '🔮' : h.type === 'skill' ? '🛠️' : '🧪'} ${esc(h.ref && h.type === 'item' ? ((itemOf(t, h.ref) || {}).name || '?') : h.ref)}</button>`).join('')}</div></div>` : ''}`;
+  return why ? `<div class="muted small">${why}</div>` : '';
 }
-document.addEventListener('change', e => { if (e.target && e.target.id === 'deckTgt') deckTgt = e.target.value; });
 function deckSend(kind, extra) { playerRequest(kind, deckClaim(), { dev: DEV, ...extra }); }
 if (IS_DECK) document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-deck]'); if (!b || b.disabled) return;
@@ -9149,7 +9019,6 @@ function elevOf(t) { // the highest square under a token (a big token standing o
   for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) h = Math.max(h, elevAt(x0 + i, y0 + j));
   return h === -Infinity ? 0 : h;
 }
-const elevFt = t => elevOf(t) * ELEV_FT;
 const freeClimber = t => !!(t && (t.climber || t.flying || (t.kind === 'mob' && /flight|flying|\bfly\b|wall cling|climb/i.test(t.notes || '')) || (t.pet && (t.pet.abilities || []).some(a => a === 'fly')) ||
   (t.kind === 'crawler' && typeof rcFind === 'function' && [rcFind('race', t.race), rcFind('cls', t.cls)].some(d => d && /climb move|innate climb|flight|can fly/i.test((d.f || []).join(' '))))));
 
@@ -9207,10 +9076,6 @@ function renderElev() {} // the 3D height view was retired in v.0042; height is 
 function elevStyle(t) { if (!hasElev()) return ''; const h = elevOf(t); return h ? `;translate:0 ${-liftPx(h, state.map.cell)}px` : ''; }
 function elevBadge(t) { if (!hasElev()) return ''; const h = elevOf(t); return h ? `<span class="elevTag ${h < 0 ? 'down' : ''}">${h > 0 ? '▲' : '▼'}${Math.abs(h) * ELEV_FT}</span>` : ''; }
 renderBoard = (orig => function (...a) { const r = orig(...a); try { renderElev(); if (!hasElev()) { const g = $('#grid'); if (g) g.style.display = state.map.showGrid ? 'block' : 'none'; } } catch (e) { console.error(e); } return r; })(renderBoard);
-envFlagsHTML = (orig => function (t) {
-  const h = orig(t), chip = `<button class="sm ${freeClimber(t) ? 'pri' : ''}" data-act="tokFlag" data-id="${t.id}|climber" title="Climb, fly or levitate: height changes cost no extra Move">🧗 Climb/Fly</button>${hasElev() && elevOf(t) ? `<span class="muted small">${elevOf(t) > 0 ? '▲' : '▼'} ${Math.abs(elevFt(t))} ft</span>` : ''}`;
-  return h.replace(/<\/div>\s*$/, chip + '</div>');
-})(envFlagsHTML);
 function elevAct(name, id) {
   if (name === 'elevMode') { elevUI.mode = id; renderBoard(); renderChrome && renderChrome(); return true; }
   if (name === 'elevClear') { if (!confirm('Flatten every square on this map?')) return true; mutate(() => { state.fog.elev = {}; state.fog.elevFine = {}; }); return true; }
@@ -9591,9 +9456,6 @@ inspectCrawler = (orig => function (t) {
   return orig(t) + `<div class="sec"><h3>Hotlist</h3><div class="hotbar">${t.hotbar.map((x, i) => hotSlotHTML(t, x, i)).join('')}</div>
     <div class="muted small" style="margin-top:4px">Cast a Spell or use an item = 1 Action. Spells must be here to be cast.</div></div>`;
 })(inspectCrawler);
-envFlagsHTML = (orig => function (t) { // high ground, cover, darkvision and climbing now come from the map, Races, Classes and spells
-  return orig(t).replace(/<button[^>]*data-act="tokFlag"[^>]*\|(highGround|cover|darkvision|climber)"[^>]*>[^<]*<\/button>/g, '');
-})(envFlagsHTML);
 envMods = (orig => function (c, b, a) { return orig(c && (c.highGround || c.cover) ? { ...c, highGround: false } : c, b && b.cover ? { ...b, cover: false } : b, a); })(envMods);
 
 // ===== Random Race & Class =====
@@ -10676,7 +10538,6 @@ function toBoard(e) { const r = wrap.getBoundingClientRect(); return { x: (e.cli
 wrap.addEventListener('pointerdown', e => {
   if (e.target.closest('#phaseBar') || e.target.closest('#pbChips') || e.target.closest('#maptools')) return;
   if (propsPointerDown(e)) return;
-  if (rulerDown(e)) return;
   if (objPointerDown(e)) return;
   if (boardMode && [...LINE_KINDS, 'door', 'light'].includes(boardMode.kind) && !IS_PLAYER && (e.button === 0 || e.button === 2)) { geomClick(e, e.button === 2); return; }
   if (boardMode && boardMode.kind === 'paint' && !IS_PLAYER && (e.button === 0 || (e.button === 2 && (boardMode.brush === 'safe' || boardMode.brush === 'rough' || boardMode.brush === 'elev' || boardMode.brush === 'water')))) { paintErase = e.button === 2; elevStroke = new Set(); paintSnap = JSON.stringify(state); painting = true; paintAt(e); wrap.setPointerCapture(e.pointerId); return; }
@@ -10732,7 +10593,6 @@ wrap.addEventListener('pointermove', e => {
   if (painting) { paintAt(e); return; }
   if (boardMode && boardMode.kind === 'paint') return;
   if (propsPointerMove(e)) return;
-  if (rulerMove(e)) return;
   if (objPointerMove(e)) return;
   if (boardMode && boardMode.kind === 'props') return;
   if (boardMode) { if (boardMode.dragging && Math.hypot(e.clientX - boardMode.startX, e.clientY - boardMode.startY) > 6) boardMode.movedOnce = true; const b = toBoard(e), m = state.map; boardMode.hover = { x: (b.x - m.offX) / m.cell, y: (b.y - m.offY) / m.cell }; if (!boardMode.dragging || Math.hypot(e.clientX - boardMode.startX, e.clientY - boardMode.startY) > 6) dragRender(); return; }
@@ -10752,7 +10612,6 @@ wrap.addEventListener('pointermove', e => {
 });
 function endPointer(e) {
   if (propsPointerUp()) return;
-  if (rulerUp()) return;
   if (objPointerUp()) return;
   if (painting) { painting = false; pushUndo(paintSnap); commit(); return; }
   if (drag && drag.partyTok) {
@@ -10795,7 +10654,7 @@ function endPointer(e) {
 wrap.addEventListener('pointerup', endPointer);
 wrap.addEventListener('pointercancel', endPointer);
 wrap.addEventListener('contextmenu', e => {
-  e.preventDefault(); if (boardMode && ['paint', 'wall', 'door', 'light', 'props', 'ruler', 'object'].includes(boardMode.kind)) return;
+  e.preventDefault(); if (boardMode && ['paint', 'wall', 'door', 'light', 'props', 'object'].includes(boardMode.kind)) return;
   if (e.target.closest('.obj')) return;
   const el = e.target.closest('.token');
   if (el && !IS_PLAYER) mutate(() => { state.sel.target = el.dataset.id; if (state.sel.attacker === el.dataset.id) state.sel.attacker = null; });
@@ -11009,8 +10868,6 @@ function deckInvHTML(t, safe) {
   const c = state.combat, can = deckCanAct(t), crew = state.tokens.filter(x => x.kind === 'crawler' && x.id !== t.id && !x.dead);
   const onBar = id => t.hotbar.some(x => x && x.type === 'item' && x.ref === id), eqIds = equippedIds(t), q = low(deckInvQ);
   const cost = s => c.active ? ` <span class="muted small">· ${s}</span>` : '';
-  const hot = (t.hotbar || []).map((h, i) => { if (!h) return `<span class="chip muted">${i + 1} · empty</span>`; const it = h.type === 'item' ? itemOf(t, h.ref) : null;
-    return `<span class="chip">${i + 1} · ${h.type === 'spell' ? '🔮' : h.type === 'skill' ? '🛠️' : '🧪'} ${esc(it ? it.name + (it.consumable ? ` ×${it.qty}` : '') : h.ref)}<button data-inv="unhot" data-slot="${i}" title="Take it off the Hotlist" aria-label="Remove">✕</button></span>`; }).join('');
   const rowHTML = i => {
     const eq = eqIds.includes(i.id), bar = onBar(i.id), u = i.consumable ? itemUse(i) : null, worn = i.slot !== 'none' && i.slot !== 'hand';
     const btn = [];
@@ -11037,7 +10894,6 @@ function deckInvHTML(t, safe) {
   const near = state.mode === 'combat' ? (state.drops || []).filter(dp => distFt(t, { x: dp.x, y: dp.y, size: 1 }) <= 5) : [];
   const t0 = t.potions || {};
   return `<div class="row chips"><span class="tag">🪙 ${num(t.gold).toLocaleString()} gold</span><span class="tag">🧩 ${num(t.junk)} Misc. Junk</span>${num(t.statPts) ? `<span class="tag util">⬆ ${t.statPts} Stat points (spend in a saferoom)</span>` : ''}<span class="tag" title="Lifetime limit: 2 of each (p. 226)">🧪 Stat potions ${num(t0.stat)}/2 · Skill potions ${num(t0.skill)}/2</span></div>
-    <div class="muted small" style="margin-top:6px">⚡ Hotlist (10 slots)${c.active ? ' · putting something on it costs 1 Action' : ''}</div><div class="row chips">${hot}</div>
     ${near.length ? `<div class="deckCall"><b>On the ground</b><span class="grow">${near.map(dp => `${esc(dp.item.name)} <button class="sm" data-inv="pickup" data-drop="${dp.id}">Pick up${c.active ? ' (Step)' : ''}</button>`).join(' ')}</span></div>` : ''}
     <div class="row" style="margin-top:6px"><input id="deckInvQ" class="grow" placeholder="Search your Inventory…" value="${esc(deckInvQ)}" autocomplete="off"></div>
     ${rows || '<div class="muted">Nothing here.</div>'}
@@ -11568,7 +11424,7 @@ const GM_TOURS = [
     { sel: '#topbar .tb-clock', t: 'Collapse clock and rest', x: 'Time until the floor collapses. +1h lets an hour pass; 💤 Rest runs short, long or full-day rests for crawlers in a saferoom.' },
     { sel: '#topbar details[data-menu="tools"] .tb-drop', go: tourMenu('tools'), t: 'GM Tools', x: 'Crawler wizard, Mob Builder, loot boxes, advancement, crafting, shops and the campaign deck. Saving, the TV window and player decks are down here too.' },
     { sel: '#topbar details[data-menu="toggles"] .tb-drop', go: tourMenu('toggles'), t: 'Toggles and house rules', x: 'Grid, fog, animations and the optional house rules. Anything marked "house rule" is off the book; leave it OFF for rules as written.' },
-    { sel: '#maptools', t: 'Map tools', x: 'Select, walls, windows, doors, lights, height, water, props and the ruler. ⌖ Fit frames the whole map.' },
+    { sel: '#maptools', t: 'Map tools', x: '✏️ Edit opens the map generator; 🛠 Advanced edit has walls, windows, doors, lights, height, water, props and fog.' },
     { sel: '#wrap', t: 'The board', x: 'Tokens live here. Click one to inspect it and drag it to move; in combat its reachable area is shown as it moves.' },
     { sel: ['#dock', '#topbar [data-act="toggleDeck"]'], t: 'The GM Deck', x: 'The strip along the bottom: everyone in the scene at a glance, plus quick Search, Sneak, Parley and other checks while exploring. 🛠️ GM Deck in the top bar shows or hides it.' },
     { sel: '#tabs', t: 'Side tabs', x: 'Inspect, Tools (combat and checks), Tokens, Sheet, Bestiary, Objects, Library, Map, Assets and Session (online play).' },
@@ -13171,59 +13027,6 @@ handleRequest = (orig => function (m) {
   return orig(m);
 })(handleRequest);
 
-/* ---------- v.0078: ⚔️ Weapon Maker (GM Tools) — make a weapon, give it to a crawler (equipped if they want), keep it for later ----------
-   A weapon is a Hand item that unlocks an Attack Skill while held (the Skill sets its damage), with optional To hit / Damage bonuses. */
-let wmUI = { name: '', skill: '', hands: '1', hit: 0, dmg: 0, weight: 0, notes: '', to: '', equip: true, keep: true };
-function wmHTML() {
-  const u = wmUI, atk = CATALOG.skills.filter(d => d.kind === 'attack' && !d.passive), crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead);
-  const guess = !u.skill && u.name.trim() ? guessWeaponSkill(u.name) : '', lib = state.weaponLib || [];
-  const sk = CATALOG.skills.find(d => low(d.n) === low(u.skill || guess));
-  return `<h3 style="margin-top:0">⚔️ Weapon Maker</h3>
-    <div class="grid2" style="margin-top:0">
-      <div><label>Name</label><input data-wm="name" value="${esc(u.name)}" placeholder="e.g. Rebar Club, Mall Cop Taser"></div>
-      <div><label>Attack Skill it uses</label><select data-wm="skill"><option value="">${guess ? `Auto: ${esc(guess)}` : '— pick one —'}</option>${atk.map(d => `<option ${low(d.n) === low(u.skill) ? 'selected' : ''}>${esc(d.n)}</option>`).join('')}</select></div>
-      <div><label>Hands</label><select data-wm="hands"><option value="1" ${u.hands === '1' ? 'selected' : ''}>1 hand</option><option value="2" ${u.hands === '2' ? 'selected' : ''}>2 hands</option></select></div>
-      <div><label>Weight (lb)</label><input type="number" min="0" data-wm="weight" value="${num(u.weight)}"></div>
-      <div><label>To hit bonus</label><input type="number" data-wm="hit" value="${num(u.hit)}"></div>
-      <div><label>Damage bonus</label><input type="number" data-wm="dmg" value="${num(u.dmg)}"></div></div>
-    ${sk ? `<div class="muted small" style="margin:6px 0">${esc(sk.n)}: ${esc((sk.r1 || sk.eff || '').split('\n')[0].slice(0, 160))}</div>` : ''}
-    <div class="row" style="margin-top:6px"><input class="grow" data-wm="notes" placeholder="Notes (shown on the item)" value="${esc(u.notes)}"></div>
-    <div class="row" style="margin-top:6px"><label>Give to</label><select data-wm="to"><option value="">— nobody yet —</option>${crew.map(t => `<option value="${t.id}" ${u.to === t.id ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>
-      <label><input type="checkbox" data-wm="equip" ${u.equip ? 'checked' : ''}> Equip it</label><label><input type="checkbox" data-wm="keep" ${u.keep ? 'checked' : ''}> Keep in my weapon list</label></div>
-    <div class="row" style="margin-top:8px"><span class="grow"></span><button class="pri" data-act="wmMake" ${u.name.trim() && (u.skill || guess) && (u.to || u.keep) ? '' : 'disabled'}>${u.to ? 'Make and give' : 'Make'}</button></div>
-    ${lib.length ? `<div class="sec" style="margin-top:10px"><h3>My weapons</h3>${lib.map((w, i) => `<div class="row small"><span class="grow"><b>${esc(w.name)}</b> <span class="muted">${esc(w.skill)} · ${num(w.hands) === 2 ? '2 hands' : '1 hand'}${num(w.mods.hit) ? ` · ${num(w.mods.hit) > 0 ? '+' : ''}${num(w.mods.hit)} to hit` : ''}${num(w.mods.dmg) ? ` · ${num(w.mods.dmg) > 0 ? '+' : ''}${num(w.mods.dmg)} dmg` : ''}</span></span>
-      <select data-wmgive="${i}"><option value="">Give to…</option>${crew.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select><button class="sm warn" data-act="wmDrop" data-id="${i}" title="Remove from the list">✕</button></div>`).join('')}</div>` : ''}`;
-}
-const wmOpen = () => openModal(wmHTML());
-function wmItem(w) { return normItem({ id: uid(), name: w.name, slot: 'hand', skill: w.skill, hands: num(w.hands) === 2 ? 2 : 1, weight: num(w.weight), notes: w.notes || '', mods: { ...(w.mods || {}) } }); }
-function wmGive(t, w, equip) {
-  const it = wmItem(w); if (num(it.weight) > liftLimit(t)) { toast(`${t.name} can only lift ${liftLimit(t)} lbs.`); return false; }
-  t.inventory.push(it); log(`⚔️ ${t.name} receives ${it.name}.`);
-  if (equip) { if (gearChangeOK(t, it.id, true)) log(equipItem(t, it.id)); else log(`${it.name} goes in ${t.name}'s Inventory (couldn't equip it right now).`); }
-  return true;
-}
-act = (orig => function (name, id, el) {
-  if (name === 'wmOpen') { wmOpen(); return; }
-  if (name === 'wmMake') {
-    const u = wmUI, w = { name: u.name.trim().slice(0, 60), skill: u.skill || guessWeaponSkill(u.name), hands: u.hands, weight: num(u.weight), notes: u.notes.trim(), mods: { hit: num(u.hit), dmg: num(u.dmg) } };
-    if (!w.name || !w.skill) return toast('Give it a name and an Attack Skill.');
-    const t = tok(u.to);
-    mutate(() => { if (u.keep) (state.weaponLib = state.weaponLib || []).push(w); if (t) wmGive(t, w, u.equip); });
-    toast(t ? `⚔️ ${t.name} has ${w.name}${u.equip ? ' in hand' : ''}.` : `⚔️ ${w.name} saved to your weapon list.`);
-    wmUI = { ...wmUI, name: '', skill: '', hit: 0, dmg: 0, weight: 0, notes: '' }; wmOpen(); return;
-  }
-  if (name === 'wmDrop') { mutate(() => { (state.weaponLib || []).splice(num(id), 1); }); wmOpen(); return; }
-  return orig(name, id, el);
-})(act);
-document.addEventListener('change', e => {
-  const el = e.target; if (!el.closest || !el.closest('#modal')) return;
-  if (el.dataset.wm) { const k = el.dataset.wm; wmUI[k] = el.type === 'checkbox' ? el.checked : el.value; setTimeout(wmOpen, 0); return; } // after the blur, so the form isn't rebuilt mid-event
-  if (el.dataset.wmgive) { const w = (state.weaponLib || [])[num(el.dataset.wmgive)], t = tok(el.value); if (!w || !t) return;
-    mutate(() => { wmGive(t, w, true); }); toast(`⚔️ ${t.name} has ${w.name} in hand.`); setTimeout(wmOpen, 0); }
-});
-document.addEventListener('input', e => { const el = e.target; if (!el.closest || !el.closest('#modal') || !el.dataset.wm || el.type === 'checkbox' || el.tagName === 'SELECT') return;
-  wmUI[el.dataset.wm] = el.value; const b = $('#modal [data-act="wmMake"]'); if (b) { const g = !wmUI.skill && wmUI.name.trim() ? guessWeaponSkill(wmUI.name) : ''; b.disabled = !(wmUI.name.trim() && (wmUI.skill || g) && (wmUI.to || wmUI.keep)); } });
-
 /* ---------- v.0078: Spells advance like Skills; the deck shows which Skills and Spells are waiting for an Advancement roll ---------- */
 markSkill = (orig => function (c, label) {
   orig(c, label); if (!c || c.kind !== 'crawler' || !label) return;
@@ -13250,7 +13053,6 @@ deckHTML = (orig => function () {
   const sk = (t.skills || []).filter(s => s.mark), sp = (t.spells || []).filter(s => s.mark), n = sk.length + sp.length; if (!n) return h;
   h = h.replace('data-deck="tab" data-id="skills">🛠️ Skills</button>', `data-deck="tab" data-id="skills">🛠️ Skills${sk.length ? `<span class="advDot">${sk.length}</span>` : ''}</button>`)
        .replace('data-deck="tab" data-id="spells">🔮 Spells</button>', `data-deck="tab" data-id="spells">🔮 Spells${sp.length ? `<span class="advDot">${sp.length}</span>` : ''}</button>`);
-  if (deckTab === 'skills' || deckTab === 'spells') h = h.replace('<div class="subtabs">', `<div class="advBar">📈 Waiting for an Advancement roll: ${[...sk.map(s => esc(s.name)), ...sp.map(s => '✦ ' + esc(s.name))].join(', ')}. The GM rolls these at the next Skill Advancement check.</div><div class="subtabs">`);
   return h;
 })(deckHTML);
 
@@ -16618,31 +16420,6 @@ renderRollOverlay = (orig => function () {
   try { const up = !!state.roll && getComputedStyle($('#rollCard')).display !== 'none'; document.body.classList.toggle('rollUp', up); } catch (e) {}
   return r;
 })(renderRollOverlay);
-/* ---------- v.0157 TEMPORARY (GM request, for testing): 🎯 Test Nat 20 on the GM's roll card ----------
-   Turns the open roll's kept die (or the first Evade row's) into a 20 and replays it like a reroll on every screen, so you can
-   watch the Natural 20 finish. It doesn't spend AI Favor. Delete this file to remove the button. */
-rollControlsHTML = (orig => function () {
-  const h = orig.apply(this, arguments), r = state.roll; if (!r || IS_PLAYER) return h;
-  const btn = `<div class="row rcTest"><button class="sm" data-act="testNat20" title="Testing: make the kept die a 20 and replay it">🎯 Test Nat 20</button></div>`;
-  return h ? h.replace('<div class="rcCtl">', '<div class="rcCtl">' + btn) : `<div class="rcCtl">${btn}</div>`;
-})(rollControlsHTML);
-act = (orig => function (name, id, el) {
-  if (name !== 'testNat20') return orig.apply(this, arguments);
-  const r = state.roll; if (!r) return;
-  mutate(() => {
-    if (r.batch) {
-      const k = (r.items || []).find(x => state.evades[x]), e = k && state.evades[k]; if (!e) return false;
-      const i = Math.max(0, e.dice.indexOf(e.nat)), was = e.dice[i]; e.dice = e.dice.slice(); e.dice[i] = 20; e.nat = 20; e.total = 20 + num(e.mod); e.tier = tierOf(e.nat, e.total, e.dc);
-      let slot = 0; for (const x of r.items) { if (x === k) break; slot += ((state.evades[x] || {}).dice || []).length; }
-      r.rerollPick = { slot: slot + i, key: k, n: uid(), was, now: 20 };
-    } else {
-      const i = Math.max(0, r.dice.indexOf(r.kept)), was = r.dice[i]; r.dice = r.dice.slice(); r.dice[i] = 20; r.kept = r.nat = 20;
-      r.total = 20 + num(r.mod) + (r.intervene || []).reduce((a, b) => a + num(b.v), 0); if (r.revealed) r.tier = tierOf(r.nat, r.total, r.dc);
-      r.rerollPick = { slot: i, n: uid(), was, now: 20 };
-    }
-    log('🎯 (test) The kept die is set to a Natural 20.');
-  });
-})(act);
 /* ---------- v.0159 (GM request): Step 0: Setup — every fight opens here ----------
    Starting combat (button, encounter, spotted sneak, reveal) now lands on Step 0: Setup instead of Step 1: Declare, so the GM
    can place, reveal and wake Mobs first. Moving on (Declare ▸, or Surprise round ▸ for a surprise) checks who can see whom and
@@ -16961,12 +16738,7 @@ function rxAttentionDeck() {
     if (b.disabled) return; const box = b.closest('.rxBox'); if (box) { rxGlow(box); any = true; } });
   if (any && deckTab !== 'combat') rxGlow(document.querySelector('#deckApp [data-deck="tab"][data-id="combat"]'));
 }
-function rxAttentionGM() {
-  if (IS_PLAYER) return;
-  document.querySelectorAll('#side [data-act="evadeAll"]').forEach(b => { const t = tok(b.dataset.id); if (t && rxMustReact(t)) rxGlow(b.closest('.sec')); });
-}
 renderDeck = (orig => function () { const r = orig.apply(this, arguments); try { rxAttentionDeck(); } catch (e) {} return r; })(renderDeck);
-renderSide = (orig => function () { const r = orig.apply(this, arguments); try { rxAttentionGM(); } catch (e) {} return r; })(renderSide);
 document.head.insertAdjacentHTML('beforeend', `<style>
   @keyframes rxNeedGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,0), 0 0 0 0 rgba(245,158,11,0) }
     50% { box-shadow: 0 0 0 2px rgba(245,158,11,.38), 0 0 16px 2px rgba(245,158,11,.22) } }
@@ -17184,8 +16956,7 @@ if (!IS_PLAYER) {
   document.addEventListener('pointerup', () => { if (dragP) { dragP = null; evpSave(); } });
 }
 act = (orig => function (name) { if (name === 'evpShow') { delete evp.hidden; evp.min = false; return renderEvadePop(); } return orig.apply(this, arguments); })(act);
-// the glow now lives in the pop-up
-rxAttentionGM = function () {};
+// the GM's glow lives in the pop-up (v.0470 cleanup: the old side-panel glow is removed from 1396)
 document.head.insertAdjacentHTML('beforeend', `<style>
   #evadePop { position: fixed; z-index: 60; width: 380px; max-width: calc(100vw - 16px); max-height: 70vh; display: flex; flex-direction: column;
     background: rgba(12,16,26,.97); border: 1px solid rgba(245,158,11,.6); border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.55); overflow: hidden }
@@ -17371,13 +17142,11 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .abPop { margin-top: 6px } .abPop > .rxBox { margin: 0 }
   body.deck .abBtn { width: 58px; height: 58px } body.deck .abBtn .abI { font-size: 25px }
 </style>`);
-/* ---------- v.0179 (GM request, UI package): the potion belt ----------
-   Every potion a crawler carries hangs on a leather belt as an actual bottle (GM Inspect page and the player deck):
-   • colour by kind: Healing red · Mana blue · Antidote green · Stat potions gold · Skill potions teal · anything else pink
-   • size by strength: Standard = small round flask · Good = tall bottle · Supreme / Gold Standard = big ornate flask that glows
-   • ×N for how many; a 🎒 tag when it's still in the pack, not on the Hotlist
-   Hover a bottle for what it does and what it costs. Click: drink it (on the Hotlist, or outside a fight), or Retrieve it to
-   the Hotlist (1 Action in a fight). Healing potions moved off the icon action bar onto the belt. */
+/* ---------- v.0179 (GM request, UI package): potion looks ----------
+   Each potion gets a bottle picture: colour by kind (Healing red · Mana blue · Antidote green · Stat gold · Skill teal · other pink)
+   and size by strength (Standard small round flask · Good tall bottle · Supreme / Gold Standard big ornate flask).
+   v.0470 (GM request, code cleanup): the drawn potion belt itself was retired in v.0457 (the Hotlist is the one action bar);
+   its leftover code is gone. What stays here is used elsewhere: isPotion, the bottle looks (Hotlist icons) and the heal bar filter. */
 const isPotion = i => !!i && i.consumable && !i.lootBox && /potion|elixir|antidote|draught|tonic|philter|refill/i.test(i.name || '');
 function potionLook(i) {
   const n = low(i.name), u = typeof itemUse === 'function' ? itemUse(i) : null, k = u && u.kind;
@@ -17401,61 +17170,9 @@ function bottleSVG(look) {
     <path d="M12 ${look.size === 2 ? 22 : 30} q-3 8 0 16" stroke="#fff" stroke-opacity=".45" stroke-width="2" fill="none" stroke-linecap="round"/>
     ${look.size === 3 ? '<rect x="13" y="16" width="14" height="3" rx="1.5" fill="#fbbf24" stroke="#92400e" stroke-width=".6"/>' : ''}${cork}</svg>`;
 }
-function beltHTML(t, deck) {
-  if (!t || t.kind !== 'crawler' || t.dead) return '';
-  const pots = (t.inventory || []).filter(isPotion); if (!pots.length) return '';
-  const c = state.combat, onBar = id => (t.hotbar || []).some(x => x && x.type === 'item' && x.ref === id);
-  return `<div class="potionBelt" aria-label="Potion belt"><span class="beltBuckle"></span>${pots.map(i => {
-    const look = potionLook(i), hot = onBar(i.id), useNow = hot || !c.active, op = useNow ? 'use' : 'hot';
-    const attr = deck ? `data-inv="${op}" data-id="${i.id}"` : `data-belt="${op}" data-id="${t.id}" data-k="${i.id}"`;
-    return `<button class="beltSlot${look.size === 3 ? ' glow' : ''}${hot ? '' : ' packed'}" ${attr} data-tip="belt:${t.id}|${i.id}" style="--pc:${look.color}">${bottleSVG(look)}
-      <span class="beltQty">×${num(i.qty, 1)}</span>${hot ? '' : '<span class="beltPack">🎒</span>'}</button>`; }).join('')}</div>`;
-}
-// v.0190 (GM request): the belt sits at the bottom: the end of the deck's Combat tab, and the end of a crawler's Inspect page
-renderDeck = (orig => function () {
-  const r = orig.apply(this, arguments); if (!IS_DECK || deckTab !== 'combat') return r;
-  const t = tok(deckClaim()), body = document.querySelector('#deckApp .deckBody'); if (t && body && !body.querySelector('.potionBelt')) body.insertAdjacentHTML('beforeend', beltHTML(t, true));
-  return r;
-})(renderDeck);
-renderSide = (orig => function () {
-  const r = orig.apply(this, arguments); if (IS_PLAYER || tab !== 'inspect') return r;
-  const t = tok(state.sel.attacker), panel = document.getElementById('panel'); if (t && t.kind === 'crawler' && panel && !panel.querySelector('.potionBelt')) panel.insertAdjacentHTML('beforeend', beltHTML(t, false));
-  return r;
-})(renderSide);
-tipHTML = (orig => function (kind, key) {
-  if (kind !== 'belt') return orig.apply(this, arguments);
-  const [tid, iid] = String(key).split('|'), t = tok(tid), i = t && itemOf(t, iid); if (!i) return '';
-  const look = potionLook(i), hot = (t.hotbar || []).some(x => x && x.type === 'item' && x.ref === i.id), c = state.combat;
-  return `<div class="tp-h"><b>${esc(i.name)}</b><span class="tp-tag util">${['', 'Standard', 'Good', 'Supreme'][look.size]} · ${look.label}</span></div>
-    <div class="tp-r1">${esc(tclip(i.notes || 'A potion.', 260))}</div>${tline('Carrying', String(num(i.qty, 1)))}${tline('Cost', c.active ? '1 Action (Use a Hotlist Item)' : 'Free outside a fight')}
-    ${tline('Where', hot ? 'On the Hotlist: ready to drink' : 'In the pack')}<div class="tp-s">${hot || !c.active ? 'Click to drink it.' : 'Click to Retrieve it to the Hotlist (1 Action), then drink it next.'}</div>`;
-})(tipHTML);
-if (!IS_PLAYER) document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-belt]'); if (!b || b.disabled) return;
-  const t = tok(b.dataset.id); if (!t) return;
-  mutate(() => invOp(t, b.dataset.belt, { itemId: b.dataset.k }));
-});
 // healing potions live on the belt now, so the icon action bar keeps heal Spells and non-potion heals (bandages, salves…)
 // (v.0180) on the GM's Inspect page, heal Spells already have their own icon on the attack / Spell bar, so they leave this one too
 healSourcesForBar = (t, deck) => healSources(t).filter(s => { const h = (t.hotbar || [])[s.i]; return !(h && h.type === 'item' && isPotion(itemOf(t, h.ref))) && (deck || !(h && h.type === 'spell')); });
-document.head.insertAdjacentHTML('beforeend', `<style>
-  .potionBelt { position: relative; display: flex; align-items: flex-end; gap: 4px; flex-wrap: wrap; margin: 8px 0 4px; padding: 6px 10px 6px 34px; min-height: 70px;
-    border-radius: 10px; background: linear-gradient(180deg, #7c4a1e 0%, #5b3412 48%, #4a2a0e 100%);
-    box-shadow: inset 0 0 0 1px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.12), 0 3px 8px rgba(0,0,0,.4) }
-  .potionBelt::before { content: ''; position: absolute; inset: 4px 6px; border: 1px dashed rgba(250,204,21,.35); border-radius: 7px; pointer-events: none }
-  .beltBuckle { position: absolute; left: 7px; top: 50%; width: 18px; height: 26px; transform: translateY(-50%); border: 3px solid #d4a017; border-radius: 4px;
-    background: linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.05)); box-shadow: 0 0 0 1px #6b4b00 }
-  .beltSlot { position: relative; display: flex; align-items: flex-end; justify-content: center; min-width: 44px; height: 66px; padding: 0 3px 2px; border: 0; background: transparent; cursor: pointer }
-  .beltSlot::after { content: ''; position: absolute; left: 4px; right: 4px; bottom: 8px; height: 8px; border-radius: 2px; background: rgba(40,22,6,.85); box-shadow: inset 0 1px 0 rgba(255,255,255,.12) } /* the leather loop */
-  .beltSlot .bottle { position: relative; z-index: 0; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); transition: transform .15s }
-  .beltSlot:hover .bottle { transform: translateY(-3px) rotate(-4deg) }
-  .beltSlot.glow .bottle { filter: drop-shadow(0 0 6px var(--pc)) drop-shadow(0 2px 2px rgba(0,0,0,.6)) }
-  .beltSlot.packed .bottle { opacity: .75; filter: grayscale(.25) drop-shadow(0 2px 2px rgba(0,0,0,.6)) }
-  .beltQty { position: absolute; right: 0; bottom: 0; z-index: 2; font: 700 10px var(--hud, monospace); padding: 0 4px; border-radius: 7px; background: rgba(10,14,22,.9); color: #fde68a; border: 1px solid rgba(253,230,138,.45) }
-  .beltPack { position: absolute; left: 0; bottom: 0; z-index: 2; font-size: 11px }
-  body.deck .beltSlot { min-width: 48px }
-  .beltQty { right: -2px }
-</style>`);
 /* ---------- v.0180 (GM request, UI package): every attack, Spell and Skill gets its own icon on the action bar ----------
    GM Inspect (a crawler's attack cards and Spell rows) and the player deck (Combat, Skills and Spells tabs, and the ⚡ Hotlist)
    now show square icon buttons instead of long rows, the same way as the heal / support bar:
@@ -17561,11 +17278,6 @@ renderDeck = (orig => function () {
     const rows = [...document.querySelectorAll('#deckApp .deckBody .deckRow')].filter(row => { const b = row.querySelector('b'); return b && !row.closest('.abPop') && known.has(low(b.textContent.replace(/^\p{Extended_Pictographic}️?\s*/u, '').replace(/\s*\(Spell\)$/i, '').trim())); });
     const groups = new Map(); rows.forEach(c => { if (!groups.has(c.parentNode)) groups.set(c.parentNode, []); groups.get(c.parentNode).push(c); });
     groups.forEach(list => iconize(list, t, deckTab === 'spells' ? 'spl' : deckTab === 'skills' ? 'skl' : 'atk'));
-    // the ⚡ Hotlist chips become icons too (they still work in one tap)
-    document.querySelectorAll('#deckApp .deckHot button[data-deck="hot"]').forEach(b => { const h = (t.hotbar || [])[num(b.dataset.k)]; if (!h || b.classList.contains('abBtn')) return;
-      const it = h.type === 'item' ? itemOf(t, h.ref) : null, name = it ? it.name : h.ref, ic = iconFor(name);
-      b.classList.add('abBtn', 'ic'); const cat = it ? (/heal|health|bandage/i.test(name) ? 'heal' : 'uspell') : iconCat(t, name, crawlerAttacks(t).find(x => x.name.replace(/\s*\(Spell\)$/i, '') === name)); b.setAttribute('style', iconCatStyle(cat)); b.dataset.cat = cat; b.dataset.tip = h.type === 'spell' ? 'p:' + h.ref : h.type === 'skill' ? 'k:' + h.ref : it ? `item:${t.id}|${it.id}` : 'none';
-      b.innerHTML = `<span class="abI${ic.text && !it ? ' txt' : ''}">${it ? (/potion|elixir|antidote/i.test(name) ? '🧪' : '🎒') : esc(ic.glyph)}</span><span class="abL">${esc(name)}</span>`; });
   } } catch (e) { console.warn('deck icon bar', e); }
   return r;
 })(renderDeck);
@@ -17574,7 +17286,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .tp-tag.icCat { background: hsl(var(--ih) var(--is, 50%) 28%); border-color: hsl(var(--ih) var(--is, 50%) 50%); color: #fff }
   .abBtn.ic:hover { border-color: #fbbf24 }
   .abBtn .abI.txt { font: 800 20px var(--hud, system-ui); color: hsl(var(--ih) 80% 85%) }
-  .deckHot .row.chips { gap: 6px } .deckHot .abBtn { margin: 0 }
   .icWrap .abPop > .atkCard, .icWrap .abPop > .deckRow { margin: 0 }
 </style>`);
 document.head.insertAdjacentHTML('beforeend', `<style>.abBtn { position: relative } .abBtn .abAmmo { position: absolute; top: 2px; right: 3px; font: 800 10px/1 Inter, system-ui; padding: 2px 4px; border-radius: 6px; background: rgba(2,6,23,.85); border: 1px solid #a3a3a3; color: #fef3c7; pointer-events: none } .abBtn .abAmmo.out { border-color: #ef4444; color: #fecaca; background: rgba(127,29,29,.85) }</style>`); // v.0278: ammo left on the icon
@@ -17737,15 +17448,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>.abBtn[disabled] { cursor:
    1) The deck's "🎯 Hotlist target" drop-down is gone: targets are picked on the map now. Tapping an attack Spell or Attack
       Skill on the ⚡ Hotlist starts the same map aiming as its icon (ghost lines to what it can hit, tap one).
    2) Trap detected: every screen (GM, TV, decks) pauses for a moment with a warning card: who spotted it and what it is.
-      After a short beat, "📍 Show me" glides the map over to centre on the trap (an unhurried pan, about 1.5 s), or Continue. */
-deckAtkHTML = (orig => function (t) { return orig.apply(this, arguments).replace(/<div class="deckTgt">[^]*?<\/select><\/div>/, ''); })(deckAtkHTML);
-if (IS_DECK) document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('.deckHot [data-deck="hot"]'); if (!b || b.disabled) return;
-  const t = tok(deckClaim()), h = t && (t.hotbar || [])[num(b.dataset.k)]; if (!h || h.type === 'item') return;
-  const name = h.ref, icon = [...document.querySelectorAll('#deckApp .icWrap [data-ab]')].find(x => x.dataset.ab.endsWith(':atk:' + name) || x.dataset.ab.endsWith(':atk:' + name + ' (Spell)'));
-  if (!icon) { if (crawlerAttacks(t).some(a => a.name === name || a.name === name + ' (Spell)')) { deckAtkTab = 'all'; renderDeck(); const i2 = [...document.querySelectorAll('#deckApp .icWrap [data-ab]')].find(x => /:atk:/.test(x.dataset.ab) && x.dataset.ab.split(':atk:')[1].replace(/ \(Spell\)$/, '') === name); if (i2) { e.stopImmediatePropagation(); e.preventDefault(); aimStart(i2); } } return; }
-  e.stopImmediatePropagation(); e.preventDefault(); aimStart(icon);
-}, true);
+      After a short beat, "📍 Show me" glides the map over to centre on the trap (an unhurried pan, about 1.5 s), or Continue.
+   v.0470 (code cleanup): part 1's code is gone: the drop-down and the Hotlist strip it served were already removed (v.0185, v.0217). */
 // ----- the trap alert -----
 trapSpotted = (orig => function (c, o) { const r = orig.apply(this, arguments); try { if (o && o.trap) o.trap.spotBy = c && c.name; } catch (e) {} return r; })(trapSpotted);
 playerState = (orig => function () {
@@ -17806,9 +17510,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    • GM: every message a player sends lands in the 📣 inbox on the top bar (unread count on the button). Open it to read
      them later: who, what, when; Mark read / Clear. They still pop up as a toast and go to the log as before.
    The inbox stays on the GM's screen (it isn't sent to the TV or decks). */
-deckHTML = (orig => function () {
-  return orig.apply(this, arguments).replace(/<button class="sm" data-deck="ping" data-text="(I move|I use an item|I attack)">[^<]*<\/button>/g, '').replace(/<div class="row chips" style="margin-top:8px"><\/div>/, '');
-})(deckHTML);
 handleRequest = (orig => function (m) {
   const r = orig.apply(this, arguments);
   if (m && m.kind === 'ping' && !IS_PLAYER) { const t = tok(m.crawlerId), txt = String(m.text || '').slice(0, 160).trim();
@@ -17909,7 +17610,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>.dkLearnBar { margin: 2px 
    The deck's 📈 bar on the Skills / Spells tabs is gone. Any Skill or Spell icon (deck and GM, learned lists, Hotlist,
    attack bar) whose Skill / Spell is marked for advancement gets a small gold star in its top-left corner. Hover the star:
    "Awaiting advancement" and how the roll works. (The tab buttons keep their little count.) */
-deckHTML = (orig => function () { return orig.apply(this, arguments).replace(/<div class="advBar">[^]*?<\/div>/, ''); })(deckHTML);
 function advMarkedName(t, name) {
   const n = low(String(name || '').replace(/\s*\((Spell|untrained)\)\s*$/i, '').trim());
   return [...(t.skills || []), ...(t.spells || [])].find(s => s.mark && low(s.name) === n);
@@ -18928,10 +18628,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   @keyframes dbFade { to { opacity: 0 } }
   .doorBashFx .dbDust, .doorBashFx .dbSp { transform-box: fill-box; transform-origin: center }
 </style>`);
-/* ---------- v.0217 (GM request): no ⚡ Hotlist strip on the player deck's combat card ----------
-   Its chips cast Spells the old way (spend the Mana, play the animation, no attack roll, no damage), which looked like a
-   double cast. Attacks and Spells go through their icons (and the ⚡ Hotlist button above them), potions through the belt. */
-deckAtkHTML = (orig => function () { return orig.apply(this, arguments).replace(/\s*<div class="deckHot">[\s\S]*$/, ''); })(deckAtkHTML);
 /* ---------- v.0218 (GM request): sound travels around the map instead of straight through it ----------
    A sound spreads square by square from where it's made (5 ft a square, diagonals too), like water finding its way:
      • walls (and sight lines, which stand in for walls on painted maps) stop it;
@@ -19642,8 +19338,7 @@ const WSP_SEEN = 'dccWspSeen';
 deckHTML = (orig => function () {
   const h = orig.apply(this, arguments), id = deckClaim(), list = (whispers()[id] || []).slice(-5).reverse(); if (!id || !list.length) return h;
   const box = `<div class="dkWsp"><div class="row"><b>✉ From the GM</b><span class="grow"></span><button class="sm" data-dwsp="clear">Clear</button></div>${list.map(x => `<div class="dkWspM"><span class="muted small">${new Date(x.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span> ${esc(x.text)}</div>`).join('')}</div>`;
-  const at = h.lastIndexOf('<div class="row" style="margin-top:10px"><input id="deckMsg"');
-  return at >= 0 ? h.slice(0, at) + box + h.slice(at) : h + box;
+  return h + box;
 })(deckHTML);
 renderDeck = (orig => function () {
   const r = orig.apply(this, arguments); if (!IS_DECK) return r;
@@ -20017,52 +19712,18 @@ function swarmMoveCheck() {
 }
 mutate = (orig => function (fn) { return orig(() => { const r = fn(); if (r !== false) { try { swarmMoveCheck(); } catch (e) { console.error(e); } } return r; }); })(mutate);
 playerState = (orig => function () { const s = orig.apply(this, arguments); for (const t of s.tokens || []) { const o = tok(t.id); if (o && o.squeeze) t.squeeze = o.squeeze; } return s; })(playerState);
-// ===== Every screen: play the conga line, then pool back into the round base =====
+// ===== Every screen: a swarm that just squeezed through snaps to its new spot (no slide); the pack look is drawn by 1446 =====
+// v.0470 cleanup: the conga-line animation itself was retired in v.0247 (1446 stubbed it out); its code is removed here.
 const congaSeen = new Set();
-function congaPlay(t, el) {
-  const q = t.squeeze, c = state.map.cell, layer = el.parentNode && el.parentNode.parentNode; if (!q || !layer || state.fxOff) return;
-  const px = (x, y, sz) => ({ x: state.map.offX + (x + sz / 2) * c, y: state.map.offY + (y + sz / 2) * c });
-  const pts = [px(q.from.x, q.from.y, q.s), ...q.path.slice(1, -1).map(p => px(p.x, p.y, q.u)), px(t.x, t.y, q.s1 || q.s)];
-  const seg = []; let L = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); seg.push(d); L += d; }
-  if (L < 1) return;
-  const at = d => { let i = 0; while (i < seg.length - 1 && d > seg[i]) { d -= seg[i]; i++; } const f = seg[i] ? Math.min(1, d / seg[i]) : 0, a = pts[i], b = pts[i + 1] || a; return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, ang: Math.atan2(b.y - a.y, b.x - a.x) }; };
-  const n = Math.max(4, Math.min(14, swarmAlive(t))), r = Math.max(6, c * .26), gap = r * 1.25, art = artFor(t);
-  const box = document.createElement('div'); box.className = 'congaFx';
-  const minis = Array.from({ length: n }, (_, i) => { const e = document.createElement('i'); e.style.cssText = `width:${2 * r}px;height:${2 * r}px;--sc:${t.color || '#b3262c'};${art ? `background-image:url(${art})` : ''}`; box.appendChild(e); return e; });
-  const blob = document.createElement('b'); blob.className = 'congaBlob'; box.appendChild(blob);
-  el.parentNode.parentNode.appendChild(box); el.classList.add('congaHide');
-  const speed = Math.max(.22, Math.min(.5, L / 1400)), dur = (L + n * gap) / speed, t0 = performance.now();
-  const step = now => {
-    const k = now - t0, head = Math.min(L + n * gap, k * speed);
-    minis.forEach((e, i) => { const d = Math.max(0, Math.min(L, head - i * gap)), p = at(d), done = head - i * gap >= L;
-      e.style.transform = `translate(${p.x - r}px,${p.y - r}px) scale(${done ? .4 : 1})`; e.style.opacity = done ? '0' : '1'; });
-    // the stretched "liquid" body: a soft capsule from the tail to the head
-    const hp = at(Math.min(L, head)), tp = at(Math.max(0, Math.min(L, head - n * gap))), len = Math.hypot(hp.x - tp.x, hp.y - tp.y) + 2 * r * 1.3;
-    blob.style.cssText = `width:${len}px;height:${2 * r * 1.3}px;transform:translate(${(hp.x + tp.x) / 2 - len / 2}px,${(hp.y + tp.y) / 2 - r * 1.3}px) rotate(${Math.atan2(hp.y - tp.y, hp.x - tp.x)}rad);--sc:${t.color || '#b3262c'}`;
-    if (k < dur) requestAnimationFrame(step);
-    else { box.remove(); el.classList.remove('congaHide'); el.classList.add('congaPool'); setTimeout(() => el.classList.remove('congaPool'), 700); }
-  };
-  requestAnimationFrame(step);
-}
 patchTokens = (orig => function (box, html) {
   const r = orig.apply(this, arguments);
   for (const t of state.tokens) {
     const q = t.squeeze; if (!q || congaSeen.has(q.id)) continue; congaSeen.add(q.id);
     if (Date.now() - q.at > 4000) continue; // old news (a screen that just opened)
-    const el = box.querySelector(`[data-id="${t.id}"]`); if (!el) continue;
-    el.style.transition = 'none'; try { congaPlay(t, el); } catch (e) { console.error(e); }
+    const el = box.querySelector(`[data-id="${t.id}"]`); if (el) el.style.transition = 'none';
   }
   return r;
 })(patchTokens);
-document.head.insertAdjacentHTML('beforeend', `<style>
-  .congaFx { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 40 }
-  .congaFx i { position: absolute; left: 0; top: 0; border-radius: 50%; background: var(--sc) center/cover; border: 2px solid rgba(0,0,0,.55);
-    box-shadow: 0 2px 4px rgba(0,0,0,.5); transition: opacity .25s, transform 0s; z-index: 2 }
-  .congaFx .congaBlob { position: absolute; left: 0; top: 0; border-radius: 999px; background: var(--sc); opacity: .28; filter: blur(3px); transform-origin: center; z-index: 1 }
-  .token.congaHide { opacity: 0 !important; transition: none !important }
-  .token.congaPool { animation: congaPool .65s cubic-bezier(.3,1.6,.5,1) }
-  @keyframes congaPool { 0% { transform: scale(.35, .35); opacity: .2 } 55% { transform: scale(1.12, .9); opacity: 1 } 80% { transform: scale(.96, 1.04) } 100% { transform: none } }
-</style>`);
 swarmHTML = (orig => function (m) { const h = orig.apply(this, arguments); return m && m.bunched && h ? h.replace(' squares</span>', ' squares · bunched up to fit</span>') : h; })(swarmHTML);
 /* ---------- v.0243 (GM request): a swarm is a cloud of little creatures, not one big token ----------
    A swarm is still one Mob (one Health Bar, one turn, one card), but on the map it spreads out as its creatures: a lead square
@@ -20181,7 +19842,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
    • A longer jump (a drag, a move from a deck) funnels along the route it took, a few creatures at a time: 2 at a time through
      a 1-wide gap, 4 through a 2-wide one, 6 through anything wider.
    Every screen (GM, TV, decks) draws it the same way. Clicking a swarm's squares still selects it. */
-congaPlay = function () {}; // retired
 const PACK_MAX_PER_CELL = 4;
 function packWidth(t, path) { // how many squares wide the narrowest bit of the route is (1–3)
   let w = 3; const walls = moveWalls(), open = (x, y, nx, ny) => !anyCross(walls, x + .5, y + .5, nx + .5, ny + .5) && swarmFitsAt({ ...t, size: 1, cells: null }, nx, ny);
@@ -20408,38 +20068,7 @@ craftResolve = (orig => function (p, ok, miss, tier) {
   return r;
 })(craftResolve);
 
-// ===== Deck: 🌍 Around you (under the potion belt) =====
-function envHTML(me) {
-  const rows = [], c = state.combat;
-  for (const w of (state.walls || []).filter(w => isDoorW(w) && doorReach(me, w))) {
-    const i = dInfoPeek(w), h = doorHold(w), k = [w[0], w[1], w[2], w[3]].join(','), st_ = [w[4] === 'open' ? 'open' : 'closed', i.locked && '🔒 locked', i.barricade && `🪑 barricaded (${esc(i.barricade.name || '')}${IS_PLAYER ? '' : ` +${barBonus(i.barricade)}`})`, h && `🛡 held by ${esc(h.name)}`].filter(Boolean).join(' · ');
-    rows.push(`<div class="envRow"><span class="grow">🚪 <b>Door</b> <span class="muted small">${st_}</span></span>${w[4] === 'open' ? `<button class="sm" data-envdoor="${k}" data-how="close">Close</button>` : `<button class="sm pri" data-envdoor="${k}">Actions…</button>`}</div>`);
-  }
-  for (const o of (state.objects || []).filter(o => o.movable && !o.hidden && distFt(me, { x: num(o.x), y: num(o.y), size: 1 }) <= BAR_RANGE_FT)) {
-    const s = BAR_SIZE[Math.min(4, num(o.size))] || BAR_SIZE[2];
-    rows.push(`<div class="envRow"><span class="grow">${esc(o.icon || '🪑')} <b>${esc(o.name)}</b> <span class="muted small">${(ITEM_SIZES[num(o.size)] || ['?'])[0]}${o.barricadedIn ? ' · in a barricade' : ` · can barricade a door (${IS_PLAYER ? barWord(s.bonus) : '+' + s.bonus})`}</span></span></div>`);
-  }
-  for (const dp of (state.drops || []).filter(dp => distFt(me, { x: dp.x, y: dp.y, size: 1 }) <= 5))
-    rows.push(`<div class="envRow"><span class="grow">🎒 <b>${esc(dp.item.name)}</b> <span class="muted small">on the ground</span></span><button class="sm" data-inv="pickup" data-drop="${dp.id}">Pick up${c.active ? ' (Step)' : ''}</button></div>`);
-  for (const o of (state.objects || []).filter(o => o.trap && o.trap.detected && o.trap.armed && distFt(me, { x: num(o.x), y: num(o.y), size: 1 }) <= 15))
-    rows.push(`<div class="envRow"><span class="grow">⚠️ <b>${esc(o.name)}</b> <span class="muted small">spotted trap, ${distFt(me, { x: num(o.x), y: num(o.y), size: 1 })} ft away</span></span></div>`);
-  return `<div class="envMenu"><div class="g-h">🌍 Around you</div>${rows.join('') || '<div class="muted small">Nothing to interact with right here.</div>'}</div>`;
-}
-renderDeck = (orig => function () {
-  const r = orig.apply(this, arguments); if (!IS_DECK || deckTab !== 'combat') return r;
-  const t = tok(deckClaim()), body = document.querySelector('#deckApp .deckBody'); if (!t || !body || body.querySelector('.envMenu')) return r;
-  const belt = body.querySelector('.potionBelt'); (belt || body.lastElementChild || body).insertAdjacentHTML(belt ? 'afterend' : 'beforeend', envHTML(t));
-  return r;
-})(renderDeck);
-if (IS_DECK) document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('[data-envdoor]'); if (!b) return;
-  const coords = b.dataset.envdoor.split(',').map(Number), me = tok(deckClaim()), w = doorFind(coords); if (!me || !w) return;
-  if (b.dataset.how) { dkSend('deckDoor', { door: coords, how: b.dataset.how }); return; }
-  doorMenu(me, w, coords);
-});
 document.head.insertAdjacentHTML('beforeend', `<style>
-  .envMenu { margin-top: 10px; border: 1px solid #27334d; border-radius: 10px; padding: 8px; background: rgba(15,23,42,.6) }
-  .envMenu .envRow { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-top: 1px solid rgba(148,163,184,.12) } .envMenu .envRow:first-of-type { border-top: 0 }
   .obj.inBar { outline: 2px dashed #a16207; outline-offset: -3px }
 </style>`);
 /* ---------- v.0250 (GM request): 🧭 Explore is parked as "under construction" until combat is locked in ----------
@@ -20525,8 +20154,6 @@ if (!IS_PLAYER) {
     mutate(() => { delete dInfo(w).broken; w[4] = 'door'; log('🔧 The GM repairs a smashed door (closed).'); }); closeModal();
   }, true);
 }
-// the deck's 🌍 Around you: a smashed door has nothing to do
-if (typeof envHTML === 'function') envHTML = (orig => function (me) { return orig.apply(this, arguments).replace(/<div class="envRow"><span class="grow">🚪 <b>Door<\/b>[\s\S]*?<button class="sm" data-envdoor="([^"]+)" data-how="close">Close<\/button><\/div>/g, (all, k) => { const w = doorFind(k.split(',').map(Number)); return w && doorBroken(w) ? `<div class="envRow"><span class="grow">💥 <b>Smashed doorway</b> <span class="muted small">nothing left to close</span></span></div>` : all; }); })(envHTML);
 // the shatter animation: splinters fly away from whoever bashed it, into the room beyond
 doorFxShow = (orig => function (e) {
   if (e.kind !== 'shatter') return orig.apply(this, arguments);
@@ -23369,9 +22996,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   @keyframes expFade { 0% { opacity: 1 } 70% { opacity: .8 } 100% { opacity: 0 } }
 </style>`);
 /* ---------- v.0297: explosives ---------- */
-const scnFrank = (o = {}) => { const t = T_crawlerLike({ name: 'Frank', x: 2, y: 5, str: 10, dex: 12, int: 8, ...o }); return t; };
-function T_crawlerLike(o) { const t = tokenDefaults('crawler'); Object.assign(t, { scene: 'combat', ...o }); state.tokens.push(t); return t; }
-const scnStick = t => { const it = normItem({ id: 'dyn' + uid(), name: 'Stick of Good Goblin Dynamite', slot: 'none', consumable: true, qty: 2, notes: '2d6 Bludgeoning, 5ft Blast radius +5ft Splash.' }); t.inventory.push(it); return it; };
 scenario('Explosives', 'Dynamite is four values', 'Old Dynamite read from its notes: dice, blast, splash and type, and whether it’s a Goblin device.', async T => {
   T.board();
   const g = explosiveOf({ name: 'Stick of Good Goblin Dynamite', consumable: true, notes: '2d6 Bludgeoning, 5ft Blast radius +5ft Splash.' });
@@ -25032,8 +24656,6 @@ handleRequest = (orig => function (m) {
   }
   return orig.apply(this, arguments);
 })(handleRequest);
-// kept from the satchel file (1549, removed): the old drawn potion belt stays retired, and Explosives hotkeys keep their painted icons
-beltHTML = () => '';
 document.head.insertAdjacentHTML('beforeend', `<style>.dkActSwitch { grid-template-columns: 1fr 1fr 1fr !important }</style>`);
 /* ---------- v.0315 (GM rule, standing): the deck's Combat tab keeps its order ----------
    Whatever gets added later, the Combat tab is laid out in this order after every render:
@@ -25113,18 +24735,6 @@ if (typeof hotkeysHTML === 'function') hotkeysHTML = (orig => function () {
   return String(orig.apply(this, arguments) || '').replace(/(<button class="abBtn ic)([^>]*aria-label="([^"]*)"[^>]*>)<span class="abI">[\s\S]*?<\/span>/g, (m, a, b, label) => {
     const slug = HOTKEY_ART[label.toLowerCase()] || (/:exp:/.test(b) ? 'ui-explosive' : null); return slug && ICON_ART.has(slug) ? `${a.replace('abBtn ic', 'abBtn hasArt ic')}${b}${iconArtImg(slug)}` : m; });
 })(hotkeysHTML);
-// Hotlist chips are built straight from iconFor in the deck, so give them the art after the deck draws
-renderDeck = (orig => function () {
-  const r = orig.apply(this, arguments);
-  try {
-    document.querySelectorAll('#deckApp .deckHot .abBtn').forEach(b => {
-      if (b.classList.contains('hasArt')) return;
-      const slug = iconArtSlug(b.querySelector('.abL')?.textContent), ic = b.querySelector('.abI');
-      if (slug && ic) { ic.outerHTML = iconArtImg(slug); b.classList.add('hasArt'); }
-    });
-  } catch (e) { console.warn('icon art', e); }
-  return r;
-})(renderDeck);
 document.head.insertAdjacentHTML('beforeend', `<style>
   .abBtn.hasArt { justify-content: flex-end; padding-bottom: 2px }
   .abBtn.hasArt .abI.art { position: absolute; left: 3px; right: 3px; top: 2px; bottom: 12px; display: flex; align-items: center; justify-content: center; pointer-events: none }
@@ -25152,7 +24762,6 @@ function artButtons(root) {
     for (const [sel, rx, slug] of BTN_ART) (root || document).querySelectorAll(sel + ':not([data-art])').forEach(b => {
       const n = b.firstChild; if (!n || n.nodeType !== 3 || !rx.test(n.nodeValue)) return;
       n.nodeValue = n.nodeValue.replace(rx, ' '); b.insertAdjacentHTML('afterbegin', `<img class="inArt" src="assets/icons/${slug}.png" alt="" draggable="false">`); b.dataset.art = slug; });
-    (root || document).querySelectorAll('.deckHot .abBtn:not(.hasArt) .abI').forEach(ic => { if (ic.textContent.trim() === '🎒') { ic.closest('.abBtn').classList.add('hasArt'); ic.outerHTML = iconArtImg('ui-backpack'); } });
   } catch (e) { console.warn('button art', e); }
 }
 let artBtnQ = 0;
@@ -25245,7 +24854,7 @@ doorMarksHTML = (orig => function () {
 const LEAD_ART = [
   ['.rxH b', /^\s*🤝\s*(?=Intervene)/u, 'ui-intervene'], ['.rxH b', /^\s*📣\s*/u, 'ui-call-a-play'], ['.rxH b', /^\s*🔎\s*/u, 'ui-look-for-clues'],
   ['.rxH b', /^\s*🐾\s*/u, 'ui-pet-command'], ['button', /^\s*🤝\s*(?=Trade)/u, 'ui-trade'], ['.tradePanel b, .deckCall.trade b', /^\s*🤝\s*/u, 'ui-trade'],
-  ['.envMenu .g-h', /^\s*🌍\s*/u, 'ui-around-you'], ['button', /^\s*✅\s*(?=End)/u, 'ui-end-turn'], ['.tile.favTile b', /^\s*★\s*/u, 'ui-ai-favor']
+  ['button', /^\s*✅\s*(?=End)/u, 'ui-end-turn'], ['.tile.favTile b', /^\s*★\s*/u, 'ui-ai-favor']
 ];
 function leadArt(el, rx, slug) {
   const n = [...el.childNodes].find(x => x.nodeType === 3 && x.nodeValue.trim()); if (!n || !rx.test(n.nodeValue)) return;
@@ -25265,26 +24874,22 @@ function uiArtPass(root) {
     const slug = (AB_ART.find(([rx]) => rx.test(lab)) || [])[1] || (AB_GLYPH[g] ? iconArtSlug(lab) || AB_GLYPH[g] : null);
     if (slug) { ic.outerHTML = iconArtImg(slug); b.classList.add('hasArt'); }
   });
-  root.querySelectorAll('.beltPack:not([data-art])').forEach(el => { el.dataset.art = 1; el.innerHTML = uiArtTag('ui-backpack'); });
   root.querySelectorAll('.drop:not([data-art])').forEach(el => { const s = DROP_ART[el.textContent.trim()]; el.dataset.art = 1; if (s) el.innerHTML = uiArtTag(s, 'dropArt'); });
   root.querySelectorAll('.sec').forEach(sec => { if ((sec.querySelector('h3') || {}).textContent !== 'On the ground nearby') return;
     sec.querySelectorAll('.row .grow:not([data-art])').forEach(el => { const n = el.firstChild, m = n && n.nodeType === 3 && n.nodeValue.match(/^(\p{Extended_Pictographic}️?)\s*/u);
       el.dataset.art = 1; if (m && DROP_ART[m[1]]) { n.nodeValue = n.nodeValue.slice(m[0].length); el.insertAdjacentHTML('afterbegin', uiArtTag(DROP_ART[m[1]]) + ' '); } }); });
-  // door pop-ups (actions, settings, status) and the deck's Around you list
+  // door pop-ups (actions, settings, status)
   const md = document.getElementById('modal');
   if (md && md.classList.contains('on') && md.querySelector('[data-dooract], [data-doorset]') && !md.dataset.doorArt) { md.dataset.doorArt = 1; doorArtText(md.querySelector('.mdl-card') || md); }
   if (md && !md.classList.contains('on')) delete md.dataset.doorArt;
-  root.querySelectorAll('.envMenu:not([data-door-art])').forEach(el => { el.dataset.doorArt = 1; doorArtText(el); });
 }
 artButtons = (orig => function (root) { orig.apply(this, arguments); try { uiArtPass(root); } catch (e) { console.warn('ui art', e); } })(artButtons);
 document.head.insertAdjacentHTML('beforeend', `<style>
   .doorMk img.doorArt { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)) }
   .doorBadge img.inArt { width: 1.1em; height: 1.1em; vertical-align: middle; margin: 0 }
   .drop img.dropArt { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)) }
-  .beltPack img.inArt { width: 14px; height: 14px; margin: 0; vertical-align: middle }
   .tile.favTile b img.inArt { width: 1.2em; height: 1.2em; vertical-align: -.25em }
   .doorActs img.inArt { width: 1.9em; height: 1.9em; vertical-align: -.65em; margin-right: 3px }
-  .beltSlot img.potArt { object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.7)) }
 </style>`);
 /* ---------- v.0331: emoji in any text become painted pictures (menus pass, phase 2) ----------
    One swap engine for the whole screen: every emoji listed in EMOJI_ART that shows up in visible text (menus, buttons, logs,
@@ -25957,10 +25562,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .dkActRow .atkTabs { margin: 0 0 6px !important }
   .dkActBody { min-width: 0 }
 </style>`);
-// v.0381 (GM request): the 🌍 Around you box is retired. Everything in it lives elsewhere: doors open their menu from the map (Open,
-// Peek, Listen, Knock, Barricade, Hold…), items on the ground are in the Inventory tab's "On the ground" strip, spotted traps are on
-// the map, and the barricade objects only ever showed as info.
-envHTML = () => '';
 /* ---------- v.0374: Game Show vitals — the GM's Gemini-made Health, Mana and Actions bars on the player deck ----------
    With the Game Show skin on, the deck's ❤️ Health / 🔷 Mana / ⚡ Actions rows use painted bars (assets/skin/bars/, cut by
    tools/cut_vital_bars.py):
@@ -26064,7 +25665,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 let dkChatOpen = false;
 deckHTML = (orig => function () {
   let h = orig.apply(this, arguments); if (!IS_DECK) return h;
-  h = h.replace(/<div class="row" style="margin-top:10px"><input id="deckMsg"[^>]*><button data-deck="say">Send<\/button><\/div>/, '');
   const box = dkChatOpen ? `<div class="dkChat"><input id="deckMsg" class="grow" placeholder="Message the GM…" autocomplete="off"><button class="sm pri" data-deck="say">Send</button><button class="sm" data-dkchat="close" title="Close">✕</button></div>` : '';
   return h.replace('<button class="sm" data-tour="help"', `<button class="sm dkChatBtn ${dkChatOpen ? 'on' : ''}" data-dkchat="toggle" title="Message the GM">💬</button><button class="sm" data-tour="help"`)
           .replace('<div class="deckBars">', `${box}<div class="deckBars">`);
@@ -26085,11 +25685,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .dkChat input { min-width: 0 }
   .dkChatBtn.on { filter: brightness(1.3) }
 </style>`);
-// v.0388 (GM request): the deck's Inventory tab no longer repeats the ⚡ Hotlist strip (the Combat tab shows it); each item still
-// has its → Hotlist button.
-deckInvHTML = (orig => function () {
-  return String(orig.apply(this, arguments) || '').replace(/<div class="muted small" style="margin-top:6px">⚡ Hotlist \(10 slots\)[^<]*<\/div><div class="row chips">[\s\S]*?<\/div>/, '');
-})(deckInvHTML);
 /* ---------- v.0390 (GM request): the player deck's ⚡ Hotlist tab is a grid of 10 slots, like the GM's ----------
    • Two rows of five slot cards. A filled card shows the icon, name and kind, with ✕ to clear it; an empty one shows ＋ and opens the
      picker (Attack Skills, Utility Skills, Spells, consumables & special arrows, weapons, gear with powers, other items).
@@ -28046,7 +27641,7 @@ renderBoard = (orig => function () {
   return res;
 })(renderBoard);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0469';
+const APP_VERSION = 'v.0470';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

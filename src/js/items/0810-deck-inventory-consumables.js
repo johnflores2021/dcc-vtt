@@ -135,8 +135,6 @@ function deckInvHTML(t, safe) {
   const c = state.combat, can = deckCanAct(t), crew = state.tokens.filter(x => x.kind === 'crawler' && x.id !== t.id && !x.dead);
   const onBar = id => t.hotbar.some(x => x && x.type === 'item' && x.ref === id), eqIds = equippedIds(t), q = low(deckInvQ);
   const cost = s => c.active ? ` <span class="muted small">· ${s}</span>` : '';
-  const hot = (t.hotbar || []).map((h, i) => { if (!h) return `<span class="chip muted">${i + 1} · empty</span>`; const it = h.type === 'item' ? itemOf(t, h.ref) : null;
-    return `<span class="chip">${i + 1} · ${h.type === 'spell' ? '🔮' : h.type === 'skill' ? '🛠️' : '🧪'} ${esc(it ? it.name + (it.consumable ? ` ×${it.qty}` : '') : h.ref)}<button data-inv="unhot" data-slot="${i}" title="Take it off the Hotlist" aria-label="Remove">✕</button></span>`; }).join('');
   const rowHTML = i => {
     const eq = eqIds.includes(i.id), bar = onBar(i.id), u = i.consumable ? itemUse(i) : null, worn = i.slot !== 'none' && i.slot !== 'hand';
     const btn = [];
@@ -163,7 +161,6 @@ function deckInvHTML(t, safe) {
   const near = state.mode === 'combat' ? (state.drops || []).filter(dp => distFt(t, { x: dp.x, y: dp.y, size: 1 }) <= 5) : [];
   const t0 = t.potions || {};
   return `<div class="row chips"><span class="tag">🪙 ${num(t.gold).toLocaleString()} gold</span><span class="tag">🧩 ${num(t.junk)} Misc. Junk</span>${num(t.statPts) ? `<span class="tag util">⬆ ${t.statPts} Stat points (spend in a saferoom)</span>` : ''}<span class="tag" title="Lifetime limit: 2 of each (p. 226)">🧪 Stat potions ${num(t0.stat)}/2 · Skill potions ${num(t0.skill)}/2</span></div>
-    <div class="muted small" style="margin-top:6px">⚡ Hotlist (10 slots)${c.active ? ' · putting something on it costs 1 Action' : ''}</div><div class="row chips">${hot}</div>
     ${near.length ? `<div class="deckCall"><b>On the ground</b><span class="grow">${near.map(dp => `${esc(dp.item.name)} <button class="sm" data-inv="pickup" data-drop="${dp.id}">Pick up${c.active ? ' (Step)' : ''}</button>`).join(' ')}</span></div>` : ''}
     <div class="row" style="margin-top:6px"><input id="deckInvQ" class="grow" placeholder="Search your Inventory…" value="${esc(deckInvQ)}" autocomplete="off"></div>
     ${rows || '<div class="muted">Nothing here.</div>'}

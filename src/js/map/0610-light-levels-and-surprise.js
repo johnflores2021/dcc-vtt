@@ -95,14 +95,11 @@ function surpriseAttack(c) {
 function envAct(name, id) {
   if (name === 'mobEdge') { const [mid, v] = id.split('|'); mutate(() => { const m = tok(mid); if (m) { m.edge = v === 'normal' ? 'none' : v; log(`${m.name}: ${v === 'adv' ? 'Advantage' : v === 'dis' ? 'Disadvantage' : 'no edge'} from the environment.`); } }); return true; }
   if (name === 'ambient') { mutate(() => { state.fog.ambient = id; state.fog.darkPct = id === 'dark' ? 100 : id === 'dim' ? 50 : 0; /* v.0430: keep the Darkness slider in step */ log(`Map light set to ${AMBIENT.find(a => a[0] === id)[1].slice(3)}.`); }); return true; }
-  if (name === 'tokFlag') { const [tid, k] = id.split('|'); mutate(() => { const t = tok(tid); if (t) t[k] = !t[k]; }); return true; }
   return false;
 }
-function envFlagsHTML(t) {
-  const c = state.combat, lv = state.mode === 'combat' ? lightOf(t) : 'bright';
-  const chip = (k, on, label, tip) => `<button class="sm ${on ? 'pri' : ''}" data-act="tokFlag" data-id="${t.id}|${k}" title="${tip}">${label}</button>`;
-  return `<div class="row small envFlags"><span class="muted">${lv === 'bright' ? '☀️ in light' : lv === 'dim' ? '🌘 in dim light' : '🌑 in darkness'}</span>
-    ${chip('highGround', t.highGround, '⛰ High ground', 'Attacks from here roll with Advantage')}${chip('cover', t.cover, '🛡 In cover', 'Ranged attacks at this token roll with Disadvantage')}${chip('darkvision', t.darkvision, '👁 Sees in dark', 'Treats dim light and darkness as lit (some Races and Classes)')}</div>`;
+function envFlagsHTML(t) { // v.0470 cleanup: the High ground / Cover / Sees-in-dark toggles were hidden since table notes 1 (they come from the map, Races, Classes and spells); removed here
+  const lv = state.mode === 'combat' ? lightOf(t) : 'bright';
+  return `<div class="row small envFlags"><span class="muted">${lv === 'bright' ? '☀️ in light' : lv === 'dim' ? '🌘 in dim light' : '🌑 in darkness'}</span></div>`;
 }
 // The map's light, drawn as shading (GM screen and TV).
 /* v.0429 (GM request: more dramatic lighting). Was: a flat shade per square, so light edges were hard steps. Now a smooth

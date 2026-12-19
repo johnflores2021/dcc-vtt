@@ -4,9 +4,6 @@
    • GM: every message a player sends lands in the 📣 inbox on the top bar (unread count on the button). Open it to read
      them later: who, what, when; Mark read / Clear. They still pop up as a toast and go to the log as before.
    The inbox stays on the GM's screen (it isn't sent to the TV or decks). */
-deckHTML = (orig => function () {
-  return orig.apply(this, arguments).replace(/<button class="sm" data-deck="ping" data-text="(I move|I use an item|I attack)">[^<]*<\/button>/g, '').replace(/<div class="row chips" style="margin-top:8px"><\/div>/, '');
-})(deckHTML);
 handleRequest = (orig => function (m) {
   const r = orig.apply(this, arguments);
   if (m && m.kind === 'ping' && !IS_PLAYER) { const t = tok(m.crawlerId), txt = String(m.text || '').slice(0, 160).trim();

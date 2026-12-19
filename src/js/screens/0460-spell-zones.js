@@ -22,12 +22,4 @@ function spawnZone(caster, target, name, spec) {
     x: tokCenter(tg).x, y: tokCenter(tg).y, sx: tokCenter(caster).x, sy: tokCenter(caster).y, color: v.color, hide: !!(caster.hidden || tg.hidden) };
   state.zones.push(z); return `${name}: ${spec.shape === 'aura' ? 'aura on ' + tg.name : spec.shape + (spec.ft ? ' ' + spec.ft + ' ft' : '')} for ${spec.rounds < 0 ? 'until removed' : spec.rounds + ' rounds'}.`;
 }
-function zonesHTML() {
-  const zs = (state.zones || []).filter(z => z.scene === state.mode);
-  return `<div class="sec"><h3>Spell zones</h3>${zs.length ? zs.map(z => `<div class="arow"><span class="dot" style="background:${esc(z.color)}"></span><b class="grow" data-tip="p:${esc(z.name)}">${esc(z.name)}</b>
-      <span class="muted small">${z.shape}${z.ft ? ' ' + z.ft + ' ft' : ''}${z.attach && tok(z.attach) ? ' on ' + esc(tok(z.attach).name) : ''}</span>
-      <button class="sm" data-act="zoneRounds" data-id="${z.id}|-1">−</button><b>${z.rounds < 0 ? '∞' : z.rounds + 'r'}</b><button class="sm" data-act="zoneRounds" data-id="${z.id}|1">+</button><button class="sm warn" data-act="zoneDel" data-id="${z.id}">✕</button></div>`).join('')
-    : '<div class="muted small">None. Lasting spells (walls, fogs, auras) appear here when cast from the Hotlist, or place one from a spell in the Library.</div>'}
-    <label class="small"><input type="checkbox" data-fxsound ${fxSoundOn() ? 'checked' : ''}> Play roll chimes on this screen</label></div>`;
-}
 

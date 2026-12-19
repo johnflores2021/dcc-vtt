@@ -59,18 +59,6 @@ if (typeof hotkeysHTML === 'function') hotkeysHTML = (orig => function () {
   return String(orig.apply(this, arguments) || '').replace(/(<button class="abBtn ic)([^>]*aria-label="([^"]*)"[^>]*>)<span class="abI">[\s\S]*?<\/span>/g, (m, a, b, label) => {
     const slug = HOTKEY_ART[label.toLowerCase()] || (/:exp:/.test(b) ? 'ui-explosive' : null); return slug && ICON_ART.has(slug) ? `${a.replace('abBtn ic', 'abBtn hasArt ic')}${b}${iconArtImg(slug)}` : m; });
 })(hotkeysHTML);
-// Hotlist chips are built straight from iconFor in the deck, so give them the art after the deck draws
-renderDeck = (orig => function () {
-  const r = orig.apply(this, arguments);
-  try {
-    document.querySelectorAll('#deckApp .deckHot .abBtn').forEach(b => {
-      if (b.classList.contains('hasArt')) return;
-      const slug = iconArtSlug(b.querySelector('.abL')?.textContent), ic = b.querySelector('.abI');
-      if (slug && ic) { ic.outerHTML = iconArtImg(slug); b.classList.add('hasArt'); }
-    });
-  } catch (e) { console.warn('icon art', e); }
-  return r;
-})(renderDeck);
 document.head.insertAdjacentHTML('beforeend', `<style>
   .abBtn.hasArt { justify-content: flex-end; padding-bottom: 2px }
   .abBtn.hasArt .abI.art { position: absolute; left: 3px; right: 3px; top: 2px; bottom: 12px; display: flex; align-items: center; justify-content: center; pointer-events: none }
@@ -98,7 +86,6 @@ function artButtons(root) {
     for (const [sel, rx, slug] of BTN_ART) (root || document).querySelectorAll(sel + ':not([data-art])').forEach(b => {
       const n = b.firstChild; if (!n || n.nodeType !== 3 || !rx.test(n.nodeValue)) return;
       n.nodeValue = n.nodeValue.replace(rx, ' '); b.insertAdjacentHTML('afterbegin', `<img class="inArt" src="assets/icons/${slug}.png" alt="" draggable="false">`); b.dataset.art = slug; });
-    (root || document).querySelectorAll('.deckHot .abBtn:not(.hasArt) .abI').forEach(ic => { if (ic.textContent.trim() === '🎒') { ic.closest('.abBtn').classList.add('hasArt'); ic.outerHTML = iconArtImg('ui-backpack'); } });
   } catch (e) { console.warn('button art', e); }
 }
 let artBtnQ = 0;

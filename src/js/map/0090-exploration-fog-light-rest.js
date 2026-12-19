@@ -301,7 +301,6 @@ function paintAt(e) {
 // Hand-to-hand Damage Effects (p. 179–180): which effects each Skill may choose, and when they trigger
 const DMG_EFFECTS = { 'Pugilism': ['Iron Punch', 'Dirty Fighting', 'Powerful Strike'], 'Foot Soldier': ['Smush', 'Powerful Strike'],
   'Noggin Nocker': ['Skullcracker', 'Powerful Strike'], 'Wrasslin’': ['Toss', 'Choke Out', 'Dirty Fighting'] };
-const DMG_EFFECT_NAMES = ['Iron Punch', 'Dirty Fighting', 'Powerful Strike', 'Smush', 'Skullcracker', 'Toss', 'Choke Out'];
 function effectOptions(c, atk) {
   const list = atk && !atk.untrained ? DMG_EFFECTS[Object.keys(DMG_EFFECTS).find(k => low(k) === low(atk.name))] || [] : [];
   return list.map(n => { const s = effectiveSkills(c).find(x => low(x.name) === low(n)); return s && num(s.rank) > 0 ? { name: n, rank: num(s.rank) } : null; }).filter(Boolean);

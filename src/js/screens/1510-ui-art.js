@@ -85,7 +85,7 @@ doorMarksHTML = (orig => function () {
 const LEAD_ART = [
   ['.rxH b', /^\s*🤝\s*(?=Intervene)/u, 'ui-intervene'], ['.rxH b', /^\s*📣\s*/u, 'ui-call-a-play'], ['.rxH b', /^\s*🔎\s*/u, 'ui-look-for-clues'],
   ['.rxH b', /^\s*🐾\s*/u, 'ui-pet-command'], ['button', /^\s*🤝\s*(?=Trade)/u, 'ui-trade'], ['.tradePanel b, .deckCall.trade b', /^\s*🤝\s*/u, 'ui-trade'],
-  ['.envMenu .g-h', /^\s*🌍\s*/u, 'ui-around-you'], ['button', /^\s*✅\s*(?=End)/u, 'ui-end-turn'], ['.tile.favTile b', /^\s*★\s*/u, 'ui-ai-favor']
+  ['button', /^\s*✅\s*(?=End)/u, 'ui-end-turn'], ['.tile.favTile b', /^\s*★\s*/u, 'ui-ai-favor']
 ];
 function leadArt(el, rx, slug) {
   const n = [...el.childNodes].find(x => x.nodeType === 3 && x.nodeValue.trim()); if (!n || !rx.test(n.nodeValue)) return;
@@ -105,24 +105,20 @@ function uiArtPass(root) {
     const slug = (AB_ART.find(([rx]) => rx.test(lab)) || [])[1] || (AB_GLYPH[g] ? iconArtSlug(lab) || AB_GLYPH[g] : null);
     if (slug) { ic.outerHTML = iconArtImg(slug); b.classList.add('hasArt'); }
   });
-  root.querySelectorAll('.beltPack:not([data-art])').forEach(el => { el.dataset.art = 1; el.innerHTML = uiArtTag('ui-backpack'); });
   root.querySelectorAll('.drop:not([data-art])').forEach(el => { const s = DROP_ART[el.textContent.trim()]; el.dataset.art = 1; if (s) el.innerHTML = uiArtTag(s, 'dropArt'); });
   root.querySelectorAll('.sec').forEach(sec => { if ((sec.querySelector('h3') || {}).textContent !== 'On the ground nearby') return;
     sec.querySelectorAll('.row .grow:not([data-art])').forEach(el => { const n = el.firstChild, m = n && n.nodeType === 3 && n.nodeValue.match(/^(\p{Extended_Pictographic}️?)\s*/u);
       el.dataset.art = 1; if (m && DROP_ART[m[1]]) { n.nodeValue = n.nodeValue.slice(m[0].length); el.insertAdjacentHTML('afterbegin', uiArtTag(DROP_ART[m[1]]) + ' '); } }); });
-  // door pop-ups (actions, settings, status) and the deck's Around you list
+  // door pop-ups (actions, settings, status)
   const md = document.getElementById('modal');
   if (md && md.classList.contains('on') && md.querySelector('[data-dooract], [data-doorset]') && !md.dataset.doorArt) { md.dataset.doorArt = 1; doorArtText(md.querySelector('.mdl-card') || md); }
   if (md && !md.classList.contains('on')) delete md.dataset.doorArt;
-  root.querySelectorAll('.envMenu:not([data-door-art])').forEach(el => { el.dataset.doorArt = 1; doorArtText(el); });
 }
 artButtons = (orig => function (root) { orig.apply(this, arguments); try { uiArtPass(root); } catch (e) { console.warn('ui art', e); } })(artButtons);
 document.head.insertAdjacentHTML('beforeend', `<style>
   .doorMk img.doorArt { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)) }
   .doorBadge img.inArt { width: 1.1em; height: 1.1em; vertical-align: middle; margin: 0 }
   .drop img.dropArt { width: 100%; height: 100%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)) }
-  .beltPack img.inArt { width: 14px; height: 14px; margin: 0; vertical-align: middle }
   .tile.favTile b img.inArt { width: 1.2em; height: 1.2em; vertical-align: -.25em }
   .doorActs img.inArt { width: 1.9em; height: 1.9em; vertical-align: -.65em; margin-right: 3px }
-  .beltSlot img.potArt { object-fit: contain; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0,0,0,.7)) }
 </style>`);

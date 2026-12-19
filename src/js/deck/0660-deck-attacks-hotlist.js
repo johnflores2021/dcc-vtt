@@ -4,15 +4,11 @@ const DEV = (() => { try { let d = sessionStorage.getItem(DEV_KEY); if (!d) { d 
 let deckTgt = '', claimPing = 0;
 const deckTargets = () => { const me = tok(deckClaim()); return state.tokens.filter(m => m.kind === 'mob' && !m.dead && inScene(m) && !m.hidden && (!me || losOK(me, m))); }; // v.0113: only what your crawler can see
 function deckCanAct(t) { const c = state.combat; return !t.dead && t.dying == null && (!c.active || (actPhase() && t.actions > 0)); }
-function deckAtkHTML(t) { // target picker + the Hotlist, above the attack list
+function deckAtkHTML(t) { // the note above the attack list (v.0470 cleanup: the target picker (gone v.0185) and the Hotlist strip (gone v.0217) are removed here at the source)
   const ts = deckTargets(); if (!ts.some(m => m.id === deckTgt)) deckTgt = ts.length === 1 ? ts[0].id : '';
   const why = state.combat.active && !actPhase() ? 'Attacks happen in Step 4 (Act).' : state.combat.active && t.actions < 1 ? 'No Actions left this round.' : '';
-  const hot = (t.hotbar || []).map((h, i) => [h, i]).filter(([h]) => h);
-  return `<div class="deckTgt"><label title="Used by Hotlist spells and skills">🎯 Hotlist target</label><select id="deckTgt"><option value="">${ts.length ? 'Pick a target…' : 'No targets in view'}</option>${ts.map(m => `<option value="${m.id}" ${deckTgt === m.id ? 'selected' : ''}>${esc(m.name)}${m.hb != null ? ` (${m.hb}% HB)` : ''}</option>`).join('')}</select></div>
-    ${why ? `<div class="muted small">${why}</div>` : ''}
-    ${hot.length ? `<div class="deckHot"><div class="muted small">⚡ Hotlist</div><div class="row chips">${hot.map(([h, i]) => `<button class="sm" data-deck="hot" data-k="${i}" ${deckCanAct(t) ? '' : 'disabled'} title="${h.type === 'spell' ? 'Cast (1 Action)' : h.type === 'skill' ? 'Use the Skill' : 'Use the item (1 Action)'}">${h.type === 'spell' ? '🔮' : h.type === 'skill' ? '🛠️' : '🧪'} ${esc(h.ref && h.type === 'item' ? ((itemOf(t, h.ref) || {}).name || '?') : h.ref)}</button>`).join('')}</div></div>` : ''}`;
+  return why ? `<div class="muted small">${why}</div>` : '';
 }
-document.addEventListener('change', e => { if (e.target && e.target.id === 'deckTgt') deckTgt = e.target.value; });
 function deckSend(kind, extra) { playerRequest(kind, deckClaim(), { dev: DEV, ...extra }); }
 if (IS_DECK) document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-deck]'); if (!b || b.disabled) return;

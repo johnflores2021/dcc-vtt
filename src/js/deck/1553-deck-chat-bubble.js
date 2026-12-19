@@ -4,7 +4,6 @@
 let dkChatOpen = false;
 deckHTML = (orig => function () {
   let h = orig.apply(this, arguments); if (!IS_DECK) return h;
-  h = h.replace(/<div class="row" style="margin-top:10px"><input id="deckMsg"[^>]*><button data-deck="say">Send<\/button><\/div>/, '');
   const box = dkChatOpen ? `<div class="dkChat"><input id="deckMsg" class="grow" placeholder="Message the GM…" autocomplete="off"><button class="sm pri" data-deck="say">Send</button><button class="sm" data-dkchat="close" title="Close">✕</button></div>` : '';
   return h.replace('<button class="sm" data-tour="help"', `<button class="sm dkChatBtn ${dkChatOpen ? 'on' : ''}" data-dkchat="toggle" title="Message the GM">💬</button><button class="sm" data-tour="help"`)
           .replace('<div class="deckBars">', `${box}<div class="deckBars">`);
@@ -25,8 +24,3 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .dkChat input { min-width: 0 }
   .dkChatBtn.on { filter: brightness(1.3) }
 </style>`);
-// v.0388 (GM request): the deck's Inventory tab no longer repeats the ⚡ Hotlist strip (the Combat tab shows it); each item still
-// has its → Hotlist button.
-deckInvHTML = (orig => function () {
-  return String(orig.apply(this, arguments) || '').replace(/<div class="muted small" style="margin-top:6px">⚡ Hotlist \(10 slots\)[^<]*<\/div><div class="row chips">[\s\S]*?<\/div>/, '');
-})(deckInvHTML);

@@ -2,15 +2,8 @@
    1) The deck's "🎯 Hotlist target" drop-down is gone: targets are picked on the map now. Tapping an attack Spell or Attack
       Skill on the ⚡ Hotlist starts the same map aiming as its icon (ghost lines to what it can hit, tap one).
    2) Trap detected: every screen (GM, TV, decks) pauses for a moment with a warning card: who spotted it and what it is.
-      After a short beat, "📍 Show me" glides the map over to centre on the trap (an unhurried pan, about 1.5 s), or Continue. */
-deckAtkHTML = (orig => function (t) { return orig.apply(this, arguments).replace(/<div class="deckTgt">[^]*?<\/select><\/div>/, ''); })(deckAtkHTML);
-if (IS_DECK) document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('.deckHot [data-deck="hot"]'); if (!b || b.disabled) return;
-  const t = tok(deckClaim()), h = t && (t.hotbar || [])[num(b.dataset.k)]; if (!h || h.type === 'item') return;
-  const name = h.ref, icon = [...document.querySelectorAll('#deckApp .icWrap [data-ab]')].find(x => x.dataset.ab.endsWith(':atk:' + name) || x.dataset.ab.endsWith(':atk:' + name + ' (Spell)'));
-  if (!icon) { if (crawlerAttacks(t).some(a => a.name === name || a.name === name + ' (Spell)')) { deckAtkTab = 'all'; renderDeck(); const i2 = [...document.querySelectorAll('#deckApp .icWrap [data-ab]')].find(x => /:atk:/.test(x.dataset.ab) && x.dataset.ab.split(':atk:')[1].replace(/ \(Spell\)$/, '') === name); if (i2) { e.stopImmediatePropagation(); e.preventDefault(); aimStart(i2); } } return; }
-  e.stopImmediatePropagation(); e.preventDefault(); aimStart(icon);
-}, true);
+      After a short beat, "📍 Show me" glides the map over to centre on the trap (an unhurried pan, about 1.5 s), or Continue.
+   v.0470 (code cleanup): part 1's code is gone: the drop-down and the Hotlist strip it served were already removed (v.0185, v.0217). */
 // ----- the trap alert -----
 trapSpotted = (orig => function (c, o) { const r = orig.apply(this, arguments); try { if (o && o.trap) o.trap.spotBy = c && c.name; } catch (e) {} return r; })(trapSpotted);
 playerState = (orig => function () {

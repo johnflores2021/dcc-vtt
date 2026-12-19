@@ -90,7 +90,6 @@ function renderMapTools() {
       <span class="mt-amb" title="The map's own light. Lit = no light penalties. Dim/Dark: placed lights are bright to their radius and dim to twice it.">Map:${AMBIENT.map(([k, n]) => `<button class="mt-b ${ambientLight() === k ? 'on' : ''}" data-act="ambient" data-id="${k}">${n}</button>`).join('')}</span>
       <select class="mt-sel" data-lightfx="1" title="How the light moves"><option value="">Auto effect</option>${LIGHT_FX.map(([k, n]) => `<option value="${k}" ${lightPreset.fx === k ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
   if (bm === 'paint') sub = `${boardMode && boardMode.brush === 'elev' ? '' : `<select class="mt-sel" data-pbsel="brush" title="Brush size">${[1, 3, 5].map(n => `<option value="${n}" ${brushSize === n ? 'selected' : ''}>${n}×${n} brush</option>`).join('')}</select>`}${boardMode && boardMode.brush === 'elev' ? elevSubHTML() : ''}${boardMode && boardMode.brush === 'water' ? waterSubHTML() : ''}`;
-  if (bm === 'ruler') sub = `<span class="mt-note">Drag across the map. 5 ft a square${moveMetric() === 'book' ? ', diagonals too' : '; a diagonal square counts as 2 (Manhattan, house rule)'}.</span>`;
   setHTML(el, `<div class="mt-bar">
       ${t('select', '✋ Select', 'toolSelect', '', 'Select and move tokens (Esc)')}
       ${t('wall', '🧱 Wall', 'geomTool')}${t('window', '🪟 Window', 'geomTool', 'window', 'Window: blocks movement, not sight or light')}${t('sight', '👁 Sight line', 'geomTool', 'sight', 'Blocks sight and light only: tokens can walk through it')}${t('move', '🚧 Move line', 'geomTool', 'move', 'Blocks movement only: everyone can see past it')}${t('door', '🚪 Door', 'geomTool')}${t('light', '🔥 Light', 'geomTool')}
@@ -159,33 +158,9 @@ function hoverCardHTML(t) {
     ${t.debuffs.length || (t.buffs || []).length ? `<div class="hc-tags">${(t.buffs || []).map(b => `<em class="bf">${esc(b.name)}</em>`).join('')}${t.debuffs.map(d => `<em>${esc(d.name)}${d.stacks > 1 ? ' ×' + d.stacks : ''}</em>`).join('')}</div>` : ''}
     ${t.hidden ? '<div class="hc-note">Hidden from players</div>' : ''}`;
 }
-/* Ruler */
-function rulerSVG() {
-  if (!boardMode || boardMode.kind !== 'ruler' || !boardMode.a || !boardMode.b) return '';
-  const m = state.map, c = m.cell, A = boardMode.a, B = boardMode.b, sq = gridFt(B.x - A.x, B.y - A.y) / 5;
-  const ax = m.offX + A.x * c, ay = m.offY + A.y * c, bx = m.offX + B.x * c, by = m.offY + B.y * c;
-  return `<line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" stroke="#fbbf24" stroke-width="3" stroke-dasharray="10 6"/>
-    <circle cx="${ax}" cy="${ay}" r="5" fill="#fbbf24"/><circle cx="${bx}" cy="${by}" r="5" fill="#fbbf24"/>
-    <rect x="${bx + 10}" y="${by - 26}" width="${sq >= 20 ? 74 : 62}" height="24" rx="6" fill="#0d111a" stroke="#f59e0b"/>
-    <text x="${bx + 16}" y="${by - 9}" fill="#fbbf24" font-size="14" font-weight="800" font-family="JetBrains Mono, ui-monospace, monospace">${sq * 5} ft</text>`;
-}
-function rulerDown(e) {
-  if (IS_PLAYER || !boardMode || boardMode.kind !== 'ruler') return false;
-  if (e.button === 2) { boardMode.a = boardMode.b = null; renderBoard(); return true; }
-  if (e.button !== 0) return false;
-  const b = toBoard(e), m = state.map, p = { x: Math.floor((b.x - m.offX) / m.cell) + .5, y: Math.floor((b.y - m.offY) / m.cell) + .5 };
-  boardMode.a = p; boardMode.b = { ...p }; boardMode.rdrag = true; wrap.setPointerCapture(e.pointerId); renderBoard(); return true;
-}
-function rulerMove(e) {
-  if (!boardMode || boardMode.kind !== 'ruler') return false;
-  if (boardMode.rdrag) { const b = toBoard(e), m = state.map; boardMode.b = { x: Math.floor((b.x - m.offX) / m.cell) + .5, y: Math.floor((b.y - m.offY) / m.cell) + .5 }; renderBoard(); }
-  return true;
-}
-function rulerUp() { if (!boardMode || boardMode.kind !== 'ruler' || !boardMode.rdrag) return false; boardMode.rdrag = false; return true; }
 function chromeAct(name, id) {
   switch (name) {
     case 'toolSelect': boardMode = null; wallAnchor = null; setBanner(); renderBoard(); return true;
-    case 'toolRuler': wallAnchor = null; boardMode = boardMode && boardMode.kind === 'ruler' ? null : { kind: 'ruler' }; setBanner(); renderBoard(); return true;
     case 'toggleDeck': toggleDeck(); return true;
     case 'gridToggle': mutate(() => { state.map.showGrid = !state.map.showGrid; }); return true;
     case 'snapToggle': mutate(() => { state.map.snap = !state.map.snap; }); return true;

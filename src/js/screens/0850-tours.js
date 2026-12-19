@@ -13,7 +13,7 @@ const GM_TOURS = [
     { sel: '#topbar .tb-clock', t: 'Collapse clock and rest', x: 'Time until the floor collapses. +1h lets an hour pass; 💤 Rest runs short, long or full-day rests for crawlers in a saferoom.' },
     { sel: '#topbar details[data-menu="tools"] .tb-drop', go: tourMenu('tools'), t: 'GM Tools', x: 'Crawler wizard, Mob Builder, loot boxes, advancement, crafting, shops and the campaign deck. Saving, the TV window and player decks are down here too.' },
     { sel: '#topbar details[data-menu="toggles"] .tb-drop', go: tourMenu('toggles'), t: 'Toggles and house rules', x: 'Grid, fog, animations and the optional house rules. Anything marked "house rule" is off the book; leave it OFF for rules as written.' },
-    { sel: '#maptools', t: 'Map tools', x: 'Select, walls, windows, doors, lights, height, water, props and the ruler. ⌖ Fit frames the whole map.' },
+    { sel: '#maptools', t: 'Map tools', x: '✏️ Edit opens the map generator; 🛠 Advanced edit has walls, windows, doors, lights, height, water, props and fog.' },
     { sel: '#wrap', t: 'The board', x: 'Tokens live here. Click one to inspect it and drag it to move; in combat its reachable area is shown as it moves.' },
     { sel: ['#dock', '#topbar [data-act="toggleDeck"]'], t: 'The GM Deck', x: 'The strip along the bottom: everyone in the scene at a glance, plus quick Search, Sneak, Parley and other checks while exploring. 🛠️ GM Deck in the top bar shows or hides it.' },
     { sel: '#tabs', t: 'Side tabs', x: 'Inspect, Tools (combat and checks), Tokens, Sheet, Bestiary, Objects, Library, Map, Assets and Session (online play).' },

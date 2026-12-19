@@ -48,8 +48,7 @@ const WSP_SEEN = 'dccWspSeen';
 deckHTML = (orig => function () {
   const h = orig.apply(this, arguments), id = deckClaim(), list = (whispers()[id] || []).slice(-5).reverse(); if (!id || !list.length) return h;
   const box = `<div class="dkWsp"><div class="row"><b>✉ From the GM</b><span class="grow"></span><button class="sm" data-dwsp="clear">Clear</button></div>${list.map(x => `<div class="dkWspM"><span class="muted small">${new Date(x.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span> ${esc(x.text)}</div>`).join('')}</div>`;
-  const at = h.lastIndexOf('<div class="row" style="margin-top:10px"><input id="deckMsg"');
-  return at >= 0 ? h.slice(0, at) + box + h.slice(at) : h + box;
+  return h + box;
 })(deckHTML);
 renderDeck = (orig => function () {
   const r = orig.apply(this, arguments); if (!IS_DECK) return r;
