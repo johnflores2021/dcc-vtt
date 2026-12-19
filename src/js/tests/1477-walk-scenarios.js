@@ -125,3 +125,17 @@ scenario('Rounds & board', 'Noise: ordinary fighting draws a look', 'Melee near 
   const gx = g.x, gy = g.y; await T.next(3);
   T.check('it walked toward the sound', Math.hypot(g.x - 6, g.y - 4) < Math.hypot(gx - 6, gy - 4), `${gx},${gy} → ${g.x},${g.y}`);
 });
+
+// v.0468 (GM request): a moved token walks the route it can take, not a straight line through walls
+scenario('Rounds & board', 'A moved token walks around a wall', 'A wall stands between Testy and the square he’s moved to, with a gap at the bottom. He doesn’t glide through the wall: he walks down, through the gap and back up.', async T => {
+  T.board({ cols: 16, rows: 10, walls: [[6, 0, 6, 7, 'wall']] });
+  const cody = T.crawler({ name: 'Testy', x: 4, y: 2 }); T.show(); await T.wait(600);
+  mutate(() => { cody.x = 8; cody.y = 2; }); renderBoard();
+  const el = document.querySelector(`#tokens [data-id="${CSS.escape(cody.id)}"]`), a = el && el.getAnimations().find(x => x.effect && x.effect.getKeyframes().some(k => k.translate));
+  const xs = a ? a.effect.getKeyframes().map(k => k.translate) : [];
+  T.check('the token walks a route, not a slide', xs.length > 3, xs.length + ' squares');
+  const c = state.map.cell, sq = xs.map(s => { const [dx = 0, dy = 0] = String(s).split(' ').map(parseFloat); return { x: 8 + Math.round(dx / c), y: 2 + Math.round(dy / c) }; });
+  T.check('the route goes round the end of the wall', sq.some(q => q.y >= 7), sq.map(q => q.x + ',' + q.y).join(' '));
+  T.check('it never crosses the wall above the gap', sq.every((q, i) => i === 0 || !((sq[i - 1].x < 6) !== (q.x < 6) && Math.max(sq[i - 1].y, q.y) < 7)));
+  await T.wait(2000);
+});

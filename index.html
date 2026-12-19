@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0467</title>
+<title>DCC VTT — Combat Core v.0468</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -22829,6 +22829,20 @@ scenario('Rounds & board', 'Noise: ordinary fighting draws a look', 'Melee near 
   const gx = g.x, gy = g.y; await T.next(3);
   T.check('it walked toward the sound', Math.hypot(g.x - 6, g.y - 4) < Math.hypot(gx - 6, gy - 4), `${gx},${gy} → ${g.x},${g.y}`);
 });
+
+// v.0468 (GM request): a moved token walks the route it can take, not a straight line through walls
+scenario('Rounds & board', 'A moved token walks around a wall', 'A wall stands between Testy and the square he’s moved to, with a gap at the bottom. He doesn’t glide through the wall: he walks down, through the gap and back up.', async T => {
+  T.board({ cols: 16, rows: 10, walls: [[6, 0, 6, 7, 'wall']] });
+  const cody = T.crawler({ name: 'Testy', x: 4, y: 2 }); T.show(); await T.wait(600);
+  mutate(() => { cody.x = 8; cody.y = 2; }); renderBoard();
+  const el = document.querySelector(`#tokens [data-id="${CSS.escape(cody.id)}"]`), a = el && el.getAnimations().find(x => x.effect && x.effect.getKeyframes().some(k => k.translate));
+  const xs = a ? a.effect.getKeyframes().map(k => k.translate) : [];
+  T.check('the token walks a route, not a slide', xs.length > 3, xs.length + ' squares');
+  const c = state.map.cell, sq = xs.map(s => { const [dx = 0, dy = 0] = String(s).split(' ').map(parseFloat); return { x: 8 + Math.round(dx / c), y: 2 + Math.round(dy / c) }; });
+  T.check('the route goes round the end of the wall', sq.some(q => q.y >= 7), sq.map(q => q.x + ',' + q.y).join(' '));
+  T.check('it never crosses the wall above the gap', sq.every((q, i) => i === 0 || !((sq[i - 1].x < 6) !== (q.x < 6) && Math.max(sq[i - 1].y, q.y) < 7)));
+  await T.wait(2000);
+});
 /* ---------- v.0292 (GM ruling): Mobs don't set off traps, but they get caught in them ----------
    A Mob walking over a trap never triggers it. When a crawler sets one off, every Mob inside its area takes the hit too
    (a single-square trap only catches whoever stepped on it, so Mobs only get caught by traps with an area). Mobs don't
@@ -27986,8 +28000,43 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #rollCard.tvDocked .rc-row .rc-rl, #rollCard.tvDocked .rc-row .rc-rt { white-space: normal; max-width: 100% }
   #rollCard.tvDocked .rc-dice { flex-wrap: wrap; justify-content: center }
 </style>`);
+/* ---------- v.0468 (GM request: a dropped token slid straight to its new square, through walls) ----------
+   A token that moves more than a step used to glide in a straight line from where it was to where it ended up (a CSS slide
+   of left/top), cutting through walls, doors and other tokens. Now it walks the route the rules let it take: the same
+   findPath the move uses, played as a quick walk square by square (about 0.11 s a square, 1.4 s at most). Look only: the
+   move itself and what it triggers are unchanged. Every token and every screen (GM, TV, decks); not while editing a map,
+   for a jump with no walkable route (the old slide), or for very long jumps like a reset (a quick slide). */
+const WALK_SQ_MS = 110, WALK_MAX_MS = 1400, WALK_MAX_SQ = 30;
+const walkLast = new Map();
+function walkAnimate(t, from) {
+  const el = document.querySelector(`#tokens [data-id="${CSS.escape(t.id)}"]`); if (!el || !el.animate) return;
+  const to = { x: Math.round(t.x), y: Math.round(t.y) };
+  let p = null; try { p = findPath(t, from, to); } catch (e) {}
+  const path = p && p.path; if (!path || path.length < 3 || path.length > WALK_MAX_SQ) return; // a step, no route or a long jump: the plain slide
+  const straight = path.every((q, i) => i === 0 || i === path.length - 1 || Math.abs((q.x - from.x) * (to.y - from.y) - (q.y - from.y) * (to.x - from.x)) < 1e-6);
+  if (straight) return; // a straight route looks the same as the slide
+  el.getAnimations().forEach(a => { if (a.transitionProperty === 'left' || a.transitionProperty === 'top') a.finish(); });
+  const c = state.map.cell, frames = path.map(q => ({ translate: `${(q.x - to.x) * c}px ${(q.y - to.y) * c}px` }));
+  el.animate(frames, { duration: Math.min(WALK_MAX_MS, WALK_SQ_MS * (path.length - 1)), easing: 'linear' });
+}
+renderBoard = (orig => function () {
+  const res = orig.apply(this, arguments);
+  try {
+    let dg = null; try { dg = drag; } catch (e) {}
+    const editing = typeof editOn === 'function' && editOn();
+    for (const t of state.tokens) {
+      if (t.x == null) continue;
+      const now = { x: Math.round(t.x), y: Math.round(t.y) }, was = walkLast.get(t.id);
+      if (dg && dg.id === t.id) continue; // being dragged: wait for the drop, compare with where it was before
+      walkLast.set(t.id, now);
+      if (!was || editing || (was.x === now.x && was.y === now.y) || t.dead) continue;
+      walkAnimate(t, was);
+    }
+  } catch (e) { console.warn('walk along path', e); }
+  return res;
+})(renderBoard);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0467';
+const APP_VERSION = 'v.0468';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

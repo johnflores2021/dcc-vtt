@@ -85,6 +85,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   engages, plus the Mobs that can see it.
 - Dragging a token (GM or deck) moves a faded marker copy; the real token and any light it carries stay on the starting
   square until the drop is accepted (v.0464), like the TV and the fog already did.
+- A moved token walks the route it can take (v.0468, GM): the move plays square by square along `findPath` (walls, doors,
+  other tokens), never a straight glide through walls (`1575-walk-along-path.js`; every token, every screen; look only).
 - Walking into a Mob's view: spotted, movement stops with a "Spotted" callout. Out of combat the fight starts with Mobs
   acting first; mid-fight the newly alerted Mobs just join (no free scramble since v.0452) and the crawler keeps their remaining Actions.
 - Attacking a Mob openly (v.0466, GM): any unaware Mob that can see it happen joins (out of a fight, the fight starts, Mobs
