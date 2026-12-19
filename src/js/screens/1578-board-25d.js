@@ -383,6 +383,20 @@ function v25PropModel(name) {
   if (name === 'Wooden Crate' || name === 'Iron-bound Crate') {
     const S = 0.6, side = mat(name === 'Wooden Crate' ? 'crate_side' : 'crate_iron'), top = name === 'Wooden Crate' ? mat('crate_top') : side;
     const m = new T.Mesh(new T.BoxGeometry(S, S, S), [side, side, top, top, side, side]); m.position.y = S / 2; g.add(m);
+  } else if (/Pillar|Column/.test(name)) { // v.0496: the GM's columns and broken pillars
+    const broken = /Broken/.test(name), round = /Column/.test(name), H = broken ? 0.62 : V25_H, W = 0.62, R = 0.3;
+    const side = round ? mat(broken ? 'brnd_shaft' : 'rnd_shaft', broken) : mat(broken ? 'bsq_shaft' : 'sq_shaft', broken);
+    if (broken) side.side = T.DoubleSide; // through the break you see the inside of the far wall
+    const capT = round ? (broken ? 'brnd_core' : 'rnd_cap') : (broken ? 'bsq_core' : 'sq_cap'), cap = mat(capT, round);
+    const capY = broken ? H * 0.74 : H + 0.002; // a broken one's rubble core sits just below the jagged break
+    if (round) {
+      const m = new T.Mesh(new T.CylinderGeometry(R, R * 1.04, H, 28, 1, true), side); m.position.y = H / 2; g.add(m);
+      const c = new T.Mesh(new T.CircleGeometry(R * (broken ? 0.98 : 1), 28), cap); c.rotation.x = -Math.PI / 2; c.position.y = capY; g.add(c);
+    } else {
+      const m = new T.Mesh(new T.BoxGeometry(W, H, W), [side, side, broken ? null : cap, side, side, side].map(x => x || new T.MeshBasicMaterial({ visible: false })));
+      m.position.y = H / 2; g.add(m);
+      if (broken) { const c = new T.Mesh(new T.PlaneGeometry(W * 0.98, W * 0.98), cap); c.rotation.x = -Math.PI / 2; c.position.y = capY; g.add(c); }
+    }
   } else { // a barrel (upright) or a keg (lying down): a slightly bulging round body with a lid on each end
     const keg = name === 'Keg', L = keg ? 0.62 : 0.72, R = keg ? 0.24 : 0.27, pts = [];
     for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new T.Vector2(R * (0.88 + 0.12 * Math.sin(Math.PI * t)), L * t)); }
@@ -398,7 +412,7 @@ function v25PropModel(name) {
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }
-const V25_PROPS = ['Wooden Crate', 'Iron-bound Crate', 'Barrel', 'Keg'];
+const V25_PROPS = ['Wooden Crate', 'Iron-bound Crate', 'Barrel', 'Keg', 'Stone Pillar', 'Round Column', 'Broken Pillar', 'Broken Column'];
 function v25Objects() {
   const T = V25.T, list = (state.objects || []).filter(o => o && (o.name === 'Dungeon Loot Box' || V25_PROPS.includes(o.name)) && !o.hidden && (typeof inScene !== 'function' || inScene(o)));
   const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y).join(';'); if (key === V25.objKey) return; V25.objKey = key;

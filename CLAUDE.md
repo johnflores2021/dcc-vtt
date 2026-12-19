@@ -345,6 +345,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   v.0495 (GM art): new Cover objects Wooden Crate, Iron-bound Crate, Barrel and Keg (`0320-objects.js`; half cover like the
   sarcophagus, in Stone's generator cover list), drawn in 3D from the GM's sheet (`tools/cut_props3d.py` → `prop3d_*.webp`,
   `v25PropModel`): crates as boxes, the barrel upright with a gentle bulge, the keg lying down.
+  v.0496 (GM art): Stone Pillar, Round Column, Broken Pillar and Broken Column (same: Cover objects in Stone's cover list;
+  `cut_props3d.py SHEET THEME --pillars`): full ones wall-high with their cap, broken ones ~0.6 high with a see-through jagged
+  break and a rubble core inside. Objects don't block movement or sight in the rules (only half cover): making pillars, crates
+  and barrels block would be a GM ruling.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.
