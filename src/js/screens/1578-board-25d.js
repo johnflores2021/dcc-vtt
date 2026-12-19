@@ -386,6 +386,8 @@ function v25FigOf(t) {
 }
 if (!window.__v25FigLoad) window.__v25FigLoad = fetch('assets/figures/manifest.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => { V25.figs = m || {}; V25.dirty = true; });
 function v25FigTex(t, name, view) { // a canvas with the view drawn on it, Health overlay included
+  const A = V25.figs[name] && V25.figs[name].anim;
+  if (A && A.w && A.w[view]) return v25FigAnimTex(t, name, view, A);
   // one fixed canvas size for every view (the graphics card can't resize a picture once it has it): the view is drawn
   // centred, feet on the bottom edge, scaled down only if wider than the canvas
   const T = V25.T, c = document.createElement('canvas'); c.width = 448; c.height = 640;
@@ -402,6 +404,22 @@ function v25FigTex(t, name, view) { // a canvas with the view drawn on it, Healt
 // the figure facing that way as seen from the south) picks the one nearest to how the figure looks from where the camera is;
 // a three-view sheet (front, side, back) still works, the side mirrored for the other side.
 const V25_DIR8 = { e: 0, se: 1, s: 2, sw: 3, w: 4, nw: 5, n: 6, ne: 7 }; // 45° steps, angles as Math.atan2(z, x)
+/* ---------- v.0488 (GM request: animated figures from Gemini GIFs) ----------
+   A figure whose manifest entry has "anim" (tools/cut_figure_gif.py: every frame of a direction side by side in one strip)
+   plays that loop instead of the still: the picture holds the whole strip and the figure shows one frame-wide window of it,
+   stepping on every frame time (Cody: 30 frames of 100 ms, an idle loop). Each figure starts at its own point in the loop so a
+   party doesn't breathe in step. The Health tint covers every frame. Look only. */
+function v25FigAnimTex(t, name, view, A) {
+  const T = V25.T, c = document.createElement('canvas'), fw = A.w[view]; c.width = fw * A.frames; c.height = A.h; // fixed size: see v25FigTex
+  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.aspect = fw / A.h; tex.repeat.set(1 / A.frames, 1);
+  tex.userData.anim = A; tex.magFilter = T.NearestFilter; // pixel-art sprites stay crisp when drawn larger than they are
+  const im = new Image(); im.onload = () => {
+    const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    if (num(t.hbSlots) > 0) { const lost = 1 - num(t.hb) / num(t.hbSlots); if (lost > 0) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(220,38,38,.45)'; g.fillRect(0, 0, c.width, c.height * lost); } }
+    tex.needsUpdate = true; V25.dirty = true;
+  };
+  im.src = `assets/figures/${name}/anim_${view}.webp`; return tex;
+}
 function v25FigView(o, p) { // which view the camera should see, and whether it is mirrored
   const cam = V25.cam.position, vc = Math.atan2(cam.z - p.z, cam.x - p.x), face = o.face == null ? Math.PI / 2 : o.face;
   if (o.figs.s) { // eight directions: the facing as it looks from the camera, as if the camera stood to the south
@@ -440,6 +458,11 @@ function v25Tokens(dt) {
       const [v, flip] = v25FigView(o, p), tex = o.figs[v], w = V25_FIG_H * sz * (tex.aspect || 0.55) * (flip ? -1 : 1), key = v + flip + tex.aspect;
       if (o.view !== key) { o.view = key; o.sp.material.map = tex; o.sp.material.needsUpdate = true; o.sp.scale.set(w, V25_FIG_H * sz, 1); V25.dirty = true; }
       V25.faces[t.id] = o.face;
+      const A = tex.userData.anim; if (A) { // v.0488: step through the loop
+        if (o.seed == null) o.seed = Math.random() * A.frames * A.ms;
+        const f = Math.floor((performance.now() + o.seed) / A.ms) % A.frames;
+        if (tex.offset.x !== f / A.frames) { tex.offset.x = f / A.frames; V25.dirty = true; }
+      }
     }
   }
   for (const [id, o] of V25.toks) if (!seen.has(id)) { V25.dirty = true; V25.scene.remove(o.g); v25TokDispose(o); V25.toks.delete(id); }
