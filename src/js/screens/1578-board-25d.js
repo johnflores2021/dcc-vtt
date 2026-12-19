@@ -462,7 +462,7 @@ function v25Tokens(dt) {
       const [v, flip, rot] = v25FigView(o, p), tex = o.figs[v], top = v === 'top', w = V25_FIG_H * sz * (tex.aspect || 0.55) * (flip ? -1 : 1), key = v + flip + tex.aspect;
       if (o.view !== key) {
         o.view = key; o.sp.material.map = tex; o.sp.material.needsUpdate = true; V25.dirty = true;
-        if (top) { o.sp.center.set(0.5, 0.5); o.sp.position.y = 0.55; o.sp.scale.set(0.85 * sz * tex.aspect, 0.85 * sz, 1); } // lying on the base, seen from above
+        if (top) { o.sp.center.set(0.5, 0.5); o.sp.position.y = 0.3; o.sp.scale.set(0.58 * sz * tex.aspect, 0.58 * sz, 1); } // lying on the base, seen from above; v.0492 (GM: comically big): about the size of the base, kept low
         else { o.sp.center.set(0.5, 0); o.sp.position.y = 0.1; o.sp.scale.set(w, V25_FIG_H * sz, 1); o.sp.material.rotation = 0; }
       }
       if (top && Math.abs(o.sp.material.rotation - rot) > 0.01) { o.sp.material.rotation = rot; V25.dirty = true; }

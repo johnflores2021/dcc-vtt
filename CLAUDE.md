@@ -334,7 +334,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   cutters need magenta support added when the first one arrives.
   v.0490: `cut_figure.py` reads the background from the sheet's border: a flat colour (magenta) is keyed out with the outline's
   blend cleaned; white still works. An optional TOP-DOWN view under the row is cut as `top` and shown, lying on the base and turned
-  to the figure's facing, when the camera looks within ~25° of straight down.
+  to the figure's facing, when the camera looks within ~25° of straight down; about the size of the base (v.0492, GM: they were comically big).
   v.0491 (GM: the painted floor shadow under the feet looks meh): the cutter drops it (the key colour darkened, in the bottom of each
   view; all round the top-down view). The whole party has figures: Cody (mage), Alyssa (winged paladin), Frank (swamp gunslinger),
   David Rang (rogue, folder `david`), Donny (forest ranger). Sheets: 8 in a row on flat magenta, optional TOP-DOWN below.

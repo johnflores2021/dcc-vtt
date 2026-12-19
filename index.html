@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0491</title>
+<title>DCC VTT — Combat Core v.0492</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -28353,7 +28353,7 @@ function v25Tokens(dt) {
       const [v, flip, rot] = v25FigView(o, p), tex = o.figs[v], top = v === 'top', w = V25_FIG_H * sz * (tex.aspect || 0.55) * (flip ? -1 : 1), key = v + flip + tex.aspect;
       if (o.view !== key) {
         o.view = key; o.sp.material.map = tex; o.sp.material.needsUpdate = true; V25.dirty = true;
-        if (top) { o.sp.center.set(0.5, 0.5); o.sp.position.y = 0.55; o.sp.scale.set(0.85 * sz * tex.aspect, 0.85 * sz, 1); } // lying on the base, seen from above
+        if (top) { o.sp.center.set(0.5, 0.5); o.sp.position.y = 0.3; o.sp.scale.set(0.58 * sz * tex.aspect, 0.58 * sz, 1); } // lying on the base, seen from above; v.0492 (GM: comically big): about the size of the base, kept low
         else { o.sp.center.set(0.5, 0); o.sp.position.y = 0.1; o.sp.scale.set(w, V25_FIG_H * sz, 1); o.sp.material.rotation = 0; }
       }
       if (top && Math.abs(o.sp.material.rotation - rot) > 0.01) { o.sp.material.rotation = rot; V25.dirty = true; }
@@ -28418,7 +28418,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.view25d #board { visibility: hidden } /* the 2D board stops painting while the 3D view is up */
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0491';
+const APP_VERSION = 'v.0492';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
