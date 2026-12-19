@@ -122,7 +122,9 @@ function v25Rock() {
   const rt = v25Tex(`assets/tiles/${theme}/tex_rock_1.webp`, [1, 1]);
   const mat = v25Vis(new T.MeshStandardMaterial({ map: rt, color: '#6f6962', roughness: 1, emissive: '#ffffff', emissiveMap: rt, emissiveIntensity: IS_PLAYER ? 0.07 : 0.11 }));
   const geo = new T.BoxGeometry(1, V25_H, 1); geo.translate(0.5, V25_H / 2, 0.5);
-  const inst = new T.InstancedMesh(geo, mat, cells.length), M = new T.Matrix4();
+  // v.0483: the block's top is left out (an invisible material on the box's top side); the GM's roof tiles go there instead
+  if (!V25.noTop) V25.noTop = new T.MeshBasicMaterial({ visible: false });
+  const inst = new T.InstancedMesh(geo, [mat, mat, V25.noTop, mat, mat, mat], cells.length), M = new T.Matrix4();
   cells.forEach(([x, y], i) => { M.makeTranslation(x, 0, y); inst.setMatrixAt(i, M); });
   inst.castShadow = true; inst.receiveShadow = true; V25.scene.add(inst); V25.rock = inst; V25.shadowsDirty = true;
   v25WallFaces(cells);
@@ -154,11 +156,27 @@ function v25WallFaces(cells) {
     P.u.push(0, 0, 1, 0, 1, 1, 0, 1); for (let q = 0; q < 4; q++) P.n.push(nx, 0, nz);
     P.i.push(b, b + 1, b + 2, b, b + 2, b + 3);
   });
+  /* ---------- v.0483 (GM request): the GM's roof tiles on top of the walls instead of the rock ----------
+     GM: not a fan of the rock tops; made a Gemini sheet of five square roof tiles matching the wall panels (standard stone,
+     iron bars into darkness, broken stone and breach, recessed stone vault, iron rings and reinforced), cut with
+     tools/cut_wall3d.py --roof into assets/tiles/stone/roof3d_*.webp. One tile per square, picked from its place (same map =
+     same tops everywhere): mostly standard stone, the four special ones scattered. Look only: the bars and the hole are paint. */
+  const ROOF = [['stone', 80], ['bars', 4], ['breach', 4], ['vault', 6], ['rings', 6]];
+  const roofKind = (x, z) => { let h = Math.imul(x, 668265263) ^ Math.imul(z, 374761393); h = Math.imul(h ^ (h >>> 15), 2246822519); h = ((h ^ (h >>> 13)) >>> 0) % 100;
+    for (const [k, n] of ROOF) { if (h < n) return k; h -= n; } return 'stone'; };
+  const tops = {}, y = V25_H + 0.002;
+  for (const [x, z] of cells) {
+    const k = 'roof:' + roofKind(x, z), P = tops[k] || (tops[k] = { p: [], u: [], n: [], i: [] }), b = P.p.length / 3;
+    P.p.push(x, y, z, x + 1, y, z, x + 1, y, z + 1, x, y, z + 1);
+    P.u.push(0, 1, 1, 1, 1, 0, 0, 0); for (let q = 0; q < 4; q++) P.n.push(0, 1, 0); // image top = north
+    P.i.push(b, b + 3, b + 2, b, b + 2, b + 1);
+  }
+  Object.assign(parts, tops);
   const grp = new T.Group();
   for (const [k, P] of Object.entries(parts)) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P.p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(P.u, 2));
     g.setAttribute('normal', new T.Float32BufferAttribute(P.n, 3)); g.setIndex(P.i);
-    const t = v25Tex('assets/tiles/stone/wall3d_' + k + '.webp');
+    const t = v25Tex(k.startsWith('roof:') ? 'assets/tiles/stone/roof3d_' + k.slice(5) + '.webp' : 'assets/tiles/stone/wall3d_' + k + '.webp');
     const m = new T.Mesh(g, v25Vis(new T.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: 0.95, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: IS_PLAYER ? 0.06 : 0.12 })));
     m.receiveShadow = true; grp.add(m); // the rock block behind it already throws the shadow
   }

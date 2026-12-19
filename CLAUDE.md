@@ -315,7 +315,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   🧱 3D walls (v.0482, GM art): every rock face that looks onto floor wears one of the GM's square stone panels
   (`tools/cut_wall3d.py SHEET THEME` → `wall3d_{stone,bars,breach,alcove,rings}.webp`), one square wide and the full wall height
   (GM: square panels, so bricks keep their shape). ~78% plain stone, the four special panels scattered by square and side
-  (`V25_WALL_KINDS`; same map = same walls everywhere). Look only: bars and the breach aren't openings. Rock tops keep the rock texture.
+  (`V25_WALL_KINDS`; same map = same walls everywhere). Look only: bars and the breach aren't openings.
+  v.0483 (GM: not a fan of the rock tops): the wall tops wear the GM's matching roof tiles (`cut_wall3d.py SHEET THEME --roof` →
+  `roof3d_{stone,bars,breach,vault,rings}.webp`), one per square, stitched edge to edge; ~80% plain stone, the rest scattered
+  the same way. The rock box keeps only its sides (its top is an invisible material).
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.
