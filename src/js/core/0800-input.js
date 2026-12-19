@@ -140,7 +140,7 @@ document.addEventListener('keydown', e => {
   }
   if (propsKey(e)) { e.preventDefault(); return; }
   if (e.key === 'Escape' && boardMode) { boardMode = null; wallAnchor = null; setBanner(); renderBoard(); return; }
-  if (e.key === 'f' || e.key === 'F') { fitView(); return; }
+  if ((e.key === 'f' || e.key === 'F') && !e.shiftKey) { fitView(); return; } // v.0474: Shift+F is the frame-rate meter
   if (IS_PLAYER) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   const dirs = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };

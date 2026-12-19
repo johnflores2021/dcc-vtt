@@ -286,6 +286,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - **No round/step banners (v.0465, GM):** the big "ROUND n — STEP n" pop-up is gone on every screen (it covered the map at
   each step; the phase bar shows the round and step). Only the fight starting and ending still get a banner.
 - **Deck Commit (v.0452):** if the GM side doesn't lock in a deck's Commit, the deck is told why (never a silent dead button).
+- **📈 Frame-rate meter (v.0474, GM):** ⚙️ Toggles → 📈 Frame-rate meter shows it on every screen (GM, TV, decks); Shift+F toggles it
+  on one screen until the GM flips the switch again (`1577-fps-meter.js`). Reads fps, the slowest frame in 5 s and stutters
+  (frames over 50 ms) in 10 s, with a bar per frame. Use it to judge smoothness on the table's own devices.
 - **Animations:** each spell and skill gets its own animation over time (Magic Missile: two red laser beams from the eyes,
   sized by Mana spent).
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0473</title>
+<title>DCC VTT — Combat Core v.0474</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -5005,7 +5005,7 @@ function renderTopbar() {
       ${tbMenu('toggles', '⚙️ Toggles', [
         tbItem('diceSize', `🎲 Dice size: ${Math.round(diceScaleOf() * 100)}%`), tbItem('geomShow', '🧱 Show walls & lights', '', showGeom), tbItem('gridToggle', '# Grid', '', !!state.map.showGrid),
         tbItem('snapToggle', '🧲 Snap tokens to grid', '', !!state.map.snap), tbItem('fogToggle', '🌫️ Fog of war', '', !!state.fog.on),
-        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('diceToggle', '🎲 Dice (TV and decks)', '', !state.diceOff), tbItem('diceGMToggle', '🎲 Dice on my GM screen', '', !state.gmDiceOff), tbItem('mobAiToggle', '🤖 Mob AI plans Mob turns', '', !state.mobAiOff), tbItem('mobAiChaos', '🎲 Mob AI: sometimes 2nd-best choice', '', !state.mobAiNoChaos), tbItem('noiseToggle', '🔊 Noise wakes Mobs (house rule)', '', !state.noiseOff), tbItem('suspenseToggle', '🎬 Dramatic dice (slow-motion finish)', '', !state.suspenseOff), tbItem('skinToggle', '◈ System AI skin', '', !state.skinOff), tbItem('showToggle', '📺 Game Show skin (textured System AI)', '', !state.showOff), tbItem('tokBaseToggle', '🪙 Game Show token bases', '', !state.tokBaseOff), tbItem('scrapToggle', '🛠 Scrapyard skin (when Game Show is off)', '', !state.scrapOff), tbItem('tickToggle', '🔈 Button clicks', '', !state.tickOff), tbItem('sndPackToggle', '🔊 Recorded sounds (sound pack)', '', !state.sndPackOff),tbItem('bcastToggle', '📺 TV broadcast (LIVE, kill feed, Now acting)', '', !state.bcastOff), tbItem('camToggle', '🎥 TV camera follows the action', '', !state.camOff),tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
+        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('fpsToggle', '📈 Frame-rate meter (all screens)', '', !!state.fpsMeter), tbItem('diceToggle', '🎲 Dice (TV and decks)', '', !state.diceOff), tbItem('diceGMToggle', '🎲 Dice on my GM screen', '', !state.gmDiceOff), tbItem('mobAiToggle', '🤖 Mob AI plans Mob turns', '', !state.mobAiOff), tbItem('mobAiChaos', '🎲 Mob AI: sometimes 2nd-best choice', '', !state.mobAiNoChaos), tbItem('noiseToggle', '🔊 Noise wakes Mobs (house rule)', '', !state.noiseOff), tbItem('suspenseToggle', '🎬 Dramatic dice (slow-motion finish)', '', !state.suspenseOff), tbItem('skinToggle', '◈ System AI skin', '', !state.skinOff), tbItem('showToggle', '📺 Game Show skin (textured System AI)', '', !state.showOff), tbItem('tokBaseToggle', '🪙 Game Show token bases', '', !state.tokBaseOff), tbItem('scrapToggle', '🛠 Scrapyard skin (when Game Show is off)', '', !state.scrapOff), tbItem('tickToggle', '🔈 Button clicks', '', !state.tickOff), tbItem('sndPackToggle', '🔊 Recorded sounds (sound pack)', '', !state.sndPackOff),tbItem('bcastToggle', '📺 TV broadcast (LIVE, kill feed, Now acting)', '', !state.bcastOff), tbItem('camToggle', '🎥 TV camera follows the action', '', !state.camOff),tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
       <button class="tb-btn ${deckHidden ? '' : 'amber-o'}" data-act="toggleDeck" title="Show or hide the GM Deck">🛠️ GM Deck</button>
       <span class="grow"></span>${combatBtns}
       ${state.cover.on ? '<button class="tb-btn amber" data-act="coverReveal" title="Lift the cover on the TV">Reveal TV</button>' : '<button class="tb-btn" data-act="coverOn" title="Hide the board on the TV while you set up">Cover TV</button>'}
@@ -5096,6 +5096,7 @@ function chromeAct(name, id) {
   switch (name) {
     case 'toolSelect': boardMode = null; wallAnchor = null; setBanner(); renderBoard(); return true;
     case 'toggleDeck': toggleDeck(); return true;
+    case 'fpsToggle': mutate(() => { state.fpsMeter = !state.fpsMeter; }); return true; // v.0474
     case 'gridToggle': mutate(() => { state.map.showGrid = !state.map.showGrid; }); return true;
     case 'snapToggle': mutate(() => { state.map.snap = !state.map.snap; }); return true;
     case 'passHour': mutate(() => passTime(3600, 'Time passes')); return true;
@@ -10858,7 +10859,7 @@ document.addEventListener('keydown', e => {
   }
   if (propsKey(e)) { e.preventDefault(); return; }
   if (e.key === 'Escape' && boardMode) { boardMode = null; wallAnchor = null; setBanner(); renderBoard(); return; }
-  if (e.key === 'f' || e.key === 'F') { fitView(); return; }
+  if ((e.key === 'f' || e.key === 'F') && !e.shiftKey) { fitView(); return; } // v.0474: Shift+F is the frame-rate meter
   if (IS_PLAYER) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   const dirs = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
@@ -27762,8 +27763,71 @@ scenario('Rounds & board', 'Players wait (and are covered) while the GM edits', 
   T.check('nothing is covered any more', !(playerState().cover || {}).on);
   void m;
 });
+/* ---------- v.0474 (GM request): 📈 frame-rate meter, to measure smoothness on the real table hardware ----------
+   A small read-out in the bottom-left corner of the screen: frames per second right now, the slowest frame of the last
+   5 seconds, how many stutters (frames over 50 ms) there were in the last 10 seconds, and a little bar graph of recent frame
+   times (green = smooth, yellow = a dropped frame or two, red = a stutter). Buttery smooth = ~60 fps with no red bars.
+   • GM: ⚙️ Toggles → 📈 Frame-rate meter turns it on for every screen at once (GM, TV and every deck), so the numbers on the
+     players' devices can be read too.
+   • Any screen: Shift + F turns it on or off for that screen only (remembered on that device).
+   It only runs while it's showing, and it draws a tiny graph a few times a second, so it barely costs anything itself. */
+const FPS_KEY = 'dccvtt.fpsMeter';
+let fpsLocal = (() => { try { return localStorage.getItem(FPS_KEY); } catch (e) { return null; } })(); // 'on' / 'off' / null (follow the GM)
+const fpsOn = () => fpsLocal === 'on' || (fpsLocal !== 'off' && !!(state && state.fpsMeter));
+const FPS = { el: null, cv: null, raf: 0, last: 0, frames: [], shown: false, drawAt: 0 };
+function fpsLoop(now) {
+  FPS.raf = requestAnimationFrame(fpsLoop);
+  if (FPS.last) FPS.frames.push([now, now - FPS.last]);
+  FPS.last = now;
+  while (FPS.frames.length && now - FPS.frames[0][0] > 10000) FPS.frames.shift(); // keep 10 s
+  if (now - FPS.drawAt < 250) return; FPS.drawAt = now;
+  const f1 = FPS.frames.filter(([t]) => now - t <= 1000), fps = f1.length ? Math.round(1000 * f1.length / Math.max(1, f1.reduce((a, [, d]) => a + d, 0))) : 0;
+  const worst5 = Math.round(Math.max(0, ...FPS.frames.filter(([t]) => now - t <= 5000).map(([, d]) => d)));
+  const stut = FPS.frames.filter(([, d]) => d > 50).length;
+  const col = fps >= 55 && worst5 < 50 ? '#4ade80' : fps >= 40 ? '#facc15' : '#f87171';
+  FPS.el.querySelector('.fpsN').textContent = fps; FPS.el.querySelector('.fpsN').style.color = col;
+  FPS.el.querySelector('.fpsW').textContent = worst5 + ' ms';
+  FPS.el.querySelector('.fpsS').textContent = stut;
+  const g = FPS.cv.getContext('2d'), W = FPS.cv.width, H = FPS.cv.height, last = FPS.frames.slice(-W / 2);
+  g.clearRect(0, 0, W, H);
+  last.forEach(([, d], i) => { // one bar per frame; 16.7 ms (60 fps) is a third of the height, 50 ms+ is full
+    const h = Math.min(H, Math.round(H * d / 50)); g.fillStyle = d > 50 ? '#f87171' : d > 20 ? '#facc15' : '#4ade80';
+    g.fillRect(W - (last.length - i) * 2, H - h, 1.5, h); });
+  g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, H - Math.round(H * 16.7 / 50), W, 1);
+}
+function fpsShow(on) {
+  if (on === FPS.shown) return; FPS.shown = on;
+  if (on) {
+    if (!FPS.el) {
+      FPS.el = document.createElement('div'); FPS.el.id = 'fpsMeter'; FPS.el.dataset.noemo = '1';
+      FPS.el.innerHTML = `<div class="fpsRow"><b class="fpsN">–</b><span>fps</span></div><div class="fpsMini">slowest <b class="fpsW">–</b> · stutters <b class="fpsS">–</b></div><canvas width="160" height="30"></canvas>`;
+      FPS.cv = FPS.el.querySelector('canvas'); document.body.appendChild(FPS.el);
+    }
+    FPS.el.hidden = false; FPS.frames = []; FPS.last = 0; FPS.raf = requestAnimationFrame(fpsLoop);
+  } else { cancelAnimationFrame(FPS.raf); FPS.raf = 0; if (FPS.el) FPS.el.hidden = true; }
+}
+let fpsGM = null;
+function fpsSync() {
+  const gm = !!(state && state.fpsMeter);
+  if (fpsGM !== null && gm !== fpsGM && fpsLocal !== null) { fpsLocal = null; try { localStorage.removeItem(FPS_KEY); } catch (e) {} } // the GM flipped it: everyone follows again
+  fpsGM = gm; fpsShow(fpsOn());
+}
+document.addEventListener('keydown', e => {
+  if (!(e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === 'F' || e.key === 'f'))) return;
+  const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  fpsLocal = fpsOn() ? 'off' : 'on'; try { localStorage.setItem(FPS_KEY, fpsLocal); } catch (x) {} fpsSync();
+  toast(fpsLocal === 'on' ? '📈 Frame-rate meter on (Shift+F hides it)' : '📈 Frame-rate meter off');
+});
+setInterval(fpsSync, 500); // follows the GM's switch on every screen (and a reload)
+fpsSync();
+document.head.insertAdjacentHTML('beforeend', `<style>
+  #fpsMeter { position: fixed; left: 8px; bottom: 8px; z-index: 9999; pointer-events: none; padding: 5px 7px 4px; border-radius: 8px;
+    background: rgba(5,8,14,.82); border: 1px solid rgba(34,211,238,.35); font: 11px/1.2 var(--hud, ui-monospace, monospace); color: #cbd5e1 }
+  #fpsMeter .fpsRow { display: flex; align-items: baseline; gap: 4px } #fpsMeter .fpsN { font-size: 18px }
+  #fpsMeter canvas { display: block; margin-top: 3px; width: 160px; height: 30px }
+</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0473';
+const APP_VERSION = 'v.0474';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
