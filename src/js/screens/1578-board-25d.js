@@ -369,14 +369,57 @@ function v25BaseMats(t) {
   const cap = new T.MeshStandardMaterial({ map: top, roughness: 0.7, metalness: 0.15, emissive: '#ffffff', emissiveMap: top, emissiveIntensity: 0.08 });
   return (c[k] = [side, cap, side]); // CylinderGeometry: side, top, bottom
 }
+/* ---------- v.0487 (GM request: "model Cody", a first test of real figures) ----------
+   A crawler with a character sheet (front, side and back views cut with tools/cut_figure.py into assets/figures/NAME/, listed
+   in assets/figures/manifest.json) stands on its base as a full-height painted figure instead of the round portrait card,
+   like a cardboard miniature that turns: the view shown depends on where the camera is compared with the way the figure
+   faces (front when you're in front of it, back from behind, the side profile from either side, mirrored for the other side).
+   Facing is look only and local to each screen: a figure faces the way it last moved, and starts out facing south (toward the
+   usual camera). The red Health overlay works as on the card: the lost share of Health tints the figure from the top down.
+   Without a sheet, the card stays. A fully modelled 3D figure (.glb) can replace this later. Cody has the GM's 8-direction sheet. */
+const v25TokDispose = o => { if (o.figs) Object.values(o.figs).forEach(x => x.dispose()); else o.sp.material.map.dispose(); o.sp.material.dispose(); };
+const o0face = t => (V25.faces || (V25.faces = {}))[t.id]; // a rebuilt token (Health changed) keeps facing the same way
+const V25_FIG_H = 1.05; // figure height in squares (a crawler's base is about 0.8 across)
+function v25FigOf(t) {
+  if (t.kind !== 'crawler' || !V25.figs) return null; const n = String(t.name || '').toLowerCase();
+  return V25.figs[n] ? n : V25.figs[n.split(/\s+/)[0]] ? n.split(/\s+/)[0] : null;
+}
+if (!window.__v25FigLoad) window.__v25FigLoad = fetch('assets/figures/manifest.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => { V25.figs = m || {}; V25.dirty = true; });
+function v25FigTex(t, name, view) { // a canvas with the view drawn on it, Health overlay included
+  // one fixed canvas size for every view (the graphics card can't resize a picture once it has it): the view is drawn
+  // centred, feet on the bottom edge, scaled down only if wider than the canvas
+  const T = V25.T, c = document.createElement('canvas'); c.width = 448; c.height = 640;
+  const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.aspect = c.width / c.height;
+  const im = new Image(); im.onload = () => {
+    const g = c.getContext('2d'), k = Math.min(c.height / im.height, c.width / im.width), w = im.width * k, h = im.height * k;
+    g.clearRect(0, 0, c.width, c.height); g.drawImage(im, (c.width - w) / 2, c.height - h, w, h);
+    if (num(t.hbSlots) > 0) { const lost = 1 - num(t.hb) / num(t.hbSlots); if (lost > 0) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(220,38,38,.45)'; g.fillRect(0, c.height - h, c.width, h * lost); } }
+    tex.needsUpdate = true; V25.dirty = true;
+  };
+  im.src = `assets/figures/${name}/${view}.webp`; return tex;
+}
+// v.0487 (GM sent an 8-direction sprite sheet: "this may work better"): a sheet with eight views (s, se, e, ne, n, nw, w, sw:
+// the figure facing that way as seen from the south) picks the one nearest to how the figure looks from where the camera is;
+// a three-view sheet (front, side, back) still works, the side mirrored for the other side.
+const V25_DIR8 = { e: 0, se: 1, s: 2, sw: 3, w: 4, nw: 5, n: 6, ne: 7 }; // 45° steps, angles as Math.atan2(z, x)
+function v25FigView(o, p) { // which view the camera should see, and whether it is mirrored
+  const cam = V25.cam.position, vc = Math.atan2(cam.z - p.z, cam.x - p.x), face = o.face == null ? Math.PI / 2 : o.face;
+  if (o.figs.s) { // eight directions: the facing as it looks from the camera, as if the camera stood to the south
+    const seen = face - vc + Math.PI / 2, i = ((Math.round(seen / (Math.PI / 4)) % 8) + 8) % 8;
+    return [Object.keys(V25_DIR8).find(k => V25_DIR8[k] === i), false];
+  }
+  let rel = vc - face; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+  const a = Math.abs(rel); return a < Math.PI / 4 ? ['front', false] : a > Math.PI * 3 / 4 ? ['back', false] : ['side', rel > 0];
+}
 function v25Tokens(dt) {
   const T = V25.T, seen = new Set();
   for (const t of state.tokens || []) {
     if (!inScene(t) || t.dead) continue; seen.add(t.id);
     const sz = Math.max(1, num(t.size, 1)), url = (typeof artFor === 'function' && artFor(t)) || '';
-    const look = [url.length, url.slice(-40), t.kind, sz, t.kind === 'crawler' ? t.hb + '/' + t.hbSlots : ''].join('|');
+    const fig = v25FigOf(t);
+    const look = [url.length, url.slice(-40), t.kind, sz, t.kind === 'crawler' ? t.hb + '/' + t.hbSlots : '', fig || ''].join('|');
     let o = V25.toks.get(t.id);
-    if (o && o.look !== look) { V25.scene.remove(o.g); o.sp.material.map.dispose(); o.sp.material.dispose(); V25.toks.delete(t.id); o = null; }
+    if (o && o.look !== look) { V25.scene.remove(o.g); v25TokDispose(o); V25.toks.delete(t.id); o = null; }
     if (!o) {
       const g = new T.Group();
       const base = new T.Mesh(new T.CylinderGeometry(0.4 * sz, 0.42 * sz, 0.1, 40), v25BaseMats(t));
@@ -384,16 +427,22 @@ function v25Tokens(dt) {
       // friend/foe stays at a glance (blue crawlers, red Mobs, as on the 2D board): a coloured glow ring on the floor round the base
       const ring = new T.Mesh(new T.RingGeometry(0.42 * sz, 0.5 * sz, 48), new T.MeshBasicMaterial({ color: t.kind === 'crawler' ? '#3b82f6' : t.kind === 'mob' ? '#ef4444' : '#a3a3a3', transparent: true, opacity: 0.75, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; g.add(ring);
-      const sp = new T.Sprite(new T.SpriteMaterial({ map: v25Card(t, url), transparent: true, alphaTest: 0.05 }));
-      sp.center.set(0.5, 0); sp.scale.set(0.82 * sz, 0.82 * sz, 1); sp.position.y = 0.08; g.add(sp);
+      const figs = fig ? Object.fromEntries((V25.figs[fig].views || ['front', 'side', 'back']).map(v => [v, v25FigTex(t, fig, v)])) : null;
+      const sp = new T.Sprite(new T.SpriteMaterial({ map: figs ? (figs.s || figs.front) : v25Card(t, url), transparent: true, alphaTest: 0.05 }));
+      sp.center.set(0.5, 0); sp.scale.set(0.82 * sz, 0.82 * sz, 1); sp.position.y = figs ? 0.1 : 0.08; g.add(sp);
       g.position.set(num(t.x) + sz / 2, 0, num(t.y) + sz / 2); V25.scene.add(g);
-      o = { g, sp, look }; V25.toks.set(t.id, o); V25.dirty = true;
+      o = { g, sp, look, figs, face: o0face(t) }; V25.toks.set(t.id, o); V25.dirty = true;
     }
     const op = t.hidden ? 0.45 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
     const tx = num(t.x) + sz / 2, tz = num(t.y) + sz / 2, p = o.g.position, d = Math.hypot(tx - p.x, tz - p.z);
-    if (d > 0.001) { const step = Math.min(d, Math.max(d * 10 * dt, 6 * dt)); p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; V25.dirty = true; }
+    if (d > 0.001) { const step = Math.min(d, Math.max(d * 10 * dt, 6 * dt)); o.face = Math.atan2(tz - p.z, tx - p.x); p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; V25.dirty = true; }
+    if (o.figs) { // v.0487: turn the figure to the view the camera should see
+      const [v, flip] = v25FigView(o, p), tex = o.figs[v], w = V25_FIG_H * sz * (tex.aspect || 0.55) * (flip ? -1 : 1), key = v + flip + tex.aspect;
+      if (o.view !== key) { o.view = key; o.sp.material.map = tex; o.sp.material.needsUpdate = true; o.sp.scale.set(w, V25_FIG_H * sz, 1); V25.dirty = true; }
+      V25.faces[t.id] = o.face;
+    }
   }
-  for (const [id, o] of V25.toks) if (!seen.has(id)) { V25.dirty = true; V25.scene.remove(o.g); o.sp.material.map.dispose(); o.sp.material.dispose(); V25.toks.delete(id); }
+  for (const [id, o] of V25.toks) if (!seen.has(id)) { V25.dirty = true; V25.scene.remove(o.g); v25TokDispose(o); V25.toks.delete(id); }
 }
 // ----- the loop -----
 let v25Last = 0, v25SyncAt = 0;

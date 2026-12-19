@@ -322,6 +322,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   🪙 Token bases (v.0486, GM art): `tools/cut_base3d.py SHEET THEME` → `base3d_{stone,wood,runes,grate}_{top,rim}.webp`; disc on top,
   rim strip round the side. Crawlers carved stone, Mobs iron grate, Bosses ancient runes, anything else iron-bound wood
   (`V25_BASE_OF`, Claude's pick). Friend/foe colour kept as a blue/red glow ring on the floor round each base.
+  🧍 Figures (v.0487, GM: "model Cody"): a crawler with a sheet in `assets/figures/NAME/` (listed in `assets/figures/manifest.json`)
+  stands as a full-height painted figure instead of the portrait card. `tools/cut_figure.py SHEET NAME --8` cuts an 8-direction
+  sprite sheet (S, SE, E, NE, N, NW, W, SW in a row, each the figure facing that way seen from the south); the view shown is the
+  one matching how the figure looks from the camera. A 3-view sheet (front, side, back) also works. Facing is look only, per screen:
+  the way the figure last moved, south to start. Health tints the figure red from the top, like the card. Cody has one.
+  Next if wanted: animated GIFs per direction (idle / walk), turned into frame strips by a tool.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.
