@@ -332,6 +332,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   its own point in it), pixel-crisp. v.0489 (GM): animation skipped for now; Cody is back on his still sheet (the code and tool
   stay). Next sheets come from Gemini on flat magenta, no labels or guide lines (the white fringe was hard to cut cleanly); the figure
   cutters need magenta support added when the first one arrives.
+  v.0490: `cut_figure.py` reads the background from the sheet's border: a flat colour (magenta) is keyed out with the outline's
+  blend cleaned; white still works. An optional TOP-DOWN view under the row is cut as `top` and shown, lying on the base and turned
+  to the figure's facing, when the camera looks within ~25° of straight down. Cody (mage) and Alyssa (winged paladin) have sheets.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.

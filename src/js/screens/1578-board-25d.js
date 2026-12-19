@@ -390,7 +390,7 @@ function v25FigTex(t, name, view) { // a canvas with the view drawn on it, Healt
   if (A && A.w && A.w[view]) return v25FigAnimTex(t, name, view, A);
   // one fixed canvas size for every view (the graphics card can't resize a picture once it has it): the view is drawn
   // centred, feet on the bottom edge, scaled down only if wider than the canvas
-  const T = V25.T, c = document.createElement('canvas'); c.width = 448; c.height = 640;
+  const T = V25.T, c = document.createElement('canvas'); c.width = view === 'top' ? 1856 : 448; c.height = 640; // top-down views can be wide (spread wings)
   const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.aspect = c.width / c.height;
   const im = new Image(); im.onload = () => {
     const g = c.getContext('2d'), k = Math.min(c.height / im.height, c.width / im.width), w = im.width * k, h = im.height * k;
@@ -424,6 +424,9 @@ function v25FigView(o, p) { // which view the camera should see, and whether it 
   const cam = V25.cam.position, vc = Math.atan2(cam.z - p.z, cam.x - p.x), face = o.face == null ? Math.PI / 2 : o.face;
   if (o.figs.s) { // eight directions: the facing as it looks from the camera, as if the camera stood to the south
     const seen = face - vc + Math.PI / 2, i = ((Math.round(seen / (Math.PI / 4)) % 8) + 8) % 8;
+    // v.0490: looking nearly straight down (within ~25°) shows the top-down view, turned to the way the figure faces
+    const up = cam.y - 0.5, flat = Math.hypot(cam.x - p.x, cam.z - p.z);
+    if (o.figs.top && up / Math.hypot(up, flat) > 0.9) return ['top', false, Math.PI / 2 - seen];
     return [Object.keys(V25_DIR8).find(k => V25_DIR8[k] === i), false];
   }
   let rel = vc - face; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
@@ -445,6 +448,7 @@ function v25Tokens(dt) {
       // friend/foe stays at a glance (blue crawlers, red Mobs, as on the 2D board): a coloured glow ring on the floor round the base
       const ring = new T.Mesh(new T.RingGeometry(0.42 * sz, 0.5 * sz, 48), new T.MeshBasicMaterial({ color: t.kind === 'crawler' ? '#3b82f6' : t.kind === 'mob' ? '#ef4444' : '#a3a3a3', transparent: true, opacity: 0.75, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; g.add(ring);
+      // v.0490: the still sheet is drawn on a canvas wide enough for its widest view (the top-down view is about square)
       const figs = fig ? Object.fromEntries((V25.figs[fig].views || ['front', 'side', 'back']).map(v => [v, v25FigTex(t, fig, v)])) : null;
       const sp = new T.Sprite(new T.SpriteMaterial({ map: figs ? (figs.s || figs.front) : v25Card(t, url), transparent: true, alphaTest: 0.05 }));
       sp.center.set(0.5, 0); sp.scale.set(0.82 * sz, 0.82 * sz, 1); sp.position.y = figs ? 0.1 : 0.08; g.add(sp);
@@ -455,8 +459,13 @@ function v25Tokens(dt) {
     const tx = num(t.x) + sz / 2, tz = num(t.y) + sz / 2, p = o.g.position, d = Math.hypot(tx - p.x, tz - p.z);
     if (d > 0.001) { const step = Math.min(d, Math.max(d * 10 * dt, 6 * dt)); o.face = Math.atan2(tz - p.z, tx - p.x); p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; V25.dirty = true; }
     if (o.figs) { // v.0487: turn the figure to the view the camera should see
-      const [v, flip] = v25FigView(o, p), tex = o.figs[v], w = V25_FIG_H * sz * (tex.aspect || 0.55) * (flip ? -1 : 1), key = v + flip + tex.aspect;
-      if (o.view !== key) { o.view = key; o.sp.material.map = tex; o.sp.material.needsUpdate = true; o.sp.scale.set(w, V25_FIG_H * sz, 1); V25.dirty = true; }
+      const [v, flip, rot] = v25FigView(o, p), tex = o.figs[v], top = v === 'top', w = V25_FIG_H * sz * (tex.aspect || 0.55) * (flip ? -1 : 1), key = v + flip + tex.aspect;
+      if (o.view !== key) {
+        o.view = key; o.sp.material.map = tex; o.sp.material.needsUpdate = true; V25.dirty = true;
+        if (top) { o.sp.center.set(0.5, 0.5); o.sp.position.y = 0.55; o.sp.scale.set(0.85 * sz * tex.aspect, 0.85 * sz, 1); } // lying on the base, seen from above
+        else { o.sp.center.set(0.5, 0); o.sp.position.y = 0.1; o.sp.scale.set(w, V25_FIG_H * sz, 1); o.sp.material.rotation = 0; }
+      }
+      if (top && Math.abs(o.sp.material.rotation - rot) > 0.01) { o.sp.material.rotation = rot; V25.dirty = true; }
       V25.faces[t.id] = o.face;
       const A = tex.userData.anim; if (A) { // v.0488: step through the loop
         if (o.seed == null) o.seed = Math.random() * A.frames * A.ms;

@@ -12,6 +12,11 @@ figures are the three biggest blobs from the left. The white background and the 
 v.0487 also (GM: "this may work better"): --8 reads an 8-direction sprite sheet, eight figures in a row labelled SOUTH (FRONT),
 SOUTH-EAST, EAST, NORTH-EAST, NORTH (BACK), NORTH-WEST, WEST, SOUTH-WEST: each is the figure facing that way as seen from the
 south. A staff held beside a figure is part of it (cut together).
+v.0490 (GM: sheets now come from Gemini on flat magenta, which cuts far cleaner than white): the background colour is read from
+the sheet's border. A flat colour (magenta, green...) is keyed out: everything close to it that connects to the edge goes, then the
+outline's blended pixels are cleaned (near-key ones dropped, a magenta tint pulled out of the rest). White still works as before.
+An 8-direction sheet may also hold a TOP-DOWN view below the row (the figure seen from straight above, facing down the sheet):
+it's cut as "top" and shown when the camera looks nearly straight down.
 Each view is cropped to the figure and scaled to the same height, feet on the bottom edge.
 """
 import json, os, sys
@@ -28,14 +33,28 @@ EIGHT = ['s', 'se', 'e', 'ne', 'n', 'nw', 'w', 'sw']
 def cut(sheet, name, eight=False):
     a = np.asarray(Image.open(sheet).convert('RGB')).astype(np.int16)
     mx, mn = a.max(axis=2), a.min(axis=2)
-    light = (mn > 170) & (mx - mn < 24)  # white paper and the grey guide lines
+    border = np.concatenate([a[0], a[-1], a[:, 0], a[:, -1]]); key = np.median(border, axis=0)
+    keyed = (key.max() - key.min()) > 80  # a saturated flat colour, not white paper
+    if keyed:
+        dist = np.sqrt(((a - key) ** 2).sum(axis=2))
+        light = dist < 110
+    else:
+        light = (mn > 170) & (mx - mn < 24)  # white paper and the grey guide lines
     lab, n = ndimage.label(light)
     edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
     bg = np.isin(lab, list(edge))
     # holes right through the figure (a torn cloak) show the white paper too: enclosed white patches bigger than an eye white
-    white = (mn > 200) & (mx - mn < 22); wl, wn = ndimage.label(white & ~bg)
+    white = (dist < 110) if keyed else ((mn > 200) & (mx - mn < 22)); wl, wn = ndimage.label(white & ~bg)
     if wn: sizes = ndimage.sum(np.ones_like(wl), wl, range(1, wn + 1)); bg |= np.isin(wl, 1 + np.where(sizes > 40)[0])
     fg = ndimage.binary_opening(~bg, iterations=2)
+    if keyed:  # the outline's blended pixels: drop the ones still close to the key, pull the key's tint out of the rest
+        for _ in range(2):
+            band = fg & ~ndimage.binary_erosion(fg); fg &= ~(band & (dist < 170))
+        band = fg & ~ndimage.binary_erosion(fg, iterations=2)
+        a = a.copy(); r, g, b = a[..., 0], a[..., 1], a[..., 2]
+        if key[1] < key[0] and key[1] < key[2]:  # magenta-like key: red and blue high, green low
+            tint = band & (r > g + 50) & (b > g + 50); cap = g + 50
+            a[..., 0] = np.where(tint, np.minimum(r, cap), r); a[..., 2] = np.where(tint, np.minimum(b, cap), b)
     blob, n = ndimage.label(ndimage.binary_dilation(fg, iterations=3))
     names = EIGHT if eight else ['front', 'side', 'back']
     objs = sorted(ndimage.find_objects(blob), key=lambda s: -(s[0].stop - s[0].start) * (s[1].stop - s[1].start))[:12]
@@ -43,6 +62,10 @@ def cut(sheet, name, eight=False):
     else: tall = [s for s in objs if (s[0].stop - s[0].start) > 0.5 * a.shape[0] and (s[1].stop - s[1].start) > 0.12 * a.shape[1]]
     views = sorted(tall, key=lambda s: s[1].start)[:len(names)]
     assert len(views) == len(names), len(views)
+    if eight:  # an optional top-down view below the row: the biggest blob under the figures that's more than a line of text
+        low = max(s[0].stop for s in views)
+        below = [s for s in ndimage.find_objects(blob) if s and s[0].start > low and (s[0].stop - s[0].start) > 0.07 * a.shape[0]]
+        if below: views.append(max(below, key=lambda s: (s[0].stop - s[0].start) * (s[1].stop - s[1].start))); names = names + ['top']
     out = os.path.join('assets', 'figures', name); os.makedirs(out, exist_ok=True)
     soft = ndimage.gaussian_filter(fg.astype(np.float32), 0.8)
     for v, s in zip(names, views):
