@@ -340,6 +340,49 @@ function v25Lights() {
   });
   V25.shadowsDirty = true;
 }
+/* ---------- v.0494 (GM request): the GM's 3D chest as the loot box ----------
+   The GM's Gemini sheet of one chest laid out flat (unrolled curved lid, its two half-circle ends, front, back, both sides,
+   bottom), cut with tools/cut_chest3d.py into assets/tiles/stone/chest3d_*.webp, is built into a model: a box body wearing the
+   front (lock), back (hinges), sides (handles) and bottom, with a half-round lid on top (the unrolled lid wrapped over it, the
+   half-circles closing its ends). Every Dungeon Loot Box object on the board stands as one, about 0.6 of a square long, turned
+   by its place (same map = same way round on every screen). Look only: the loot box rules (opened only in a saferoom) are
+   unchanged, and players get exactly the objects they got before (playerState). */
+const V25_CHEST = { w: 0.62, h: 0.27, d: 0.39 };
+function v25ChestModel() {
+  const T = V25.T, { w, h, d } = V25_CHEST, r = d / 2, u = n => 'assets/tiles/stone/chest3d_' + n + '.webp';
+  const mat = (n, side) => { const t = v25Tex(u(n)); return v25Vis(new T.MeshStandardMaterial({ map: t, roughness: 0.85, metalness: 0.1, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: IS_PLAYER ? 0.06 : 0.12, transparent: !!side, alphaTest: side ? 0.3 : 0, side: side ? T.DoubleSide : T.FrontSide })); };
+  const g = new T.Group();
+  const body = new T.Mesh(new T.BoxGeometry(w, h, d), [mat('right'), mat('left'), mat('bottom'), mat('bottom'), mat('front'), mat('back')]);
+  body.position.y = h / 2; g.add(body);
+  // the lid: a half cylinder along the chest's length, the unrolled lid wrapped round it (front edge = bottom of the picture)
+  const N = 20, P = [], UV = [], I = [];
+  for (let i = 0; i <= N; i++) { const a = Math.PI * i / N, y = h + r * Math.sin(a), z = r * Math.cos(a);
+    P.push(-w / 2, y, z, w / 2, y, z); UV.push(0, i / N, 1, i / N); }
+  for (let i = 0; i < N; i++) { const b = i * 2; I.push(b, b + 1, b + 3, b, b + 3, b + 2); }
+  const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); lg.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); lg.setIndex(I); lg.computeVertexNormals();
+  g.add(new T.Mesh(lg, mat('lid')));
+  // its two half-circle ends (flat edge at the bottom of the picture); seen from outside, the front is on the left end's right
+  [[-w / 2, 'lidL', 1], [w / 2, 'lidR', -1]].forEach(([x, n, s]) => {
+    const Q = [x, h, 0], Q2 = [0.5, 0], J = [];
+    for (let i = 0; i <= N; i++) { const a = Math.PI * i / N, y = r * Math.sin(a), z = r * Math.cos(a); Q.push(x, h + y, z); Q2.push(0.5 + s * z / (2 * r), y / r); }
+    for (let i = 1; i <= N; i++) J.push(0, i, i + 1);
+    const cg = new T.BufferGeometry(); cg.setAttribute('position', new T.Float32BufferAttribute(Q, 3)); cg.setAttribute('uv', new T.Float32BufferAttribute(Q2, 2)); cg.setIndex(J); cg.computeVertexNormals();
+    g.add(new T.Mesh(cg, mat(n, true)));
+  });
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  return g;
+}
+function v25Objects() {
+  const T = V25.T, list = (state.objects || []).filter(o => o && o.name === 'Dungeon Loot Box' && (typeof inScene !== 'function' || inScene(o)));
+  const key = list.map(o => o.id + ':' + o.x + ',' + o.y).join(';'); if (key === V25.objKey) return; V25.objKey = key;
+  if (V25.objs) { V25.scene.remove(V25.objs); V25.objs.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  const grp = new T.Group();
+  for (const o of list) {
+    const m = v25ChestModel(), id = String(o.id || ''); let hsh = 0; for (const ch of id) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
+    m.position.set(num(o.x) + 0.5, 0, num(o.y) + 0.5); m.rotation.y = (((hsh % 4) + 4) % 4) * Math.PI / 2; grp.add(m);
+  }
+  V25.scene.add(grp); V25.objs = grp; V25.shadowsDirty = true; V25.dirty = true;
+}
 // ----- tokens: standing miniatures -----
 function v25Card(t, url) { // a round portrait with a friend/foe ring, as a canvas
   const T = V25.T, c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
@@ -482,7 +525,7 @@ function v25Frame(now) {
   if (!V25.on) return;
   const dt = Math.min(0.1, (now - (v25Last || now)) / 1000); v25Last = now;
   if (now - v25SyncAt > 120) { v25SyncAt = now; // the slower-changing parts, a few times a second
-    try { v25Floor(); v25Rock(); v25Walls(); v25Fog(); v25Smoke(); v25Lights(); } catch (e) { console.warn('2.5D sync', e); } }
+    try { v25Floor(); v25Rock(); v25Walls(); v25Fog(); v25Smoke(); v25Lights(); v25Objects(); } catch (e) { console.warn('2.5D sync', e); } }
   try { v25Tokens(dt); } catch (e) { console.warn('2.5D tokens', e); }
   if (!V25.fitted && num(state.map.cols)) v25Fit();
   for (const o of V25.lights) { // flicker: a few slow waves, no strobing
