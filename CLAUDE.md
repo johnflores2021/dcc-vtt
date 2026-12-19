@@ -289,6 +289,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - **📈 Frame-rate meter (v.0474, GM):** ⚙️ Toggles → 📈 Frame-rate meter shows it on every screen (GM, TV, decks); Shift+F toggles it
   on one screen until the GM flips the switch again (`1577-fps-meter.js`). Reads fps, the slowest frame in 5 s and stutters
   (frames over 50 ms) in 10 s, with a bar per frame. Use it to judge smoothness on the table's own devices.
+- **🧊 2.5D board (v.0475, GM: first test; plan: PCs and the TV in 2.5D, phones in 2D):** `1578-board-25d.js`, drawn by the graphics
+  card with Three.js (`assets/vendor/three`, MIT). Shift+D or ⚙️ Toggles → 🧊 2.5D board switches the screen you're on (remembered per
+  device, so a TV window on the same PC follows). It's a second way of drawing the same state, never a second set of rules:
+  map picture as the floor, generated rock raised as blocks (re-run from the seed), walls raised on other maps, closed doors as
+  panels, tokens as standing miniatures that glide, torches as flickering lights with shadows. Players' screens keep the fog
+  (unexplored squares are solid black). For now it's view-only: every action still happens on the 2D board.
 - **Animations:** each spell and skill gets its own animation over time (Magic Missile: two red laser beams from the eyes,
   sized by Mana spent).
 
