@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0475</title>
+<title>DCC VTT — Combat Core v.0476</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -27862,12 +27862,16 @@ function v25Build() {
   V25.el.innerHTML = '<div class="b25Note">🧊 2.5D test view · drag to turn, right-drag to slide, wheel to zoom · <b>Shift+D</b> back to 2D</div>';
   wrapEl.appendChild(V25.el);
   const r = V25.r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-  r.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFSoftShadowMap;
+  // v.0476 (GM: 30-45 fps in 2.5D): shadows are worked out once and again only when walls, doors, rock or lights change (a torch's
+  // flicker only changes its brightness, not its shadows; each shadow-throwing torch redrew the whole scene 6 times every frame);
+  // and the picture is drawn at the screen's normal resolution (1.5x on sharp screens cost over twice the pixels)
+  r.setPixelRatio(1); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false;
   r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
   V25.el.prepend(r.domElement);
   V25.scene = new T.Scene(); V25.scene.background = new T.Color('#05070b');
   V25.cam = new T.PerspectiveCamera(38, 1, 0.1, 400);
   V25.ctl = new V25.OC(V25.cam, r.domElement); V25.ctl.enableDamping = true; V25.ctl.dampingFactor = 0.12;
+  V25.ctl.addEventListener('change', () => { V25.dirty = true; }); // the camera moved: draw
   V25.ctl.maxPolarAngle = 1.25; V25.ctl.minDistance = 3; V25.ctl.maxDistance = 120; V25.ctl.screenSpacePanning = false;
   V25.amb = new T.AmbientLight('#8fa3c7', 0.3); V25.scene.add(V25.amb);
   V25.hemi = new T.HemisphereLight('#b8c7e6', '#1a1410', 0.25); V25.scene.add(V25.hemi);
@@ -27877,7 +27881,7 @@ function v25Build() {
 function v25Size() {
   if (!V25.r) return; const w = $('#wrap'), W = Math.max(1, w.clientWidth), H = Math.max(1, w.clientHeight);
   V25.r.setSize(W, H, false); V25.r.domElement.style.width = W + 'px'; V25.r.domElement.style.height = H + 'px';
-  V25.cam.aspect = W / H; V25.cam.updateProjectionMatrix();
+  V25.cam.aspect = W / H; V25.cam.updateProjectionMatrix(); V25.dirty = true;
 }
 function v25Fit() { // a tilted view of the whole map
   const m = state.map, cx = num(m.cols) / 2, cz = num(m.rows) / 2, span = Math.max(num(m.cols), num(m.rows) * 1.4);
@@ -27886,7 +27890,7 @@ function v25Fit() { // a tilted view of the whole map
 // ----- the floor: the map picture -----
 function v25Floor() {
   const T = V25.T, m = state.map, cols = num(m.cols, 30), rows = num(m.rows, 20), src = mapImage || '', key = src.length + '|' + src.slice(-64) + '|' + cols + 'x' + rows;
-  if (V25.floor && V25.floorSrc === key) return; V25.floorSrc = key;
+  if (V25.floor && V25.floorSrc === key) return; V25.floorSrc = key; V25.dirty = true;
   if (V25.floor) { V25.scene.remove(V25.floor); V25.floor.geometry.dispose(); V25.floor.material.dispose(); }
   const mat = new T.MeshStandardMaterial({ color: src ? '#ffffff' : '#2a2a30', roughness: 0.95, metalness: 0 });
   if (src) { const t = new T.TextureLoader().load(src, () => { V25.dirty = true; }); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; mat.map = t; }
@@ -27918,7 +27922,7 @@ function v25Rock() {
   const geo = new T.BoxGeometry(1, V25_H, 1); geo.translate(0.5, V25_H / 2, 0.5);
   const inst = new T.InstancedMesh(geo, mat, cells.length), M = new T.Matrix4();
   cells.forEach(([x, y], i) => { M.makeTranslation(x, 0, y); inst.setMatrixAt(i, M); });
-  inst.castShadow = true; inst.receiveShadow = true; V25.scene.add(inst); V25.rock = inst;
+  inst.castShadow = true; inst.receiveShadow = true; V25.scene.add(inst); V25.rock = inst; V25.shadowsDirty = true;
 }
 // ----- walls (maps without a rock grid) and doors (every map) -----
 function v25WallsKey() { let h = (state.walls || []).length; for (const w of state.walls || []) { for (let i = 0; i < 4; i++) h = (h * 31 + Math.round(num(w[i]) * 16)) | 0; h = (h * 31 + String(w[4] || '').length + (doorBroken(w) ? 7 : 0)) | 0; } return h + '|' + !!V25.hasRock; }
@@ -27940,7 +27944,7 @@ function v25Walls() {
     b.position.set((num(w[0]) + num(w[2])) / 2, h / 2, (num(w[1]) + num(w[3])) / 2); b.rotation.y = -Math.atan2(dz, dx);
     b.castShadow = true; b.receiveShadow = true; grp.add(b);
   }
-  V25.scene.add(grp); V25.walls = grp;
+  V25.scene.add(grp); V25.walls = grp; V25.shadowsDirty = true;
 }
 // ----- fog (players' screens only): squares nobody has explored are solid black -----
 function v25Fog() {
@@ -27948,7 +27952,7 @@ function v25Fog() {
   const want = IS_PLAYER && state.fog && state.fog.on;
   let seen = null; if (want) { seen = new Set(state.fog.explored || []); try { litCells().forEach(k => seen.add(k)); } catch (e) {} }
   const key = want ? seen.size + '|' + (state.fog.explored || []).length + '|' + state.map.cols + 'x' + state.map.rows : 'off';
-  if (key === V25.fogKey) return; V25.fogKey = key;
+  if (key === V25.fogKey) return; V25.fogKey = key; V25.dirty = true;
   if (V25.fogMesh) { V25.scene.remove(V25.fogMesh); V25.fogMesh.geometry.dispose(); V25.fogMesh = null; }
   if (!want) return;
   const cols = num(state.map.cols), rows = num(state.map.rows), dark = [];
@@ -27976,6 +27980,7 @@ function v25Lights() {
     if (n < 4) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.004; l.shadow.radius = 3; }
     V25.scene.add(l); V25.lights.push({ l, base: L.obj ? 1.2 : 3.2, fx: L.fx || (L.carried ? 'flicker' : ''), seed: Math.random() * 100 });
   });
+  V25.shadowsDirty = true;
 }
 // ----- tokens: standing miniatures -----
 function v25Card(t, url) { // a round portrait with a friend/foe ring, as a canvas
@@ -28003,17 +28008,17 @@ function v25Tokens(dt) {
     if (!o) {
       const g = new T.Group();
       const base = new T.Mesh(new T.CylinderGeometry(0.4 * sz, 0.44 * sz, 0.08, 32), new T.MeshStandardMaterial({ color: t.kind === 'crawler' ? '#1d4ed8' : '#b91c1c', roughness: 0.5, metalness: 0.3 }));
-      base.position.y = 0.04; base.castShadow = true; base.receiveShadow = true; g.add(base);
+      base.position.y = 0.04; base.receiveShadow = true; g.add(base); // no shadow: a gliding token would mean new shadows every frame
       const sp = new T.Sprite(new T.SpriteMaterial({ map: v25Card(t, url), transparent: true, alphaTest: 0.05 }));
       sp.center.set(0.5, 0); sp.scale.set(0.82 * sz, 0.82 * sz, 1); sp.position.y = 0.08; g.add(sp);
       g.position.set(num(t.x) + sz / 2, 0, num(t.y) + sz / 2); V25.scene.add(g);
-      o = { g, sp, look }; V25.toks.set(t.id, o);
+      o = { g, sp, look }; V25.toks.set(t.id, o); V25.dirty = true;
     }
-    o.sp.material.opacity = t.hidden ? 0.45 : 1; // hidden from players: the GM sees a ghost (players never get it)
+    const op = t.hidden ? 0.45 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
     const tx = num(t.x) + sz / 2, tz = num(t.y) + sz / 2, p = o.g.position, d = Math.hypot(tx - p.x, tz - p.z);
     if (d > 0.001) { const step = Math.min(d, Math.max(d * 10 * dt, 6 * dt)); p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; V25.dirty = true; }
   }
-  for (const [id, o] of V25.toks) if (!seen.has(id)) { V25.scene.remove(o.g); o.sp.material.map.dispose(); o.sp.material.dispose(); V25.toks.delete(id); }
+  for (const [id, o] of V25.toks) if (!seen.has(id)) { V25.dirty = true; V25.scene.remove(o.g); o.sp.material.map.dispose(); o.sp.material.dispose(); V25.toks.delete(id); }
 }
 // ----- the loop -----
 let v25Last = 0, v25SyncAt = 0;
@@ -28027,7 +28032,13 @@ function v25Frame(now) {
   for (const o of V25.lights) { // flicker: a few slow waves, no strobing
     const s = o.seed, t = now / 1000; o.l.intensity = o.base * (o.fx === 'flicker' ? 0.82 + 0.1 * Math.sin(t * 7.3 + s) + 0.06 * Math.sin(t * 13.1 + s * 2) + 0.04 * Math.sin(t * 23.7 + s * 3) : 1);
   }
-  V25.ctl.update(); V25.r.render(V25.scene, V25.cam);
+  // v.0476: draw every frame only while something moves (camera, a gliding token, a change in the game); when everything is
+  // still, about 15 times a second is enough for the torch flicker, which leaves the graphics card free for other windows
+  V25.ctl.update();
+  if (!V25.dirty && !V25.shadowsDirty && now - (V25.drawAt || 0) < 66) return;
+  V25.dirty = false; V25.drawAt = now;
+  if (V25.shadowsDirty) { V25.r.shadowMap.needsUpdate = true; V25.shadowsDirty = false; }
+  V25.r.render(V25.scene, V25.cam);
 }
 async function v25Set(on) {
   if (on === V25.on) return;
@@ -28059,7 +28070,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.view25d #board { visibility: hidden } /* the 2D board stops painting while the 3D view is up */
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0475';
+const APP_VERSION = 'v.0476';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

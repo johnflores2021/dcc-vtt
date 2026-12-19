@@ -295,6 +295,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   map picture as the floor, generated rock raised as blocks (re-run from the seed), walls raised on other maps, closed doors as
   panels, tokens as standing miniatures that glide, torches as flickering lights with shadows. Players' screens keep the fog
   (unexplored squares are solid black). For now it's view-only: every action still happens on the 2D board.
+  Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
+  brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
+  ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.
 - **Animations:** each spell and skill gets its own animation over time (Magic Missile: two red laser beams from the eyes,
   sized by Mana spent).
 
