@@ -329,7 +329,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   the way the figure last moved, south to start. Health tints the figure red from the top, like the card. Cody has one.
   v.0488 (GM): animated figures. `tools/cut_figure_gif.py GIF NAME` cuts an animated 8-direction sheet (same layout) into one
   frame strip per direction (`anim_*.webp`, manifest "anim": frames, ms, size); the figure plays the loop (each token starts at
-  its own point in it), pixel-crisp. Cody has a 30-frame idle loop. A walk loop while moving is the natural next step.
+  its own point in it), pixel-crisp. v.0489 (GM): animation skipped for now; Cody is back on his still sheet (the code and tool
+  stay). Next sheets come from Gemini on flat magenta, no labels or guide lines (the white fringe was hard to cut cleanly); the figure
+  cutters need magenta support added when the first one arrives.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.
