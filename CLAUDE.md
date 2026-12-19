@@ -388,7 +388,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   Skill, to be expanded later (ranks, upgrades, tools).
 - **Water from pieces** (GM, Dec 2026): drop the free-standing pre-made puddles and build pools from the Stone puddle sheet's
   row 4 (puddle_16-20: straight-edged pieces, liked by the GM) plus a plain all-water square, so water fills any shape of
-  squares with natural edges. Not started.
+  squares with natural edges. Not started. The all-water art is in: `assets/tiles/stone/water_full.webp` (the GM's seamless
+  Gemini texture, 1024 px, tiles without seams; darker teal than the paler row-4 pieces, so match one to the other when used).
 - Shops overhaul (incl. ammo packs like a box of 20 bullets).
 - Rework of the "?" encounter markers.
 - Video overlays for map effects (e.g. a real explosion clip).
