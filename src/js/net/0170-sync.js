@@ -133,10 +133,24 @@ function playerState() {
   s.mobHits = (state.mobHits || []).filter(h => Date.now() - h.t < MOB_HIT_KEEP_MS);
   return s;
 }
+/* ---------- v.0472 (GM request): every player request comes in through this one door ----------
+   Local decks (handleMsg) and online rooms (room.module.js) both call requestIn(). While the GM is in ✏️ Edit mode, players
+   can't do anything: every request waits with a note, except claiming / releasing a crawler and messages to the GM.
+   (Before, the Edit-mode check was a layer in 1210-edit-mode.js that only covered request kinds handled by older files, so
+   throwing, hiding, ending a turn, door actions, trades and more still went through while the GM was editing.) */
+const EDIT_OK_REQS = ['claim', 'unclaim', 'ping'];
+function requestIn(m) {
+  if (!m || typeof m !== 'object') return;
+  if (typeof editOn === 'function' && editOn() && !EDIT_OK_REQS.includes(m.kind)) {
+    const t = m.crawlerId && tok(m.crawlerId); if (t) { deckNote(t, 'The GM is setting something up. Hang on a moment.'); commit(); }
+    return;
+  }
+  return handleRequest(m);
+}
 function sendAll() { broadcast({ t: 'state', state }); broadcast({ t: 'map', img: mapImage }); broadcast({ t: 'art', art: tokenArt }); broadcast({ t: 'propart', art: propArt }); }
 function handleMsg(m) {
   if (!m || typeof m !== 'object') return;
-  if (!IS_PLAYER) { if (m.t === 'hello') sendAll(); if (m.t === 'req') handleRequest(m); return; }
+  if (!IS_PLAYER) { if (m.t === 'hello') sendAll(); if (m.t === 'req') requestIn(m); return; }
   if (m.t === 'state') { state = normalize(m.state); renderBoard(); renderHud(); renderDeck(); if (!fitted) { fitView(); fitted = true; } }
   if (m.t === 'map') { mapImage = m.img || null; renderBoard(); fitView(); fitted = true; }
   if (m.t === 'art') { tokenArt = m.art || {}; recomputeArtCrop(); renderBoard(); renderHud(); renderDeck(); }

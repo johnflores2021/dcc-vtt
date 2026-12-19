@@ -217,6 +217,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   treasure, traps, torches, darkness, monsters; biome, Mobs from; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
   (walls, doors, lights, props, fog and brushes) sit behind 🛠 Advanced edit. No Ruler or Fit buttons.
   The Edit bar has 📢 Publish, ✅ Done: go live, ↩ Discard and 🗑️ Clear canvas (v.0449: same as Blank canvas; Mobs go, crawlers stay).
+  **While the GM edits, players can't do anything (v.0472, GM):** every deck/online request waits with a note (only claiming or
+  releasing a crawler and messages to the GM get through), checked in `requestIn()` in `0170-sync.js`, the one door all requests
+  use. The TV and decks are covered by default (the 🙈 cover card, "The GM is setting up the board"; only the crawlers go out);
+  🙈 Players covered in the Edit bar toggles it. 📢 Publish while covered keeps players covered until ✅ Done.
   v.0454: after a map is generated (crawlers on their start spots) and again when Edit goes live, the fog closes in again.
   v.0456: a generated map always has fog of war on (a fresh board starts with it off); 📢 Publish or ✅ Done after generating
   turns it on and resets it.
@@ -398,8 +402,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   sweep (retired features' leftovers, HTML built only to be stripped out later), v.0471 `playerState()` merged into one function.
   Still to do, each its own careful pass: `renderBoard` / `renderDeck` (some layers run the draw inside a hold or held-damage mode,
   so they can't simply become after-hooks), `startRoll` (a pipeline of roll modifiers), `act` (73 layers) and `handleRequest`
-  (47 layers; the ✏️ Edit-mode gate in `1210-edit-mode.js` only covers requests handled in files numbered below 1210, so merging
-  it needs a GM ruling on whether every deck request should wait while the GM edits). No file regrouping (GM: not now).
+  (47 layers; the Edit-mode gate question is settled: v.0472 moved it to `requestIn()`, so every request waits while editing). No file regrouping (GM: not now).
 - Possibly offering the app to other groups later (each downloads or imports their own maps).
 
 ## 9. Local copy

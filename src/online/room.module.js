@@ -55,7 +55,7 @@ async function host(resume) {
     try { localStorage.setItem(ROOM_KEY, code); } catch (e) {}
     offs.push(D.onChildAdded(R('intents'), snap => { // player requests: the GM's own rules decide, as with local decks
       const v = snap.val(); D.remove(snap.ref).catch(() => {});
-      try { const m = JSON.parse(v.msg); if (m && m.t === 'req') { m.fbUid = v.uid; handleRequest(m); } } catch (e) {} // v.0052: the rules guarantee uid is the sender's own account
+      try { const m = JSON.parse(v.msg); if (m && m.t === 'req') { m.fbUid = v.uid; requestIn(m); } } catch (e) {} // v.0052: the rules guarantee uid is the sender's own account
     }));
     offs.push(D.onValue(R('members'), snap => { NET.players = snap.size; try { renderSide(); } catch (e) {} }));
     for (const k in sentAsset) delete sentAsset[k];
