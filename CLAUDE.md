@@ -319,6 +319,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   v.0483 (GM: not a fan of the rock tops): the wall tops wear the GM's matching roof tiles (`cut_wall3d.py SHEET THEME --roof` →
   `roof3d_{stone,bars,breach,vault,rings}.webp`), one per square, stitched edge to edge; plain stone except each special tile about 1 in 100 (v.0485, GM), scattered
   the same way. The rock box keeps only its sides (its top is an invisible material).
+  🪙 Token bases (v.0486, GM art): `tools/cut_base3d.py SHEET THEME` → `base3d_{stone,wood,runes,grate}_{top,rim}.webp`; disc on top,
+  rim strip round the side. Crawlers carved stone, Mobs iron grate, Bosses ancient runes, anything else iron-bound wood
+  (`V25_BASE_OF`, Claude's pick). Friend/foe colour kept as a blue/red glow ring on the floor round each base.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.

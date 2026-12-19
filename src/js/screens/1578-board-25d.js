@@ -355,6 +355,20 @@ function v25Card(t, url) { // a round portrait with a friend/foe ring, as a canv
   if (url) { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => paint(im); im.onerror = () => paint(null); im.src = url; } else paint(null);
   return tex;
 }
+/* ---------- v.0486 (GM request): the GM's base art on the miniatures' bases ----------
+   The GM made a Gemini sheet of four round bases with matching rims (carved stone, iron-bound wood, ancient runes, iron grate),
+   cut with tools/cut_base3d.py into assets/tiles/stone/base3d_*_{top,rim}.webp: the disc goes on top of the base, the rim
+   strip wraps its side (repeated round it). Which base (Claude's pick, easy to swap in V25_BASE_OF): crawlers carved stone,
+   ordinary Mobs iron grate, Bosses ancient runes, anything else iron-bound wood. The blue/red friend-or-foe colour stays, as a
+   glow ring on the floor round the base, so the art doesn't hide who's who. */
+const V25_BASE_OF = t => t.kind === 'crawler' ? 'stone' : t.kind === 'mob' ? (typeof isBoss === 'function' && isBoss(t) ? 'runes' : 'grate') : 'wood';
+function v25BaseMats(t) {
+  const T = V25.T, k = V25_BASE_OF(t), c = V25.baseMats || (V25.baseMats = {}); if (c[k]) return c[k];
+  const top = v25Tex('assets/tiles/stone/base3d_' + k + '_top.webp'), rim = v25Tex('assets/tiles/stone/base3d_' + k + '_rim.webp', [6, 1]);
+  const side = new T.MeshStandardMaterial({ map: rim, roughness: 0.7, metalness: 0.15, emissive: '#ffffff', emissiveMap: rim, emissiveIntensity: 0.08 });
+  const cap = new T.MeshStandardMaterial({ map: top, roughness: 0.7, metalness: 0.15, emissive: '#ffffff', emissiveMap: top, emissiveIntensity: 0.08 });
+  return (c[k] = [side, cap, side]); // CylinderGeometry: side, top, bottom
+}
 function v25Tokens(dt) {
   const T = V25.T, seen = new Set();
   for (const t of state.tokens || []) {
@@ -365,8 +379,11 @@ function v25Tokens(dt) {
     if (o && o.look !== look) { V25.scene.remove(o.g); o.sp.material.map.dispose(); o.sp.material.dispose(); V25.toks.delete(t.id); o = null; }
     if (!o) {
       const g = new T.Group();
-      const base = new T.Mesh(new T.CylinderGeometry(0.4 * sz, 0.44 * sz, 0.08, 32), new T.MeshStandardMaterial({ color: t.kind === 'crawler' ? '#1d4ed8' : '#b91c1c', roughness: 0.5, metalness: 0.3 }));
-      base.position.y = 0.04; base.receiveShadow = true; g.add(base); // no shadow: a gliding token would mean new shadows every frame
+      const base = new T.Mesh(new T.CylinderGeometry(0.4 * sz, 0.42 * sz, 0.1, 40), v25BaseMats(t));
+      base.position.y = 0.05; base.receiveShadow = true; g.add(base); // no shadow: a gliding token would mean new shadows every frame
+      // friend/foe stays at a glance (blue crawlers, red Mobs, as on the 2D board): a coloured glow ring on the floor round the base
+      const ring = new T.Mesh(new T.RingGeometry(0.42 * sz, 0.5 * sz, 48), new T.MeshBasicMaterial({ color: t.kind === 'crawler' ? '#3b82f6' : t.kind === 'mob' ? '#ef4444' : '#a3a3a3', transparent: true, opacity: 0.75, depthWrite: false }));
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; g.add(ring);
       const sp = new T.Sprite(new T.SpriteMaterial({ map: v25Card(t, url), transparent: true, alphaTest: 0.05 }));
       sp.center.set(0.5, 0); sp.scale.set(0.82 * sz, 0.82 * sz, 1); sp.position.y = 0.08; g.add(sp);
       g.position.set(num(t.x) + sz / 2, 0, num(t.y) + sz / 2); V25.scene.add(g);
