@@ -309,6 +309,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   unexplored ground, a thin haze over explored-but-unseen, none in sight; GM sees it at half strength. Every layer stays above the
   rock (a lower layer hides inside rock but not over floor, so unexplored rooms would show through). Unexplored ground stays solid
   dark underneath on players' screens. While there's smoke the view draws ~30 times a second when idle.
+  🚪 3D doors (v.0480, GM art): a closed door's panel wears the GM's door sheet (`tools/cut_door3d.py SHEET THEME` →
+  `assets/tiles/THEME/door3d_{front,back,left,right,top}.webp`): front and back on the two sides, hinge and lock edges on the
+  ends, top edge on top; one door per square in wider doorways. Stone's set serves every biome for now.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.

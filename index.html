@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0479</title>
+<title>DCC VTT — Combat Core v.0480</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -28018,11 +28018,11 @@ function v25Walls() {
   const grp = new T.Group(), theme = (state.map.gen && state.map.gen.theme) || 'stone';
   const wt = v25Tex(`assets/tiles/${theme}/tex_rock_1.webp`, [1, 1]);
   const wallMat = v25Vis(new T.MeshStandardMaterial({ map: wt, color: '#a39d94', roughness: 1, emissive: '#ffffff', emissiveMap: wt, emissiveIntensity: IS_PLAYER ? 0.1 : 0.18 }));
-  const doorMat = v25Vis(new T.MeshStandardMaterial({ color: '#6b4524', roughness: 0.8 }));
+  const doorMats = v25DoorMats();
   for (const w of state.walls || []) {
     const k = w[4], dx = num(w[2]) - num(w[0]), dz = num(w[3]) - num(w[1]), len = Math.hypot(dx, dz); if (len < 0.01) continue;
     let h = 0, th = 0.2, mat = wallMat;
-    if (k === 'door') { if (doorBroken(w)) continue; h = V25_H * 0.92; th = 0.12; mat = doorMat; }
+    if (k === 'door') { if (doorBroken(w)) continue; h = V25_H * 0.92; th = 0.12; mat = doorMats(len); }
     else if (k === 'wall') { if (V25.hasRock) continue; h = V25_H; }
     else if (k === 'window') { if (V25.hasRock) continue; h = V25_H * 0.4; }
     else continue; // open doors, sight-only lines
@@ -28031,6 +28031,22 @@ function v25Walls() {
     b.castShadow = true; b.receiveShadow = true; grp.add(b);
   }
   V25.scene.add(grp); V25.walls = grp; V25.shadowsDirty = true;
+}
+/* ---------- v.0480 (GM request): the GM's 3D door art on the door panels ----------
+   The GM made a Gemini sheet of one door laid out flat (front face, back face, left and right edges, top edge), cut with
+   tools/cut_door3d.py into assets/tiles/stone/door3d_*.webp. A closed door's panel is a box, and each side gets its own piece:
+   the front with the ring pull on one side of the doorway, the braced back on the other, the hinge edge and the lock edge at the
+   ends (the front's hinges are on its left, which is the hinge edge's end), the top edge on top and underneath. A doorway two or
+   more squares wide shows one door per square instead of one stretched door. Stone's art serves every biome for now (Stone first,
+   as with the other door art). Look only: what a door is (wooden, iron) and how sturdy it is doesn't change here. */
+function v25DoorMats() {
+  const T = V25.T, cache = {}, u = n => 'assets/tiles/stone/door3d_' + n + '.webp';
+  const mk = (url, rep) => { const t = v25Tex(url, rep); return v25Vis(new T.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: 0.85, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: IS_PLAYER ? 0.06 : 0.12 })); };
+  return len => { // BoxGeometry sides in order: +x end, -x end, top, bottom, front (+z), back (-z)
+    const n = Math.max(1, Math.round(len)); if (cache[n]) return cache[n];
+    const top = mk(u('top'), [n, 1]);
+    return (cache[n] = [mk(u('right')), mk(u('left')), top, top, mk(u('front'), [n, 1]), mk(u('back'), [n, 1])]);
+  };
 }
 // ----- fog (players' screens only) -----
 /* v.0477 (GM: the inky black squares weren't nice to look at): no more black boxes. Every surface (floor, rock, walls, doors) is
@@ -28241,7 +28257,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.view25d #board { visibility: hidden } /* the 2D board stops painting while the 3D view is up */
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0479';
+const APP_VERSION = 'v.0480';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
