@@ -386,6 +386,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   generator is fully in the game).
 - **Door Breaching** (GM, Dec 2026): shoulder-charging a door (today's 💥 Break through, `1437-breach.js`) becomes its own
   Skill, to be expanded later (ranks, upgrades, tools).
+- **Water from pieces** (GM, Dec 2026): drop the free-standing pre-made puddles and build pools from the Stone puddle sheet's
+  row 4 (puddle_16-20: straight-edged pieces, liked by the GM) plus a plain all-water square, so water fills any shape of
+  squares with natural edges. Not started.
 - Shops overhaul (incl. ammo packs like a box of 20 bullets).
 - Rework of the "?" encounter markers.
 - Video overlays for map effects (e.g. a real explosion clip).
