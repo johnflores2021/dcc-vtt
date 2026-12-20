@@ -424,6 +424,14 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   as 2D, so players get no more. Left out: 1408's `.aimLine` (3D draws its own) and the GM's wall/light outlines (`geomSVG`,
   wrapped in `.v25geom`; the real walls show). A bang's blast area fades like 2D's (redrawn ~12 times a second while it fades);
   other 2D pulsing doesn't carry over. Not moved yet: elevation lift (markers lie at floor level).
+  ✨ Real 3D spell effects (v.0509, GM pick): `1581-board-25d-spells.js` builds the spell-type effects as 3D pieces in the air,
+  chest to chest (Magic Missile from the eyes): eye lasers (thicker with more Mana), lightning that re-forks every 45 ms, beams,
+  bolts with a trail and a slight arc, bursts (soft billowing puffs, sparks, floor ring; the dynamite blast too), heals (motes
+  spiralling up a fading column) and shields (a wireframe dome that pops in). Each uses its 2D instance's start and length (`FXI`)
+  and reaches the target at the same point as the 2D drawing, so everything timed to the animation still lines up; misses veer
+  past the target as in 2D. A claimed effect is skipped by the 2D drawing (no flat double). Players' screens: built in 3D only
+  when both ends are in a crawler's sight right now, otherwise it stays the fog-faded floor copy. Still flat: slash, bite,
+  arrow, spit, gunshot, dirt clod, dynamite throw, vortex, teleport, summon, aura and melee whiffs.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.
