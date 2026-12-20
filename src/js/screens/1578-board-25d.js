@@ -59,7 +59,7 @@ function v25Build() {
 function v25Size() {
   if (!V25.r) return; const w = $('#wrap'), W = Math.max(1, w.clientWidth), H = Math.max(1, w.clientHeight);
   V25.r.setSize(W, H, false); V25.r.domElement.style.width = W + 'px'; V25.r.domElement.style.height = H + 'px';
-  V25.cam.aspect = W / H; V25.cam.updateProjectionMatrix(); V25.dirty = true;
+  V25.cam.aspect = W / H; V25.cam.updateProjectionMatrix(); V25.dirty = true; V25F.uH.value = H; // v.0499: spark sizes
 }
 function v25Fit() { // a tilted view of the whole map
   const m = state.map, cx = num(m.cols) / 2, cz = num(m.rows) / 2, span = Math.max(num(m.cols), num(m.rows) * 1.4);
@@ -383,7 +383,7 @@ function v25Lights() {
    flicker; it takes the light's colour, so a blue light burns blue). Information rule: a flame is only drawn where the
    players' screens may see (the same fog picture as every surface), so an unexplored torch never shows through the dark.
    Look only: the light rules are unchanged. */
-const V25F = { uTime: { value: 0 } };
+const V25F = { uTime: { value: 0 }, uH: { value: 800 } }; // v.0499: uH = the drawing's height in pixels (spark sizes)
 const V25_FLAME_FS = `
   uniform float uTime, uSeed, uFlick, uOn; uniform vec3 uCol; uniform sampler2D uVis; uniform vec2 uDims; varying vec2 vUv; varying vec3 vW;
   float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -402,32 +402,130 @@ const V25_FLAME_FS = `
     float r = length(vec2(X, Y - 0.1)); c += uCol * exp(-r * r * 45.0) * 0.45; // a soft halo round it
     gl_FragColor = vec4(c * uFlick * vis, 1.0);
   }`;
-const V25_FLAME_VS = 'varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += vec2((uv.x - 0.5) * 0.64, uv.y * 0.84 - 0.26); gl_Position = projectionMatrix * c; vW = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; }';
+const V25_FLAME_VS = 'uniform float uS; varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += vec2((uv.x - 0.5) * 0.64, uv.y * 0.84 - 0.26) * uS; gl_Position = projectionMatrix * c; vW = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; }';
+/* ---------- v.0499 (GM request: "something I wanted to use for torches"; then, after a side-by-side: "build real torch") ----------
+   The GM's Gemini wall-torch sheet (assets/skin/source/gemini-torch3d.webp, six skins on flat magenta) was first worn by a plain
+   box; on screen that read as a painted cardboard cut-out (flat cage, hard black edges, the live flame stacked on a painted one).
+   GM picked building it from real pieces instead, the sheet's design in 3D:
+   - the plank with its iron mounting plate flat on the wall (the sheet's BACK skin: assets/tiles/stone/torch3d_back.webp,
+     cut by tools/cut_torch3d.py), an iron arm out to
+   - a round wooden handle (wood from the same plank art) with two iron bands, and on top
+   - an open iron cage you can see through: corner and side bars, three rings, corner spikes leaning out, an iron dish,
+   - crossed logs inside whose cracks glow and pulse like embers,
+   - the live flame (v.0498) burning in the cage, two tongues of it, so the bars stand in front of and behind the fire,
+   - sparks rising out of the cage and a faint wisp of smoke above it.
+   Wood and iron are lit by the scene's lights (the torch's own light sits right by the cage), so they catch its glow.
+   Iron and wood are each one merged shape shared by every torch (a few draw calls per torch, not dozens).
+   Everything is hidden by the same fog picture as surfaces, so an unexplored torch never shows. Lights away from walls get the
+   same torch without the plank and arm. Look only: the light rules are unchanged. */
+const V25_TQ = { hz: 0.13, y: 0.6 }; // the handle's distance out from the wall and the arm's height, in squares
+function v25Merge(parts) { // one shape from several (each [geometry, matrix]); keeps normals and UVs
+  const T = V25.T, pos = [], nor = [], uv = [], idx = []; let base = 0;
+  for (const [g0, m] of parts) {
+    const g = g0; g.applyMatrix4(m);
+    const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+    for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); uv.push(U ? U.getX(i) : 0, U ? U.getY(i) : 0); }
+    if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(base + g.index.getX(i)); else for (let i = 0; i < P.count; i++) idx.push(base + i);
+    base += P.count; g.dispose();
+  }
+  const out = new T.BufferGeometry();
+  out.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+  out.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); out.setIndex(idx); out.computeBoundingSphere(); return out;
+}
+const V25_NOISE = `float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }`;
+const V25_VIS = 'float vis = 1.0; if (uOn > 0.5) vis = texture2D(uVis, vW.xz / uDims).r; if (vis < 0.01) discard;';
+function v25TorchKit() { // the shared shapes and materials, made once
+  if (V25.tk) return V25.tk;
+  const T = V25.T, M4 = () => new T.Matrix4(), at = (x, y, z, rx = 0, ry = 0, rz = 0) => M4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(1, 1, 1));
+  const bar = (w, h, d, m) => [new T.BoxGeometry(w, h, d), m], cyl = (r1, r2, h, m, s = 10) => [new T.CylinderGeometry(r1, r2, h, s), m];
+  const HZ = V25_TQ.hz, s = 0.066, y0 = 0.755, y1 = 0.905, th = 0.011;
+  // iron: the cage (8 bars, 3 rings, 4 spikes), its dish, the handle's bands
+  const cage = [];
+  for (const [x, z] of [[-s, -s], [s, -s], [s, s], [-s, s], [0, -s], [s, 0], [0, s], [-s, 0]]) cage.push(bar(th, y1 - y0, th, at(x, (y0 + y1) / 2, HZ + z)));
+  for (const y of [0.775, 0.84, 0.9]) for (const [x, z, ry] of [[0, -s, 0], [0, s, 0], [-s, 0, Math.PI / 2], [s, 0, Math.PI / 2]]) cage.push(bar(2 * s + th, 0.012, 0.008, at(x, y, HZ + z, 0, ry)));
+  for (const [x, z] of [[-s, -s], [s, -s], [s, s], [-s, s]]) { const a = Math.atan2(x, z); cage.push(bar(0.009, 0.06, 0.009, at(x * 1.18, y1 + 0.025, HZ + z * 1.18, Math.cos(a) * 0.45, 0, -Math.sin(a) * 0.45))); }
+  cage.push(cyl(0.075, 0.03, 0.03, at(0, y0 - 0.006, HZ), 8));
+  for (const y of [0.52, 0.715]) cage.push(cyl(0.031, 0.031, 0.024, at(0, y, HZ)));
+  const arm = [bar(0.026, 0.026, HZ - 0.02, at(0, V25_TQ.y, 0.02 + (HZ - 0.02) / 2)), cyl(0.034, 0.034, 0.03, at(0, V25_TQ.y, HZ)), bar(0.07, 0.07, 0.012, at(0, V25_TQ.y, 0.032))];
+  // wood: the handle (UVs moved onto a strip of bare plank) and the plank on the wall
+  const hg = new T.CylinderGeometry(0.027, 0.021, 0.25, 12), hu = hg.attributes.uv; for (let i = 0; i < hu.count; i++) hu.setXY(i, 0.06 + hu.getX(i) * 0.14, 0.15 + hu.getY(i) * 0.55);
+  const tex = v25Tex('assets/tiles/stone/torch3d_back.webp');
+  const iron = v25Vis(new T.MeshStandardMaterial({ color: '#2c2824', roughness: 0.5, metalness: 0.6 }));
+  const wood = v25Vis(new T.MeshStandardMaterial({ map: tex, roughness: 0.85 }));
+  // the logs: three crossed sticks whose cracks glow and pulse (no light needed: embers make their own)
+  const logs = v25Merge([0, 1, 2].map(i => [new T.CylinderGeometry(0.014, 0.017, 0.12, 7), at(Math.cos(i * 2.1) * 0.012, 0.79 + i * 0.012, HZ + Math.sin(i * 2.1) * 0.012, 0.9, i * 2.1, 0)]));
+  const U = () => ({ uTime: V25F.uTime, uLin: V25S.uLin, uVis: V25U.uVis, uDims: V25U.uDims, uOn: V25U.uOn });
+  const logMat = new T.ShaderMaterial({ uniforms: U(),
+    vertexShader: 'varying vec3 vP; varying vec3 vW; void main() { vP = position; vW = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float uTime, uOn, uLin; uniform sampler2D uVis; uniform vec2 uDims; varying vec3 vP; varying vec3 vW; ${V25_NOISE}
+      void main() { ${V25_VIS}
+        float t = uTime + vW.x * 3.1 + vW.z * 1.7, n = vnoise(vec2(vP.x * 90.0 + vP.z * 60.0, vP.y * 70.0 - t * 0.6)), n2 = vnoise(vec2(vP.y * 140.0, vP.x * 120.0 + t));
+        float g = smoothstep(0.42, 0.85, n) * (0.65 + 0.35 * sin(t * 2.7 + n2 * 6.0));
+        vec3 c = mix(vec3(0.05, 0.035, 0.028), vec3(1.0, 0.32, 0.06) * 3.2, g); if (uLin < 0.5) c = min(c, vec3(1.0));
+        gl_FragColor = vec4(c * vis, 1.0); }` });
+  // sparks: 18 per torch, each on its own loop, rising out of the cage and drifting
+  const N = 24, sp = [], sd = [];
+  for (let i = 0; i < N; i++) { const r = Math.sin(i * 91.7) * 0.5 + 0.5; sp.push(Math.sin(i * 12.9) * 0.035, 0.86, Math.cos(i * 7.3) * 0.035); sd.push(i / N + r * 0.37); }
+  const sparkGeo = new T.BufferGeometry(); sparkGeo.setAttribute('position', new T.Float32BufferAttribute(sp, 3)); sparkGeo.setAttribute('aSeed', new T.Float32BufferAttribute(sd, 1));
+  sparkGeo.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1);
+  const sparkMat = new T.ShaderMaterial({ uniforms: { ...U(), uH: V25F.uH }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    vertexShader: `attribute float aSeed; uniform float uTime, uH; varying float vA; varying vec3 vW;
+      void main() { vW = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float k = fract(sin(dot(vW.xz, vec2(12.9, 78.2))) * 437.5);
+        float sp = 0.32 + 0.3 * fract(aSeed * 7.13), life = fract(uTime * sp + aSeed + k), s = aSeed * 40.0 + k * 9.0;
+        vec3 p = position + vec3(sin(s + uTime * 2.3) * 0.05 * life, life * 0.62, cos(s * 1.3 + uTime * 1.9) * 0.05 * life);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+        gl_PointSize = max(1.5, 0.022 * (1.0 - life * 0.6) * projectionMatrix[1][1] * uH * 0.5 / -mv.z);
+        vA = (1.0 - life) * smoothstep(0.0, 0.06, life) * step(0.35, fract(aSeed * 11.3 + floor(uTime * sp + aSeed + k) * 0.37)); }`,
+    fragmentShader: `uniform float uOn; uniform sampler2D uVis; uniform vec2 uDims; varying float vA; varying vec3 vW;
+      void main() { ${V25_VIS} float r = length(gl_PointCoord - 0.5); if (r > 0.5 || vA < 0.01) discard;
+        vec3 c = mix(vec3(1.0, 0.22, 0.04), vec3(1.0, 0.75, 0.35), vA) * 3.0 * vA * (1.0 - r * 2.0); gl_FragColor = vec4(c * vis, 1.0); }` });
+  // smoke: a faint wisp curling up from the cage (normal blending: it darkens a little)
+  const smokeMat = new T.ShaderMaterial({ uniforms: U(), transparent: true, depthWrite: false,
+    vertexShader: 'varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += vec2((uv.x - 0.5) * 0.3, uv.y * 0.62); gl_Position = projectionMatrix * c; vW = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; }',
+    fragmentShader: `uniform float uTime, uOn, uLin; uniform sampler2D uVis; uniform vec2 uDims; varying vec2 vUv; varying vec3 vW; ${V25_NOISE}
+      void main() { ${V25_VIS} float t = uTime + vW.x * 2.3 + vW.z * 4.1, x = vUv.x - 0.5 + (vnoise(vec2(vUv.y * 3.0 - t * 0.5, t * 0.2)) - 0.5) * 0.5 * vUv.y;
+        float n = vnoise(vec2(x * 7.0, vUv.y * 5.0 - t * 1.3)) * vnoise(vec2(x * 13.0 + 4.0, vUv.y * 9.0 - t * 1.9));
+        float a = n * 1.6 * (1.0 - smoothstep(0.08 + vUv.y * 0.25, 0.14 + vUv.y * 0.35, abs(x))) * smoothstep(0.0, 0.2, vUv.y) * (1.0 - vUv.y) * 0.55;
+        vec3 c = vec3(0.16, 0.15, 0.14); if (uLin > 0.5) c = pow(c, vec3(2.2)); gl_FragColor = vec4(c, a * vis); }` });
+  return (V25.tk = { cage: v25Merge(cage), arm: v25Merge(arm), handle: v25Merge([[hg, at(0, 0.6, HZ)]]), plate: v25Merge([[new T.BoxGeometry(0.17, 0.34, 0.028), at(0, V25_TQ.y, 0.014)]]),
+    logs, iron, wood, logMat, sparkGeo, sparkMat, smokeMat, quad: new T.PlaneGeometry(1, 1) });
+}
+function v25Torch(onWall) { // one torch, wall at z = 0 facing +z (free-standing: no plank or arm)
+  const T = V25.T, k = v25TorchKit(), g = new T.Group(), add = (geo, mat, ro) => { const m = new T.Mesh(geo, mat); if (ro) { m.renderOrder = ro; m.frustumCulled = false; } g.add(m); return m; };
+  add(k.cage, k.iron); add(k.handle, k.wood); add(k.logs, k.logMat);
+  if (onWall) { add(k.arm, k.iron); add(k.plate, k.wood); }
+  const sp = new T.Points(k.sparkGeo, k.sparkMat); sp.position.z = V25_TQ.hz; sp.renderOrder = 22; sp.frustumCulled = false; g.add(sp);
+  const sm = add(k.quad, k.smokeMat, 21); sm.position.set(0, 0.97, V25_TQ.hz);
+  return g;
+}
 function v25Flames() {
   const T = V25.T;
   if (V25.flames) { V25.scene.remove(V25.flames.grp); V25.flames.grp.traverse(o => { if (o.material && o.userData.own) o.material.dispose(); if (o.geometry && o.userData.own) o.geometry.dispose(); }); }
   const grp = new T.Group(), list = [];
   if (!V25.flameGeo) V25.flameGeo = new T.PlaneGeometry(1, 1);
-  if (!V25.sconceMat) V25.sconceMat = { wood: v25Vis(new T.MeshStandardMaterial({ color: '#3b2a1c', roughness: 0.9 })), iron: v25Vis(new T.MeshStandardMaterial({ color: '#2a2a2e', roughness: 0.5, metalness: 0.7 })) };
-  const M = V25.sconceMat, FOOT = 0.76; // the flame's foot, just under the light (0.85)
   for (const e of V25.lights) {
     const L = e.src; if (L.carried || L.obj) continue;
-    const x = num(L.x), z = num(L.y), g = new T.Group(); g.position.set(x, 0, z);
-    const stick = new T.Mesh(new T.CylinderGeometry(0.03, 0.022, 0.26, 8), M.wood); stick.position.y = FOOT - 0.12; stick.userData.own = true;
-    const cup = new T.Mesh(new T.CylinderGeometry(0.055, 0.035, 0.06, 10, 1, true), M.iron); cup.position.y = FOOT - 0.01; cup.userData.own = true;
-    g.add(stick, cup);
-    // an iron arm to the nearest wall, when the torch sits close to a grid line (wall torches do)
-    const fx = x - Math.round(x), fz = z - Math.round(z), ax = Math.abs(fx), az = Math.abs(fz);
-    if (Math.min(ax, az) < 0.45) {
-      const alongX = ax < az, len = alongX ? ax : az, s = -(alongX ? Math.sign(fx) : Math.sign(fz)) || 1;
-      const arm = new T.Mesh(new T.BoxGeometry(alongX ? len : 0.035, 0.035, alongX ? 0.035 : len), M.iron); arm.userData.own = true;
-      arm.position.set(alongX ? s * len / 2 : 0, FOOT - 0.1, alongX ? 0 : s * len / 2); g.add(arm);
-    }
+    const x = num(L.x), z = num(L.y), g = new T.Group();
+    // v.0499: a torch close to a grid line (wall torches are) hangs on that wall, facing the room; others stand free
+    const fx = x - Math.round(x), fz = z - Math.round(z), ax = Math.abs(fx), az = Math.abs(fz), onWall = Math.min(ax, az) < 0.45;
+    if (onWall) {
+      const alongX = ax < az, nx = alongX ? (Math.sign(fx) || 1) : 0, nz = alongX ? 0 : (Math.sign(fz) || 1); // into the room
+      g.position.set(alongX ? Math.round(x) : x, 0, alongX ? z : Math.round(z)); g.rotation.y = Math.atan2(nx, nz);
+    } else g.position.set(x, 0, z - V25_TQ.hz);
+    // the 3D light moves into the cage, among the flames (look only: the rules keep the map's light spot). Sitting in front of
+    // the cage, it flooded the bars; from inside, the bars stand dark against the fire and the light washes up the wall
+    g.updateMatrixWorld(); e.l.position.copy(new T.Vector3(0, 0.86, V25_TQ.hz * 1.15).applyMatrix4(g.matrixWorld)); V25.shadowsDirty = true;
+    const tq = v25Torch(onWall); tq.scale.setScalar(1.15); tq.position.y = 0.68 * (1 - 1.15); g.add(tq); // a touch bigger, so it reads from the closest camera (3 squares); spikes stay under the wall top
     const col = e.col.clone(), mx = Math.max(col.r, col.g, col.b, 0.001); col.multiplyScalar(1 / mx); // the light's hue at full strength
-    const mat = new T.ShaderMaterial({ uniforms: { uTime: V25F.uTime, uSeed: { value: e.seed }, uFlick: { value: 1 }, uCol: { value: col }, uVis: V25U.uVis, uDims: V25U.uDims, uOn: V25U.uOn },
-      vertexShader: V25_FLAME_VS, fragmentShader: V25_FLAME_FS, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
-    const fl = new T.Mesh(V25.flameGeo, mat); fl.position.y = FOOT; fl.frustumCulled = false; fl.renderOrder = 20; fl.userData.own = true; g.add(fl);
-    grp.add(g); list.push({ e, mat });
+    // two tongues of the flame (each its own wobble) burning among the bars, so bars stand both in front of and behind the fire
+    const mats = [[0, 0.98, 0, 0], [1.7, 0.7, 0.025, -0.012]].map(([sd, sz, dx, dz]) => {
+      const mat = new T.ShaderMaterial({ uniforms: { uTime: V25F.uTime, uSeed: { value: e.seed + sd }, uFlick: { value: 1 }, uCol: { value: col }, uS: { value: sz }, uVis: V25U.uVis, uDims: V25U.uDims, uOn: V25U.uOn },
+        vertexShader: V25_FLAME_VS, fragmentShader: V25_FLAME_FS, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+      const fl = new T.Mesh(V25.flameGeo, mat); fl.position.set(dx, 0.81, (V25_TQ.hz + dz) * 1.15); fl.frustumCulled = false; fl.renderOrder = 20; fl.userData.own = true; g.add(fl);
+      return mat; });
+    grp.add(g); for (const mat of mats) list.push({ e, mat });
   }
   V25.scene.add(grp); V25.flames = { grp, list }; V25.dirty = true;
 }

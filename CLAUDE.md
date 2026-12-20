@@ -362,6 +362,14 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   ⚙️ Toggles → 🔥 2.5D torch glow switches it per device, on by default; off draws as before. With glow on the smoke shader
   converts its colours to linear light (`uLin`). Next steps offered: normal maps from the textures, taller walls with a
   camera-side cutaway, haze and sharper resolution.
+  🔥 Built torches (v.0499, GM art + GM pick): the GM's wall-torch sheet (`assets/skin/source/gemini-torch3d.webp`) was first tried as
+  a box wearing its six skins; it read as a painted cut-out, so after a side-by-side the GM picked building it from real pieces
+  (`v25TorchKit` / `v25Torch`): the sheet's plank (`tools/cut_torch3d.py` → `torch3d_back.webp`, the only face used) on the wall,
+  an iron arm, a round banded handle, an open iron cage with corner spikes, glowing crossed logs, two flame tongues among the bars,
+  rising sparks and a smoke wisp. Iron and wood are shared merged shapes (few draw calls per torch). The 3D point light sits
+  inside the cage (look only; rules keep the map's light spot) so the bars stand dark against the fire. Same fog hiding as before;
+  lights away from walls get the torch without plank and arm. The camera can't come closer than 3 squares, so judge torch art
+  from there.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.
