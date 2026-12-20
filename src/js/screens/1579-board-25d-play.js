@@ -67,6 +67,57 @@ function v25DoorClick(w, e, right) { // hand the click to the door's 2D icon
   V25.dirty = true; return true;
 }
 function v25DoorAt(p) { return p.door || (!V25P.lift && !p.id ? v25DoorNear(p.pt) : null); }
+/* ---------- v.0505 (GM picked "Attacks in 3D"): attacking and aiming in the 3D view ----------
+   Since v.0183 clicking an attack, Spell or heal icon (GM Inspect bar, deck Combat tab) starts aiming (`aim`, 1408): the 2D
+   board rings everything it can hit right now and a click on one fires it. In 3D that click never reached a 2D token. Now,
+   again without any rules of its own:
+   • While aiming, every token in `aim.ids` gets a pulsing red ring and a dashed line from the actor (the 2D look, in the
+     icon's colour), the pointer turns to a crosshair with the attack's tooltip, and clicking that token in 3D calls 1408's
+     own `aimFire`, which presses that target's button in the hidden panel. In range and sight are decided there, and the GM
+     side checks the request as always. Clicking anyone else does what it did before (select / inspect); right-click or Esc
+     cancels, as in 2D.
+   • Picking a spot on the map (💣 throwing an explosive, 🌀 Puddle Jumper, 💡 the Torch orb) read the spot from the hidden 2D
+     board, so in 3D it landed on the wrong square. It now reads the 3D floor under the pointer (`expBoardCell`, which all
+     three use). A square follows the pointer while picking, and the picked spot stays marked.
+   • GM: a Mob declaration's 📍 Move to / 🎯 Aim pick (from its card) is made by clicking the 3D floor, as on the 2D board. */
+function v25AtkBtns() { // while aiming (1408: an attack / Spell / heal icon was clicked): target id → that target's button
+  const out = new Map(); if (typeof aim === 'undefined' || !aim) return out;
+  for (const b of aimButtons(aim.key)) if (aimUsable(b) && aim.ids.includes(b.dataset.tgt) && !out.has(b.dataset.tgt)) out.set(b.dataset.tgt, b);
+  return out;
+}
+function v25AimLines(now) { // the 2D board's dashed aim lines, from the actor to each target, laid on the 3D floor
+  const T = V25.T, src = typeof aim !== 'undefined' && aim && tok(aim.src), ids = src && V25.toks.has(src.id) ? [...(V25P.atk || [])].filter(id => V25.toks.has(id)) : [];
+  const key = ids.length ? [src.id, src.x, src.y, aim.cat, ...ids.map(id => { const t = tok(id); return t ? id + t.x + ',' + t.y : id; })].join('|') : '';
+  if (!V25P.aimG) { V25P.aimG = new T.Group(); V25P.aimG.renderOrder = 3; V25.scene.add(V25P.aimG); }
+  if (key !== V25P.aimKey) {
+    V25P.aimKey = key; V25.dirty = true;
+    for (const c of [...V25P.aimG.children]) { V25P.aimG.remove(c); c.geometry.dispose(); }
+    if (key) {
+      const col = new T.Color().setHSL((ICON_CATS[aim.cat] || ICON_CATS.phys)[0] / 360, 0.85, 0.62);
+      V25P.aimMat = V25P.aimMat || new T.LineDashedMaterial({ dashSize: 0.28, gapSize: 0.2, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }); // tokens and walls hide it, as they would a line on the floor
+      V25P.aimMat.color.copy(col);
+      const ctr = t => { const s = Math.max(1, num(t.size, 1)); return new T.Vector3(t.x + s / 2, 0.06, t.y + s / 2); };
+      for (const id of ids) { const t = tok(id); if (!t) continue; const l = new T.Line(new T.BufferGeometry().setFromPoints([ctr(src), ctr(t)]), V25P.aimMat); l.computeLineDistances(); l.renderOrder = 3; V25P.aimG.add(l); }
+    }
+  }
+  if (key && V25P.aimMat) { V25P.aimMat.dashOffset = -(now / 1000) * 0.96; V25.dirty = true; } // marching dashes, as in 2D
+}
+function v25AimSpot() { // a spot being picked on the map right now: { size, col, at }
+  try { if (expAim) return { size: 1, col: '#f97316', at: expAim.x != null ? { x: expAim.x, y: expAim.y } : null }; } catch (e) {}
+  try { if (pjMine() && pjSel) return { size: 1, col: '#818cf8', at: pjSel.x != null ? { x: pjSel.x, y: pjSel.y } : null }; } catch (e) {}
+  try { if (orbAim) return { size: 1, col: '#fde68a', at: null }; } catch (e) {}
+  if (!IS_PLAYER && boardMode && !boardMode.dragging && (boardMode.kind === 'move' || boardMode.kind === 'aim')) {
+    const d = state.decls.find(x => x.id === boardMode.declId), mob = d && tok(d.mobId);
+    return { size: boardMode.kind === 'move' && mob ? Math.max(1, num(mob.size, 1)) : 1, col: boardMode.kind === 'aim' ? '#ef4444' : '#22d3ee', at: null };
+  }
+  return null;
+}
+expBoardCell = (orig => function (ev) { // the spot under the pointer: the 3D floor while the 3D view is up
+  if (!V25.on || !V25.el) return orig.apply(this, arguments);
+  if (!V25.el.contains(ev.target)) return null; // the hidden 2D board can lie under the side panels: never read it in 3D
+  const pt = v25PickAt(ev).pt, m = state.map; if (!pt) return null;
+  const x = Math.floor(pt.x), y = Math.floor(pt.y); return x < 0 || y < 0 || x >= num(m.cols) || y >= num(m.rows) ? null : { x, y };
+})(expBoardCell);
 function v25Dest(t, pt) { // the square a token of its size lands on with its middle at pt (as cellForMove on the 2D board)
   if (!t || !pt) return null; const sz = Math.max(1, num(t.size, 1)), m = state.map;
   const x = Math.floor(pt.x - sz / 2 + 0.5), y = Math.floor(pt.y - sz / 2 + 0.5);
@@ -84,7 +135,14 @@ function v25Drop() { if (!V25P.lift) return; V25P.lift = ''; V25P.hover = null; 
 function v25Click(e, right) {
   if (IS_PLAYER && !IS_DECK) return; // the TV is a view
   const p = v25PickAt(e);
+  if (!IS_PLAYER && !right && boardMode && !boardMode.dragging && (boardMode.kind === 'move' || boardMode.kind === 'aim')) { // v.0505: a declaration's Move to / Aim pick (as 0800-input.js)
+    if (!p.pt) return; const h = { x: p.pt.x, y: p.pt.y }, d = state.decls.find(x => x.id === boardMode.declId), mob = d && tok(d.mobId), kind = boardMode.kind;
+    boardMode = null; setBanner(); V25P.hover = null;
+    if (d && mob) mutate(() => { if (kind === 'move') d.moveTo = cellForMove(mob, h); else d.aim = h; });
+    return;
+  }
   { const w = v25DoorAt(p); if (w && v25DoorClick(w, e, right && !IS_DECK)) return; } // v.0504: doors
+  if (p.id && !right && v25AtkBtns().has(p.id)) { v25Drop(); aimFire(p.id); V25.dirty = true; return; } // v.0505: aiming: fire at this target (1408's own click)
   if (IS_DECK) return v25DeckClick(e, p);
   const t = p.id && tok(p.id);
   if (t) {
@@ -141,11 +199,13 @@ function v25Bind() { // pointer handling on the 3D canvas, next to the camera co
   cv.addEventListener('pointermove', e => {
     if (!e.buttons && !(IS_PLAYER && !IS_DECK)) { // v.0504: a hand over tokens and doors, and the door's tooltip (once per frame at most)
       V25P.pe = e; if (!V25P.peq) V25P.peq = requestAnimationFrame(() => { V25P.peq = 0; const ev = V25P.pe; if (!ev || !V25.on) return;
-        const p = v25PickAt(ev), w = v25DoorAt(p), el = w && v25DoorEl(w), tip = el ? el.title || '🚪 Door' : '';
-        cv.style.cursor = p.id || el ? 'pointer' : ''; if (cv.title !== tip) cv.title = tip; });
+        const p = v25PickAt(ev), w = v25DoorAt(p), el = w && v25DoorEl(w), ab = p.id && v25AtkBtns().get(p.id); // v.0505: an attackable token: crosshair + the button's tooltip
+        const tip = ab ? ab.title || '' : el ? el.title || '🚪 Door' : '';
+        cv.style.cursor = ab ? 'crosshair' : p.id || el ? 'pointer' : ''; if (cv.title !== tip) cv.title = tip; });
     }
-    if (!V25P.lift || e.buttons) return;
-    const t = tok(V25P.lift), h = v25Dest(t, v25PickAt(e).pt), k = h ? h.x + ',' + h.y : '';
+    const aim = !V25P.lift && v25AimSpot(); // v.0505: a spot being picked
+    if ((!V25P.lift && !aim) || e.buttons) return;
+    const t = V25P.lift ? tok(V25P.lift) : { size: aim.size }, h = v25Dest(t, v25PickAt(e).pt), k = h ? h.x + ',' + h.y : '';
     if (k !== (V25P.hover ? V25P.hover.x + ',' + V25P.hover.y : '')) { V25P.hover = h; V25.dirty = true; }
   });
   cv.addEventListener('pointerleave', () => { if (V25P.hover) { V25P.hover = null; V25.dirty = true; } });
@@ -156,8 +216,10 @@ function v25Marks(now) {
   const T = V25.T;
   if (V25P.lift && (!V25.toks.has(V25P.lift) || (IS_DECK && !dkCanLead()))) v25Drop();
   let insp = ''; try { insp = IS_DECK ? deckInsp : ''; } catch (e) {}
+  V25P.atk = IS_PLAYER && !IS_DECK ? new Set() : new Set(v25AtkBtns().keys()); // v.0505: who the attack being aimed can hit (one small panel lookup)
+  const atk = V25P.atk || new Set();
   for (const [id, o] of V25.toks) {
-    const col = id === V25P.lift ? '#22d3ee' : IS_DECK ? (id === insp ? '#f97316' : '') : id === state.sel.attacker ? '#facc15' : id === state.sel.target ? '#f97316' : '';
+    const col = id === V25P.lift ? '#22d3ee' : atk.has(id) ? '#ef4444' : IS_DECK ? (id === insp ? '#f97316' : '') : id === state.sel.attacker ? '#facc15' : id === state.sel.target ? '#f97316' : '';
     let hm = V25P.hiMats.get(id);
     if (hm && hm.o !== o) { hm.mesh.material.dispose(); V25P.hiMats.delete(id); hm = null; } // the token was rebuilt (Health changed…)
     if (!hm && !col) continue;
@@ -169,21 +231,28 @@ function v25Marks(now) {
     }
     const on = !!col; if (hm.mesh.visible !== on) { hm.mesh.visible = on; V25.dirty = true; }
     if (on && hm.col !== col) { hm.col = col; hm.mesh.material.color.set(col); V25.dirty = true; }
-    if (on) { const op = id === V25P.lift ? 0.55 + 0.4 * Math.sin(now / 170) : 0.95; if (Math.abs(hm.mesh.material.opacity - op) > 0.02) { hm.mesh.material.opacity = op; V25.dirty = true; } }
+    if (on) { const op = id === V25P.lift || atk.has(id) ? 0.55 + 0.4 * Math.sin(now / 170) : 0.95; if (Math.abs(hm.mesh.material.opacity - op) > 0.02) { hm.mesh.material.opacity = op; V25.dirty = true; } }
   }
   for (const [id, hm] of V25P.hiMats) if (!V25.toks.has(id)) { hm.mesh.material.dispose(); V25P.hiMats.delete(id); }
-  // the square a picked-up token would land on
-  if (!V25P.hov) {
-    const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-    g.strokeStyle = '#22d3ee'; g.lineWidth = 5; g.shadowColor = '#22d3ee'; g.shadowBlur = 6; g.beginPath(); g.roundRect(5, 5, 54, 54, 8); g.stroke();
-    g.fillStyle = 'rgba(34,211,238,.16)'; g.fill();
-    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace;
-    V25P.hov = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
-    V25P.hov.renderOrder = 2; V25P.hov.visible = false; V25.scene.add(V25P.hov);
-  }
-  const h = V25P.lift && V25P.hover, t = h && tok(V25P.lift), on = !!t;
-  if (V25P.hov.visible !== on) { V25P.hov.visible = on; V25.dirty = true; }
-  if (on) { const sz = Math.max(1, num(t.size, 1)); V25P.hov.scale.set(sz, 1, sz); V25P.hov.position.set(h.x + sz / 2, 0.02, h.y + sz / 2); }
+  // the square a picked-up token would land on, or (v.0505) the spot being aimed at, and the spot already picked
+  const mk = () => {
+    if (!V25P.sqTex) {
+      const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); // white, tinted per use
+      g.strokeStyle = '#fff'; g.lineWidth = 5; g.shadowColor = '#fff'; g.shadowBlur = 6; g.beginPath(); g.roundRect(5, 5, 54, 54, 8); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.16)'; g.fill(); V25P.sqTex = new T.CanvasTexture(c); V25P.sqTex.colorSpace = T.SRGBColorSpace;
+    }
+    const m = new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: V25P.sqTex, transparent: true, depthWrite: false, toneMapped: false }));
+    m.renderOrder = 2; m.visible = false; V25.scene.add(m); return m;
+  };
+  if (!V25P.hov) V25P.hov = mk();
+  if (!V25P.spot) V25P.spot = mk();
+  const place = (m, at, sz, col, op) => {
+    const on = !!at; if (m.visible !== on) { m.visible = on; V25.dirty = true; } if (!on) return;
+    if (m.userData.k !== [at.x, at.y, sz, col, op].join()) { m.userData.k = [at.x, at.y, sz, col, op].join(); m.material.color.set(col); m.material.opacity = op; m.scale.set(sz, 1, sz); m.position.set(at.x + sz / 2, 0.02, at.y + sz / 2); V25.dirty = true; }
+  };
+  const lt = V25P.lift && tok(V25P.lift), aim = !lt && v25AimSpot();
+  place(V25P.hov, (lt || aim) && V25P.hover, lt ? Math.max(1, num(lt.size, 1)) : aim ? aim.size : 1, lt ? '#22d3ee' : aim ? aim.col : '#fff', 1);
+  place(V25P.spot, aim && aim.at, 1, aim ? aim.col : '#fff', 0.75);
 }
 // ----- the move area: the 2D board's own drawing, laid on the floor -----
 function v25MoveArea(now) {
@@ -222,5 +291,5 @@ function v25MoveArea(now) {
   V25P.moveMesh.visible = true;
 }
 function v25PlayFrame(now) { // called by the 3D loop every frame
-  v25Bind(); v25MoveArea(now); v25Marks(now);
+  v25Bind(); v25MoveArea(now); v25Marks(now); v25AimLines(now);
 }
