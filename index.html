@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0512</title>
+<title>DCC VTT — Combat Core v.0513</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -27937,6 +27937,58 @@ const V25 = { on: false, loading: null, T: null, OC: null, el: null, r: null, sc
   floor: null, floorSrc: null, rock: null, rockKey: '', walls: null, wallKey: '', fogMesh: null, fogKey: '', toks: new Map(), lights: [], lightKey: '',
   amb: null, hemi: null, tex: {}, ro: null, fitted: false };
 const V25_H = 1.5; // wall / rock height in squares (v.0501, GM: taller walls; 1.0 before. Doors, windows and pillars keep their own heights)
+/* ---------- v.0513 (GM picked "heights in 3D"): raised and sunken floor stand up in 3D ----------
+   The same heights the rules use (the Height brush, state.fog.elev, one level = 5 ft) now shape the 3D floor: each square of
+   the floor picture sits at its own height, and a stone cliff face closes every step between squares (it casts shadows, so a
+   ledge throws one onto the floor below). Look only: the rules read the heights exactly as before.
+   A level is drawn 0.3 squares high, not a true 1 square (Claude's pick): at true scale a 10 ft ledge would stand taller
+   than the 7.5 ft walls and hide whole rooms from the usual camera. Tokens, items, objects, the move area, the effect
+   copy on the floor, aiming squares, clicks and spell effects all stand on the square's height. */
+const V25_LIFT = 0.3;
+const v25LiftAt = (x, z) => V25.elevOn ? num(V25.elevOn[Math.floor(x) + ',' + Math.floor(z)]) * V25_LIFT : 0;
+function v25LiftTok(px, pz, sz) { // the highest square under a token's base (as elevOf does for the rules)
+  if (!V25.elevOn) return 0; if (sz <= 1) return v25LiftAt(px, pz);
+  const x0 = Math.round(px - sz / 2), z0 = Math.round(pz - sz / 2); let h = -Infinity;
+  for (let j = 0; j < sz; j++) for (let i = 0; i < sz; i++) h = Math.max(h, v25LiftAt(x0 + i + 0.5, z0 + j + 0.5));
+  return h;
+}
+function v25ElevSync() { // which squares are raised or sunk; V25.elevOn is null on a flat board, so flat boards pay nothing
+  const e = (state.fog && state.fog.elev) || {}; let k = '', on = null;
+  for (const c in e) { const v = num(e[c]); if (v) { (on || (on = {}))[c] = v; k += c + ':' + v + ';'; } }
+  if (k !== (V25.elevKey || '')) { V25.elevKey = k; V25.dirty = true; }
+  V25.elevOn = on;
+}
+/* The floor as squares at their heights. o: { x0, z0, x1, z1 (the area, in squares), cols, rows (the grid), uv(x, z),
+   cx, cz (shift, for meshes placed at the board's middle) }. Squares outside the grid are flat. sides: also the cliff faces. */
+function v25TerrainGeo(o, sides) {
+  const T = V25.T, pos = [], nor = [], uv = [], h = (x, z) => x < 0 || z < 0 || x >= o.cols || z >= o.rows ? 0 : v25LiftAt(x + 0.5, z + 0.5);
+  const quad = (p, n, uvs) => { // p: 4 corners; turned so its front faces n
+    const a = new T.Vector3(...p[0]), b = new T.Vector3(...p[1]), c = new T.Vector3(...p[2]);
+    if (b.clone().sub(a).cross(c.clone().sub(a)).dot(new T.Vector3(...n)) < 0) { p = [p[0], p[3], p[2], p[1]]; uvs = [uvs[0], uvs[3], uvs[2], uvs[1]]; }
+    for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(p[i][0] - (o.cx || 0), p[i][1], p[i][2] - (o.cz || 0)); nor.push(...n); uv.push(...uvs[i]); }
+  };
+  const top = (x0, z0, x1, z1, y) => quad([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], [0, 1, 0], [o.uv(x0, z0), o.uv(x1, z0), o.uv(x1, z1), o.uv(x0, z1)]);
+  if (!sides) {
+    for (let z = 0; z < o.rows; z++) for (let x = 0; x < o.cols; x++) top(x, z, x + 1, z + 1, h(x, z));
+    const { x0, z0, x1, z1 } = o; // the picture's margin round the grid (offset maps), flat
+    if (x0 < 0) top(x0, z0, 0, z1, 0); if (x1 > o.cols) top(o.cols, z0, x1, z1, 0);
+    if (z0 < 0) top(Math.max(0, x0), z0, Math.min(o.cols, x1), 0, 0); if (z1 > o.rows) top(Math.max(0, x0), o.rows, Math.min(o.cols, x1), z1, 0);
+  } else {
+    for (let z = 0; z < o.rows; z++) for (let x = 0; x <= o.cols; x++) { const a = h(x - 1, z), b = h(x, z); if (a === b) continue; // between left and right
+      const lo = Math.min(a, b), hi = Math.max(a, b); quad([[x, lo, z], [x, lo, z + 1], [x, hi, z + 1], [x, hi, z]], [a > b ? 1 : -1, 0, 0], [[z, lo], [z + 1, lo], [z + 1, hi], [z, hi]]); }
+    for (let z = 0; z <= o.rows; z++) for (let x = 0; x < o.cols; x++) { const a = h(x, z - 1), b = h(x, z); if (a === b) continue; // between above and below
+      const lo = Math.min(a, b), hi = Math.max(a, b); quad([[x, lo, z], [x + 1, lo, z], [x + 1, hi, z], [x, hi, z]], [0, 0, a > b ? 1 : -1], [[x, lo], [x + 1, lo], [x + 1, hi], [x, hi]]); }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  return g;
+}
+function v25Drape(mesh, cols, rows) { // a flat picture laid over the whole grid (move area, effect copy) follows the heights
+  if (!mesh) return; const k = V25.elevOn ? V25.elevKey + '|' + cols + 'x' + rows : '';
+  if (mesh.userData.drapeK === k) return; if (!mesh.userData.flat) mesh.userData.flat = mesh.geometry;
+  if (mesh.geometry !== mesh.userData.flat) mesh.geometry.dispose();
+  mesh.geometry = k ? v25TerrainGeo({ x0: 0, z0: 0, x1: cols, z1: rows, cols, rows, cx: cols / 2, cz: rows / 2, uv: (x, z) => [x / cols, 1 - z / rows] }) : mesh.userData.flat;
+  mesh.userData.drapeK = k; V25.dirty = true;
+}
 const v25Wanted = () => { try { return localStorage.getItem(V25_KEY) !== 'off'; } catch (e) { return true; } }; // v.0512: on unless switched off here
 const v25Editing = () => typeof editOn === 'function' && editOn(); // v.0512: ✏️ Edit draws on the 2D board
 function v25Follow() { // v.0512: the view this screen should show right now (called after every board draw)
@@ -28013,18 +28065,28 @@ function v25FloorPud(src, mat) { // v.0512: the map picture with the generator's
 function v25Floor() {
   const T = V25.T, m = state.map, cols = num(m.cols, 30), rows = num(m.rows, 20), src = mapImage || '';
   let pud = ''; try { pud = genPuddlesHTML(); } catch (e) {} // v.0512: puddles are part of the floor in 3D
-  const key = src.length + '|' + src.slice(-64) + '|' + cols + 'x' + rows + '|' + pud;
+  v25ElevSync(); // v.0513
+  const key = src.length + '|' + src.slice(-64) + '|' + cols + 'x' + rows + '|' + pud + '|' + (V25.elevKey || '');
   if (V25.floor && V25.floorSrc === key) return; V25.floorSrc = key; V25.dirty = true;
   if (V25.floor) { V25.scene.remove(V25.floor); V25.floor.geometry.dispose(); V25.floor.material.dispose(); }
+  if (V25.cliffs) { V25.scene.remove(V25.cliffs); V25.cliffs.geometry.dispose(); V25.cliffs = null; V25.shadowsDirty = true; }
   const mat = v25Vis(new T.MeshStandardMaterial({ color: src ? '#ffffff' : '#2a2a30', roughness: 0.95, metalness: 0 }));
   if (src && !pud) { const t = new T.TextureLoader().load(src, () => { V25.dirty = true; }); t.colorSpace = T.SRGBColorSpace; t.anisotropy = v25Aniso(); mat.map = t; }
   if (src && pud) v25FloorPud(src, mat); // v.0512: the generator's painted puddles, laid into the floor picture as in 2D
   if (src) v25Bump(src, null, 0.8)(mat); // v.0501: flagstone relief
   // a picture that covers more than the grid (offset maps) is placed by its own size and offset
   const cell = num(m.cell, 50), pw = num(m.width) > 0 ? num(m.width) / cell : cols, ph = num(m.height) > 0 ? num(m.height) / cell : rows;
-  const g = new T.PlaneGeometry(src ? pw : cols, src ? ph : rows); g.rotateX(-Math.PI / 2);
+  const W = src ? pw : cols, H = src ? ph : rows, x0 = src ? -num(m.offX) / cell : 0, z0 = src ? -num(m.offY) / cell : 0;
+  if (V25.elevOn) { // v.0513: squares at their heights, and cliff faces (they cast shadows) where the height changes
+    const o = { x0, z0, x1: x0 + W, z1: z0 + H, cols, rows, uv: (x, z) => [(x - x0) / W, 1 - (z - z0) / H] };
+    const f = new T.Mesh(v25TerrainGeo(o), mat); f.receiveShadow = true; V25.scene.add(f); V25.floor = f;
+    if (!V25.cliffMat) V25.cliffMat = v25Vis(new T.MeshStandardMaterial({ map: v25Tex('assets/tiles/stone/wall3d_stone.webp', [1, 1]), color: '#b9b4ad', roughness: 0.95, metalness: 0 }));
+    const c = new T.Mesh(v25TerrainGeo(o, true), V25.cliffMat); c.castShadow = c.receiveShadow = true; V25.scene.add(c); V25.cliffs = c; V25.shadowsDirty = true;
+    return;
+  }
+  const g = new T.PlaneGeometry(W, H); g.rotateX(-Math.PI / 2);
   const f = new T.Mesh(g, mat); f.receiveShadow = true;
-  f.position.set((src ? pw : cols) / 2 - (src ? num(m.offX) / cell : 0), 0, (src ? ph : rows) / 2 - (src ? num(m.offY) / cell : 0));
+  f.position.set(W / 2 + x0, 0, H / 2 + z0);
   V25.scene.add(f); V25.floor = f;
 }
 // ----- solid rock -----
@@ -28780,13 +28842,13 @@ function v25PropModel(name) {
 const V25_PROPS = ['Wooden Crate', 'Iron-bound Crate', 'Barrel', 'Keg', 'Stone Pillar', 'Round Column', 'Broken Pillar', 'Broken Column'];
 function v25Objects() {
   const T = V25.T, list = (state.objects || []).filter(o => o && (o.name === 'Dungeon Loot Box' || V25_PROPS.includes(o.name)) && !o.hidden && (typeof inScene !== 'function' || inScene(o)));
-  const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y).join(';'); if (key === V25.objKey) return; V25.objKey = key;
+  const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y).join(';') + '|' + (V25.elevKey || ''); if (key === V25.objKey) return; V25.objKey = key;
   if (V25.objs) { V25.scene.remove(V25.objs); V25.objs.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
   const grp = new T.Group();
   for (const o of list) {
     const m = o.name === 'Dungeon Loot Box' ? v25ChestModel() : v25PropModel(o.name), id = String(o.id || ''); let hsh = 0; for (const ch of id) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
     m.add(o.name === 'Dungeon Loot Box' ? v25Blob(0.95, 0.7) : v25Blob(0.95, 0.95)); // v.0497: a soft contact shadow so it sits on the floor
-    m.position.set(num(o.x) + 0.5, 0, num(o.y) + 0.5); m.rotation.y = (((hsh % 4) + 4) % 4) * Math.PI / 2; grp.add(m);
+    m.position.set(num(o.x) + 0.5, v25LiftAt(num(o.x) + 0.5, num(o.y) + 0.5), num(o.y) + 0.5); m.rotation.y = (((hsh % 4) + 4) % 4) * Math.PI / 2; grp.add(m);
   }
   V25.scene.add(grp); V25.objs = grp; V25.shadowsDirty = true; V25.dirty = true;
 }
@@ -28944,12 +29006,13 @@ function v25Tokens(dt) {
       sp.scale.set(0.82 * sz, 0.82 * sz, 1); sp.position.y = figs ? 0.1 : 0.08; g.add(sp);
       g.add(v25Blob(1.3 * sz, 1.3 * sz, 0.004)); // v.0497: soft contact shadow round the base, so it sits on the floor
       const feet = v25Blob(0.42 * sz, 0.42 * sz, 0.102); g.add(feet); // and a small one on the base under the feet
-      g.position.set(num(t.x) + sz / 2, 0, num(t.y) + sz / 2); V25.scene.add(g);
+      g.position.set(num(t.x) + sz / 2, v25LiftTok(num(t.x) + sz / 2, num(t.y) + sz / 2, sz), num(t.y) + sz / 2); V25.scene.add(g);
       o = { g, sp, feet, look, figs, face: o0face(t) }; V25.toks.set(t.id, o); V25.dirty = true;
     }
     const op = t.hidden ? 0.45 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
     const tx = num(t.x) + sz / 2, tz = num(t.y) + sz / 2, p = o.g.position, d = Math.hypot(tx - p.x, tz - p.z);
     if (d > 0.001) { const step = Math.min(d, Math.max(d * 10 * dt, 6 * dt)); o.face = Math.atan2(tz - p.z, tx - p.x); p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; V25.dirty = true; }
+    { const ly = v25LiftTok(p.x, p.z, sz); if (p.y !== ly) { p.y += (ly - p.y) * Math.min(1, dt * 14); if (Math.abs(ly - p.y) < 0.003) p.y = ly; V25.dirty = true; } } // v.0513: steps up and down ledges
     if (o.figs) { // v.0487: turn the figure to the view the camera should see
       const [v, flip] = v25FigView(o, p), tex = o.figs[v], top = v === 'top', w = V25_FIG_H * sz * (tex.aspect || 0.55) * (flip ? -1 : 1), key = v + flip + tex.aspect;
       if (o.view !== key) {
@@ -29056,7 +29119,8 @@ function v25PickAt(e) { // what's under the pointer: the token (its base or figu
   for (const h of ray.intersectObjects(solid, true)) { if (h.distance >= best) break; door = h.object.userData.door || null; best = h.distance; break; }
   if (door) id = '';
   const o = ray.ray.origin, d = ray.ray.direction; let pt = null;
-  if (d.y < -1e-4) { const k = -o.y / d.y; pt = { x: o.x + d.x * k, y: o.z + d.z * k }; }
+  if (V25.elevOn && V25.floor) { const h = ray.intersectObjects([V25.floor, V25.cliffs].filter(Boolean), false)[0]; if (h) pt = { x: h.point.x + d.x * 1e-3, y: h.point.z + d.z * 1e-3 }; } // v.0513: the square at its height
+  if (!pt && d.y < -1e-4) { const k = -o.y / d.y; pt = { x: o.x + d.x * k, y: o.z + d.z * k }; }
   return { id, pt, door };
 }
 /* ---------- v.0504 (GM picked "Doors in 3D"): doors work in the 3D view ----------
@@ -29273,7 +29337,7 @@ function v25Marks(now) {
   if (!V25P.spot) V25P.spot = mk();
   const place = (m, at, sz, col, op) => {
     const on = !!at; if (m.visible !== on) { m.visible = on; V25.dirty = true; } if (!on) return;
-    if (m.userData.k !== [at.x, at.y, sz, col, op].join()) { m.userData.k = [at.x, at.y, sz, col, op].join(); m.material.color.set(col); m.material.opacity = op; m.scale.set(sz, 1, sz); m.position.set(at.x + sz / 2, 0.02, at.y + sz / 2); V25.dirty = true; }
+    if (m.userData.k !== [at.x, at.y, sz, col, op].join()) { m.userData.k = [at.x, at.y, sz, col, op].join(); m.material.color.set(col); m.material.opacity = op; m.scale.set(sz, 1, sz); m.position.set(at.x + sz / 2, 0.02 + v25LiftTok(at.x + sz / 2, at.y + sz / 2, sz), at.y + sz / 2); V25.dirty = true; }
   };
   const lt = V25P.lift && tok(V25P.lift), aim = !lt && v25AimSpot();
   place(V25P.hov, (lt || aim) && V25P.hover, lt ? Math.max(1, num(lt.size, 1)) : aim ? aim.size : 1, lt ? '#22d3ee' : aim ? aim.col : '#fff', 1);
@@ -29317,6 +29381,7 @@ function v25MoveArea(now) {
 }
 function v25PlayFrame(now) { // called by the 3D loop every frame
   v25Bind(); v25MoveArea(now); v25Marks(now); v25AimLines(now);
+  v25Drape(V25P.moveMesh, num(state.map.cols), num(state.map.rows)); if (typeof V25X !== 'undefined') v25Drape(V25X.mesh, num(state.map.cols), num(state.map.rows)); // v.0513
 }
 /* ---------- v.0507 (GM: "lets start moving stuff over and we can refine it over time"): 🎆 combat effects in the 3D view ----------
    The fights' effects were drawn on the 2D board only, so in 3D a hit, a death or a spell zone showed nothing. First pass: move
@@ -29405,7 +29470,7 @@ function v25FxFloor(now) {
 function v25Head(id, fx, fy) {
   const t = tok(id), o = t && V25.toks.get(id), sz = Math.max(1, num(t && t.size, 1));
   const p = o ? o.g.position : { x: num(fx) + 0.5, z: num(fy) + 0.5 }, h = o ? (o.figs && !o.top ? V25_FIG_H * sz + 0.12 : 0.95 * sz) : 0.9;
-  const v = new V25.T.Vector3(p.x, h, p.z).project(V25.cam);
+  const v = new V25.T.Vector3(p.x, h + (p.y || 0), p.z).project(V25.cam); // v.0513: + the ground it stands on
   return v.z > 1 ? null : { x: (v.x + 1) / 2, y: (1 - v.y) / 2 };
 }
 function v25FloatLayer() {
@@ -29467,7 +29532,7 @@ function v25Burst(t) { // glowing shards and a ring, like the 2D shatter (0950-j
   }
   const flash = new T.Mesh(V25X.geo, new T.MeshBasicMaterial({ map: V25X.glow, color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
   flash.position.set(cx, h, cz); flash.renderOrder = 4; g.add(flash);
-  V25.scene.add(g); V25X.bursts.push({ g, parts, ring, flash, sz, t0: performance.now(), dur: 1200 }); V25.dirty = true;
+  g.position.y = v25LiftTok(cx, cz, sz); V25.scene.add(g); V25X.bursts.push({ g, parts, ring, flash, sz, t0: performance.now(), dur: 1200 }); V25.dirty = true;
 }
 function v25FxBursts(now) {
   for (let i = V25X.bursts.length - 1; i >= 0; i--) {
@@ -29545,7 +29610,7 @@ function v25MPoint(px, py, what) {
   const T = V25.T, m = state.map, c = num(m.cell, 70) || 70, x = (px - num(m.offX)) / c, z = (py - num(m.offY)) / c;
   let best = null, bd = 1e9; for (const [id, o] of V25.toks) { const d = Math.hypot(o.g.position.x - x, o.g.position.z - z), t = tok(id), sz = Math.max(1, num(t && t.size, 1)); if (d < 0.6 * sz && d < bd) { bd = d; best = { o, sz }; } }
   let y = 0.5; if (best) { const { o, sz } = best, fig = o.figs && !o.top, H = fig ? V25_FIG_H * sz : 0.9 * sz; y = what === 'eyes' ? (fig ? 0.86 * H : 0.08 + 0.62 * sz) : (fig ? 0.55 * H : 0.08 + 0.45 * sz); }
-  return new T.Vector3(x, y, z);
+  return new T.Vector3(x, y + (best ? best.o.g.position.y : v25LiftAt(x, z)), z); // v.0513: on raised or sunken ground
 }
 function v25MSeen(px, py) { // players: is this spot in a crawler's sight right now? (same picture the fog uses)
   if (!(IS_PLAYER && V25U.uOn.value > 0.5)) return true; const vt = V25U.uVis.value; if (!vt || !vt.image || !vt.image.data) return true;
@@ -29598,18 +29663,18 @@ function v25MBuild(v) {
       const at = new T.Vector3(B.x, 0.45 * span, B.z); e.at = at;
       P.puffs = []; for (let i = 0; i < 10; i++) { const hot = i < 3, m = v25MSprite(hot ? '#fff7ed' : i % 2 ? col : '#fbbf24', 0.8); // soft billowing puffs, a hot core
         const a = Math.random() * Math.PI * 2, e = (Math.random() - 0.3) * 1.2; P.puffs.push({ m, hot, d: new T.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e) * 0.8 + 0.25, Math.sin(a) * Math.cos(e)).multiplyScalar(hot ? 0.1 : 0.35 + Math.random() * 0.3), z: 0.8 + Math.random() * 0.6 }); g.add(m); }
-      P.floor = v25MMesh(new T.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2), col, 0.8); P.floor.position.set(B.x, 0.03, B.z); g.add(P.floor);
+      P.floor = v25MMesh(new T.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2), col, 0.8); P.floor.position.set(B.x, 0.03 + v25LiftAt(B.x, B.z), B.z); g.add(P.floor);
       P.light = v25MSprite(col, 0.9); P.light.position.copy(at); g.add(P.light);
       P.sp = v25MSparks(col, 40, at, 2.6 * span, 1.8, 0.13); g.add(P.sp.pts); P.sp2 = v25MSparks('#fde68a', 16, at, 1.6 * span, 2.4, 0.09); g.add(P.sp2.pts); break; }
     case 'heal': {
-      P.col = v25MMesh(V25M.unitCyl, col, 0.18, { map: v25MFadeUp() }); P.col.position.set(B.x, 0, B.z); P.col.scale.set(0.34 * span, 1.4 * span, 0.34 * span); g.add(P.col);
-      P.floor = v25MMesh(new T.RingGeometry(0.85, 1, 40).rotateX(-Math.PI / 2), col, 0.7); P.floor.position.set(B.x, 0.03, B.z); g.add(P.floor);
+      P.col = v25MMesh(V25M.unitCyl, col, 0.18, { map: v25MFadeUp() }); P.col.position.set(B.x, 0 + v25LiftAt(B.x, B.z), B.z); P.col.scale.set(0.34 * span, 1.4 * span, 0.34 * span); g.add(P.col);
+      P.floor = v25MMesh(new T.RingGeometry(0.85, 1, 40).rotateX(-Math.PI / 2), col, 0.7); P.floor.position.set(B.x, 0.03 + v25LiftAt(B.x, B.z), B.z); g.add(P.floor);
       P.motes = []; for (let i = 0; i < 26; i++) { const m = v25MSprite(i % 4 ? col : '#ecfccb', 0.9); P.motes.push({ m, a: Math.random() * Math.PI * 2, r: (0.2 + Math.random() * 0.3) * span, d: Math.random() * 0.45, h: (1 + Math.random() * 0.6) * span }); g.add(m); }
       break; }
     case 'shield': {
       P.dome = v25MMesh(V25M.dome, col, 0.12, { side: T.DoubleSide }); P.wire = v25MMesh(V25M.dome, col, 0.5, { wireframe: true });
-      for (const d of [P.dome, P.wire]) { d.position.set(B.x, 0.02, B.z); g.add(d); }
-      P.floor = v25MMesh(new T.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2), '#ffffff', 0.8); P.floor.position.set(B.x, 0.03, B.z); g.add(P.floor); break; }
+      for (const d of [P.dome, P.wire]) { d.position.set(B.x, 0.02 + v25LiftAt(B.x, B.z), B.z); g.add(d); }
+      P.floor = v25MMesh(new T.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2), '#ffffff', 0.8); P.floor.position.set(B.x, 0.03 + v25LiftAt(B.x, B.z), B.z); g.add(P.floor); break; }
   }
   V25.scene.add(g); V25M.list.push(e); return e;
 }
@@ -29750,7 +29815,7 @@ function v25MWeapon(e, whiff) {
   } else if (ty === 'spit') {
     const col = e.col === '#38bdf8' ? '#84cc16' : e.col, A = e.A, B = e.B, dist = A.distanceTo(B), arc = Math.min(0.6, dist * 0.1), hit = 1 / 2.1;
     P.globs = []; for (let d = 0; d < 5; d++) { const m = v25MPlain(V25M.sphere || (v25MGeo(), V25M.sphere), d ? col : '#d9f99d', 0.85); m.scale.setScalar((0.09 - d * 0.012) * span); g.add(m); P.globs.push(m); }
-    P.splat = v25MPlain(new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2), col, 0.6); P.splat.position.set(B.x, 0.025, B.z); g.add(P.splat);
+    P.splat = v25MPlain(new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2), col, 0.6); P.splat.position.set(B.x, 0.025 + v25LiftAt(B.x, B.z), B.z); g.add(P.splat);
     if (!v.isMiss) flashAt(B, col, 16, 1.1);
     e.weapon = (p, el) => { const k = Math.min(1, p / hit);
       P.globs.forEach((m, d) => { const t = Math.max(0, k - d * 0.08); m.visible = t < 1 && k < 1; m.position.lerpVectors(A, B, t).setY(A.y + (B.y - A.y) * t + arc * Math.sin(Math.PI * t) + Math.sin(el / 40 + d * 2) * 0.03); });
@@ -29854,8 +29919,8 @@ function v25MDyn(e) {
   const at = Land.clone().setY(0.4); P.flash = v25MSprite('#fffbea', 0); P.flash.position.copy(at); g.add(P.flash);
   P.fire = Array.from({ length: 12 }, (_, i) => { const m = v25MSprite(i < 3 ? '#fff7ed' : i % 2 ? '#f97316' : '#fbbf24', 0), a = rnd() * 6.283, el2 = (rnd() - 0.2) * 1.1;
     g.add(m); return { m, hot: i < 3, d: new T.Vector3(Math.cos(a) * Math.cos(el2), Math.sin(el2) * 0.8 + 0.3, Math.sin(a) * Math.cos(el2)).multiplyScalar(i < 3 ? 0.1 : 0.35 + rnd() * 0.35), z: 0.8 + rnd() * 0.6 }; });
-  P.ring = v25MFlat(new T.RingGeometry(0.88, 1, 48), '#ffedd5', 0); P.ring.position.set(Land.x, 0.04, Land.z); g.add(P.ring);
-  P.glowF = v25MFlat(new T.CircleGeometry(1, 32), '#f97316', 0); P.glowF.material.map = v25MGlow(); P.glowF.position.set(Land.x, 0.035, Land.z); g.add(P.glowF);
+  P.ring = v25MFlat(new T.RingGeometry(0.88, 1, 48), '#ffedd5', 0); P.ring.position.set(Land.x, 0.04 + v25LiftAt(Land.x, Land.z), Land.z); g.add(P.ring);
+  P.glowF = v25MFlat(new T.CircleGeometry(1, 32), '#f97316', 0); P.glowF.material.map = v25MGlow(); P.glowF.position.set(Land.x, 0.035 + v25LiftAt(Land.x, Land.z), Land.z); g.add(P.glowF);
   P.emb = v25MSparks('#fdba74', 30, at, 2.2 * R, 1.6, 0.09); g.add(P.emb.pts);
   P.debris = Array.from({ length: 22 }, () => { const s = 0.04 + rnd() * 0.07, m = v25MSolid(new T.BoxGeometry(s, s * 0.7, s), rnd() < 0.35 ? '#b91c1c' : '#57534e'), a = rnd() * 6.283;
     g.add(m); return { m, dx: Math.cos(a), dz: Math.sin(a), sp: R * (0.5 + rnd() * 1.1), up: 1.5 + rnd() * 2.2, rot: rnd() * 6 }; });
@@ -29874,7 +29939,7 @@ function v25MDyn(e) {
         P.stick.rotation.z = spin * (11 + q * 5); puffs = [[Aim, q / 0.4], [mid, hop ? (q - split) / 0.35 : -1]]; }
       else { P.stick.rotation.z = spin * 16 + Math.sin(el * 0.04) * 0.05; }
       P.hold.position.copy(pos); const hgt = Math.max(0, pos.y - 0.08);
-      P.shadow.position.set(pos.x, 0.03, pos.z); P.shadow.scale.setScalar(0.22); P.shadow.material.opacity = Math.max(0.1, 0.38 - hgt / 4);
+      P.shadow.position.set(pos.x, 0.03 + v25LiftAt(pos.x, pos.z), pos.z); P.shadow.scale.setScalar(0.22); P.shadow.material.opacity = Math.max(0.1, 0.38 - hgt / 4);
       P.fuse.scale.y = Math.max(0.08, fuseLeft); const fl = 0.1 * Math.max(0.08, fuseLeft); P.spark.position.set(0.17 + Math.sin(0.6) * fl, Math.cos(0.6) * fl, 0);
       P.spark.scale.setScalar(0.13 * (0.75 + Math.sin(el * 0.05) * 0.25)); P.spark.material.opacity = 1;
       P.hist.unshift(pos.clone()); if (P.hist.length > 22) P.hist.pop();
@@ -29908,12 +29973,12 @@ function v25MClod(e) {
   for (let i = 0; i < 5; i++) { const a = rnd() * 6.283, b = (rnd() - 0.5) * 2, m = v25MSolid(new T.SphereGeometry(0.16, 6, 4), '#a09080'); m.position.set(Math.cos(a) * Math.cos(b) * 0.88, Math.sin(b) * 0.76, Math.sin(a) * Math.cos(b) * 0.88); P.clod.add(m); }
   for (const k of [-0.25, 0, 0.22]) { const m = v25MSolid(new T.ConeGeometry(0.05, 0.42, 4).translate(0, 0.21, 0), '#5fa83a'); m.position.set(k, 0.72, k * 0.4); m.rotation.z = -k * 1.2; P.clod.add(m); }
   P.clod.scale.setScalar(r); g.add(P.clod);
-  P.hole = v25MPlain(new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2), '#2a1a0c', 0); P.hole.position.set(A.x, 0.03, A.z); g.add(P.hole);
+  P.hole = v25MPlain(new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2), '#2a1a0c', 0); P.hole.position.set(A.x, 0.03 + v25LiftAt(A.x, A.z), A.z); g.add(P.hole);
   P.crumbs = v25MSparks('#5a3a1c', 16, new T.Vector3(A.x, A.y + 0.6, A.z), 0.35, 0.2, 0.05, true); g.add(P.crumbs.pts);
   P.glow = v25MSprite('#d2a05a', 0); g.add(P.glow);
   P.trail = Array.from({ length: 5 }, () => { const m = v25MSoft('#7a5530', 0); g.add(m); return m; });
   P.dust = Array.from({ length: 4 }, () => { const m = v25MSoft('#967046', 0); g.add(m); return m; });
-  P.ring = v25MFlat(new T.RingGeometry(0.85, 1, 40), '#ffe6be', 0); P.ring.position.set(B.x, 0.04, B.z); g.add(P.ring);
+  P.ring = v25MFlat(new T.RingGeometry(0.85, 1, 40), '#ffe6be', 0); P.ring.position.set(B.x, 0.04 + v25LiftAt(B.x, B.z), B.z); g.add(P.ring);
   P.chunks = Array.from({ length: 16 }, () => { const s = 0.05 + rnd() * 0.09, m = v25MSolid(new T.BoxGeometry(s, s * 0.8, s), s > 0.1 ? '#6b4423' : '#a08f80'), a = rnd() * 6.283;
     g.add(m); return { m, dx: Math.cos(a), dz: Math.sin(a), sp: 0.6 + rnd() * 1.1, up: 1 + rnd() * 1.8, rot: rnd() * 6 }; });
   const H = new T.Vector3(A.x, A.y + 0.8, A.z), dist = H.distanceTo(B), M = new T.Vector3().lerpVectors(H, B, 0.5); M.y = Math.max(H.y, B.y) + 0.35 + dist * 0.05;
@@ -29962,9 +30027,9 @@ function v25MVortex(e) {
 function v25MTele(e) {
   const T = V25.T, v = e.v, g = e.g, P = e.parts, span = e.span, col = e.col;
   const ends = [v25MFloorAt(v.sx, v.sy, 0), v25MFloorAt(v.dx, v.dy, 0)];
-  P.ports = ends.map((at, i) => { const disc = v25MFlat(new T.CircleGeometry(1, 32), col, 0); disc.material.map = v25MGlow(); disc.position.set(at.x, 0.035, at.z);
-    const ring = v25MFlat(new T.RingGeometry(0.88, 1, 40), i ? '#ffffff' : col, 0); ring.position.set(at.x, 0.04, at.z);
-    const pil = v25MMesh(V25M.unitCyl, col, 0, { map: v25MFadeUp() }); pil.position.set(at.x, 0, at.z);
+  P.ports = ends.map((at, i) => { const disc = v25MFlat(new T.CircleGeometry(1, 32), col, 0); disc.material.map = v25MGlow(); disc.position.set(at.x, 0.035 + v25LiftAt(at.x, at.z), at.z);
+    const ring = v25MFlat(new T.RingGeometry(0.88, 1, 40), i ? '#ffffff' : col, 0); ring.position.set(at.x, 0.04 + v25LiftAt(at.x, at.z), at.z);
+    const pil = v25MMesh(V25M.unitCyl, col, 0, { map: v25MFadeUp() }); pil.position.set(at.x, 0 + v25LiftAt(at.x, at.z), at.z);
     const sp = v25MSparks(i ? '#ffffff' : col, 14, at.clone().setY(0.4), 1.2, 1.2, 0.08); g.add(disc, ring, pil, sp.pts); return { disc, ring, pil, sp }; });
   const a = ends[0].clone().setY(0.45), b = ends[1].clone().setY(0.45);
   P.streak = Array.from({ length: 12 }, () => { const m = v25MSprite(col, 0); g.add(m); return m; });
@@ -29978,7 +30043,7 @@ function v25MTele(e) {
 // ----- summon -----
 function v25MSummon(e) {
   const T = V25.T, v = e.v, g = e.g, P = e.parts, span = e.span, col = e.col, rnd = v25MRnd(v.id), at = v25MFloorAt(v.dx, v.dy, 0), ringR = 0.6 * span * 1.2;
-  P.hold = new T.Group(); P.hold.position.set(at.x, 0.035, at.z); g.add(P.hold);
+  P.hold = new T.Group(); P.hold.position.set(at.x, 0.035 + v25LiftAt(at.x, at.z), at.z); g.add(P.hold);
   P.ring = v25MFlat(new T.RingGeometry(ringR * 0.93, ringR, 56), col, 0); P.hold.add(P.ring);
   const pts = Array.from({ length: 5 }, (_, i) => { const a = i * 2 * Math.PI / 5 - Math.PI / 2; return new T.Vector3(Math.cos(a) * ringR * 0.92, 0, Math.sin(a) * ringR * 0.92); });
   P.star = pts.map((pt, i) => { const m = v25MMesh(V25M.unitCyl, '#ffffff', 0); v25MSpan(m, pt, pts[(i + 2) % 5], 0.012); P.hold.add(m); return m; });
@@ -29999,7 +30064,7 @@ function v25MAura(e) {
     for (let i = 0; i < 12; i++) h.add(v25MFlat(new T.RingGeometry(0.72, 0.75, 4, 1, i * Math.PI / 6, 0.26), '#ffffff', 0));
     for (let t = 0; t < 8; t++) { const a = t * Math.PI / 4, m = v25MMesh(V25M.unitCyl, '#ffffff', 0); v25MSpan(m, new T.Vector3(Math.cos(a) * 0.76, 0, Math.sin(a) * 0.76), new T.Vector3(Math.cos(a) * 1.06, 0, Math.sin(a) * 1.06), 0.012); h.add(m); }
     g.add(h); return h; };
-  P.low = mk(); P.low.position.set(at.x, 0.04, at.z); P.high = mk(); P.high.position.set(at.x, B.y, at.z);
+  P.low = mk(); P.low.position.set(at.x, 0.04 + v25LiftAt(at.x, at.z), at.z); P.high = mk(); P.high.position.set(at.x, B.y, at.z);
   P.motes = Array.from({ length: 14 }, (_, i) => { const m = v25MSprite(i % 3 ? col : '#ffffff', 0), a = rnd() * 6.283, rr = (0.15 + rnd() * 0.3) * span; g.add(m); return { m, a, rr, ph: rnd() * 6.283, y0: rnd() * 0.4 }; });
   e.weapon = (p, el, fade) => {
     const R = 0.5 * span * (0.85 + p * 0.45);
@@ -30044,15 +30109,15 @@ function v25ThingsList() { // read from this screen's 2D icons (already filtered
 }
 function v25Things() {
   if (!V25.T || !V25.scene) return;
-  const list = v25ThingsList(), key = list.map(o => [o.kind, o.id, o.src.slice(-40), o.x.toFixed(2), o.y.toFixed(2), o.sz.toFixed(2), o.hid ? 1 : 0, o.vis].join(':')).join(';');
+  const list = v25ThingsList(), key = list.map(o => [o.kind, o.id, o.src.slice(-40), o.x.toFixed(2), o.y.toFixed(2), o.sz.toFixed(2), o.hid ? 1 : 0, o.vis].join(':')).join(';') + '|' + (V25.elevKey || ''); // v.0513: heights move them
   if (key === V25T.key) return; V25T.key = key; V25T.list = list; V25.dirty = true;
   if (V25T.g) { V25.scene.remove(V25T.g); V25T.g.traverse(x => { if (x.material && x.isSprite) x.material.dispose(); }); }
   const T = V25.T, g = V25T.g = new T.Group(); V25.scene.add(g);
   for (const o of list) {
     const s = Math.max(0.35, Math.min(1.1, o.sz * (o.kind === 'drop' ? 0.9 : 0.8))), dim = o.vis === 1 ? 0.5 : 1;
     const sp = new T.Sprite(new T.SpriteMaterial({ map: v25ThingTex(o.src), transparent: true, opacity: o.hid ? 0.45 : 1, depthWrite: false }));
-    sp.material.color.setScalar(dim); sp.scale.set(s, s, 1); sp.position.set(o.x, s * 0.55 + 0.05, o.y); sp.renderOrder = 4; sp.userData.thing = o;
-    const sh = v25Blob(s * 0.8, s * 0.8); sh.position.set(o.x, 0.004, o.y); g.add(sp, sh);
+    sp.material.color.setScalar(dim); sp.scale.set(s, s, 1); sp.position.set(o.x, s * 0.55 + 0.05 + v25LiftAt(o.x, o.y), o.y); sp.renderOrder = 4; sp.userData.thing = o;
+    const sh = v25Blob(s * 0.8, s * 0.8); sh.position.set(o.x, 0.004 + v25LiftAt(o.x, o.y), o.y); g.add(sp, sh);
   }
 }
 v25PlayFrame = (orig => function (now) { orig.apply(this, arguments); try { v25Things(); } catch (e) { console.warn('2.5D things', e); } })(v25PlayFrame);
@@ -30074,7 +30139,7 @@ v25Click = (orig => function (e, right) {
   el.dispatchEvent(new PointerEvent('pointerdown', ev)); el.dispatchEvent(new PointerEvent('pointerup', ev)); el.dispatchEvent(new MouseEvent('click', ev)); V25.dirty = true;
 })(v25Click);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0512';
+const APP_VERSION = 'v.0513';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

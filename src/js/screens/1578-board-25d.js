@@ -19,6 +19,58 @@ const V25 = { on: false, loading: null, T: null, OC: null, el: null, r: null, sc
   floor: null, floorSrc: null, rock: null, rockKey: '', walls: null, wallKey: '', fogMesh: null, fogKey: '', toks: new Map(), lights: [], lightKey: '',
   amb: null, hemi: null, tex: {}, ro: null, fitted: false };
 const V25_H = 1.5; // wall / rock height in squares (v.0501, GM: taller walls; 1.0 before. Doors, windows and pillars keep their own heights)
+/* ---------- v.0513 (GM picked "heights in 3D"): raised and sunken floor stand up in 3D ----------
+   The same heights the rules use (the Height brush, state.fog.elev, one level = 5 ft) now shape the 3D floor: each square of
+   the floor picture sits at its own height, and a stone cliff face closes every step between squares (it casts shadows, so a
+   ledge throws one onto the floor below). Look only: the rules read the heights exactly as before.
+   A level is drawn 0.3 squares high, not a true 1 square (Claude's pick): at true scale a 10 ft ledge would stand taller
+   than the 7.5 ft walls and hide whole rooms from the usual camera. Tokens, items, objects, the move area, the effect
+   copy on the floor, aiming squares, clicks and spell effects all stand on the square's height. */
+const V25_LIFT = 0.3;
+const v25LiftAt = (x, z) => V25.elevOn ? num(V25.elevOn[Math.floor(x) + ',' + Math.floor(z)]) * V25_LIFT : 0;
+function v25LiftTok(px, pz, sz) { // the highest square under a token's base (as elevOf does for the rules)
+  if (!V25.elevOn) return 0; if (sz <= 1) return v25LiftAt(px, pz);
+  const x0 = Math.round(px - sz / 2), z0 = Math.round(pz - sz / 2); let h = -Infinity;
+  for (let j = 0; j < sz; j++) for (let i = 0; i < sz; i++) h = Math.max(h, v25LiftAt(x0 + i + 0.5, z0 + j + 0.5));
+  return h;
+}
+function v25ElevSync() { // which squares are raised or sunk; V25.elevOn is null on a flat board, so flat boards pay nothing
+  const e = (state.fog && state.fog.elev) || {}; let k = '', on = null;
+  for (const c in e) { const v = num(e[c]); if (v) { (on || (on = {}))[c] = v; k += c + ':' + v + ';'; } }
+  if (k !== (V25.elevKey || '')) { V25.elevKey = k; V25.dirty = true; }
+  V25.elevOn = on;
+}
+/* The floor as squares at their heights. o: { x0, z0, x1, z1 (the area, in squares), cols, rows (the grid), uv(x, z),
+   cx, cz (shift, for meshes placed at the board's middle) }. Squares outside the grid are flat. sides: also the cliff faces. */
+function v25TerrainGeo(o, sides) {
+  const T = V25.T, pos = [], nor = [], uv = [], h = (x, z) => x < 0 || z < 0 || x >= o.cols || z >= o.rows ? 0 : v25LiftAt(x + 0.5, z + 0.5);
+  const quad = (p, n, uvs) => { // p: 4 corners; turned so its front faces n
+    const a = new T.Vector3(...p[0]), b = new T.Vector3(...p[1]), c = new T.Vector3(...p[2]);
+    if (b.clone().sub(a).cross(c.clone().sub(a)).dot(new T.Vector3(...n)) < 0) { p = [p[0], p[3], p[2], p[1]]; uvs = [uvs[0], uvs[3], uvs[2], uvs[1]]; }
+    for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(p[i][0] - (o.cx || 0), p[i][1], p[i][2] - (o.cz || 0)); nor.push(...n); uv.push(...uvs[i]); }
+  };
+  const top = (x0, z0, x1, z1, y) => quad([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], [0, 1, 0], [o.uv(x0, z0), o.uv(x1, z0), o.uv(x1, z1), o.uv(x0, z1)]);
+  if (!sides) {
+    for (let z = 0; z < o.rows; z++) for (let x = 0; x < o.cols; x++) top(x, z, x + 1, z + 1, h(x, z));
+    const { x0, z0, x1, z1 } = o; // the picture's margin round the grid (offset maps), flat
+    if (x0 < 0) top(x0, z0, 0, z1, 0); if (x1 > o.cols) top(o.cols, z0, x1, z1, 0);
+    if (z0 < 0) top(Math.max(0, x0), z0, Math.min(o.cols, x1), 0, 0); if (z1 > o.rows) top(Math.max(0, x0), o.rows, Math.min(o.cols, x1), z1, 0);
+  } else {
+    for (let z = 0; z < o.rows; z++) for (let x = 0; x <= o.cols; x++) { const a = h(x - 1, z), b = h(x, z); if (a === b) continue; // between left and right
+      const lo = Math.min(a, b), hi = Math.max(a, b); quad([[x, lo, z], [x, lo, z + 1], [x, hi, z + 1], [x, hi, z]], [a > b ? 1 : -1, 0, 0], [[z, lo], [z + 1, lo], [z + 1, hi], [z, hi]]); }
+    for (let z = 0; z <= o.rows; z++) for (let x = 0; x < o.cols; x++) { const a = h(x, z - 1), b = h(x, z); if (a === b) continue; // between above and below
+      const lo = Math.min(a, b), hi = Math.max(a, b); quad([[x, lo, z], [x + 1, lo, z], [x + 1, hi, z], [x, hi, z]], [0, 0, a > b ? 1 : -1], [[x, lo], [x + 1, lo], [x + 1, hi], [x, hi]]); }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  return g;
+}
+function v25Drape(mesh, cols, rows) { // a flat picture laid over the whole grid (move area, effect copy) follows the heights
+  if (!mesh) return; const k = V25.elevOn ? V25.elevKey + '|' + cols + 'x' + rows : '';
+  if (mesh.userData.drapeK === k) return; if (!mesh.userData.flat) mesh.userData.flat = mesh.geometry;
+  if (mesh.geometry !== mesh.userData.flat) mesh.geometry.dispose();
+  mesh.geometry = k ? v25TerrainGeo({ x0: 0, z0: 0, x1: cols, z1: rows, cols, rows, cx: cols / 2, cz: rows / 2, uv: (x, z) => [x / cols, 1 - z / rows] }) : mesh.userData.flat;
+  mesh.userData.drapeK = k; V25.dirty = true;
+}
 const v25Wanted = () => { try { return localStorage.getItem(V25_KEY) !== 'off'; } catch (e) { return true; } }; // v.0512: on unless switched off here
 const v25Editing = () => typeof editOn === 'function' && editOn(); // v.0512: ✏️ Edit draws on the 2D board
 function v25Follow() { // v.0512: the view this screen should show right now (called after every board draw)
@@ -95,18 +147,28 @@ function v25FloorPud(src, mat) { // v.0512: the map picture with the generator's
 function v25Floor() {
   const T = V25.T, m = state.map, cols = num(m.cols, 30), rows = num(m.rows, 20), src = mapImage || '';
   let pud = ''; try { pud = genPuddlesHTML(); } catch (e) {} // v.0512: puddles are part of the floor in 3D
-  const key = src.length + '|' + src.slice(-64) + '|' + cols + 'x' + rows + '|' + pud;
+  v25ElevSync(); // v.0513
+  const key = src.length + '|' + src.slice(-64) + '|' + cols + 'x' + rows + '|' + pud + '|' + (V25.elevKey || '');
   if (V25.floor && V25.floorSrc === key) return; V25.floorSrc = key; V25.dirty = true;
   if (V25.floor) { V25.scene.remove(V25.floor); V25.floor.geometry.dispose(); V25.floor.material.dispose(); }
+  if (V25.cliffs) { V25.scene.remove(V25.cliffs); V25.cliffs.geometry.dispose(); V25.cliffs = null; V25.shadowsDirty = true; }
   const mat = v25Vis(new T.MeshStandardMaterial({ color: src ? '#ffffff' : '#2a2a30', roughness: 0.95, metalness: 0 }));
   if (src && !pud) { const t = new T.TextureLoader().load(src, () => { V25.dirty = true; }); t.colorSpace = T.SRGBColorSpace; t.anisotropy = v25Aniso(); mat.map = t; }
   if (src && pud) v25FloorPud(src, mat); // v.0512: the generator's painted puddles, laid into the floor picture as in 2D
   if (src) v25Bump(src, null, 0.8)(mat); // v.0501: flagstone relief
   // a picture that covers more than the grid (offset maps) is placed by its own size and offset
   const cell = num(m.cell, 50), pw = num(m.width) > 0 ? num(m.width) / cell : cols, ph = num(m.height) > 0 ? num(m.height) / cell : rows;
-  const g = new T.PlaneGeometry(src ? pw : cols, src ? ph : rows); g.rotateX(-Math.PI / 2);
+  const W = src ? pw : cols, H = src ? ph : rows, x0 = src ? -num(m.offX) / cell : 0, z0 = src ? -num(m.offY) / cell : 0;
+  if (V25.elevOn) { // v.0513: squares at their heights, and cliff faces (they cast shadows) where the height changes
+    const o = { x0, z0, x1: x0 + W, z1: z0 + H, cols, rows, uv: (x, z) => [(x - x0) / W, 1 - (z - z0) / H] };
+    const f = new T.Mesh(v25TerrainGeo(o), mat); f.receiveShadow = true; V25.scene.add(f); V25.floor = f;
+    if (!V25.cliffMat) V25.cliffMat = v25Vis(new T.MeshStandardMaterial({ map: v25Tex('assets/tiles/stone/wall3d_stone.webp', [1, 1]), color: '#b9b4ad', roughness: 0.95, metalness: 0 }));
+    const c = new T.Mesh(v25TerrainGeo(o, true), V25.cliffMat); c.castShadow = c.receiveShadow = true; V25.scene.add(c); V25.cliffs = c; V25.shadowsDirty = true;
+    return;
+  }
+  const g = new T.PlaneGeometry(W, H); g.rotateX(-Math.PI / 2);
   const f = new T.Mesh(g, mat); f.receiveShadow = true;
-  f.position.set((src ? pw : cols) / 2 - (src ? num(m.offX) / cell : 0), 0, (src ? ph : rows) / 2 - (src ? num(m.offY) / cell : 0));
+  f.position.set(W / 2 + x0, 0, H / 2 + z0);
   V25.scene.add(f); V25.floor = f;
 }
 // ----- solid rock -----
@@ -862,13 +924,13 @@ function v25PropModel(name) {
 const V25_PROPS = ['Wooden Crate', 'Iron-bound Crate', 'Barrel', 'Keg', 'Stone Pillar', 'Round Column', 'Broken Pillar', 'Broken Column'];
 function v25Objects() {
   const T = V25.T, list = (state.objects || []).filter(o => o && (o.name === 'Dungeon Loot Box' || V25_PROPS.includes(o.name)) && !o.hidden && (typeof inScene !== 'function' || inScene(o)));
-  const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y).join(';'); if (key === V25.objKey) return; V25.objKey = key;
+  const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y).join(';') + '|' + (V25.elevKey || ''); if (key === V25.objKey) return; V25.objKey = key;
   if (V25.objs) { V25.scene.remove(V25.objs); V25.objs.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
   const grp = new T.Group();
   for (const o of list) {
     const m = o.name === 'Dungeon Loot Box' ? v25ChestModel() : v25PropModel(o.name), id = String(o.id || ''); let hsh = 0; for (const ch of id) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
     m.add(o.name === 'Dungeon Loot Box' ? v25Blob(0.95, 0.7) : v25Blob(0.95, 0.95)); // v.0497: a soft contact shadow so it sits on the floor
-    m.position.set(num(o.x) + 0.5, 0, num(o.y) + 0.5); m.rotation.y = (((hsh % 4) + 4) % 4) * Math.PI / 2; grp.add(m);
+    m.position.set(num(o.x) + 0.5, v25LiftAt(num(o.x) + 0.5, num(o.y) + 0.5), num(o.y) + 0.5); m.rotation.y = (((hsh % 4) + 4) % 4) * Math.PI / 2; grp.add(m);
   }
   V25.scene.add(grp); V25.objs = grp; V25.shadowsDirty = true; V25.dirty = true;
 }
@@ -1026,12 +1088,13 @@ function v25Tokens(dt) {
       sp.scale.set(0.82 * sz, 0.82 * sz, 1); sp.position.y = figs ? 0.1 : 0.08; g.add(sp);
       g.add(v25Blob(1.3 * sz, 1.3 * sz, 0.004)); // v.0497: soft contact shadow round the base, so it sits on the floor
       const feet = v25Blob(0.42 * sz, 0.42 * sz, 0.102); g.add(feet); // and a small one on the base under the feet
-      g.position.set(num(t.x) + sz / 2, 0, num(t.y) + sz / 2); V25.scene.add(g);
+      g.position.set(num(t.x) + sz / 2, v25LiftTok(num(t.x) + sz / 2, num(t.y) + sz / 2, sz), num(t.y) + sz / 2); V25.scene.add(g);
       o = { g, sp, feet, look, figs, face: o0face(t) }; V25.toks.set(t.id, o); V25.dirty = true;
     }
     const op = t.hidden ? 0.45 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
     const tx = num(t.x) + sz / 2, tz = num(t.y) + sz / 2, p = o.g.position, d = Math.hypot(tx - p.x, tz - p.z);
     if (d > 0.001) { const step = Math.min(d, Math.max(d * 10 * dt, 6 * dt)); o.face = Math.atan2(tz - p.z, tx - p.x); p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; V25.dirty = true; }
+    { const ly = v25LiftTok(p.x, p.z, sz); if (p.y !== ly) { p.y += (ly - p.y) * Math.min(1, dt * 14); if (Math.abs(ly - p.y) < 0.003) p.y = ly; V25.dirty = true; } } // v.0513: steps up and down ledges
     if (o.figs) { // v.0487: turn the figure to the view the camera should see
       const [v, flip] = v25FigView(o, p), tex = o.figs[v], top = v === 'top', w = V25_FIG_H * sz * (tex.aspect || 0.55) * (flip ? -1 : 1), key = v + flip + tex.aspect;
       if (o.view !== key) {

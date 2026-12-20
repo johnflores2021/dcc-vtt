@@ -31,7 +31,8 @@ function v25PickAt(e) { // what's under the pointer: the token (its base or figu
   for (const h of ray.intersectObjects(solid, true)) { if (h.distance >= best) break; door = h.object.userData.door || null; best = h.distance; break; }
   if (door) id = '';
   const o = ray.ray.origin, d = ray.ray.direction; let pt = null;
-  if (d.y < -1e-4) { const k = -o.y / d.y; pt = { x: o.x + d.x * k, y: o.z + d.z * k }; }
+  if (V25.elevOn && V25.floor) { const h = ray.intersectObjects([V25.floor, V25.cliffs].filter(Boolean), false)[0]; if (h) pt = { x: h.point.x + d.x * 1e-3, y: h.point.z + d.z * 1e-3 }; } // v.0513: the square at its height
+  if (!pt && d.y < -1e-4) { const k = -o.y / d.y; pt = { x: o.x + d.x * k, y: o.z + d.z * k }; }
   return { id, pt, door };
 }
 /* ---------- v.0504 (GM picked "Doors in 3D"): doors work in the 3D view ----------
@@ -248,7 +249,7 @@ function v25Marks(now) {
   if (!V25P.spot) V25P.spot = mk();
   const place = (m, at, sz, col, op) => {
     const on = !!at; if (m.visible !== on) { m.visible = on; V25.dirty = true; } if (!on) return;
-    if (m.userData.k !== [at.x, at.y, sz, col, op].join()) { m.userData.k = [at.x, at.y, sz, col, op].join(); m.material.color.set(col); m.material.opacity = op; m.scale.set(sz, 1, sz); m.position.set(at.x + sz / 2, 0.02, at.y + sz / 2); V25.dirty = true; }
+    if (m.userData.k !== [at.x, at.y, sz, col, op].join()) { m.userData.k = [at.x, at.y, sz, col, op].join(); m.material.color.set(col); m.material.opacity = op; m.scale.set(sz, 1, sz); m.position.set(at.x + sz / 2, 0.02 + v25LiftTok(at.x + sz / 2, at.y + sz / 2, sz), at.y + sz / 2); V25.dirty = true; }
   };
   const lt = V25P.lift && tok(V25P.lift), aim = !lt && v25AimSpot();
   place(V25P.hov, (lt || aim) && V25P.hover, lt ? Math.max(1, num(lt.size, 1)) : aim ? aim.size : 1, lt ? '#22d3ee' : aim ? aim.col : '#fff', 1);
@@ -292,4 +293,5 @@ function v25MoveArea(now) {
 }
 function v25PlayFrame(now) { // called by the 3D loop every frame
   v25Bind(); v25MoveArea(now); v25Marks(now); v25AimLines(now);
+  v25Drape(V25P.moveMesh, num(state.map.cols), num(state.map.rows)); if (typeof V25X !== 'undefined') v25Drape(V25X.mesh, num(state.map.cols), num(state.map.rows)); // v.0513
 }

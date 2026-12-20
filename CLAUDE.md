@@ -448,8 +448,13 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   objects with no 3D model (stairwell, sarcophagus, traps the GM sees, markers…) stand as their 2D icon over a soft shadow (GM
   click: a drop goes to its 2D icon's pick-up code, an object is selected; decks get the door-style hand-off); on players'
   screens only on explored ground, dimmed out of sight. The generator's puddles are painted into the 3D floor picture.
-  Still 2D only: ✏️ Edit and its tools, painted water squares on library maps, placed props (wall skins, prop doors),
-  height shading (next: heights in 3D).
+  Still 2D only: ✏️ Edit and its tools, painted water squares on library maps, placed props (wall skins, prop doors).
+  ⛰️ Heights in 3D (v.0513, GM pick): the Height brush's squares (`state.fog.elev`) shape the 3D floor: each square of the floor
+  picture at its own height, a stone cliff face (casts shadows) on every step (`v25TerrainGeo`, 1578). A level (5 ft) is drawn
+  `V25_LIFT` = 0.3 squares high (Claude's pick: at true scale a 10 ft ledge would out-top the 7.5 ft walls). Tokens stand on the
+  highest square under their base and step up or down as they walk; items, objects, the move area and effect copy on the
+  floor (`v25Drape`), hover/aim squares, clicks (raycast on the floor) and spell effects follow the heights. A flat board pays
+  nothing (`V25.elevOn` null). Look only; rules read the heights as before.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.

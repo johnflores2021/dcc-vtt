@@ -50,7 +50,7 @@ function v25MPoint(px, py, what) {
   const T = V25.T, m = state.map, c = num(m.cell, 70) || 70, x = (px - num(m.offX)) / c, z = (py - num(m.offY)) / c;
   let best = null, bd = 1e9; for (const [id, o] of V25.toks) { const d = Math.hypot(o.g.position.x - x, o.g.position.z - z), t = tok(id), sz = Math.max(1, num(t && t.size, 1)); if (d < 0.6 * sz && d < bd) { bd = d; best = { o, sz }; } }
   let y = 0.5; if (best) { const { o, sz } = best, fig = o.figs && !o.top, H = fig ? V25_FIG_H * sz : 0.9 * sz; y = what === 'eyes' ? (fig ? 0.86 * H : 0.08 + 0.62 * sz) : (fig ? 0.55 * H : 0.08 + 0.45 * sz); }
-  return new T.Vector3(x, y, z);
+  return new T.Vector3(x, y + (best ? best.o.g.position.y : v25LiftAt(x, z)), z); // v.0513: on raised or sunken ground
 }
 function v25MSeen(px, py) { // players: is this spot in a crawler's sight right now? (same picture the fog uses)
   if (!(IS_PLAYER && V25U.uOn.value > 0.5)) return true; const vt = V25U.uVis.value; if (!vt || !vt.image || !vt.image.data) return true;
@@ -103,18 +103,18 @@ function v25MBuild(v) {
       const at = new T.Vector3(B.x, 0.45 * span, B.z); e.at = at;
       P.puffs = []; for (let i = 0; i < 10; i++) { const hot = i < 3, m = v25MSprite(hot ? '#fff7ed' : i % 2 ? col : '#fbbf24', 0.8); // soft billowing puffs, a hot core
         const a = Math.random() * Math.PI * 2, e = (Math.random() - 0.3) * 1.2; P.puffs.push({ m, hot, d: new T.Vector3(Math.cos(a) * Math.cos(e), Math.sin(e) * 0.8 + 0.25, Math.sin(a) * Math.cos(e)).multiplyScalar(hot ? 0.1 : 0.35 + Math.random() * 0.3), z: 0.8 + Math.random() * 0.6 }); g.add(m); }
-      P.floor = v25MMesh(new T.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2), col, 0.8); P.floor.position.set(B.x, 0.03, B.z); g.add(P.floor);
+      P.floor = v25MMesh(new T.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2), col, 0.8); P.floor.position.set(B.x, 0.03 + v25LiftAt(B.x, B.z), B.z); g.add(P.floor);
       P.light = v25MSprite(col, 0.9); P.light.position.copy(at); g.add(P.light);
       P.sp = v25MSparks(col, 40, at, 2.6 * span, 1.8, 0.13); g.add(P.sp.pts); P.sp2 = v25MSparks('#fde68a', 16, at, 1.6 * span, 2.4, 0.09); g.add(P.sp2.pts); break; }
     case 'heal': {
-      P.col = v25MMesh(V25M.unitCyl, col, 0.18, { map: v25MFadeUp() }); P.col.position.set(B.x, 0, B.z); P.col.scale.set(0.34 * span, 1.4 * span, 0.34 * span); g.add(P.col);
-      P.floor = v25MMesh(new T.RingGeometry(0.85, 1, 40).rotateX(-Math.PI / 2), col, 0.7); P.floor.position.set(B.x, 0.03, B.z); g.add(P.floor);
+      P.col = v25MMesh(V25M.unitCyl, col, 0.18, { map: v25MFadeUp() }); P.col.position.set(B.x, 0 + v25LiftAt(B.x, B.z), B.z); P.col.scale.set(0.34 * span, 1.4 * span, 0.34 * span); g.add(P.col);
+      P.floor = v25MMesh(new T.RingGeometry(0.85, 1, 40).rotateX(-Math.PI / 2), col, 0.7); P.floor.position.set(B.x, 0.03 + v25LiftAt(B.x, B.z), B.z); g.add(P.floor);
       P.motes = []; for (let i = 0; i < 26; i++) { const m = v25MSprite(i % 4 ? col : '#ecfccb', 0.9); P.motes.push({ m, a: Math.random() * Math.PI * 2, r: (0.2 + Math.random() * 0.3) * span, d: Math.random() * 0.45, h: (1 + Math.random() * 0.6) * span }); g.add(m); }
       break; }
     case 'shield': {
       P.dome = v25MMesh(V25M.dome, col, 0.12, { side: T.DoubleSide }); P.wire = v25MMesh(V25M.dome, col, 0.5, { wireframe: true });
-      for (const d of [P.dome, P.wire]) { d.position.set(B.x, 0.02, B.z); g.add(d); }
-      P.floor = v25MMesh(new T.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2), '#ffffff', 0.8); P.floor.position.set(B.x, 0.03, B.z); g.add(P.floor); break; }
+      for (const d of [P.dome, P.wire]) { d.position.set(B.x, 0.02 + v25LiftAt(B.x, B.z), B.z); g.add(d); }
+      P.floor = v25MMesh(new T.RingGeometry(0.9, 1, 48).rotateX(-Math.PI / 2), '#ffffff', 0.8); P.floor.position.set(B.x, 0.03 + v25LiftAt(B.x, B.z), B.z); g.add(P.floor); break; }
   }
   V25.scene.add(g); V25M.list.push(e); return e;
 }
@@ -255,7 +255,7 @@ function v25MWeapon(e, whiff) {
   } else if (ty === 'spit') {
     const col = e.col === '#38bdf8' ? '#84cc16' : e.col, A = e.A, B = e.B, dist = A.distanceTo(B), arc = Math.min(0.6, dist * 0.1), hit = 1 / 2.1;
     P.globs = []; for (let d = 0; d < 5; d++) { const m = v25MPlain(V25M.sphere || (v25MGeo(), V25M.sphere), d ? col : '#d9f99d', 0.85); m.scale.setScalar((0.09 - d * 0.012) * span); g.add(m); P.globs.push(m); }
-    P.splat = v25MPlain(new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2), col, 0.6); P.splat.position.set(B.x, 0.025, B.z); g.add(P.splat);
+    P.splat = v25MPlain(new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2), col, 0.6); P.splat.position.set(B.x, 0.025 + v25LiftAt(B.x, B.z), B.z); g.add(P.splat);
     if (!v.isMiss) flashAt(B, col, 16, 1.1);
     e.weapon = (p, el) => { const k = Math.min(1, p / hit);
       P.globs.forEach((m, d) => { const t = Math.max(0, k - d * 0.08); m.visible = t < 1 && k < 1; m.position.lerpVectors(A, B, t).setY(A.y + (B.y - A.y) * t + arc * Math.sin(Math.PI * t) + Math.sin(el / 40 + d * 2) * 0.03); });
@@ -359,8 +359,8 @@ function v25MDyn(e) {
   const at = Land.clone().setY(0.4); P.flash = v25MSprite('#fffbea', 0); P.flash.position.copy(at); g.add(P.flash);
   P.fire = Array.from({ length: 12 }, (_, i) => { const m = v25MSprite(i < 3 ? '#fff7ed' : i % 2 ? '#f97316' : '#fbbf24', 0), a = rnd() * 6.283, el2 = (rnd() - 0.2) * 1.1;
     g.add(m); return { m, hot: i < 3, d: new T.Vector3(Math.cos(a) * Math.cos(el2), Math.sin(el2) * 0.8 + 0.3, Math.sin(a) * Math.cos(el2)).multiplyScalar(i < 3 ? 0.1 : 0.35 + rnd() * 0.35), z: 0.8 + rnd() * 0.6 }; });
-  P.ring = v25MFlat(new T.RingGeometry(0.88, 1, 48), '#ffedd5', 0); P.ring.position.set(Land.x, 0.04, Land.z); g.add(P.ring);
-  P.glowF = v25MFlat(new T.CircleGeometry(1, 32), '#f97316', 0); P.glowF.material.map = v25MGlow(); P.glowF.position.set(Land.x, 0.035, Land.z); g.add(P.glowF);
+  P.ring = v25MFlat(new T.RingGeometry(0.88, 1, 48), '#ffedd5', 0); P.ring.position.set(Land.x, 0.04 + v25LiftAt(Land.x, Land.z), Land.z); g.add(P.ring);
+  P.glowF = v25MFlat(new T.CircleGeometry(1, 32), '#f97316', 0); P.glowF.material.map = v25MGlow(); P.glowF.position.set(Land.x, 0.035 + v25LiftAt(Land.x, Land.z), Land.z); g.add(P.glowF);
   P.emb = v25MSparks('#fdba74', 30, at, 2.2 * R, 1.6, 0.09); g.add(P.emb.pts);
   P.debris = Array.from({ length: 22 }, () => { const s = 0.04 + rnd() * 0.07, m = v25MSolid(new T.BoxGeometry(s, s * 0.7, s), rnd() < 0.35 ? '#b91c1c' : '#57534e'), a = rnd() * 6.283;
     g.add(m); return { m, dx: Math.cos(a), dz: Math.sin(a), sp: R * (0.5 + rnd() * 1.1), up: 1.5 + rnd() * 2.2, rot: rnd() * 6 }; });
@@ -379,7 +379,7 @@ function v25MDyn(e) {
         P.stick.rotation.z = spin * (11 + q * 5); puffs = [[Aim, q / 0.4], [mid, hop ? (q - split) / 0.35 : -1]]; }
       else { P.stick.rotation.z = spin * 16 + Math.sin(el * 0.04) * 0.05; }
       P.hold.position.copy(pos); const hgt = Math.max(0, pos.y - 0.08);
-      P.shadow.position.set(pos.x, 0.03, pos.z); P.shadow.scale.setScalar(0.22); P.shadow.material.opacity = Math.max(0.1, 0.38 - hgt / 4);
+      P.shadow.position.set(pos.x, 0.03 + v25LiftAt(pos.x, pos.z), pos.z); P.shadow.scale.setScalar(0.22); P.shadow.material.opacity = Math.max(0.1, 0.38 - hgt / 4);
       P.fuse.scale.y = Math.max(0.08, fuseLeft); const fl = 0.1 * Math.max(0.08, fuseLeft); P.spark.position.set(0.17 + Math.sin(0.6) * fl, Math.cos(0.6) * fl, 0);
       P.spark.scale.setScalar(0.13 * (0.75 + Math.sin(el * 0.05) * 0.25)); P.spark.material.opacity = 1;
       P.hist.unshift(pos.clone()); if (P.hist.length > 22) P.hist.pop();
@@ -413,12 +413,12 @@ function v25MClod(e) {
   for (let i = 0; i < 5; i++) { const a = rnd() * 6.283, b = (rnd() - 0.5) * 2, m = v25MSolid(new T.SphereGeometry(0.16, 6, 4), '#a09080'); m.position.set(Math.cos(a) * Math.cos(b) * 0.88, Math.sin(b) * 0.76, Math.sin(a) * Math.cos(b) * 0.88); P.clod.add(m); }
   for (const k of [-0.25, 0, 0.22]) { const m = v25MSolid(new T.ConeGeometry(0.05, 0.42, 4).translate(0, 0.21, 0), '#5fa83a'); m.position.set(k, 0.72, k * 0.4); m.rotation.z = -k * 1.2; P.clod.add(m); }
   P.clod.scale.setScalar(r); g.add(P.clod);
-  P.hole = v25MPlain(new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2), '#2a1a0c', 0); P.hole.position.set(A.x, 0.03, A.z); g.add(P.hole);
+  P.hole = v25MPlain(new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2), '#2a1a0c', 0); P.hole.position.set(A.x, 0.03 + v25LiftAt(A.x, A.z), A.z); g.add(P.hole);
   P.crumbs = v25MSparks('#5a3a1c', 16, new T.Vector3(A.x, A.y + 0.6, A.z), 0.35, 0.2, 0.05, true); g.add(P.crumbs.pts);
   P.glow = v25MSprite('#d2a05a', 0); g.add(P.glow);
   P.trail = Array.from({ length: 5 }, () => { const m = v25MSoft('#7a5530', 0); g.add(m); return m; });
   P.dust = Array.from({ length: 4 }, () => { const m = v25MSoft('#967046', 0); g.add(m); return m; });
-  P.ring = v25MFlat(new T.RingGeometry(0.85, 1, 40), '#ffe6be', 0); P.ring.position.set(B.x, 0.04, B.z); g.add(P.ring);
+  P.ring = v25MFlat(new T.RingGeometry(0.85, 1, 40), '#ffe6be', 0); P.ring.position.set(B.x, 0.04 + v25LiftAt(B.x, B.z), B.z); g.add(P.ring);
   P.chunks = Array.from({ length: 16 }, () => { const s = 0.05 + rnd() * 0.09, m = v25MSolid(new T.BoxGeometry(s, s * 0.8, s), s > 0.1 ? '#6b4423' : '#a08f80'), a = rnd() * 6.283;
     g.add(m); return { m, dx: Math.cos(a), dz: Math.sin(a), sp: 0.6 + rnd() * 1.1, up: 1 + rnd() * 1.8, rot: rnd() * 6 }; });
   const H = new T.Vector3(A.x, A.y + 0.8, A.z), dist = H.distanceTo(B), M = new T.Vector3().lerpVectors(H, B, 0.5); M.y = Math.max(H.y, B.y) + 0.35 + dist * 0.05;
@@ -467,9 +467,9 @@ function v25MVortex(e) {
 function v25MTele(e) {
   const T = V25.T, v = e.v, g = e.g, P = e.parts, span = e.span, col = e.col;
   const ends = [v25MFloorAt(v.sx, v.sy, 0), v25MFloorAt(v.dx, v.dy, 0)];
-  P.ports = ends.map((at, i) => { const disc = v25MFlat(new T.CircleGeometry(1, 32), col, 0); disc.material.map = v25MGlow(); disc.position.set(at.x, 0.035, at.z);
-    const ring = v25MFlat(new T.RingGeometry(0.88, 1, 40), i ? '#ffffff' : col, 0); ring.position.set(at.x, 0.04, at.z);
-    const pil = v25MMesh(V25M.unitCyl, col, 0, { map: v25MFadeUp() }); pil.position.set(at.x, 0, at.z);
+  P.ports = ends.map((at, i) => { const disc = v25MFlat(new T.CircleGeometry(1, 32), col, 0); disc.material.map = v25MGlow(); disc.position.set(at.x, 0.035 + v25LiftAt(at.x, at.z), at.z);
+    const ring = v25MFlat(new T.RingGeometry(0.88, 1, 40), i ? '#ffffff' : col, 0); ring.position.set(at.x, 0.04 + v25LiftAt(at.x, at.z), at.z);
+    const pil = v25MMesh(V25M.unitCyl, col, 0, { map: v25MFadeUp() }); pil.position.set(at.x, 0 + v25LiftAt(at.x, at.z), at.z);
     const sp = v25MSparks(i ? '#ffffff' : col, 14, at.clone().setY(0.4), 1.2, 1.2, 0.08); g.add(disc, ring, pil, sp.pts); return { disc, ring, pil, sp }; });
   const a = ends[0].clone().setY(0.45), b = ends[1].clone().setY(0.45);
   P.streak = Array.from({ length: 12 }, () => { const m = v25MSprite(col, 0); g.add(m); return m; });
@@ -483,7 +483,7 @@ function v25MTele(e) {
 // ----- summon -----
 function v25MSummon(e) {
   const T = V25.T, v = e.v, g = e.g, P = e.parts, span = e.span, col = e.col, rnd = v25MRnd(v.id), at = v25MFloorAt(v.dx, v.dy, 0), ringR = 0.6 * span * 1.2;
-  P.hold = new T.Group(); P.hold.position.set(at.x, 0.035, at.z); g.add(P.hold);
+  P.hold = new T.Group(); P.hold.position.set(at.x, 0.035 + v25LiftAt(at.x, at.z), at.z); g.add(P.hold);
   P.ring = v25MFlat(new T.RingGeometry(ringR * 0.93, ringR, 56), col, 0); P.hold.add(P.ring);
   const pts = Array.from({ length: 5 }, (_, i) => { const a = i * 2 * Math.PI / 5 - Math.PI / 2; return new T.Vector3(Math.cos(a) * ringR * 0.92, 0, Math.sin(a) * ringR * 0.92); });
   P.star = pts.map((pt, i) => { const m = v25MMesh(V25M.unitCyl, '#ffffff', 0); v25MSpan(m, pt, pts[(i + 2) % 5], 0.012); P.hold.add(m); return m; });
@@ -504,7 +504,7 @@ function v25MAura(e) {
     for (let i = 0; i < 12; i++) h.add(v25MFlat(new T.RingGeometry(0.72, 0.75, 4, 1, i * Math.PI / 6, 0.26), '#ffffff', 0));
     for (let t = 0; t < 8; t++) { const a = t * Math.PI / 4, m = v25MMesh(V25M.unitCyl, '#ffffff', 0); v25MSpan(m, new T.Vector3(Math.cos(a) * 0.76, 0, Math.sin(a) * 0.76), new T.Vector3(Math.cos(a) * 1.06, 0, Math.sin(a) * 1.06), 0.012); h.add(m); }
     g.add(h); return h; };
-  P.low = mk(); P.low.position.set(at.x, 0.04, at.z); P.high = mk(); P.high.position.set(at.x, B.y, at.z);
+  P.low = mk(); P.low.position.set(at.x, 0.04 + v25LiftAt(at.x, at.z), at.z); P.high = mk(); P.high.position.set(at.x, B.y, at.z);
   P.motes = Array.from({ length: 14 }, (_, i) => { const m = v25MSprite(i % 3 ? col : '#ffffff', 0), a = rnd() * 6.283, rr = (0.15 + rnd() * 0.3) * span; g.add(m); return { m, a, rr, ph: rnd() * 6.283, y0: rnd() * 0.4 }; });
   e.weapon = (p, el, fade) => {
     const R = 0.5 * span * (0.85 + p * 0.45);

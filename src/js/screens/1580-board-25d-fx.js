@@ -85,7 +85,7 @@ function v25FxFloor(now) {
 function v25Head(id, fx, fy) {
   const t = tok(id), o = t && V25.toks.get(id), sz = Math.max(1, num(t && t.size, 1));
   const p = o ? o.g.position : { x: num(fx) + 0.5, z: num(fy) + 0.5 }, h = o ? (o.figs && !o.top ? V25_FIG_H * sz + 0.12 : 0.95 * sz) : 0.9;
-  const v = new V25.T.Vector3(p.x, h, p.z).project(V25.cam);
+  const v = new V25.T.Vector3(p.x, h + (p.y || 0), p.z).project(V25.cam); // v.0513: + the ground it stands on
   return v.z > 1 ? null : { x: (v.x + 1) / 2, y: (1 - v.y) / 2 };
 }
 function v25FloatLayer() {
@@ -147,7 +147,7 @@ function v25Burst(t) { // glowing shards and a ring, like the 2D shatter (0950-j
   }
   const flash = new T.Mesh(V25X.geo, new T.MeshBasicMaterial({ map: V25X.glow, color: '#ffffff', transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }));
   flash.position.set(cx, h, cz); flash.renderOrder = 4; g.add(flash);
-  V25.scene.add(g); V25X.bursts.push({ g, parts, ring, flash, sz, t0: performance.now(), dur: 1200 }); V25.dirty = true;
+  g.position.y = v25LiftTok(cx, cz, sz); V25.scene.add(g); V25X.bursts.push({ g, parts, ring, flash, sz, t0: performance.now(), dur: 1200 }); V25.dirty = true;
 }
 function v25FxBursts(now) {
   for (let i = V25X.bursts.length - 1; i >= 0; i--) {

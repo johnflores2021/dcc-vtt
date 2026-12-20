@@ -34,15 +34,15 @@ function v25ThingsList() { // read from this screen's 2D icons (already filtered
 }
 function v25Things() {
   if (!V25.T || !V25.scene) return;
-  const list = v25ThingsList(), key = list.map(o => [o.kind, o.id, o.src.slice(-40), o.x.toFixed(2), o.y.toFixed(2), o.sz.toFixed(2), o.hid ? 1 : 0, o.vis].join(':')).join(';');
+  const list = v25ThingsList(), key = list.map(o => [o.kind, o.id, o.src.slice(-40), o.x.toFixed(2), o.y.toFixed(2), o.sz.toFixed(2), o.hid ? 1 : 0, o.vis].join(':')).join(';') + '|' + (V25.elevKey || ''); // v.0513: heights move them
   if (key === V25T.key) return; V25T.key = key; V25T.list = list; V25.dirty = true;
   if (V25T.g) { V25.scene.remove(V25T.g); V25T.g.traverse(x => { if (x.material && x.isSprite) x.material.dispose(); }); }
   const T = V25.T, g = V25T.g = new T.Group(); V25.scene.add(g);
   for (const o of list) {
     const s = Math.max(0.35, Math.min(1.1, o.sz * (o.kind === 'drop' ? 0.9 : 0.8))), dim = o.vis === 1 ? 0.5 : 1;
     const sp = new T.Sprite(new T.SpriteMaterial({ map: v25ThingTex(o.src), transparent: true, opacity: o.hid ? 0.45 : 1, depthWrite: false }));
-    sp.material.color.setScalar(dim); sp.scale.set(s, s, 1); sp.position.set(o.x, s * 0.55 + 0.05, o.y); sp.renderOrder = 4; sp.userData.thing = o;
-    const sh = v25Blob(s * 0.8, s * 0.8); sh.position.set(o.x, 0.004, o.y); g.add(sp, sh);
+    sp.material.color.setScalar(dim); sp.scale.set(s, s, 1); sp.position.set(o.x, s * 0.55 + 0.05 + v25LiftAt(o.x, o.y), o.y); sp.renderOrder = 4; sp.userData.thing = o;
+    const sh = v25Blob(s * 0.8, s * 0.8); sh.position.set(o.x, 0.004 + v25LiftAt(o.x, o.y), o.y); g.add(sp, sh);
   }
 }
 v25PlayFrame = (orig => function (now) { orig.apply(this, arguments); try { v25Things(); } catch (e) { console.warn('2.5D things', e); } })(v25PlayFrame);
