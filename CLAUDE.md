@@ -370,6 +370,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   inside the cage (look only; rules keep the map's light spot) so the bars stand dark against the fire. Same fog hiding as before;
   lights away from walls get the torch without plank and arm. The camera can't come closer than 3 squares, so judge torch art
   from there.
+  v.0500 (GM: lines of flames floating above the torches): fire never shows above wall height (`V25_CAP`: flame, sparks and
+  smoke fade out just under the wall top; in the cutaway that space is solid ceiling rock, and flame tips from other rooms floated
+  over the roofs in rows). Torches hang 0.12 lower so their flame fits. Flames and smoke stand upright (turn only round the
+  vertical) with soft edges; each spark takes a new random path every loop and climbs about half as far (they made fixed streams).
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.

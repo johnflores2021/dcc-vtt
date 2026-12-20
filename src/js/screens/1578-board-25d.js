@@ -384,8 +384,13 @@ function v25Lights() {
    players' screens may see (the same fog picture as every surface), so an unexplored torch never shows through the dark.
    Look only: the light rules are unchanged. */
 const V25F = { uTime: { value: 0 }, uH: { value: 800 } }; // v.0499: uH = the drawing's height in pixels (spark sizes)
+/* v.0500 (GM: "2 lines of flames that are not connected to it … floating above it"): the tips of flames in OTHER rooms rose above
+   wall height, so with their torches hidden behind walls they floated over the wall tops in rows. In this cutaway everything above
+   wall height is solid ceiling rock, so no fire (flame, sparks, smoke) shows up there: it fades out over the last tenth of a square
+   below the top (vY = the bit's height in the world). The torches hang a little lower so their own flame still fits. */
+const V25_CAP = 'max(0.0, 1.0 - smoothstep(' + (V25_H - 0.1).toFixed(3) + ', ' + (V25_H - 0.01).toFixed(3) + ', vY))';
 const V25_FLAME_FS = `
-  uniform float uTime, uSeed, uFlick, uOn; uniform vec3 uCol; uniform sampler2D uVis; uniform vec2 uDims; varying vec2 vUv; varying vec3 vW;
+  uniform float uTime, uSeed, uFlick, uOn; uniform vec3 uCol; uniform sampler2D uVis; uniform vec2 uDims; varying vec2 vUv; varying vec3 vW; varying float vY;
   float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
     return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }
@@ -399,10 +404,14 @@ const V25_FLAME_FS = `
     float core = (1.0 - smoothstep(0.25, 1.0, d)) * step(0.0, y) * (1.0 - smoothstep(0.55, 1.0, y + (n2 - 0.5) * 0.35));
     vec3 hot = mix(uCol, vec3(1.0, 0.85, 0.5), 0.45) * 4.2, edge = uCol * vec3(1.0, 0.5, 0.22) * 2.4; // yellow-orange heart, red-orange edges
     vec3 c = mix(edge, hot, core * core) * core;
-    float r = length(vec2(X, Y - 0.1)); c += uCol * exp(-r * r * 45.0) * 0.45; // a soft halo round it
-    gl_FragColor = vec4(c * uFlick * vis, 1.0);
+    float r = length(vec2(X, Y - 0.1)); c += uCol * exp(-r * r * 70.0) * 0.45; // a soft halo round it
+    c *= (1.0 - smoothstep(0.55, 1.0, abs(vUv.x - 0.5) * 2.0)) * (1.0 - smoothstep(0.78, 1.0, vUv.y)) * smoothstep(0.0, 0.1, vUv.y); // v.0500: soft edges
+    gl_FragColor = vec4(c * uFlick * vis * ${V25_CAP}, 1.0);
   }`;
-const V25_FLAME_VS = 'uniform float uS; varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += vec2((uv.x - 0.5) * 0.64, uv.y * 0.84 - 0.26) * uS; gl_Position = projectionMatrix * c; vW = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; }';
+/* v.0500: the flame and smoke pictures used to turn fully to the camera, so from a raised camera their tops leaned back over the
+   wall. They now stand upright (turning only round the vertical, like a real flame) and fade out softly at every edge. */
+const V25_UPRIGHT = (w, h, y0) => 'vec3 cR = normalize(vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0])); vec3 wp = vW + (cR * (uv.x - 0.5) * ' + w + ' + vec3(0.0, uv.y * ' + h + ' - ' + y0 + ', 0.0)) * S; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); vY = wp.y;';
+const V25_FLAME_VS = 'uniform float uS; varying vec2 vUv; varying vec3 vW; varying float vY; void main() { vUv = uv; vW = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float S = uS; ' + V25_UPRIGHT('0.64', '0.84', '0.26') + ' }';
 /* ---------- v.0499 (GM request: "something I wanted to use for torches"; then, after a side-by-side: "build real torch") ----------
    The GM's Gemini wall-torch sheet (assets/skin/source/gemini-torch3d.webp, six skins on flat magenta) was first worn by a plain
    box; on screen that read as a painted cardboard cut-out (flat cage, hard black edges, the live flame stacked on a painted one).
@@ -418,7 +427,7 @@ const V25_FLAME_VS = 'uniform float uS; varying vec2 vUv; varying vec3 vW; void 
    Iron and wood are each one merged shape shared by every torch (a few draw calls per torch, not dozens).
    Everything is hidden by the same fog picture as surfaces, so an unexplored torch never shows. Lights away from walls get the
    same torch without the plank and arm. Look only: the light rules are unchanged. */
-const V25_TQ = { hz: 0.13, y: 0.6 }; // the handle's distance out from the wall and the arm's height, in squares
+const V25_TQ = { hz: 0.13, y: 0.6, drop: 0.12 }; // v.0500: drop = how much lower the whole torch hangs // the handle's distance out from the wall and the arm's height, in squares
 function v25Merge(parts) { // one shape from several (each [geometry, matrix]); keeps normals and UVs
   const T = V25.T, pos = [], nor = [], uv = [], idx = []; let base = 0;
   for (const [g0, m] of parts) {
@@ -465,30 +474,34 @@ function v25TorchKit() { // the shared shapes and materials, made once
         float g = smoothstep(0.42, 0.85, n) * (0.65 + 0.35 * sin(t * 2.7 + n2 * 6.0));
         vec3 c = mix(vec3(0.05, 0.035, 0.028), vec3(1.0, 0.32, 0.06) * 3.2, g); if (uLin < 0.5) c = min(c, vec3(1.0));
         gl_FragColor = vec4(c * vis, 1.0); }` });
-  // sparks: 18 per torch, each on its own loop, rising out of the cage and drifting
+  // sparks: 24 per torch, each on its own loop, rising out of the cage and drifting. v.0500 (GM: they read as lines of fire floating
+  // above the torch): each spark took the same path every loop, so in motion they made fixed streams climbing far over the wall;
+  // now every loop picks a new start, drift and height, and they climb about half as far
   const N = 24, sp = [], sd = [];
   for (let i = 0; i < N; i++) { const r = Math.sin(i * 91.7) * 0.5 + 0.5; sp.push(Math.sin(i * 12.9) * 0.035, 0.86, Math.cos(i * 7.3) * 0.035); sd.push(i / N + r * 0.37); }
   const sparkGeo = new T.BufferGeometry(); sparkGeo.setAttribute('position', new T.Float32BufferAttribute(sp, 3)); sparkGeo.setAttribute('aSeed', new T.Float32BufferAttribute(sd, 1));
   sparkGeo.boundingSphere = new T.Sphere(new T.Vector3(0, 1, 0), 1);
   const sparkMat = new T.ShaderMaterial({ uniforms: { ...U(), uH: V25F.uH }, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-    vertexShader: `attribute float aSeed; uniform float uTime, uH; varying float vA; varying vec3 vW;
+    vertexShader: `attribute float aSeed; uniform float uTime, uH; varying float vA; varying vec3 vW; float vY;
       void main() { vW = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float k = fract(sin(dot(vW.xz, vec2(12.9, 78.2))) * 437.5);
-        float sp = 0.32 + 0.3 * fract(aSeed * 7.13), life = fract(uTime * sp + aSeed + k), s = aSeed * 40.0 + k * 9.0;
-        vec3 p = position + vec3(sin(s + uTime * 2.3) * 0.05 * life, life * 0.62, cos(s * 1.3 + uTime * 1.9) * 0.05 * life);
-        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+        float sp = 0.45 + 0.35 * fract(aSeed * 7.13), cyc = uTime * sp + aSeed + k, life = fract(cyc), n = floor(cyc);
+        float h1 = fract(sin(n * 12.9898 + aSeed * 78.233) * 43758.545), h2 = fract(sin(n * 39.346 + aSeed * 11.135) * 24634.634), h3 = fract(sin(n * 73.156 + aSeed * 5.71) * 12345.678);
+        vec2 st = (vec2(h1, h2) - 0.5) * 0.09, dr = vec2(h2 - 0.5, h3 - 0.25) * 0.22; float rise = 0.2 + 0.22 * h3;
+        vec3 p = vec3(st.x + dr.x * life + sin(n * 3.7 + uTime * 3.1) * 0.012 * life, position.y + rise * life * (1.0 - 0.35 * life), st.y + dr.y * life);
+        vY = (modelMatrix * vec4(p, 1.0)).y; vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
         gl_PointSize = max(1.5, 0.022 * (1.0 - life * 0.6) * projectionMatrix[1][1] * uH * 0.5 / -mv.z);
-        vA = (1.0 - life) * smoothstep(0.0, 0.06, life) * step(0.35, fract(aSeed * 11.3 + floor(uTime * sp + aSeed + k) * 0.37)); }`,
+        vA = (1.0 - life) * smoothstep(0.0, 0.06, life) * step(0.35, fract(aSeed * 11.3 + n * 0.37)) * ${V25_CAP}; }`,
     fragmentShader: `uniform float uOn; uniform sampler2D uVis; uniform vec2 uDims; varying float vA; varying vec3 vW;
       void main() { ${V25_VIS} float r = length(gl_PointCoord - 0.5); if (r > 0.5 || vA < 0.01) discard;
         vec3 c = mix(vec3(1.0, 0.22, 0.04), vec3(1.0, 0.75, 0.35), vA) * 3.0 * vA * (1.0 - r * 2.0); gl_FragColor = vec4(c * vis, 1.0); }` });
   // smoke: a faint wisp curling up from the cage (normal blending: it darkens a little)
   const smokeMat = new T.ShaderMaterial({ uniforms: U(), transparent: true, depthWrite: false,
-    vertexShader: 'varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += vec2((uv.x - 0.5) * 0.3, uv.y * 0.62); gl_Position = projectionMatrix * c; vW = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; }',
-    fragmentShader: `uniform float uTime, uOn, uLin; uniform sampler2D uVis; uniform vec2 uDims; varying vec2 vUv; varying vec3 vW; ${V25_NOISE}
+    vertexShader: 'varying vec2 vUv; varying vec3 vW; varying float vY; void main() { vUv = uv; vW = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; float S = 1.0; ' + V25_UPRIGHT('0.3', '0.62', '0.0') + ' }', // v.0500: upright
+    fragmentShader: `uniform float uTime, uOn, uLin; uniform sampler2D uVis; uniform vec2 uDims; varying vec2 vUv; varying vec3 vW; varying float vY; ${V25_NOISE}
       void main() { ${V25_VIS} float t = uTime + vW.x * 2.3 + vW.z * 4.1, x = vUv.x - 0.5 + (vnoise(vec2(vUv.y * 3.0 - t * 0.5, t * 0.2)) - 0.5) * 0.5 * vUv.y;
         float n = vnoise(vec2(x * 7.0, vUv.y * 5.0 - t * 1.3)) * vnoise(vec2(x * 13.0 + 4.0, vUv.y * 9.0 - t * 1.9));
         float a = n * 1.6 * (1.0 - smoothstep(0.08 + vUv.y * 0.25, 0.14 + vUv.y * 0.35, abs(x))) * smoothstep(0.0, 0.2, vUv.y) * (1.0 - vUv.y) * 0.55;
-        vec3 c = vec3(0.16, 0.15, 0.14); if (uLin > 0.5) c = pow(c, vec3(2.2)); gl_FragColor = vec4(c, a * vis); }` });
+        vec3 c = vec3(0.16, 0.15, 0.14); if (uLin > 0.5) c = pow(c, vec3(2.2)); gl_FragColor = vec4(c, a * vis * ${V25_CAP}); }` });
   return (V25.tk = { cage: v25Merge(cage), arm: v25Merge(arm), handle: v25Merge([[hg, at(0, 0.6, HZ)]]), plate: v25Merge([[new T.BoxGeometry(0.17, 0.34, 0.028), at(0, V25_TQ.y, 0.014)]]),
     logs, iron, wood, logMat, sparkGeo, sparkMat, smokeMat, quad: new T.PlaneGeometry(1, 1) });
 }
@@ -516,14 +529,14 @@ function v25Flames() {
     } else g.position.set(x, 0, z - V25_TQ.hz);
     // the 3D light moves into the cage, among the flames (look only: the rules keep the map's light spot). Sitting in front of
     // the cage, it flooded the bars; from inside, the bars stand dark against the fire and the light washes up the wall
-    g.updateMatrixWorld(); e.l.position.copy(new T.Vector3(0, 0.86, V25_TQ.hz * 1.15).applyMatrix4(g.matrixWorld)); V25.shadowsDirty = true;
-    const tq = v25Torch(onWall); tq.scale.setScalar(1.15); tq.position.y = 0.68 * (1 - 1.15); g.add(tq); // a touch bigger, so it reads from the closest camera (3 squares); spikes stay under the wall top
+    g.updateMatrixWorld(); e.l.position.copy(new T.Vector3(0, 0.86 - V25_TQ.drop, V25_TQ.hz * 1.15).applyMatrix4(g.matrixWorld)); V25.shadowsDirty = true;
+    const tq = v25Torch(onWall); tq.scale.setScalar(1.15); tq.position.y = 0.68 * (1 - 1.15) - V25_TQ.drop; g.add(tq); // a touch bigger, so it reads from the closest camera (3 squares); v.0500: and a little lower, so its flame fits under the wall top
     const col = e.col.clone(), mx = Math.max(col.r, col.g, col.b, 0.001); col.multiplyScalar(1 / mx); // the light's hue at full strength
     // two tongues of the flame (each its own wobble) burning among the bars, so bars stand both in front of and behind the fire
     const mats = [[0, 0.98, 0, 0], [1.7, 0.7, 0.025, -0.012]].map(([sd, sz, dx, dz]) => {
       const mat = new T.ShaderMaterial({ uniforms: { uTime: V25F.uTime, uSeed: { value: e.seed + sd }, uFlick: { value: 1 }, uCol: { value: col }, uS: { value: sz }, uVis: V25U.uVis, uDims: V25U.uDims, uOn: V25U.uOn },
         vertexShader: V25_FLAME_VS, fragmentShader: V25_FLAME_FS, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
-      const fl = new T.Mesh(V25.flameGeo, mat); fl.position.set(dx, 0.81, (V25_TQ.hz + dz) * 1.15); fl.frustumCulled = false; fl.renderOrder = 20; fl.userData.own = true; g.add(fl);
+      const fl = new T.Mesh(V25.flameGeo, mat); fl.position.set(dx, 0.81 - V25_TQ.drop, (V25_TQ.hz + dz) * 1.15); fl.frustumCulled = false; fl.renderOrder = 20; fl.userData.own = true; g.add(fl);
       return mat; });
     grp.add(g); for (const mat of mats) list.push({ e, mat });
   }
