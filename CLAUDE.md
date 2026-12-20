@@ -435,7 +435,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   `dmgImpactMs`' 260 ms), bite = toothed jaws that snap shut at 300 ms, arrow = a modelled arrow on a gentle arc that sticks in
   and fades (a miss flies past), spit = green globs and a splat, gunshot = muzzle flash, smoke and a tracer bullet (shotgun
   pellets spread from `v.gun.shot`, timings from 1464's GUN_FLASH / GUN_HIT), melee miss = a grey whiff with a glint.
-  Still flat: dirt clod, dynamite throw, vortex, teleport, summon, aura and ranged 'miss'.
+  🧨 The rest (v.0511, GM pick "Remaining effects"), same file and same rules: the dynamite throw (a modelled stick with a burning
+  fuse lobs and tumbles, bounces on a miss, then flash, fireball, shock ring, embers, falling debris and rising smoke, on 1485's
+  `dynTimes` so the bang lands when 2D's does), dirt clod (a lumpy clod rises from the floor, hangs over the caster, flies and
+  bursts into chunks and dust), vortex (funnel and dark core, tendrils back to the caster), teleport (light pillars and a streak),
+  summon (turning circle and star, spikes jutting up), aura (rune rings on the floor and at chest height) and every ranged miss
+  the 2D board draws as the generic miss (a grey tracer past the target and the floating "MISS!" tag). Nothing is flat any more.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.
