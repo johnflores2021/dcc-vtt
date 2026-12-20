@@ -344,6 +344,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   T-shirt, jeans, sneakers (source `assets/skin/source/gemini-cody-v2.webp`). Cut in the browser like `cut_figure.py --8` (no
   Python that day), plus a stronger magenta clean-up: any magenta-tinted pixel in the figure is pulled toward grey (fine for
   figures with no purple of their own; ask for no purple/pink in the prompt).
+  v.0516: Alyssa redone the same way: Baseball Helmet, red Cloak of the Str, Club (right hand), the round hand-emblem Shield
+  (left arm), Sneakers of the Swolbard, olive T-shirt and joggers; no wings (she's Human and no gear gives wings; GM can ask for them
+  back). Source `gemini-alyssa-v2.webp`. Cut rules refined for her: the magenta clean-up only works on a 4 px outline band and
+  takes the key's share out of red and blue (so a red cloak keeps its colour), and the floor-shadow remover only takes strongly
+  magenta pixels (light sneakers with a pink cast were being cut away). Use these refined rules for the next crawlers:
+  `tools/cut_figure_browser.js` (how to run it is in its header).
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,
