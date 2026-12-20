@@ -118,9 +118,9 @@ function v25Rock() {
   const cells = v25RockCells(); V25.hasRock = !!(cells && cells.length);
   if (!V25.hasRock) return;
   const theme = (state.map.gen && state.map.gen.theme) || 'stone';
-  // the rock's own texture glows faintly, so in a fully dark dungeon the blocks still read as stone (like the darkened rock in 2D)
+  // v.0497: no self-glow any more (it flattened every surface); the hemisphere light keeps the blocks readable in the dark
   const rt = v25Tex(`assets/tiles/${theme}/tex_rock_1.webp`, [1, 1]);
-  const mat = v25Vis(new T.MeshStandardMaterial({ map: rt, color: '#6f6962', roughness: 1, emissive: '#ffffff', emissiveMap: rt, emissiveIntensity: IS_PLAYER ? 0.07 : 0.11 }));
+  const mat = v25Vis(new T.MeshStandardMaterial({ map: rt, color: '#6f6962', roughness: 1 }));
   const geo = new T.BoxGeometry(1, V25_H, 1); geo.translate(0.5, V25_H / 2, 0.5);
   // v.0483: the block's top is left out (an invisible material on the box's top side); the GM's roof tiles go there instead
   if (!V25.noTop) V25.noTop = new T.MeshBasicMaterial({ visible: false });
@@ -177,10 +177,42 @@ function v25WallFaces(cells) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P.p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(P.u, 2));
     g.setAttribute('normal', new T.Float32BufferAttribute(P.n, 3)); g.setIndex(P.i);
     const t = v25Tex(k.startsWith('roof:') ? 'assets/tiles/stone/roof3d_' + k.slice(5) + '.webp' : 'assets/tiles/stone/wall3d_' + k + '.webp');
-    const m = new T.Mesh(g, v25Vis(new T.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: 0.95, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: IS_PLAYER ? 0.06 : 0.12 })));
+    const m = new T.Mesh(g, v25Vis(new T.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: 0.95 })));
     m.receiveShadow = true; grp.add(m); // the rock block behind it already throws the shadow
   }
+  grp.add(v25WallAO(cells, rock, cols, rows));
   V25.scene.add(grp); V25.wallFaces = grp;
+}
+/* ---------- v.0497 (GM request: lighting pass, the 3D board didn't look convincing) ----------
+   Where a wall meets the floor, real light can't get in, so the corner is darker (ambient occlusion). Without it the walls looked
+   like boxes set down on a photo. Every wall face that looks onto floor gets two soft dark fades: one on the floor running out
+   about 0.45 of a square from the wall, one up the bottom of the wall. Inside corners get both neighbours' fades, so they end up
+   darker, as real corners do. Cheap: one mesh, no extra lights or passes. Look only. */
+function v25WallAO(cells, rock, cols, rows) {
+  const T = V25.T, P = [], U = [], I = [], OUT = 0.45, UP = 0.38;
+  const quad = (a, b, c, d) => { const n = P.length / 3; P.push(...a, ...b, ...c, ...d); U.push(0, 1, 1, 1, 1, 0, 0, 0); I.push(n, n + 1, n + 2, n, n + 2, n + 3); }; // a,b dark edge; c,d faded edge
+  for (const [x, z] of cells) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([nx, nz]) => {
+    const ax = x + nx, az = z + nz; if (ax < 0 || az < 0 || ax >= cols || az >= rows || rock.has(ax + ',' + az)) return;
+    const cx = x + 0.5 + nx * 0.506, cz = z + 0.5 + nz * 0.506, rx = nz * 0.5, rz = -nx * 0.5, y = 0.003;
+    quad([cx - rx, y, cz - rz], [cx + rx, y, cz + rz], [cx + rx + nx * OUT, y, cz + rz + nz * OUT], [cx - rx + nx * OUT, y, cz - rz + nz * OUT]); // on the floor
+    quad([cx - rx, 0, cz - rz], [cx + rx, 0, cz + rz], [cx + rx, UP, cz + rz], [cx - rx, UP, cz - rz]); // up the wall
+  });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I);
+  const m = new T.Mesh(g, v25Grad().fadeMat); m.renderOrder = 1; return m;
+}
+// shared soft-shadow pictures: a round blob (under minis and props) and a straight fade (wall bottoms), black with soft falloff
+function v25Grad() {
+  if (V25.grad) return V25.grad;
+  const T = V25.T, mk = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); return new T.CanvasTexture(c); };
+  const blob = mk(128, 128, g => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(0.5, 'rgba(0,0,0,.5)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); });
+  // canvas top = texture v 1 = the dark edge
+  const fade = mk(4, 64, g => { const l = g.createLinearGradient(0, 0, 0, 64); l.addColorStop(0, 'rgba(0,0,0,.7)'); l.addColorStop(0.45, 'rgba(0,0,0,.22)'); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(0, 0, 4, 64); });
+  const mat = (map, op) => new T.MeshBasicMaterial({ map, transparent: true, opacity: op, depthWrite: false, toneMapped: false, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  return (V25.grad = { blobMat: mat(blob, 0.8), fadeMat: mat(fade, 1) });
+}
+function v25Blob(w, d, y) { // a soft round contact shadow lying flat, w by d squares
+  const T = V25.T; if (!V25.blobGeo) { V25.blobGeo = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); V25.blobGeo.userData.shared = true; }
+  const m = new T.Mesh(V25.blobGeo, v25Grad().blobMat); m.scale.set(w, 1, d); m.position.y = y || 0.004; m.renderOrder = 1; return m;
 }
 // ----- walls (maps without a rock grid) and doors (every map) -----
 function v25WallsKey(geomOnly) { let h = (state.walls || []).length; for (const w of state.walls || []) { for (let i = 0; i < 4; i++) h = (h * 31 + Math.round(num(w[i]) * 16)) | 0; h = (h * 31 + String(w[4] || '').length + (doorBroken(w) ? 7 : 0)) | 0; } return geomOnly ? String(h) : h + '|' + !!V25.hasRock; }
@@ -189,7 +221,7 @@ function v25Walls() {
   if (V25.walls) { V25.scene.remove(V25.walls); V25.walls.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   const grp = new T.Group(), theme = (state.map.gen && state.map.gen.theme) || 'stone';
   const wt = v25Tex(`assets/tiles/${theme}/tex_rock_1.webp`, [1, 1]);
-  const wallMat = v25Vis(new T.MeshStandardMaterial({ map: wt, color: '#a39d94', roughness: 1, emissive: '#ffffff', emissiveMap: wt, emissiveIntensity: IS_PLAYER ? 0.1 : 0.18 }));
+  const wallMat = v25Vis(new T.MeshStandardMaterial({ map: wt, color: '#a39d94', roughness: 1 }));
   const doorMats = v25DoorMats();
   for (const w of state.walls || []) {
     const k = w[4], dx = num(w[2]) - num(w[0]), dz = num(w[3]) - num(w[1]), len = Math.hypot(dx, dz); if (len < 0.01) continue;
@@ -213,7 +245,7 @@ function v25Walls() {
    as with the other door art). Look only: what a door is (wooden, iron) and how sturdy it is doesn't change here. */
 function v25DoorMats() {
   const T = V25.T, cache = {}, u = n => 'assets/tiles/stone/door3d_' + n + '.webp';
-  const mk = (url, rep) => { const t = v25Tex(url, rep); return v25Vis(new T.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: 0.85, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: IS_PLAYER ? 0.06 : 0.12 })); };
+  const mk = (url, rep) => { const t = v25Tex(url, rep); return v25Vis(new T.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: 0.85 })); };
   return len => { // BoxGeometry sides in order: +x end, -x end, top, bottom, front (+z), back (-z)
     const n = Math.max(1, Math.round(len)); if (cache[n]) return cache[n];
     const top = mk(u('top'), [n, 1]);
@@ -327,7 +359,9 @@ function v25Lights() {
   const key = all.map(L => [Math.round(num(L.x) * 4), Math.round(num(L.y) * 4), L.r, L.color].join(',')).join(';');
   const dp = state.fog ? num(state.fog.darkPct, state.fog.ambient === 'dark' ? 100 : state.fog.ambient === 'dim' ? 50 : 0) : 0;
   const base = 1 - dp / 100, gm = !IS_PLAYER; // the GM sees it lighter than the players, as on the 2D board
-  V25.amb.intensity = 0.05 + base * 0.9 + (gm ? 0.55 : 0); V25.hemi.intensity = 0.04 + base * 0.6 + (gm ? 0.3 : 0);
+  // v.0497: less flat ambient and more sky-and-ground (hemisphere) light: tops catch more than wall faces, so shapes keep their
+  // form in the dark now that nothing glows on its own; torches do the rest
+  V25.amb.intensity = 0.05 + base * 0.45 + (gm ? 0.2 : 0); V25.hemi.intensity = 0.22 + base * 0.8 + (gm ? 0.55 : 0);
   if (key === V25.lightKey) return; V25.lightKey = key;
   V25.lights.forEach(o => { V25.scene.remove(o.l); if (o.l.shadow && o.l.shadow.map) o.l.shadow.map.dispose(); }); V25.lights = [];
   // shadows cost the most, so the brightest few throw them
@@ -336,7 +370,7 @@ function v25Lights() {
     const l = new T.PointLight(L.color || '#ffb057', 0, Math.max(2, num(L.r, 4) * 2.4), 1.4);
     l.position.set(num(L.x), L.carried ? 0.9 : 0.85, num(L.y));
     if (n < 4) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.004; l.shadow.radius = 3; }
-    V25.scene.add(l); V25.lights.push({ l, base: L.obj ? 1.2 : 3.2, fx: L.fx || (L.carried ? 'flicker' : ''), seed: Math.random() * 100 });
+    V25.scene.add(l); V25.lights.push({ l, base: L.obj ? 1.2 : 3.2, fx: L.fx || (L.carried ? 'flicker' : ''), seed: Math.random() * 100, src: L, col: new T.Color(L.color || '#ffb057') }); // v.0497: src/col light the figures
   });
   V25.shadowsDirty = true;
 }
@@ -350,7 +384,7 @@ function v25Lights() {
 const V25_CHEST = { w: 0.62, h: 0.27, d: 0.39 };
 function v25ChestModel() {
   const T = V25.T, { w, h, d } = V25_CHEST, r = d / 2, u = n => 'assets/tiles/stone/chest3d_' + n + '.webp';
-  const mat = (n, side) => { const t = v25Tex(u(n)); return v25Vis(new T.MeshStandardMaterial({ map: t, roughness: 0.85, metalness: 0.1, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: IS_PLAYER ? 0.06 : 0.12, transparent: !!side, alphaTest: side ? 0.3 : 0, side: side ? T.DoubleSide : T.FrontSide })); };
+  const mat = (n, side) => { const t = v25Tex(u(n)); return v25Vis(new T.MeshStandardMaterial({ map: t, roughness: 0.85, metalness: 0.1, transparent: !!side, alphaTest: side ? 0.3 : 0, side: side ? T.DoubleSide : T.FrontSide })); };
   const g = new T.Group();
   const body = new T.Mesh(new T.BoxGeometry(w, h, d), [mat('right'), mat('left'), mat('bottom'), mat('bottom'), mat('front'), mat('back')]);
   body.position.y = h / 2; g.add(body);
@@ -378,7 +412,7 @@ function v25ChestModel() {
    on its side (bung hole up). They stand for the Wooden Crate, Iron-bound Crate, Barrel and Keg cover objects. */
 function v25PropModel(name) {
   const T = V25.T, u = n => 'assets/tiles/stone/prop3d_' + n + '.webp';
-  const mat = (n, cut) => { const t = v25Tex(u(n)); return v25Vis(new T.MeshStandardMaterial({ map: t, roughness: 0.85, metalness: 0.1, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: IS_PLAYER ? 0.06 : 0.12, alphaTest: cut ? 0.3 : 0, transparent: !!cut })); };
+  const mat = (n, cut) => { const t = v25Tex(u(n)); return v25Vis(new T.MeshStandardMaterial({ map: t, roughness: 0.85, metalness: 0.1, alphaTest: cut ? 0.3 : 0, transparent: !!cut })); };
   const g = new T.Group();
   if (name === 'Wooden Crate' || name === 'Iron-bound Crate') {
     const S = 0.6, side = mat(name === 'Wooden Crate' ? 'crate_side' : 'crate_iron'), top = name === 'Wooden Crate' ? mat('crate_top') : side;
@@ -416,10 +450,11 @@ const V25_PROPS = ['Wooden Crate', 'Iron-bound Crate', 'Barrel', 'Keg', 'Stone P
 function v25Objects() {
   const T = V25.T, list = (state.objects || []).filter(o => o && (o.name === 'Dungeon Loot Box' || V25_PROPS.includes(o.name)) && !o.hidden && (typeof inScene !== 'function' || inScene(o)));
   const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y).join(';'); if (key === V25.objKey) return; V25.objKey = key;
-  if (V25.objs) { V25.scene.remove(V25.objs); V25.objs.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+  if (V25.objs) { V25.scene.remove(V25.objs); V25.objs.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
   const grp = new T.Group();
   for (const o of list) {
     const m = o.name === 'Dungeon Loot Box' ? v25ChestModel() : v25PropModel(o.name), id = String(o.id || ''); let hsh = 0; for (const ch of id) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
+    m.add(o.name === 'Dungeon Loot Box' ? v25Blob(0.95, 0.7) : v25Blob(0.95, 0.95)); // v.0497: a soft contact shadow so it sits on the floor
     m.position.set(num(o.x) + 0.5, 0, num(o.y) + 0.5); m.rotation.y = (((hsh % 4) + 4) % 4) * Math.PI / 2; grp.add(m);
   }
   V25.scene.add(grp); V25.objs = grp; V25.shadowsDirty = true; V25.dirty = true;
@@ -449,8 +484,8 @@ const V25_BASE_OF = t => t.kind === 'crawler' ? 'stone' : t.kind === 'mob' ? (ty
 function v25BaseMats(t) {
   const T = V25.T, k = V25_BASE_OF(t), c = V25.baseMats || (V25.baseMats = {}); if (c[k]) return c[k];
   const top = v25Tex('assets/tiles/stone/base3d_' + k + '_top.webp'), rim = v25Tex('assets/tiles/stone/base3d_' + k + '_rim.webp', [6, 1]);
-  const side = new T.MeshStandardMaterial({ map: rim, roughness: 0.7, metalness: 0.15, emissive: '#ffffff', emissiveMap: rim, emissiveIntensity: 0.08 });
-  const cap = new T.MeshStandardMaterial({ map: top, roughness: 0.7, metalness: 0.15, emissive: '#ffffff', emissiveMap: top, emissiveIntensity: 0.08 });
+  const side = new T.MeshStandardMaterial({ map: rim, roughness: 0.7, metalness: 0.15 }); // v.0497: no self-glow
+  const cap = new T.MeshStandardMaterial({ map: top, roughness: 0.7, metalness: 0.15 });
   return (c[k] = [side, cap, side]); // CylinderGeometry: side, top, bottom
 }
 /* ---------- v.0487 (GM request: "model Cody", a first test of real figures) ----------
@@ -516,6 +551,37 @@ function v25FigView(o, p) { // which view the camera should see, and whether it 
   let rel = vc - face; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
   const a = Math.abs(rel); return a < Math.PI / 4 ? ['front', false] : a > Math.PI * 3 / 4 ? ['back', false] : ['side', rel > 0];
 }
+/* ---------- v.0497 (GM request: lighting pass) ----------
+   Figures were sprites: flat pictures the graphics card always draws at full brightness, so a crawler in a pitch-dark corridor
+   looked as bright as one beside a torch, which made them look pasted on. Now each is a panel standing on its base:
+   • it turns round to face the camera (and leans back a little when the camera is high, so it isn't squashed); a top-down
+     view lies flat on the base, turned the way the figure faces; portrait cards (no figure sheet) still face the camera fully
+   • its colour is the light where it stands: the map's own light plus every torch or light that reaches it, warm in torch
+     colour and fading with distance, and never through a wall or closed door (the same sight lines the light rules use).
+     It follows the flicker. A floor keeps every token readable: players' screens never drop below about 40%, the GM's
+     about half, so nobody loses track of a piece in the dark. Look only: the light rules are unchanged. */
+function v25TokTurn(o, p) {
+  const c = V25.cam.position, sp = o.sp;
+  if (o.top) { sp.rotation.set(0, Math.PI / 2 - (o.face == null ? Math.PI / 2 : o.face), 0); return; }
+  if (!o.figs) { sp.quaternion.copy(V25.cam.quaternion); return; }
+  const dx = c.x - p.x, dz = c.z - p.z, tilt = Math.min(0.6, Math.max(0, Math.atan2(c.y - 0.5, Math.hypot(dx, dz)) * 0.5));
+  sp.rotation.set(-tilt, Math.atan2(dx, dz), 0, 'YXZ');
+}
+function v25TokLight(o, p) {
+  const key = Math.round(p.x * 4) + ',' + Math.round(p.z * 4) + '|' + V25.lightKey + '|' + V25.wallKey;
+  if (o.litKey !== key) { // which lights reach this spot, and how much (worked out again only when something changes)
+    o.litKey = key; o.lit = []; let walls = null;
+    for (const e of V25.lights) {
+      const L = e.src, R = e.l.distance, d = Math.hypot(num(L.x) - p.x, num(L.y) - p.z); if (d >= R) continue;
+      if (!L.carried) { walls = walls || sightWalls(); if (!clearSight(num(L.x), num(L.y), p.x, p.z, walls)) continue; }
+      o.lit.push([e, Math.pow(1 - d / R, 1.6) * (L.obj ? 0.4 : 1)]);
+    }
+  }
+  const lv = V25.amb.intensity + V25.hemi.intensity * 0.7; let r = lv, g = lv, b = lv;
+  for (const [e, f] of o.lit) { const k = f * e.l.intensity / 3.2 * 1.5; r += e.col.r * k; g += e.col.g * k; b += e.col.b * k; }
+  const lo = IS_PLAYER ? 0.4 : 0.55, m = Math.max(r, g, b); if (m < lo) { r += lo - m; g += lo - m; b += lo - m; }
+  o.sp.material.color.setRGB(Math.min(r, 1.4), Math.min(g, 1.4), Math.min(b, 1.4));
+}
 function v25Tokens(dt) {
   const T = V25.T, seen = new Set();
   for (const t of state.tokens || []) {
@@ -534,22 +600,27 @@ function v25Tokens(dt) {
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; g.add(ring);
       // v.0490: the still sheet is drawn on a canvas wide enough for its widest view (the top-down view is about square)
       const figs = fig ? Object.fromEntries((V25.figs[fig].views || ['front', 'side', 'back']).map(v => [v, v25FigTex(t, fig, v)])) : null;
-      const sp = new T.Sprite(new T.SpriteMaterial({ map: figs ? (figs.s || figs.front) : v25Card(t, url), transparent: true, alphaTest: 0.05 }));
-      sp.center.set(0.5, 0); sp.scale.set(0.82 * sz, 0.82 * sz, 1); sp.position.y = figs ? 0.1 : 0.08; g.add(sp);
+      // v.0497: the figure is a panel standing on the base (was a sprite, which no light can touch); its colour is the light
+      // where it stands (v25TokLight), so a torch warms it and a dark corridor darkens it
+      if (!V25.gStand) { V25.gStand = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0); V25.gFlat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); }
+      const sp = new T.Mesh(V25.gStand, new T.MeshBasicMaterial({ map: figs ? (figs.s || figs.front) : v25Card(t, url), transparent: true, alphaTest: 0.05, side: T.DoubleSide }));
+      sp.scale.set(0.82 * sz, 0.82 * sz, 1); sp.position.y = figs ? 0.1 : 0.08; g.add(sp);
+      g.add(v25Blob(1.3 * sz, 1.3 * sz, 0.004)); // v.0497: soft contact shadow round the base, so it sits on the floor
+      const feet = v25Blob(0.42 * sz, 0.42 * sz, 0.102); g.add(feet); // and a small one on the base under the feet
       g.position.set(num(t.x) + sz / 2, 0, num(t.y) + sz / 2); V25.scene.add(g);
-      o = { g, sp, look, figs, face: o0face(t) }; V25.toks.set(t.id, o); V25.dirty = true;
+      o = { g, sp, feet, look, figs, face: o0face(t) }; V25.toks.set(t.id, o); V25.dirty = true;
     }
     const op = t.hidden ? 0.45 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
     const tx = num(t.x) + sz / 2, tz = num(t.y) + sz / 2, p = o.g.position, d = Math.hypot(tx - p.x, tz - p.z);
     if (d > 0.001) { const step = Math.min(d, Math.max(d * 10 * dt, 6 * dt)); o.face = Math.atan2(tz - p.z, tx - p.x); p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; V25.dirty = true; }
     if (o.figs) { // v.0487: turn the figure to the view the camera should see
-      const [v, flip, rot] = v25FigView(o, p), tex = o.figs[v], top = v === 'top', w = V25_FIG_H * sz * (tex.aspect || 0.55) * (flip ? -1 : 1), key = v + flip + tex.aspect;
+      const [v, flip] = v25FigView(o, p), tex = o.figs[v], top = v === 'top', w = V25_FIG_H * sz * (tex.aspect || 0.55) * (flip ? -1 : 1), key = v + flip + tex.aspect;
       if (o.view !== key) {
-        o.view = key; o.sp.material.map = tex; o.sp.material.needsUpdate = true; V25.dirty = true;
-        if (top) { o.sp.center.set(0.5, 0.5); o.sp.position.y = 0.3; o.sp.scale.set(0.58 * sz * tex.aspect, 0.58 * sz, 1); } // lying on the base, seen from above; v.0492 (GM: comically big): about the size of the base, kept low
-        else { o.sp.center.set(0.5, 0); o.sp.position.y = 0.1; o.sp.scale.set(w, V25_FIG_H * sz, 1); o.sp.material.rotation = 0; }
+        o.view = key; o.top = top; o.sp.material.map = tex; o.sp.material.needsUpdate = true; o.feet.visible = !top; V25.dirty = true;
+        // lying on the base, seen from above; v.0492 (GM: comically big): about the size of the base, kept low
+        if (top) { o.sp.geometry = V25.gFlat; o.sp.position.y = 0.115; o.sp.scale.set(0.58 * sz * tex.aspect, 1, 0.58 * sz); }
+        else { o.sp.geometry = V25.gStand; o.sp.position.y = 0.1; o.sp.scale.set(w, V25_FIG_H * sz, 1); }
       }
-      if (top && Math.abs(o.sp.material.rotation - rot) > 0.01) { o.sp.material.rotation = rot; V25.dirty = true; }
       V25.faces[t.id] = o.face;
       const A = tex.userData.anim; if (A) { // v.0488: step through the loop
         if (o.seed == null) o.seed = Math.random() * A.frames * A.ms;
@@ -557,6 +628,7 @@ function v25Tokens(dt) {
         if (tex.offset.x !== f / A.frames) { tex.offset.x = f / A.frames; V25.dirty = true; }
       }
     }
+    v25TokTurn(o, p); v25TokLight(o, p);
   }
   for (const [id, o] of V25.toks) if (!seen.has(id)) { V25.dirty = true; V25.scene.remove(o.g); v25TokDispose(o); V25.toks.delete(id); }
 }

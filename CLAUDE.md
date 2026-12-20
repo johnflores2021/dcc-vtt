@@ -349,6 +349,13 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   `cut_props3d.py SHEET THEME --pillars`): full ones wall-high with their cap, broken ones ~0.6 high with a see-through jagged
   break and a rubble core inside. Objects don't block movement or sight in the rules (only half cover): making pillars, crates
   and barrels block would be a GM ruling.
+  💡 Lighting pass (v.0497, GM: the 3D board didn't look convincing): figures and portrait cards are panels (`v25TokTurn`) coloured
+  by the light where they stand (`v25TokLight`: map light + every light that reaches them through `clearSight`, torch-coloured,
+  following the flicker; never below ~40% on players' screens, ~55% on the GM's, so pieces stay readable). Nothing glows on its
+  own any more (no `emissive` on walls, roofs, doors, props, bases): less flat ambient, more hemisphere light, so shapes keep
+  their form. Soft contact shadows under tokens, their feet and every prop (`v25Blob`), and dark fades where walls meet the
+  floor (`v25WallAO`). Next steps offered: visible torch flames + bloom, normal maps from the textures, taller walls with a
+  camera-side cutaway, haze and sharper resolution.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.
