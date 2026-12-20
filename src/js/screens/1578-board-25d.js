@@ -26,7 +26,7 @@ const V25_H = 1.5; // wall / rock height in squares (v.0501, GM: taller walls; 1
    A level is drawn 0.3 squares high, not a true 1 square (Claude's pick): at true scale a 10 ft ledge would stand taller
    than the 7.5 ft walls and hide whole rooms from the usual camera. Tokens, items, objects, the move area, the effect
    copy on the floor, aiming squares, clicks and spell effects all stand on the square's height. */
-const V25_LIFT = 0.3;
+const V25_LIFT = 0.5; // v.0514 (GM: make cliffs taller): was 0.3; a 15 ft ledge now stands as tall as the walls
 const v25LiftAt = (x, z) => V25.elevOn ? num(V25.elevOn[Math.floor(x) + ',' + Math.floor(z)]) * V25_LIFT : 0;
 function v25LiftTok(px, pz, sz) { // the highest square under a token's base (as elevOf does for the rules)
   if (!V25.elevOn) return 0; if (sz <= 1) return v25LiftAt(px, pz);
