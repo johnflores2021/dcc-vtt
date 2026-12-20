@@ -354,7 +354,13 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   following the flicker; never below ~40% on players' screens, ~55% on the GM's, so pieces stay readable). Nothing glows on its
   own any more (no `emissive` on walls, roofs, doors, props, bases): less flat ambient, more hemisphere light, so shapes keep
   their form. Soft contact shadows under tokens, their feet and every prop (`v25Blob`), and dark fades where walls meet the
-  floor (`v25WallAO`). Next steps offered: visible torch flames + bloom, normal maps from the textures, taller walls with a
+  floor (`v25WallAO`).
+  🔥 Torches + glow (v.0498, GM): every placed light (not carried lights or a loot box's shimmer) shows an iron bracket to the
+  nearest wall, a stick and a living flame in the light's colour (`v25Flames`, shader `V25_FLAME_FS`, follows the flicker; hidden
+  by the same fog picture as surfaces, so unexplored torches never show). Glow (bloom) is our own small pass (`v25Draw`: board
+  drawn off-screen, bright parts picked out, blurred at half and quarter size, laid back, then tone-mapped; no extra library).
+  ⚙️ Toggles → 🔥 2.5D torch glow switches it per device, on by default; off draws as before. With glow on the smoke shader
+  converts its colours to linear light (`uLin`). Next steps offered: normal maps from the textures, taller walls with a
   camera-side cutaway, haze and sharper resolution.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and

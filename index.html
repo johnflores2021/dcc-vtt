@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0497</title>
+<title>DCC VTT — Combat Core v.0498</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -5061,7 +5061,7 @@ function renderTopbar() {
       ${tbMenu('toggles', '⚙️ Toggles', [
         tbItem('diceSize', `🎲 Dice size: ${Math.round(diceScaleOf() * 100)}%`), tbItem('geomShow', '🧱 Show walls & lights', '', showGeom), tbItem('gridToggle', '# Grid', '', !!state.map.showGrid),
         tbItem('snapToggle', '🧲 Snap tokens to grid', '', !!state.map.snap), tbItem('fogToggle', '🌫️ Fog of war', '', !!state.fog.on),
-        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('fpsToggle', '📈 Frame-rate meter (all screens)', '', !!state.fpsMeter), tbItem('view25d', '🧊 2.5D board (test, this screen)', '', typeof V25 !== 'undefined' && V25.on), tbItem('smoke25d', '💨 2.5D smoke fog (this screen)', '', typeof v25SmokeWanted === 'function' && v25SmokeWanted()), tbItem('diceToggle', '🎲 Dice (TV and decks)', '', !state.diceOff), tbItem('diceGMToggle', '🎲 Dice on my GM screen', '', !state.gmDiceOff), tbItem('mobAiToggle', '🤖 Mob AI plans Mob turns', '', !state.mobAiOff), tbItem('mobAiChaos', '🎲 Mob AI: sometimes 2nd-best choice', '', !state.mobAiNoChaos), tbItem('noiseToggle', '🔊 Noise wakes Mobs (house rule)', '', !state.noiseOff), tbItem('suspenseToggle', '🎬 Dramatic dice (slow-motion finish)', '', !state.suspenseOff), tbItem('skinToggle', '◈ System AI skin', '', !state.skinOff), tbItem('showToggle', '📺 Game Show skin (textured System AI)', '', !state.showOff), tbItem('tokBaseToggle', '🪙 Game Show token bases', '', !state.tokBaseOff), tbItem('scrapToggle', '🛠 Scrapyard skin (when Game Show is off)', '', !state.scrapOff), tbItem('tickToggle', '🔈 Button clicks', '', !state.tickOff), tbItem('sndPackToggle', '🔊 Recorded sounds (sound pack)', '', !state.sndPackOff),tbItem('bcastToggle', '📺 TV broadcast (LIVE, kill feed, Now acting)', '', !state.bcastOff), tbItem('camToggle', '🎥 TV camera follows the action', '', !state.camOff),tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
+        tbItem('fxToggle', '✨ Animations', '', !state.fxOff), tbItem('fpsToggle', '📈 Frame-rate meter (all screens)', '', !!state.fpsMeter), tbItem('view25d', '🧊 2.5D board (test, this screen)', '', typeof V25 !== 'undefined' && V25.on), tbItem('smoke25d', '💨 2.5D smoke fog (this screen)', '', typeof v25SmokeWanted === 'function' && v25SmokeWanted()), tbItem('glow25d', '🔥 2.5D torch glow (this screen)', '', typeof v25GlowWanted === 'function' && v25GlowWanted()), tbItem('diceToggle', '🎲 Dice (TV and decks)', '', !state.diceOff), tbItem('diceGMToggle', '🎲 Dice on my GM screen', '', !state.gmDiceOff), tbItem('mobAiToggle', '🤖 Mob AI plans Mob turns', '', !state.mobAiOff), tbItem('mobAiChaos', '🎲 Mob AI: sometimes 2nd-best choice', '', !state.mobAiNoChaos), tbItem('noiseToggle', '🔊 Noise wakes Mobs (house rule)', '', !state.noiseOff), tbItem('suspenseToggle', '🎬 Dramatic dice (slow-motion finish)', '', !state.suspenseOff), tbItem('skinToggle', '◈ System AI skin', '', !state.skinOff), tbItem('showToggle', '📺 Game Show skin (textured System AI)', '', !state.showOff), tbItem('tokBaseToggle', '🪙 Game Show token bases', '', !state.tokBaseOff), tbItem('scrapToggle', '🛠 Scrapyard skin (when Game Show is off)', '', !state.scrapOff), tbItem('tickToggle', '🔈 Button clicks', '', !state.tickOff), tbItem('sndPackToggle', '🔊 Recorded sounds (sound pack)', '', !state.sndPackOff),tbItem('bcastToggle', '📺 TV broadcast (LIVE, kill feed, Now acting)', '', !state.bcastOff), tbItem('camToggle', '🎥 TV camera follows the action', '', !state.camOff),tbItem('oneAtkToggle', '🗡 One Attack per round (house rule)', '', !!state.house1Atk), tbItem('metricToggle', '⬚ Manhattan movement (house rule)', '', moveMetric() === 'manhattan'), tbItem('rangeToggle', '📏 True-distance ranges (house rule)', '', rangeMetric() === 'true'), tbItem('blockToggle', '🚧 Tokens block movement (house rule)', '', tokensBlock()), tbItem('sfxCycle', `🔊 Roll sounds: ${SFX_LABEL[sfxMode()]}`, '', sfxMode() !== 'off'), tbItem('minimapToggle', '🗺️ Minimap on this screen', '', minimapOn())])}
       <button class="tb-btn ${deckHidden ? '' : 'amber-o'}" data-act="toggleDeck" title="Show or hide the GM Deck">🛠️ GM Deck</button>
       <span class="grow"></span>${combatBtns}
       ${state.cover.on ? '<button class="tb-btn amber" data-act="coverReveal" title="Lift the cover on the TV">Reveal TV</button>' : '<button class="tb-btn" data-act="coverOn" title="Hide the board on the TV while you set up">Cover TV</button>'}
@@ -5154,6 +5154,7 @@ function chromeAct(name, id) {
     case 'toggleDeck': toggleDeck(); return true;
     case 'view25d': v25Toggle(); return true; // v.0475
     case 'smoke25d': v25SmokeToggle(); return true; // v.0479
+    case 'glow25d': v25GlowToggle(); return true; // v.0498
     case 'fpsToggle': mutate(() => { state.fpsMeter = !state.fpsMeter; }); return true; // v.0474
     case 'gridToggle': mutate(() => { state.map.showGrid = !state.map.showGrid; }); return true;
     case 'snapToggle': mutate(() => { state.map.snap = !state.map.snap; }); return true;
@@ -28214,12 +28215,12 @@ function v25Fog() {
    ⚙️ Toggles → 💨 2.5D smoke fog switches it per device (remembered); on unless switched off. */
 const V25_SMOKE_KEY = 'dccvtt.smoke25d';
 const v25SmokeWanted = () => { try { return localStorage.getItem(V25_SMOKE_KEY) !== 'off'; } catch (e) { return true; } };
-const V25S = { uTime: { value: 0 } };
+const V25S = { uTime: { value: 0 }, uLin: { value: 0 } };
 // heights in squares. All three sit just above the rock tops (rock is 1.0 tall): a layer lower down would be hidden inside the rock
 // but not over floor, so unexplored floor would get more smoke than unexplored rock and show the shape of rooms nobody has seen
 const V25_SMOKE_LAYERS = [{ y: 1.04, a: 0.55 }, { y: 1.25, a: 0.45 }, { y: 1.5, a: 0.45 }];
 const V25_SMOKE_FS = `
-  uniform sampler2D uVis; uniform vec2 uDims; uniform float uTime, uLayer, uAlpha, uStrength; varying vec2 vXZ;
+  uniform sampler2D uVis; uniform vec2 uDims; uniform float uTime, uLayer, uAlpha, uStrength, uLin; varying vec2 vXZ;
   float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
     return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }
@@ -28239,6 +28240,7 @@ const V25_SMOKE_FS = `
     float wisp = smoothstep(0.25, 0.85, n);
     float a = dens * mix(0.35, 1.0, wisp) * uAlpha * uStrength;
     vec3 col = mix(vec3(0.07, 0.08, 0.10), vec3(0.30, 0.32, 0.37), wisp * (0.6 + 0.4 * q.x));
+    if (uLin > 0.5) col = pow(col, vec3(2.2)); // v.0498: drawn into the glow pass (linear light), not straight onto the screen
     gl_FragColor = vec4(col, a);
   }`;
 function v25Smoke() {
@@ -28252,7 +28254,7 @@ function v25Smoke() {
   const M = 6, grp = new T.Group();
   V25_SMOKE_LAYERS.forEach((L, i) => {
     const mat = new T.ShaderMaterial({
-      uniforms: { uVis: V25U.uVis, uDims: V25U.uDims, uTime: V25S.uTime, uLayer: { value: i }, uAlpha: { value: L.a }, uStrength: { value: IS_PLAYER ? 1 : 0.5 } },
+      uniforms: { uVis: V25U.uVis, uDims: V25U.uDims, uTime: V25S.uTime, uLin: V25S.uLin, uLayer: { value: i }, uAlpha: { value: L.a }, uStrength: { value: IS_PLAYER ? 1 : 0.5 } },
       vertexShader: 'varying vec2 vXZ; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXZ = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: V25_SMOKE_FS, transparent: true, depthWrite: false, toneMapped: false });
     const m = new T.Mesh(new T.PlaneGeometry(cols + M * 2, rows + M * 2), mat);
@@ -28285,6 +28287,114 @@ function v25Lights() {
     V25.scene.add(l); V25.lights.push({ l, base: L.obj ? 1.2 : 3.2, fx: L.fx || (L.carried ? 'flicker' : ''), seed: Math.random() * 100, src: L, col: new T.Color(L.color || '#ffb057') }); // v.0497: src/col light the figures
   });
   V25.shadowsDirty = true;
+  v25Flames();
+}
+/* ---------- v.0498 (GM request: torches + bloom, after the v.0497 lighting pass) ----------
+   Light used to come out of nowhere: a torch was an invisible point. Now every placed light (wall torches and anything else
+   the GM puts down, not lights a crawler carries or a loot box's shimmer) shows a flame: a small iron bracket reaching to the
+   nearest wall, a wooden stick and a living flame drawn by the graphics card (it wobbles, licks upward and follows the light's
+   flicker; it takes the light's colour, so a blue light burns blue). Information rule: a flame is only drawn where the
+   players' screens may see (the same fog picture as every surface), so an unexplored torch never shows through the dark.
+   Look only: the light rules are unchanged. */
+const V25F = { uTime: { value: 0 } };
+const V25_FLAME_FS = `
+  uniform float uTime, uSeed, uFlick, uOn; uniform vec3 uCol; uniform sampler2D uVis; uniform vec2 uDims; varying vec2 vUv; varying vec3 vW;
+  float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }
+  void main() {
+    float vis = 1.0; if (uOn > 0.5) vis = texture2D(uVis, vW.xz / uDims).r;
+    if (vis < 0.01) discard;
+    float X = (vUv.x - 0.5) * 0.64, Y = vUv.y * 0.84 - 0.26, t = uTime + uSeed; // world units; Y = 0 is the flame's foot
+    float y = Y / 0.32, n = vnoise(vec2(X * 14.0, Y * 9.0 - t * 4.0)), n2 = vnoise(vec2(X * 26.0 + 3.1, Y * 16.0 - t * 6.5));
+    float w = 0.2 * sqrt(max(y, 0.0)) * (1.0 - y) + 0.004; // teardrop: widest a third of the way up
+    float d = abs(X + (n - 0.5) * 0.07 * y) / w;
+    float core = (1.0 - smoothstep(0.25, 1.0, d)) * step(0.0, y) * (1.0 - smoothstep(0.55, 1.0, y + (n2 - 0.5) * 0.35));
+    vec3 hot = mix(uCol, vec3(1.0, 0.85, 0.5), 0.45) * 4.2, edge = uCol * vec3(1.0, 0.5, 0.22) * 2.4; // yellow-orange heart, red-orange edges
+    vec3 c = mix(edge, hot, core * core) * core;
+    float r = length(vec2(X, Y - 0.1)); c += uCol * exp(-r * r * 45.0) * 0.45; // a soft halo round it
+    gl_FragColor = vec4(c * uFlick * vis, 1.0);
+  }`;
+const V25_FLAME_VS = 'varying vec2 vUv; varying vec3 vW; void main() { vUv = uv; vec4 c = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); c.xy += vec2((uv.x - 0.5) * 0.64, uv.y * 0.84 - 0.26); gl_Position = projectionMatrix * c; vW = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz; }';
+function v25Flames() {
+  const T = V25.T;
+  if (V25.flames) { V25.scene.remove(V25.flames.grp); V25.flames.grp.traverse(o => { if (o.material && o.userData.own) o.material.dispose(); if (o.geometry && o.userData.own) o.geometry.dispose(); }); }
+  const grp = new T.Group(), list = [];
+  if (!V25.flameGeo) V25.flameGeo = new T.PlaneGeometry(1, 1);
+  if (!V25.sconceMat) V25.sconceMat = { wood: v25Vis(new T.MeshStandardMaterial({ color: '#3b2a1c', roughness: 0.9 })), iron: v25Vis(new T.MeshStandardMaterial({ color: '#2a2a2e', roughness: 0.5, metalness: 0.7 })) };
+  const M = V25.sconceMat, FOOT = 0.76; // the flame's foot, just under the light (0.85)
+  for (const e of V25.lights) {
+    const L = e.src; if (L.carried || L.obj) continue;
+    const x = num(L.x), z = num(L.y), g = new T.Group(); g.position.set(x, 0, z);
+    const stick = new T.Mesh(new T.CylinderGeometry(0.03, 0.022, 0.26, 8), M.wood); stick.position.y = FOOT - 0.12; stick.userData.own = true;
+    const cup = new T.Mesh(new T.CylinderGeometry(0.055, 0.035, 0.06, 10, 1, true), M.iron); cup.position.y = FOOT - 0.01; cup.userData.own = true;
+    g.add(stick, cup);
+    // an iron arm to the nearest wall, when the torch sits close to a grid line (wall torches do)
+    const fx = x - Math.round(x), fz = z - Math.round(z), ax = Math.abs(fx), az = Math.abs(fz);
+    if (Math.min(ax, az) < 0.45) {
+      const alongX = ax < az, len = alongX ? ax : az, s = -(alongX ? Math.sign(fx) : Math.sign(fz)) || 1;
+      const arm = new T.Mesh(new T.BoxGeometry(alongX ? len : 0.035, 0.035, alongX ? 0.035 : len), M.iron); arm.userData.own = true;
+      arm.position.set(alongX ? s * len / 2 : 0, FOOT - 0.1, alongX ? 0 : s * len / 2); g.add(arm);
+    }
+    const col = e.col.clone(), mx = Math.max(col.r, col.g, col.b, 0.001); col.multiplyScalar(1 / mx); // the light's hue at full strength
+    const mat = new T.ShaderMaterial({ uniforms: { uTime: V25F.uTime, uSeed: { value: e.seed }, uFlick: { value: 1 }, uCol: { value: col }, uVis: V25U.uVis, uDims: V25U.uDims, uOn: V25U.uOn },
+      vertexShader: V25_FLAME_VS, fragmentShader: V25_FLAME_FS, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+    const fl = new T.Mesh(V25.flameGeo, mat); fl.position.y = FOOT; fl.frustumCulled = false; fl.renderOrder = 20; fl.userData.own = true; g.add(fl);
+    grp.add(g); list.push({ e, mat });
+  }
+  V25.scene.add(grp); V25.flames = { grp, list }; V25.dirty = true;
+}
+/* ---------- v.0498: 🔥 glow (bloom) ----------
+   Bright things glow into the dark round them: flames, torch-lit stone near a flame, anything brighter than plain white. The
+   board is drawn into an off-screen picture (with the same edge smoothing), its brightest parts are picked out, blurred at half
+   and quarter size and laid back over it, then turned into screen colours as before. Written here (no extra library): about
+   three extra quick passes per drawn frame. ⚙️ Toggles → 🔥 2.5D torch glow switches it per device (remembered); on unless
+   switched off. Off draws exactly as before. */
+const V25_GLOW_KEY = 'dccvtt.glow25d';
+const v25GlowWanted = () => { try { return localStorage.getItem(V25_GLOW_KEY) !== 'off'; } catch (e) { return true; } };
+function v25GlowToggle() {
+  const on = !v25GlowWanted(); try { localStorage.setItem(V25_GLOW_KEY, on ? 'on' : 'off'); } catch (e) {}
+  toast(on ? '🔥 2.5D torch glow on (this screen)' : '🔥 2.5D torch glow off (this screen)'); V25.dirty = true;
+  if (!IS_PLAYER) try { renderChrome(); } catch (e) {}
+}
+const V25B = { w: 0, h: 0 };
+function v25GlowInit() {
+  const T = V25.T, s = V25.r.getDrawingBufferSize(new T.Vector2()), W = Math.max(2, s.x), H = Math.max(2, s.y);
+  if (V25B.w === W && V25B.h === H) return; V25B.w = W; V25B.h = H;
+  ['sc', 'a0', 'a1', 'b0', 'b1'].forEach(k => V25B[k] && V25B[k].dispose());
+  const rt = (w, h, ms) => new T.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: T.HalfFloatType, samples: ms || 0 });
+  V25B.sc = rt(W, H, 4); V25B.a0 = rt(W / 2, H / 2); V25B.a1 = rt(W / 2, H / 2); V25B.b0 = rt(W / 4, H / 4); V25B.b1 = rt(W / 4, H / 4);
+  if (V25B.quad) return;
+  const vs = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  const sm = (fs, u) => new T.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, depthTest: false, depthWrite: false });
+  V25B.bright = sm(`uniform sampler2D tS; uniform float uTh; varying vec2 vUv; void main() { vec3 c = texture2D(tS, vUv).rgb; float l = max(c.r, max(c.g, c.b));
+    gl_FragColor = vec4(c * smoothstep(uTh, uTh + 0.8, l), 1.0); }`, { tS: { value: null }, uTh: { value: 1.0 } });
+  V25B.blur = sm(`uniform sampler2D tS; uniform vec2 uD; varying vec2 vUv; void main() {
+    vec3 c = texture2D(tS, vUv).rgb * 0.2270; c += (texture2D(tS, vUv + uD * 1.3846).rgb + texture2D(tS, vUv - uD * 1.3846).rgb) * 0.3162;
+    c += (texture2D(tS, vUv + uD * 3.2308).rgb + texture2D(tS, vUv - uD * 3.2308).rgb) * 0.0703; gl_FragColor = vec4(c, 1.0); }`, { tS: { value: null }, uD: { value: new T.Vector2() } });
+  V25B.comp = sm(`uniform sampler2D tS, tA, tB; uniform float uK; varying vec2 vUv; void main() {
+    vec3 c = texture2D(tS, vUv).rgb + uK * (texture2D(tA, vUv).rgb * 0.6 + texture2D(tB, vUv).rgb * 1.1); gl_FragColor = vec4(c, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    }`, { tS: { value: null }, tA: { value: null }, tB: { value: null }, uK: { value: 0.9 } });
+  V25B.comp.toneMapped = true;
+  V25B.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); V25B.quad = new T.Mesh(new T.PlaneGeometry(2, 2)); V25B.quad.frustumCulled = false;
+  V25B.qs = new T.Scene(); V25B.qs.add(V25B.quad);
+}
+function v25Pass(mat, to) { V25B.quad.material = mat; V25.r.setRenderTarget(to); V25.r.render(V25B.qs, V25B.cam); }
+function v25Draw() { // the board on screen, with glow unless it's switched off on this device
+  const r = V25.r;
+  V25S.uLin.value = v25GlowWanted() ? 1 : 0;
+  if (!v25GlowWanted()) { r.setRenderTarget(null); r.render(V25.scene, V25.cam); return; }
+  v25GlowInit();
+  r.setRenderTarget(V25B.sc); r.render(V25.scene, V25.cam);
+  const B = V25B, blur = (from, to) => { B.blur.uniforms.tS.value = from.texture; v25Pass(B.blur, to); };
+  B.bright.uniforms.tS.value = B.sc.texture; v25Pass(B.bright, B.a0);
+  B.blur.uniforms.uD.value.set(1 / B.a0.width, 0); blur(B.a0, B.a1); B.blur.uniforms.uD.value.set(0, 1 / B.a0.height); blur(B.a1, B.a0);
+  B.blur.uniforms.uD.value.set(2 / B.a0.width, 0); blur(B.a0, B.b0); B.blur.uniforms.uD.value.set(0, 1 / B.b0.height); blur(B.b0, B.b1);
+  B.blur.uniforms.uD.value.set(2 / B.b0.width, 0); blur(B.b1, B.b0); B.blur.uniforms.uD.value.set(0, 2 / B.b0.height); blur(B.b0, B.b1);
+  B.comp.uniforms.tS.value = B.sc.texture; B.comp.uniforms.tA.value = B.a0.texture; B.comp.uniforms.tB.value = B.b1.texture;
+  v25Pass(B.comp, null);
 }
 /* ---------- v.0494 (GM request): the GM's 3D chest as the loot box ----------
    The GM's Gemini sheet of one chest laid out flat (unrolled curved lid, its two half-circle ends, front, back, both sides,
@@ -28560,10 +28670,13 @@ function v25Frame(now) {
   // still, about 15 times a second is enough for the torch flicker, which leaves the graphics card free for other windows
   V25.ctl.update();
   if (V25.smokeLive) V25S.uTime.value = now / 1000; // v.0479: the smoke drifts, so it draws ~30 times a second when nothing else moves
-  if (!V25.dirty && !V25.shadowsDirty && now - (V25.drawAt || 0) < (V25.smokeLive ? 33 : 66)) return;
+  // v.0498: flames follow their light's flicker and lick upward, so with flames on the board it also draws ~30 times a second
+  const flames = V25.flames ? V25.flames.list : [];
+  if (flames.length) { V25F.uTime.value = now / 1000; for (const f of flames) f.mat.uniforms.uFlick.value = 0.55 + 0.45 * f.e.l.intensity / (f.e.base * 0.82); }
+  if (!V25.dirty && !V25.shadowsDirty && now - (V25.drawAt || 0) < (V25.smokeLive || flames.length ? 33 : 66)) return;
   V25.dirty = false; V25.drawAt = now;
   if (V25.shadowsDirty) { V25.r.shadowMap.needsUpdate = true; V25.shadowsDirty = false; }
-  V25.r.render(V25.scene, V25.cam);
+  v25Draw();
 }
 async function v25Set(on) {
   if (on === V25.on) return;
@@ -28595,7 +28708,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   body.view25d #board { visibility: hidden } /* the 2D board stops painting while the 3D view is up */
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0497';
+const APP_VERSION = 'v.0498';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
