@@ -380,8 +380,11 @@ function v25Bump(url, rep, k) {
   return mat => { mat.normalMap = V25.tex[key]; mat.userData.bump = k || 1; mat.normalScale = new T.Vector2(1, 1).multiplyScalar(v25Opt('bump') ? mat.userData.bump : 0); V25.bumpMats.push(mat); return mat; };
 }
 const v25Aniso = () => V25.r ? Math.min(16, V25.r.capabilities.getMaxAnisotropy()) : 4; // v.0501: textures stay crisp at a slant (cheap)
-const V25_OPT = { cut: ['dccvtt.cut25d', '🔪 2.5D wall cutaway'], haze: ['dccvtt.haze25d', '🌫️ 2.5D torch haze'], bump: ['dccvtt.bump25d', '🪨 2.5D stone relief'], sharp: ['dccvtt.sharp25d', '✨ 2.5D sharp picture'] };
-const v25Opt = k => { try { return localStorage.getItem(V25_OPT[k][0]) !== 'off'; } catch (e) { return true; } };
+/* v.0502 (GM: "the cut away effect is being super weird, we probably can skip that for now"): the cutaway starts OFF on every screen
+   (a new remembered key, so screens that had it on start off too); the code and the ⚙️ Toggles switch stay for a later try. */
+const V25_OPT_OFF = { cut: true }; // switches that start off
+const V25_OPT = { cut: ['dccvtt.cut25d2', '🔪 2.5D wall cutaway (test)'], haze: ['dccvtt.haze25d', '🌫️ 2.5D torch haze'], bump: ['dccvtt.bump25d', '🪨 2.5D stone relief'], sharp: ['dccvtt.sharp25d', '✨ 2.5D sharp picture'] };
+const v25Opt = k => { try { const v = localStorage.getItem(V25_OPT[k][0]); return V25_OPT_OFF[k] ? v === 'on' : v !== 'off'; } catch (e) { return !V25_OPT_OFF[k]; } };
 const v25Ratio = () => v25Opt('sharp') ? Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)) : 1; // ✨: drawn 1.5x (or the screen's own sharpness) and scaled down
 function v25OptToggle(k) {
   const on = !v25Opt(k); try { localStorage.setItem(V25_OPT[k][0], on ? 'on' : 'off'); } catch (e) {}

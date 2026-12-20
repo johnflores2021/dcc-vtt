@@ -384,6 +384,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   (`v25Bump`): normal maps worked out from the GM's own pictures when they load (light = raised, dark mortar = sunken) on walls,
   roofs, doors, lintels and the floor picture. ✨ Sharp picture: drawn at 1.5x (or the screen's own sharpness) and textures get
   full anisotropic filtering. Each is a ⚙️ Toggles switch per device, on by default (✨ costs speed on weak laptops).
+  v.0502 (GM: the cutaway looked super weird, skip it for now): 🔪 wall cutaway starts OFF on every screen (new key `dccvtt.cut25d2`);
+  the code and switch stay. Walls stay 1.5 high.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.
