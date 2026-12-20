@@ -14,7 +14,7 @@ const V25_KEY = 'dccvtt.view25d';
 const V25 = { on: false, loading: null, T: null, OC: null, el: null, r: null, scene: null, cam: null, ctl: null, raf: 0,
   floor: null, floorSrc: null, rock: null, rockKey: '', walls: null, wallKey: '', fogMesh: null, fogKey: '', toks: new Map(), lights: [], lightKey: '',
   amb: null, hemi: null, tex: {}, ro: null, fitted: false };
-const V25_H = 1.0; // wall / rock height in squares
+const V25_H = 1.5; // wall / rock height in squares (v.0501, GM: taller walls; 1.0 before. Doors, windows and pillars keep their own heights)
 const v25Wanted = () => { try { return localStorage.getItem(V25_KEY) === 'on'; } catch (e) { return false; } };
 function v25Load() {
   if (!V25.loading) V25.loading = Promise.all([import('./assets/vendor/three/three.module.min.js'), import('./assets/vendor/three/OrbitControls.js')])
@@ -23,7 +23,7 @@ function v25Load() {
 }
 function v25Tex(url, rep) { // cached textures
   const T = V25.T, k = url + '|' + (rep || ''); if (V25.tex[k]) return V25.tex[k];
-  const t = new T.TextureLoader().load(url, () => { V25.dirty = true; }); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+  const t = new T.TextureLoader().load(url, () => { V25.dirty = true; }); t.colorSpace = T.SRGBColorSpace; t.anisotropy = v25Aniso();
   if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
   return (V25.tex[k] = t);
 }
@@ -40,7 +40,7 @@ function v25Build() {
   // v.0476 (GM: 30-45 fps in 2.5D): shadows are worked out once and again only when walls, doors, rock or lights change (a torch's
   // flicker only changes its brightness, not its shadows; each shadow-throwing torch redrew the whole scene 6 times every frame);
   // and the picture is drawn at the screen's normal resolution (1.5x on sharp screens cost over twice the pixels)
-  r.setPixelRatio(1); r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false;
+  r.setPixelRatio(v25Ratio()); r.shadowMap.enabled = true; // v.0501: ✨ sharp picture (Toggles) draws at 1.5x r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false;
   r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
   V25.el.prepend(r.domElement);
   // the fog shading's inputs start as "all clear" (a 1x1 white picture), so screens without fog (the GM's) have something to read
@@ -50,7 +50,7 @@ function v25Build() {
   V25.cam = new T.PerspectiveCamera(38, 1, 0.1, 400);
   V25.ctl = new V25.OC(V25.cam, r.domElement); V25.ctl.enableDamping = true; V25.ctl.dampingFactor = 0.2; // v.0477: firmer, less drift after letting go
   V25.ctl.addEventListener('change', () => { V25.dirty = true; }); // the camera moved: draw
-  V25.ctl.maxPolarAngle = 1.25; V25.ctl.minDistance = 3; V25.ctl.maxDistance = 120; V25.ctl.screenSpacePanning = false;
+  V25.ctl.maxPolarAngle = 1.25; V25.ctl.minDistance = 3; // (v.0501 note: closest 3 squares) V25.ctl.maxDistance = 120; V25.ctl.screenSpacePanning = false;
   V25.amb = new T.AmbientLight('#8fa3c7', 0.3); V25.scene.add(V25.amb);
   V25.hemi = new T.HemisphereLight('#b8c7e6', '#1a1410', 0.25); V25.scene.add(V25.hemi);
   V25.ro = new ResizeObserver(() => v25Size()); V25.ro.observe(wrapEl);
@@ -59,7 +59,7 @@ function v25Build() {
 function v25Size() {
   if (!V25.r) return; const w = $('#wrap'), W = Math.max(1, w.clientWidth), H = Math.max(1, w.clientHeight);
   V25.r.setSize(W, H, false); V25.r.domElement.style.width = W + 'px'; V25.r.domElement.style.height = H + 'px';
-  V25.cam.aspect = W / H; V25.cam.updateProjectionMatrix(); V25.dirty = true; V25F.uH.value = H; // v.0499: spark sizes
+  V25.cam.aspect = W / H; V25.cam.updateProjectionMatrix(); V25.dirty = true; V25F.uH.value = H * V25.r.getPixelRatio(); // v.0499: spark sizes (v.0501: in drawn pixels)
 }
 function v25Fit() { // a tilted view of the whole map
   const m = state.map, cx = num(m.cols) / 2, cz = num(m.rows) / 2, span = Math.max(num(m.cols), num(m.rows) * 1.4);
@@ -71,7 +71,7 @@ function v25Floor() {
   if (V25.floor && V25.floorSrc === key) return; V25.floorSrc = key; V25.dirty = true;
   if (V25.floor) { V25.scene.remove(V25.floor); V25.floor.geometry.dispose(); V25.floor.material.dispose(); }
   const mat = v25Vis(new T.MeshStandardMaterial({ color: src ? '#ffffff' : '#2a2a30', roughness: 0.95, metalness: 0 }));
-  if (src) { const t = new T.TextureLoader().load(src, () => { V25.dirty = true; }); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; mat.map = t; }
+  if (src) { const t = new T.TextureLoader().load(src, () => { V25.dirty = true; }); t.colorSpace = T.SRGBColorSpace; t.anisotropy = v25Aniso(); mat.map = t; v25Bump(src, null, 0.8)(mat); } // v.0501: flagstone relief
   // a picture that covers more than the grid (offset maps) is placed by its own size and offset
   const cell = num(m.cell, 50), pw = num(m.width) > 0 ? num(m.width) / cell : cols, ph = num(m.height) > 0 ? num(m.height) / cell : rows;
   const g = new T.PlaneGeometry(src ? pw : cols, src ? ph : rows); g.rotateX(-Math.PI / 2);
@@ -117,10 +117,10 @@ function v25Rock() {
   if (V25.wallFaces) { V25.scene.remove(V25.wallFaces); V25.wallFaces.children.forEach(m => m.geometry.dispose()); V25.wallFaces = null; }
   const cells = v25RockCells(); V25.hasRock = !!(cells && cells.length);
   if (!V25.hasRock) return;
-  const theme = (state.map.gen && state.map.gen.theme) || 'stone';
   // v.0497: no self-glow any more (it flattened every surface); the hemisphere light keeps the blocks readable in the dark
-  const rt = v25Tex(`assets/tiles/${theme}/tex_rock_1.webp`, [1, 1]);
-  const mat = v25Vis(new T.MeshStandardMaterial({ map: rt, color: '#6f6962', roughness: 1 }));
+  // v.0501: the cutaway can lay a block's side bare (next to a cut square), so its sides wear the plain wall panel, bricks at their real size
+  const su = 'assets/tiles/stone/wall3d_stone.webp', st = v25Tex(su, [1, V25_H]);
+  const mat = v25Bump(su, [1, V25_H], 1.1)(v25Vis(new T.MeshStandardMaterial({ map: st, color: '#ffffff', roughness: 0.95 }), { cut: 'cell' })); // cut away near the camera (v25WallFaces lays a lid on the cut)
   const geo = new T.BoxGeometry(1, V25_H, 1); geo.translate(0.5, V25_H / 2, 0.5);
   // v.0483: the block's top is left out (an invisible material on the box's top side); the GM's roof tiles go there instead
   if (!V25.noTop) V25.noTop = new T.MeshBasicMaterial({ visible: false });
@@ -152,9 +152,17 @@ function v25WallFaces(cells) {
     const ax = x + nx, az = z + nz; if (ax < 0 || az < 0 || ax >= cols || az >= rows || rock.has(ax + ',' + az)) return; // only faces that look onto floor
     const k = v25WallKind(x, z, d), P = parts[k] || (parts[k] = { p: [], u: [], n: [], i: [] });
     const cx = x + 0.5 + nx * 0.503, cz = z + 0.5 + nz * 0.503, rx = nz * 0.5, rz = -nx * 0.5, b = P.p.length / 3; // right, seen from the floor
-    P.p.push(cx - rx, 0, cz - rz, cx + rx, 0, cz + rz, cx + rx, V25_H, cz + rz, cx - rx, V25_H, cz - rz);
+    P.p.push(cx - rx, 0, cz - rz, cx + rx, 0, cz + rz, cx + rx, 1, cz + rz, cx - rx, 1, cz - rz);
     P.u.push(0, 0, 1, 0, 1, 1, 0, 1); for (let q = 0; q < 4; q++) P.n.push(nx, 0, nz);
     P.i.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    // v.0501 (GM: taller walls): above the one-square panel, plain stone panels stacked (cut off at the wall top, never stretched),
+    // so the bars, alcoves and rings stay at floor level and don't repeat up the wall
+    for (let y0 = 1; y0 < V25_H - 1e-6; y0++) {
+      const y1 = Math.min(V25_H, y0 + 1), S = parts.stone || (parts.stone = { p: [], u: [], n: [], i: [] }), c = S.p.length / 3;
+      S.p.push(cx - rx, y0, cz - rz, cx + rx, y0, cz + rz, cx + rx, y1, cz + rz, cx - rx, y1, cz - rz);
+      S.u.push(0, 0, 1, 0, 1, y1 - y0, 0, y1 - y0); for (let q = 0; q < 4; q++) S.n.push(nx, 0, nz);
+      S.i.push(c, c + 1, c + 2, c, c + 2, c + 3);
+    }
   });
   /* ---------- v.0483 (GM request): the GM's roof tiles on top of the walls instead of the rock ----------
      GM: not a fan of the rock tops; made a Gemini sheet of five square roof tiles matching the wall panels (standard stone,
@@ -176,11 +184,18 @@ function v25WallFaces(cells) {
   for (const [k, P] of Object.entries(parts)) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P.p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(P.u, 2));
     g.setAttribute('normal', new T.Float32BufferAttribute(P.n, 3)); g.setIndex(P.i);
-    const t = v25Tex(k.startsWith('roof:') ? 'assets/tiles/stone/roof3d_' + k.slice(5) + '.webp' : 'assets/tiles/stone/wall3d_' + k + '.webp');
-    const m = new T.Mesh(g, v25Vis(new T.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: 0.95 })));
+    const url = k.startsWith('roof:') ? 'assets/tiles/stone/roof3d_' + k.slice(5) + '.webp' : 'assets/tiles/stone/wall3d_' + k + '.webp', t = v25Tex(url);
+    const m = new T.Mesh(g, v25Bump(url, null, 1.1)(v25Vis(new T.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: 0.95 }), { cut: 'cell' }))); // v.0501: relief + cutaway
     m.receiveShadow = true; grp.add(m); // the rock block behind it already throws the shadow
   }
   grp.add(v25WallAO(cells, rock, cols, rows));
+  // v.0501: the cutaway's lid. Each rock square gets a roof tile that the graphics card drops onto the stub when that square is cut
+  // (closing the block, so it reads as solid stone, not a hollow shell showing the floor painted under it) and hides at the wall top
+  // otherwise. It takes no shadows: it sits where the full-height rock still throws them
+  const lg = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, V25_H, 0.5), lu = 'assets/tiles/stone/roof3d_stone.webp';
+  const lid = new T.InstancedMesh(lg, v25Bump(lu, null, 1.1)(v25Vis(new T.MeshStandardMaterial({ map: v25Tex(lu), color: '#d6d0c8', roughness: 0.95 }), { lid: true })), cells.length), LM = new T.Matrix4();
+  cells.forEach(([x, z], i) => { LM.makeTranslation(x, 0, z); lid.setMatrixAt(i, LM); });
+  lid.frustumCulled = false; grp.add(lid);
   V25.scene.add(grp); V25.wallFaces = grp;
 }
 /* ---------- v.0497 (GM request: lighting pass, the 3D board didn't look convincing) ----------
@@ -221,14 +236,14 @@ function v25Walls() {
   if (V25.walls) { V25.scene.remove(V25.walls); V25.walls.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   const grp = new T.Group(), theme = (state.map.gen && state.map.gen.theme) || 'stone';
   const wt = v25Tex(`assets/tiles/${theme}/tex_rock_1.webp`, [1, 1]);
-  const wallMat = v25Vis(new T.MeshStandardMaterial({ map: wt, color: '#a39d94', roughness: 1 }));
+  const wallMat = v25Vis(new T.MeshStandardMaterial({ map: wt, color: '#a39d94', roughness: 1 }), { cut: 'obj', cap: 'back' });
   const doorMats = v25DoorMats();
   for (const w of state.walls || []) {
     const k = w[4], dx = num(w[2]) - num(w[0]), dz = num(w[3]) - num(w[1]), len = Math.hypot(dx, dz); if (len < 0.01) continue;
     let h = 0, th = 0.2, mat = wallMat;
-    if (k === 'door') { if (doorBroken(w)) continue; h = V25_H * 0.92; th = 0.12; mat = doorMats(len); }
+    if (k === 'door') { if (doorBroken(w)) continue; h = 0.92; th = 0.12; mat = doorMats(len); if (V25.hasRock) grp.add(v25Lintel(w, len)); } // v.0501: doors keep their height; stone above
     else if (k === 'wall') { if (V25.hasRock) continue; h = V25_H; }
-    else if (k === 'window') { if (V25.hasRock) continue; h = V25_H * 0.4; }
+    else if (k === 'window') { if (V25.hasRock) continue; h = 0.4; }
     else continue; // open doors, sight-only lines
     const b = new T.Mesh(new T.BoxGeometry(len + (k === 'door' ? -0.04 : th), h, th), mat);
     b.position.set((num(w[0]) + num(w[2])) / 2, h / 2, (num(w[1]) + num(w[3])) / 2); b.rotation.y = -Math.atan2(dz, dx);
@@ -245,12 +260,23 @@ function v25Walls() {
    as with the other door art). Look only: what a door is (wooden, iron) and how sturdy it is doesn't change here. */
 function v25DoorMats() {
   const T = V25.T, cache = {}, u = n => 'assets/tiles/stone/door3d_' + n + '.webp';
-  const mk = (url, rep) => { const t = v25Tex(url, rep); return v25Vis(new T.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: 0.85 })); };
+  const mk = (url, rep) => { const t = v25Tex(url, rep); return v25Bump(url, rep, 0.9)(v25Vis(new T.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: 0.85 }), { cut: 'obj', cap: 'back' })); }; // v.0501: relief, cutaway
   return len => { // BoxGeometry sides in order: +x end, -x end, top, bottom, front (+z), back (-z)
     const n = Math.max(1, Math.round(len)); if (cache[n]) return cache[n];
     const top = mk(u('top'), [n, 1]);
     return (cache[n] = [mk(u('right')), mk(u('left')), top, top, mk(u('front'), [n, 1]), mk(u('back'), [n, 1])]);
   };
+}
+// v.0501: with walls taller than a door, the gap over a doorway is closed by a stone lintel (the GM's plain wall panel, its bricks
+// at their real size; roof tile on top), as thick as a short stretch of wall. Look only: the doorway is unchanged.
+function v25Lintel(w, len) {
+  const T = V25.T, h = V25_H - 0.92, th = 0.5, u = 'assets/tiles/stone/wall3d_stone.webp', r = 'assets/tiles/stone/roof3d_stone.webp';
+  const mk = (url, rep) => v25Bump(url, rep, 1.1)(v25Vis(new T.MeshStandardMaterial({ map: v25Tex(url, rep), color: '#ffffff', roughness: 0.95 }), { cut: 'obj', cap: 'back' }));
+  const face = mk(u, [Math.max(1, len), h]), end = mk(u, [th, h]), top = mk(r, [Math.max(1, len), th]);
+  const dx = num(w[2]) - num(w[0]), dz = num(w[3]) - num(w[1]);
+  const b = new T.Mesh(new T.BoxGeometry(len, h, th), [end, end, top, top, face, face]);
+  b.position.set((num(w[0]) + num(w[2])) / 2, 0.92 + h / 2, (num(w[1]) + num(w[3])) / 2); b.rotation.y = -Math.atan2(dz, dx);
+  b.castShadow = true; b.receiveShadow = true; return b;
 }
 // ----- fog (players' screens only) -----
 /* v.0477 (GM: the inky black squares weren't nice to look at): no more black boxes. Every surface (floor, rock, walls, doors) is
@@ -258,19 +284,143 @@ function v25DoorMats() {
    memory, like the 2D ghost map), in sight 1. The picture is smoothed, so darkness fades in over about a square instead of
    stopping in hard square edges. It hides exactly what the black boxes hid: nothing unexplored is drawn. */
 const V25U = { uVis: { value: null }, uDims: { value: null }, uOn: { value: 0 } };
-function v25Vis(mat) {
+/* ---------- v.0501 (GM request: "lets do it" — taller walls with a camera-side cutaway, haze, stone relief, sharper picture) ----------
+   Every surface shader (v25Vis) now also does two things, both look only:
+   • Cutaway: with taller walls, the walls between the camera and what it's looking at (the point the camera turns round) would
+     hide the room. In a band from that point toward the camera, walls, rock, roofs, doors and lintels are cut down to a low stub
+     (`V25C`; the band's edges slope, so walls step down instead of ending in a hard line). Where a cut opens up the inside of a
+     solid block, the cut face is filled with a dark slice of its own texture (`cap`), so walls read as solid stone, not hollow
+     shells. Looking nearly straight down, nothing needs cutting, so it fades away. Rules and sight are untouched: it is the same
+     as zooming in on a board, and fog still shades everything players haven't seen.
+   • Haze (`V25Z`): light from up to 8 torches near the camera's focus scatters in a thin warm mist along the line of sight, worked
+     out exactly for each point light (no extra pass). Only air below the wall tops counts (in the cutaway, above is ceiling
+     rock), and on players' screens only torches a crawler sees right now give haze, so a glow never gives away an unseen room.
+   ⚙️ Toggles: 🔪 2.5D wall cutaway, 🌫️ 2.5D torch haze, 🪨 2.5D stone relief, ✨ 2.5D sharp picture (each per device, on by default). */
+const V25C = { uCutT: { value: null }, uCutD: { value: null }, uCutR: { value: 6 }, uCutA: { value: 30 }, uCutK: { value: 0 } };
+const V25Z = { uHzP: { value: [] }, uHzC: { value: [] }, uHzN: { value: 0 } };
+const V25_CUT_Y = 0.32, V25_HZN = 8; // the stub's height; most torches that give haze at once
+const V25_CUT_GLSL = `uniform vec3 uCutT; uniform vec2 uCutD; uniform float uCutR, uCutA, uCutK;
+  float v25CutK(vec3 p) { vec2 r = p.xz - uCutT.xz; float al = dot(r, uCutD), pe = abs(r.x * uCutD.y - r.y * uCutD.x);
+    return uCutK * smoothstep(0.3, 1.6, al) * (1.0 - smoothstep(uCutR - 1.2, uCutR + 1.2, pe)) * (1.0 - smoothstep(uCutA - 1.5, uCutA, al)); }
+  bool v25Cut(vec2 c) { return v25CutK(vec3(c.x, 0.0, c.y)) > 0.5; } // a whole square is cut or not: clean blocks, no ragged slopes`;
+function v25CutKJS(x, z) { // the same as the shader's, for torches (hidden when their wall is cut)
+  const c = V25C, d = c.uCutD.value, t = c.uCutT.value; if (!d || !c.uCutK.value) return 0;
+  const sm = (a, b, v) => { const u = Math.min(1, Math.max(0, (v - a) / (b - a))); return u * u * (3 - 2 * u); };
+  const rx = x - t.x, rz = z - t.z, al = rx * d.x + rz * d.y, pe = Math.abs(rx * d.y - rz * d.x);
+  return c.uCutK.value * sm(0.3, 1.6, al) * (1 - sm(c.uCutR.value - 1.2, c.uCutR.value + 1.2, pe)) * (1 - sm(c.uCutA.value - 1.5, c.uCutA.value, al));
+}
+const V25_HAZE_GLSL = `uniform vec3 uHzP[${V25_HZN}]; uniform vec3 uHzC[${V25_HZN}]; uniform int uHzN;
+  vec3 v25Haze(vec3 P) {
+    vec3 s = vec3(0.0); if (uHzN == 0 || P.y > ${(V25_H - 0.02).toFixed(3)}) return s;
+    vec3 C = cameraPosition, d = P - C; float L = length(d); vec3 D = d / L;
+    float t0 = C.y > ${V25_H.toFixed(3)} ? (C.y - ${V25_H.toFixed(3)}) / max(C.y - P.y, 0.001) * L : 0.0; // only the air under the wall tops
+    for (int i = 0; i < ${V25_HZN}; i++) { if (i >= uHzN) break;
+      vec3 S = uHzP[i]; float tp = dot(S - C, D), h = max(length(C + D * tp - S), 0.1);
+      s += uHzC[i] * (atan((L - tp) / h) - atan((t0 - tp) / h)) / h * exp(-h * 1.1); }
+    return s; }`;
+// opt.cut: 'cell' (wall faces, rock, roofs: the rock square they belong to decides) or 'obj' (doors, lintels: their middle decides);
+// opt.cap: 'back' fills a cut box's open inside with a dark slice; opt.lid: the rock lid (lies on a cut square, hidden elsewhere)
+function v25Vis(mat, opt) {
+  opt = opt || {};
+  mat.customProgramCacheKey = () => 'v25|' + (opt.cut || '') + (opt.cap || '') + (opt.lid ? 'l' : ''); // the variants differ in code, so they need their own programs
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, V25U);
-    sh.vertexShader = 'varying vec3 vV25;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    Object.assign(sh.uniforms, V25U, V25C, V25Z);
+    const probe = opt.lid ? 'vC25 = (modelMatrix * instanceMatrix * vec4(0.5, 0.0, 0.5, 1.0)).xz;' : opt.cut === 'obj' ? 'vC25 = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz;'
+      : opt.cut ? 'vC25 = floor(vV25.xz - normalize(mat3(modelMatrix) * objectNormal).xz * 0.05) + 0.5;' : 'vC25 = vec2(-99.0);';
+    sh.vertexShader = 'varying vec3 vV25;\nvarying vec2 vC25;\n' + (opt.lid ? V25_CUT_GLSL + '\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec4 v25w = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
         v25w = instanceMatrix * v25w;
       #endif
-      vV25 = (modelMatrix * v25w).xyz;`);
-    sh.fragmentShader = 'varying vec3 vV25;\nuniform sampler2D uVis;\nuniform vec2 uDims;\nuniform float uOn;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      vV25 = (modelMatrix * v25w).xyz; ${probe}` + (opt.lid ? `
+      transformed.y = v25Cut(vC25) ? ${V25_CUT_Y.toFixed(3)} : ${V25_H.toFixed(3)}; vV25.y = transformed.y; // v.0501: the lid lies on a cut square` : ''));
+    const cap = opt.cap ? `if (!gl_FrontFacing) {
+        #ifdef USE_MAP
+          outgoingLight = texture2D(map, fract(vV25.xz + vV25.y * 0.37)).rgb * 0.24;
+        #else
+          outgoingLight = vec3(0.02);
+        #endif
+      }` : '';
+    sh.fragmentShader = 'varying vec3 vV25;\nvarying vec2 vC25;\nuniform sampler2D uVis;\nuniform vec2 uDims;\nuniform float uOn;\n' + V25_CUT_GLSL + '\n' + V25_HAZE_GLSL + '\n' + sh.fragmentShader
+      .replace('void main() {', 'void main() {\n' + (opt.cut ? '  if (v25Cut(vC25) && vV25.y > ' + (V25_CUT_Y + 0.002).toFixed(3) + ') discard;\n' : '') + (opt.lid ? '  if (vV25.y > ' + (V25_H - 0.004).toFixed(3) + ') discard;\n' : '')) // the lid only shows where the wall is cut
+      .replace('#include <opaque_fragment>', cap + '\n      outgoingLight += v25Haze(vV25);\n      #include <opaque_fragment>')
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
       if (uOn > 0.5) { float v25 = texture2D(uVis, vec2(vV25.x / uDims.x, vV25.z / uDims.y)).r; gl_FragColor.rgb *= v25; }`);
   };
+  if (opt.cap) mat.side = V25.T.DoubleSide;
   return mat;
+}
+/* v.0501: 🪨 stone relief (normal maps) made from the GM's own art. Light parts of a picture count as raised and dark cracks and
+   mortar as sunken; the slope of that is worked out once per picture when it loads (a small blur first, so grain doesn't sparkle)
+   and handed to the lighting, so torchlight catches the edges of bricks and flagstones. No new art needed. */
+function v25Bump(url, rep, k) {
+  const T = V25.T, key = 'bump|' + url + '|' + (rep || ''); V25.bumpMats = V25.bumpMats || [];
+  if (!V25.tex[key]) {
+    const t = V25.tex[key] = new T.Texture(); if (rep) { t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rep[0], rep[1]); }
+    t.anisotropy = v25Aniso();
+    const c0 = document.createElement('canvas'); c0.width = c0.height = 1; const g0 = c0.getContext('2d'); g0.fillStyle = 'rgb(128,128,255)'; g0.fillRect(0, 0, 1, 1);
+    t.image = c0; t.needsUpdate = true; // flat until the picture is worked out
+    const img = new Image(); img.src = url;
+    img.decode().then(() => {
+      const s = Math.min(1, 1024 / Math.max(img.width, img.height)), w = Math.max(2, Math.round(img.width * s)), h = Math.max(2, Math.round(img.height * s));
+      const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true });
+      g.filter = 'blur(1px)'; g.drawImage(img, 0, 0, w, h);
+      const px = g.getImageData(0, 0, w, h), d = px.data, L = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) L[i] = (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255;
+      const at = (x, y) => L[((y + h) % h) * w + ((x + w) % w)], S = 2.2 * Math.max(w, h) / 512; // steeper on bigger pictures (same look per square)
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1));
+        const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1));
+        let nx = -dx * S, ny = dy * S, nz = 1; const n = Math.hypot(nx, ny, nz); nx /= n; ny /= n; nz /= n; // canvas rows run down = texture v runs up
+        const i = (y * w + x) * 4; d[i] = (nx * 0.5 + 0.5) * 255; d[i + 1] = (ny * 0.5 + 0.5) * 255; d[i + 2] = (nz * 0.5 + 0.5) * 255; d[i + 3] = 255;
+      }
+      g.filter = 'none'; g.putImageData(px, 0, 0); t.source = new T.Source(c); t.needsUpdate = true; // a new source: a different size needs fresh memory on the card V25.dirty = true;
+    }).catch(() => {});
+  }
+  return mat => { mat.normalMap = V25.tex[key]; mat.userData.bump = k || 1; mat.normalScale = new T.Vector2(1, 1).multiplyScalar(v25Opt('bump') ? mat.userData.bump : 0); V25.bumpMats.push(mat); return mat; };
+}
+const v25Aniso = () => V25.r ? Math.min(16, V25.r.capabilities.getMaxAnisotropy()) : 4; // v.0501: textures stay crisp at a slant (cheap)
+const V25_OPT = { cut: ['dccvtt.cut25d', '🔪 2.5D wall cutaway'], haze: ['dccvtt.haze25d', '🌫️ 2.5D torch haze'], bump: ['dccvtt.bump25d', '🪨 2.5D stone relief'], sharp: ['dccvtt.sharp25d', '✨ 2.5D sharp picture'] };
+const v25Opt = k => { try { return localStorage.getItem(V25_OPT[k][0]) !== 'off'; } catch (e) { return true; } };
+const v25Ratio = () => v25Opt('sharp') ? Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)) : 1; // ✨: drawn 1.5x (or the screen's own sharpness) and scaled down
+function v25OptToggle(k) {
+  const on = !v25Opt(k); try { localStorage.setItem(V25_OPT[k][0], on ? 'on' : 'off'); } catch (e) {}
+  toast(V25_OPT[k][1] + (on ? ' on' : ' off') + ' (this screen)');
+  if (V25.r) {
+    if (k === 'sharp') { V25.r.setPixelRatio(v25Ratio()); v25Size(); }
+    if (k === 'bump') (V25.bumpMats || []).forEach(m => m.normalScale.setScalar(on ? m.userData.bump : 0));
+    V25.dirty = true;
+  }
+  if (!IS_PLAYER) try { renderChrome(); } catch (e) {}
+}
+// each drawn frame: where the cutaway band lies, and which torches give haze
+function v25CutHaze() {
+  const T = V25.T, tg = V25.ctl.target, cp = V25.cam.position;
+  if (!V25C.uCutT.value) { V25C.uCutT.value = new T.Vector3(); V25C.uCutD.value = new T.Vector2(0, 1);
+    for (let i = 0; i < V25_HZN; i++) { V25Z.uHzP.value.push(new T.Vector3()); V25Z.uHzC.value.push(new T.Vector3()); } }
+  const dx = cp.x - tg.x, dz = cp.z - tg.z, hd = Math.hypot(dx, dz), dist = cp.distanceTo(tg), pol = V25.ctl.getPolarAngle();
+  V25C.uCutT.value.copy(tg); if (hd > 1e-4) V25C.uCutD.value.set(dx / hd, dz / hd);
+  const sm = (a, b, v) => { const u = Math.min(1, Math.max(0, (v - a) / (b - a))); return u * u * (3 - 2 * u); };
+  V25C.uCutK.value = v25Opt('cut') ? sm(0.12, 0.42, pol) : 0; // looking straight down, nothing needs cutting
+  V25C.uCutR.value = Math.min(12, Math.max(5, dist * 0.45)); // half the band's width
+  // only rock that can hide the focus is cut: a wall s squares nearer the camera hides floor when s < wall height / tan(camera's elevation);
+  // about 4 squares are added for the room round the focus. Further out, solid rock keeps its full height (cutting it all made a dark ledge)
+  V25C.uCutA.value = Math.min(hd + 2, 4 + V25_H / Math.tan(Math.max(0.2, Math.PI / 2 - pol)));
+  if (V25.flames) for (const g of V25.flames.grp.children) { // a wall torch goes with its wall when that square is cut
+    const u = g.userData.wall, cut = !!u && v25CutKJS(Math.floor(g.position.x - u[0] * 0.5) + 0.5, Math.floor(g.position.z - u[1] * 0.5) + 0.5) > 0.5; if (g.visible === cut) g.visible = !cut; }
+  // haze: the torches nearest the focus that this screen may see lit right now
+  let n = 0;
+  if (v25Opt('haze')) {
+    const fogOn = V25U.uOn.value > 0.5, vt = V25U.uVis.value, cols = num(state.map.cols), rows = num(state.map.rows);
+    const seen = e => { if (!fogOn || !vt || !vt.image || !vt.image.data) return true; const x = Math.floor(num(e.src.x)), y = Math.floor(num(e.src.y));
+      return x >= 0 && y >= 0 && x < cols && y < rows && vt.image.data[(y * cols + x) * 4] > 200; };
+    const list = V25.lights.filter(e => !e.src.obj && seen(e)).map(e => ({ e, d: e.l.position.distanceToSquared(tg) })).sort((a, b) => a.d - b.d).slice(0, V25_HZN);
+    for (const { e } of list) {
+      const k = 0.017 * e.l.intensity / (IS_PLAYER ? 1 : 1.15); // slightly less on the GM's lighter screen
+      V25Z.uHzP.value[n].copy(e.l.position); V25Z.uHzC.value[n].set(e.col.r * k, e.col.g * k, e.col.b * k); n++;
+    }
+  }
+  V25Z.uHzN.value = n;
 }
 function v25Fog() {
   const T = V25.T, want = !!(state.fog && state.fog.on); // v.0479: built on the GM screen too (the smoke reads it); only players' surfaces darken
@@ -305,7 +455,7 @@ const v25SmokeWanted = () => { try { return localStorage.getItem(V25_SMOKE_KEY) 
 const V25S = { uTime: { value: 0 }, uLin: { value: 0 } };
 // heights in squares. All three sit just above the rock tops (rock is 1.0 tall): a layer lower down would be hidden inside the rock
 // but not over floor, so unexplored floor would get more smoke than unexplored rock and show the shape of rooms nobody has seen
-const V25_SMOKE_LAYERS = [{ y: 1.04, a: 0.55 }, { y: 1.25, a: 0.45 }, { y: 1.5, a: 0.45 }];
+const V25_SMOKE_LAYERS = [{ y: V25_H + 0.04, a: 0.55 }, { y: V25_H + 0.25, a: 0.45 }, { y: V25_H + 0.5, a: 0.45 }]; // v.0501: follow the wall height
 const V25_SMOKE_FS = `
   uniform sampler2D uVis; uniform vec2 uDims; uniform float uTime, uLayer, uAlpha, uStrength, uLin; varying vec2 vXZ;
   float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -427,7 +577,7 @@ const V25_FLAME_VS = 'uniform float uS; varying vec2 vUv; varying vec3 vW; varyi
    Iron and wood are each one merged shape shared by every torch (a few draw calls per torch, not dozens).
    Everything is hidden by the same fog picture as surfaces, so an unexplored torch never shows. Lights away from walls get the
    same torch without the plank and arm. Look only: the light rules are unchanged. */
-const V25_TQ = { hz: 0.13, y: 0.6, drop: 0.12 }; // v.0500: drop = how much lower the whole torch hangs // the handle's distance out from the wall and the arm's height, in squares
+const V25_TQ = { hz: 0.13, y: 0.6, drop: -0.14 }; // v.0500: drop = how much lower the whole torch hangs; v.0501: walls are taller, so torches hang higher (negative = up) // the handle's distance out from the wall and the arm's height, in squares
 function v25Merge(parts) { // one shape from several (each [geometry, matrix]); keeps normals and UVs
   const T = V25.T, pos = [], nor = [], uv = [], idx = []; let base = 0;
   for (const [g0, m] of parts) {
@@ -525,7 +675,7 @@ function v25Flames() {
     const fx = x - Math.round(x), fz = z - Math.round(z), ax = Math.abs(fx), az = Math.abs(fz), onWall = Math.min(ax, az) < 0.45;
     if (onWall) {
       const alongX = ax < az, nx = alongX ? (Math.sign(fx) || 1) : 0, nz = alongX ? 0 : (Math.sign(fz) || 1); // into the room
-      g.position.set(alongX ? Math.round(x) : x, 0, alongX ? z : Math.round(z)); g.rotation.y = Math.atan2(nx, nz);
+      g.position.set(alongX ? Math.round(x) : x, 0, alongX ? z : Math.round(z)); g.rotation.y = Math.atan2(nx, nz); g.userData.wall = [nx, nz]; // v.0501: the cutaway
     } else g.position.set(x, 0, z - V25_TQ.hz);
     // the 3D light moves into the cage, among the flames (look only: the rules keep the map's light spot). Sitting in front of
     // the cage, it flooded the bars; from inside, the bars stand dark against the fire and the light washes up the wall
@@ -638,7 +788,7 @@ function v25PropModel(name) {
     const S = 0.6, side = mat(name === 'Wooden Crate' ? 'crate_side' : 'crate_iron'), top = name === 'Wooden Crate' ? mat('crate_top') : side;
     const m = new T.Mesh(new T.BoxGeometry(S, S, S), [side, side, top, top, side, side]); m.position.y = S / 2; g.add(m);
   } else if (/Pillar|Column/.test(name)) { // v.0496: the GM's columns and broken pillars
-    const broken = /Broken/.test(name), round = /Column/.test(name), H = broken ? 0.62 : V25_H, W = 0.62, R = 0.3;
+    const broken = /Broken/.test(name), round = /Column/.test(name), H = broken ? 0.62 : 1.0, W = 0.62, R = 0.3;
     const side = round ? mat(broken ? 'brnd_shaft' : 'rnd_shaft', broken) : mat(broken ? 'bsq_shaft' : 'sq_shaft', broken);
     if (broken) side.side = T.DoubleSide; // through the break you see the inside of the far wall
     const capT = round ? (broken ? 'brnd_core' : 'rnd_cap') : (broken ? 'bsq_core' : 'sq_cap'), cap = mat(capT, round);
@@ -872,7 +1022,7 @@ function v25Frame(now) {
   const flames = V25.flames ? V25.flames.list : [];
   if (flames.length) { V25F.uTime.value = now / 1000; for (const f of flames) f.mat.uniforms.uFlick.value = 0.55 + 0.45 * f.e.l.intensity / (f.e.base * 0.82); }
   if (!V25.dirty && !V25.shadowsDirty && now - (V25.drawAt || 0) < (V25.smokeLive || flames.length ? 33 : 66)) return;
-  V25.dirty = false; V25.drawAt = now;
+  V25.dirty = false; V25.drawAt = now; v25CutHaze(); // v.0501
   if (V25.shadowsDirty) { V25.r.shadowMap.needsUpdate = true; V25.shadowsDirty = false; }
   v25Draw();
 }

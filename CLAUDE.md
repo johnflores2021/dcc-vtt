@@ -360,8 +360,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   by the same fog picture as surfaces, so unexplored torches never show). Glow (bloom) is our own small pass (`v25Draw`: board
   drawn off-screen, bright parts picked out, blurred at half and quarter size, laid back, then tone-mapped; no extra library).
   ⚙️ Toggles → 🔥 2.5D torch glow switches it per device, on by default; off draws as before. With glow on the smoke shader
-  converts its colours to linear light (`uLin`). Next steps offered: normal maps from the textures, taller walls with a
-  camera-side cutaway, haze and sharper resolution.
+  converts its colours to linear light (`uLin`). Next steps offered then (normal maps, taller walls with a cutaway, haze, sharper picture) came in v.0501.
   🔥 Built torches (v.0499, GM art + GM pick): the GM's wall-torch sheet (`assets/skin/source/gemini-torch3d.webp`) was first tried as
   a box wearing its six skins; it read as a painted cut-out, so after a side-by-side the GM picked building it from real pieces
   (`v25TorchKit` / `v25Torch`): the sheet's plank (`tools/cut_torch3d.py` → `torch3d_back.webp`, the only face used) on the wall,
@@ -374,6 +373,17 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   smoke fade out just under the wall top; in the cutaway that space is solid ceiling rock, and flame tips from other rooms floated
   over the roofs in rows). Torches hang 0.12 lower so their flame fits. Flames and smoke stand upright (turn only round the
   vertical) with soft edges; each spark takes a new random path every loop and climbs about half as far (they made fixed streams).
+  🏰 Taller walls + cutaway, haze, relief, sharp picture (v.0501, GM: "lets do it", all from existing art): walls are 1.5 squares
+  high (`V25_H`; Claude's pick between 1 and 2 so overview cameras still see into rooms). The chosen panel stays at the bottom and
+  plain stone panels stack above, cut off at the top, never stretched; doors (0.92), windows and pillars keep their own heights,
+  and a stone lintel closes the gap over each doorway. 🔪 Cutaway (`V25C`, in `v25Vis`): whole rock squares in a band from the
+  camera's focus toward the camera drop to a 0.32 stub, with a stone lid laid on each cut square (no hollow shells). Only squares
+  that can actually hide the focus are cut (band length = room + wall height / tan of the camera's elevation); looking straight
+  down it fades out; torches on a cut wall hide with it. 🌫️ Haze (`V25Z`): exact in-scatter from up to 8 torches nearest the
+  focus, only in air under the wall tops, and on players' screens only torches a crawler sees right now. 🪨 Stone relief
+  (`v25Bump`): normal maps worked out from the GM's own pictures when they load (light = raised, dark mortar = sunken) on walls,
+  roofs, doors, lintels and the floor picture. ✨ Sharp picture: drawn at 1.5x (or the screen's own sharpness) and textures get
+  full anisotropic filtering. Each is a ⚙️ Toggles switch per device, on by default (✨ costs speed on weak laptops).
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.
