@@ -441,6 +441,15 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   bursts into chunks and dust), vortex (funnel and dark core, tendrils back to the caster), teleport (light pillars and a streak),
   summon (turning circle and star, spikes jutting up), aura (rune rings on the floor and at chest height) and every ranged miss
   the 2D board draws as the generic miss (a grey tracer past the target and the floating "MISS!" tag). Nothing is flat any more.
+  🧊 **3D is the default board (v.0512, GM pick)** on every screen (GM, TV, decks; phones too): new key `dccvtt.view25d2`, on unless
+  that device switched it off (Shift+D or ⚙️ Toggles → 🧊 3D board). `v25Follow` (1578, run after every board draw) picks the view:
+  the GM screen drops to 2D while ✏️ Edit is open (its tools are 2D only) and comes back to 3D when Edit goes live. A browser that
+  can't load 3D stays 2D. Filled in what 3D didn't show (`1582-board-25d-things.js`): items on the ground (`state.drops`) and
+  objects with no 3D model (stairwell, sarcophagus, traps the GM sees, markers…) stand as their 2D icon over a soft shadow (GM
+  click: a drop goes to its 2D icon's pick-up code, an object is selected; decks get the door-style hand-off); on players'
+  screens only on explored ground, dimmed out of sight. The generator's puddles are painted into the 3D floor picture.
+  Still 2D only: ✏️ Edit and its tools, painted water squares on library maps, placed props (wall skins, prop doors),
+  height shading (next: heights in 3D).
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.

@@ -10,12 +10,21 @@
    Test only: it's a view, not a play surface (drag to turn, right-drag to slide, wheel to zoom). Shift+D, or ⚙️ Toggles →
    🧊 2.5D board on the GM screen, switches the screen you're on between 2D and 2.5D (remembered per device). Phones stay 2D
    unless switched. Every action still happens on the 2D board. */
-const V25_KEY = 'dccvtt.view25d';
+/* v.0512 (GM picked "make 3D the default on every screen"): the 3D board now starts ON on every screen (GM, TV, decks, phones
+   too), with 2D kept as the fallback: Shift+D or ⚙️ Toggles → 🧊 3D board still switches the screen you're on, remembered per
+   device. A new key, so every device starts in 3D once, even if it was switched off while 3D was a test. ✏️ Edit still uses the
+   2D board (its tools aren't in 3D yet): the GM screen drops to 2D while editing and comes back to 3D when Edit goes live. */
+const V25_KEY = 'dccvtt.view25d2';
 const V25 = { on: false, loading: null, T: null, OC: null, el: null, r: null, scene: null, cam: null, ctl: null, raf: 0,
   floor: null, floorSrc: null, rock: null, rockKey: '', walls: null, wallKey: '', fogMesh: null, fogKey: '', toks: new Map(), lights: [], lightKey: '',
   amb: null, hemi: null, tex: {}, ro: null, fitted: false };
 const V25_H = 1.5; // wall / rock height in squares (v.0501, GM: taller walls; 1.0 before. Doors, windows and pillars keep their own heights)
-const v25Wanted = () => { try { return localStorage.getItem(V25_KEY) === 'on'; } catch (e) { return false; } };
+const v25Wanted = () => { try { return localStorage.getItem(V25_KEY) !== 'off'; } catch (e) { return true; } }; // v.0512: on unless switched off here
+const v25Editing = () => typeof editOn === 'function' && editOn(); // v.0512: ✏️ Edit draws on the 2D board
+function v25Follow() { // v.0512: the view this screen should show right now (called after every board draw)
+  const want = v25Wanted() && !v25Editing() && !V25.failed; if (want === V25.on || V25.going === want) return; // failed: this browser can't draw it, stay 2D
+  V25.going = want; Promise.resolve(v25Set(want)).finally(() => { V25.going = null; });
+}
 function v25Load() {
   if (!V25.loading) V25.loading = Promise.all([import('./assets/vendor/three/three.module.min.js'), import('./assets/vendor/three/OrbitControls.js')])
     .then(([T, oc]) => { V25.T = T; V25.OC = oc.OrbitControls; });
@@ -30,7 +39,7 @@ function v25Tex(url, rep) { // cached textures
 function v25Build() {
   const T = V25.T, wrapEl = $('#wrap');
   V25.el = document.createElement('div'); V25.el.id = 'board25d';
-  V25.el.innerHTML = '<div class="b25Note">🧊 2.5D · click a token to pick it up, click a square to move · drag to turn, right-drag to slide, wheel to zoom · <b>Shift+D</b> 2D</div>'; // v.0503
+  V25.el.innerHTML = `<div class="b25Note">🧊 3D · ${IS_PLAYER && !IS_DECK ? '' : 'click a token to pick it up, click a square to move · '}drag to turn, right-drag to slide, wheel to zoom · <b>Shift+D</b> 2D</div>`; // v.0503 (v.0512: the TV only views)
   wrapEl.appendChild(V25.el);
   // v.0477 (GM: the camera stuck to the mouse): the 2D board below listens for drags on its frame and grabbed the mouse for its own
   // pan, so the 3D view never heard the button go up. Its mouse and wheel events now stop here.
@@ -66,12 +75,33 @@ function v25Fit() { // a tilted view of the whole map
   V25.ctl.target.set(cx, 0, cz); V25.cam.position.set(cx, span * 0.85, cz + span * 0.75); V25.ctl.update(); V25.fitted = true;
 }
 // ----- the floor: the map picture -----
+function v25FloorPud(src, mat) { // v.0512: the map picture with the generator's puddles painted on, as the 2D board layers them
+  const T = V25.T, m = state.map, c = num(m.cell, 50), live = genPuddlesLive(), seq = (V25.pudSeq = (V25.pudSeq || 0) + 1);
+  const load = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = s; });
+  Promise.all([load(src), ...live.map(p => load(`assets/tiles/${p.dir}/${p.f}`))]).then(([base, ...pics]) => {
+    if (!base || seq !== V25.pudSeq) return;
+    const bw = num(m.width) > 0 ? num(m.width) : num(m.cols) * c, bh = num(m.height) > 0 ? num(m.height) : num(m.rows) * c;
+    const s = Math.min(1, 4096 / Math.max(base.naturalWidth, base.naturalHeight)), cv = document.createElement('canvas');
+    cv.width = Math.round(base.naturalWidth * s); cv.height = Math.round(base.naturalHeight * s);
+    const g = cv.getContext('2d'); g.drawImage(base, 0, 0, cv.width, cv.height); g.scale(cv.width / bw, cv.height / bh);
+    live.forEach((p, i) => { const im = pics[i]; if (!im) return; // same placement as genPuddlesHTML
+      const ww = (p.k % 2 ? p.h : p.w) * c, hh = (p.k % 2 ? p.w : p.h) * c, cx = num(m.offX) + p.x * c + ww / 2, cy = num(m.offY) + p.y * c + hh / 2, w = p.w * c, h = p.h * c;
+      g.save(); g.translate(cx, cy); g.rotate(p.k * Math.PI / 2); if (p.flip) g.scale(-1, 1); if (p.deep) g.filter = 'brightness(.5) saturate(1.3) hue-rotate(10deg)';
+      g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); });
+    const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = v25Aniso();
+    if (mat.map) mat.map.dispose(); mat.map = t; mat.needsUpdate = true; V25.dirty = true;
+  });
+}
 function v25Floor() {
-  const T = V25.T, m = state.map, cols = num(m.cols, 30), rows = num(m.rows, 20), src = mapImage || '', key = src.length + '|' + src.slice(-64) + '|' + cols + 'x' + rows;
+  const T = V25.T, m = state.map, cols = num(m.cols, 30), rows = num(m.rows, 20), src = mapImage || '';
+  let pud = ''; try { pud = genPuddlesHTML(); } catch (e) {} // v.0512: puddles are part of the floor in 3D
+  const key = src.length + '|' + src.slice(-64) + '|' + cols + 'x' + rows + '|' + pud;
   if (V25.floor && V25.floorSrc === key) return; V25.floorSrc = key; V25.dirty = true;
   if (V25.floor) { V25.scene.remove(V25.floor); V25.floor.geometry.dispose(); V25.floor.material.dispose(); }
   const mat = v25Vis(new T.MeshStandardMaterial({ color: src ? '#ffffff' : '#2a2a30', roughness: 0.95, metalness: 0 }));
-  if (src) { const t = new T.TextureLoader().load(src, () => { V25.dirty = true; }); t.colorSpace = T.SRGBColorSpace; t.anisotropy = v25Aniso(); mat.map = t; v25Bump(src, null, 0.8)(mat); } // v.0501: flagstone relief
+  if (src && !pud) { const t = new T.TextureLoader().load(src, () => { V25.dirty = true; }); t.colorSpace = T.SRGBColorSpace; t.anisotropy = v25Aniso(); mat.map = t; }
+  if (src && pud) v25FloorPud(src, mat); // v.0512: the generator's painted puddles, laid into the floor picture as in 2D
+  if (src) v25Bump(src, null, 0.8)(mat); // v.0501: flagstone relief
   // a picture that covers more than the grid (offset maps) is placed by its own size and offset
   const cell = num(m.cell, 50), pw = num(m.width) > 0 ? num(m.width) / cell : cols, ph = num(m.height) > 0 ? num(m.height) / cell : rows;
   const g = new T.PlaneGeometry(src ? pw : cols, src ? ph : rows); g.rotateX(-Math.PI / 2);
@@ -1048,7 +1078,7 @@ function v25Frame(now) {
 async function v25Set(on) {
   if (on === V25.on) return;
   if (on) {
-    try { await v25Load(); } catch (e) { console.warn('2.5D load', e); toast('🧊 The 2.5D view could not load here (it needs the app served over http, e.g. the GitHub Pages link).'); return; }
+    try { await v25Load(); } catch (e) { V25.failed = true; console.warn('2.5D load', e); toast('🧊 The 2.5D view could not load here (it needs the app served over http, e.g. the GitHub Pages link).'); return; }
     if (!V25.r) v25Build();
     V25.on = true; V25.el.hidden = false; document.body.classList.add('view25d'); v25Size(); V25.r.setAnimationLoop(v25Frame);
   } else {
@@ -1057,8 +1087,9 @@ async function v25Set(on) {
   }
 }
 function v25Toggle() {
-  const on = !V25.on; try { localStorage.setItem(V25_KEY, on ? 'on' : 'off'); } catch (e) {}
-  v25Set(on); toast(on ? '🧊 2.5D board (test) on this screen · Shift+D goes back to 2D' : '🧊 Back to the 2D board');
+  const on = !v25Wanted(); try { localStorage.setItem(V25_KEY, on ? 'on' : 'off'); } catch (e) {}
+  if (on && v25Editing()) { toast('🧊 3D board on this screen: it comes back when ✏️ Edit goes live (Edit uses the 2D board)'); if (!IS_PLAYER) try { renderChrome(); } catch (e) {} return; } // v.0512
+  v25Set(on); toast(on ? '🧊 3D board on this screen · Shift+D goes back to 2D' : '🧊 2D board on this screen · Shift+D for 3D');
   if (!IS_PLAYER) try { renderChrome(); } catch (e) {}
 }
 document.addEventListener('keydown', e => {
@@ -1066,7 +1097,7 @@ document.addEventListener('keydown', e => {
   const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
   e.preventDefault(); v25Toggle();
 });
-if (v25Wanted()) setTimeout(() => v25Set(true), 800); // remembered on this device
+setTimeout(v25Follow, 800); // v.0512: 3D unless this device switched it off (or the GM is editing)
 document.head.insertAdjacentHTML('beforeend', `<style>
   #board25d { position: absolute; inset: 0; z-index: 6; background: #05070b }
   #board25d canvas { display: block; touch-action: none }
