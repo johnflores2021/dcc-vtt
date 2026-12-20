@@ -882,8 +882,14 @@ function v25BaseMats(t) {
 const v25TokDispose = o => { if (o.figs) Object.values(o.figs).forEach(x => x.dispose()); else o.sp.material.map.dispose(); o.sp.material.dispose(); };
 const o0face = t => (V25.faces || (V25.faces = {}))[t.id]; // a rebuilt token (Health changed) keeps facing the same way
 const V25_FIG_H = 1.05; // figure height in squares (a crawler's base is about 0.8 across)
+/* v.0506 (GM: "i will do this sprite mechanic for all mobs eventually"): Mobs and Bosses can stand as figures too. A Mob uses the
+   folder named after its type, lower case with dashes ("The Bar Render" → assets/figures/the-bar-render/), so every Mob of that
+   type shares it and a new Mob sheet needs only cutting and a manifest entry, no code. Swarms keep their cloud of small tokens. */
+const v25FigSlug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 function v25FigOf(t) {
-  if (t.kind !== 'crawler' || !V25.figs) return null; const n = String(t.name || '').toLowerCase();
+  if (!V25.figs) return null;
+  if (t.kind === 'mob') { if (num(t.swarm, 1) > 1) return null; const a = v25FigSlug(typeof mobTypeOf === 'function' ? mobTypeOf(t) : t.name), b = v25FigSlug(t.name); return V25.figs[a] ? a : V25.figs[b] ? b : null; }
+  if (t.kind !== 'crawler') return null; const n = String(t.name || '').toLowerCase();
   return V25.figs[n] ? n : V25.figs[n.split(/\s+/)[0]] ? n.split(/\s+/)[0] : null;
 }
 if (!window.__v25FigLoad) window.__v25FigLoad = fetch('assets/figures/manifest.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => { V25.figs = m || {}; V25.dirty = true; });
@@ -971,7 +977,7 @@ function v25Tokens(dt) {
     if (!inScene(t) || t.dead) continue; seen.add(t.id);
     const sz = Math.max(1, num(t.size, 1)), url = (typeof artFor === 'function' && artFor(t)) || '';
     const fig = v25FigOf(t);
-    const look = [url.length, url.slice(-40), t.kind, sz, t.kind === 'crawler' ? t.hb + '/' + t.hbSlots : '', fig || ''].join('|');
+    const look = [url.length, url.slice(-40), t.kind, sz, t.kind === 'crawler' || fig ? t.hb + '/' + t.hbSlots : '', fig || ''].join('|'); // v.0506: a Mob figure re-tints as it's hurt, like a crawler's
     let o = V25.toks.get(t.id);
     if (o && o.look !== look) { V25.scene.remove(o.g); v25TokDispose(o); V25.toks.delete(t.id); o = null; }
     if (!o) {

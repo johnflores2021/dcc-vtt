@@ -63,5 +63,18 @@
    "sw",
    "top"
   ]
+ },
+ "the-bar-render": {
+  "views": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n",
+   "nw",
+   "w",
+   "sw",
+   "top"
+  ]
  }
 }

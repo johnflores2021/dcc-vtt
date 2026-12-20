@@ -407,6 +407,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   3D floor through `expBoardCell` (it read the hidden 2D board before, so 3D picks landed on the wrong square), with a square
   following the pointer and the picked spot marked. GM: a Mob declaration's 📍 Move to / 🎯 Aim pick works on the 3D floor too.
   Next part: combat effects in 3D.
+  🧍 Mob figures (v.0506, GM: the sprite mechanic will cover all Mobs eventually): a Mob or Boss uses the figure folder named after
+  its type, lower case with dashes (`v25FigSlug`: "The Bar Render" → `assets/figures/the-bar-render/`), so every Mob of that type
+  shares it; a new Mob sheet is only art + a manifest entry. Swarms keep their cloud. A Mob figure re-tints as it's hurt.
+  First one: The Bar Render (Claude's match for the GM's sheet of an old man with a molotov and a beer; rename the folder if it's
+  meant for another boss). No Python on the GM's PC that day, so it was cut in the browser with the same magenta keying as
+  `cut_figure.py`; source `assets/skin/source/gemini-bar-render.webp` (3×3 labelled grid: N NE E / SE S SW / W NW TOP-DOWN).
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.
