@@ -430,8 +430,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   spiralling up a fading column) and shields (a wireframe dome that pops in). Each uses its 2D instance's start and length (`FXI`)
   and reaches the target at the same point as the 2D drawing, so everything timed to the animation still lines up; misses veer
   past the target as in 2D. A claimed effect is skipped by the 2D drawing (no flat double). Players' screens: built in 3D only
-  when both ends are in a crawler's sight right now, otherwise it stays the fog-faded floor copy. Still flat: slash, bite,
-  arrow, spit, gunshot, dirt clod, dynamite throw, vortex, teleport, summon, aura and melee whiffs.
+  when both ends are in a crawler's sight right now, otherwise it stays the fog-faded floor copy.
+  ⚔️ Melee and weapons in 3D (v.0510, GM pick), same file and same rules: slash = glowing swoosh round the target (cuts through at
+  `dmgImpactMs`' 260 ms), bite = toothed jaws that snap shut at 300 ms, arrow = a modelled arrow on a gentle arc that sticks in
+  and fades (a miss flies past), spit = green globs and a splat, gunshot = muzzle flash, smoke and a tracer bullet (shotgun
+  pellets spread from `v.gun.shot`, timings from 1464's GUN_FLASH / GUN_HIT), melee miss = a grey whiff with a glint.
+  Still flat: dirt clod, dynamite throw, vortex, teleport, summon, aura and ranged 'miss'.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.

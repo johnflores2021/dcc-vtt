@@ -95,8 +95,10 @@ rollCrawlerDamage = (orig => function () { // the choice's damage change is its 
 pushVfx = (orig => function (src, dst, opts = {}) {
   const r = state.roll, ch = r && r.ctx && r.ctx.choice, a = r && r.ctx && r.ctx.attack;
   if (ch && !opts.scale && a && opts.name === a.name) opts = { ...opts, scale: ch.scale };
-  const n0 = (state.vfxq || []).length, out = orig.call(this, src, dst, opts), q = state.vfxq || [];
-  if (q.length > n0 && opts.scale) q[q.length - 1].scale = opts.scale;
+  // v.0510 fix: find the new entry itself. Counting the queue missed it whenever old entries (over 4 s) were dropped as it was
+  // added, so a 3- or 6-Mana Magic Missile now and then drew normal-sized beams (and its scenario failed now and then).
+  const before = new Set(state.vfxq || []), out = orig.call(this, src, dst, opts), added = (state.vfxq || []).filter(e => !before.has(e));
+  if (added.length && opts.scale) added[added.length - 1].scale = opts.scale;
   return out;
 })(pushVfx);
 spawnVfx = (orig => function (ev) { orig.apply(this, arguments); const v = FXI[FXI.length - 1]; if (ev && v && v.id === ev.id) { v.scale = num(ev.scale, 1); if (ev.type === 'eyebeams') v.durationMs = Math.max(v.durationMs, 1300); } })(spawnVfx);

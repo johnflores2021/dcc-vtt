@@ -9,7 +9,8 @@
    anything timed to the animation (the hit landing, damage numbers) still lines up. On players' screens an effect is only built
    in 3D when its ends are in a crawler's sight right now; otherwise it stays the old flat floor copy, which the fog fades.
    Other kinds (slash, bite, arrow, spit, gunshot, dynamite throw, vortex, teleport, summon…) stay flat for now. */
-const V25M = { list: [], glow: null, unitCyl: null, dome: null, sphere: null, KINDS: new Set(['eyebeams', 'beam', 'lightning', 'projectile', 'burst', 'heal', 'shield']) };
+const V25M = { list: [], glow: null, unitCyl: null, dome: null, sphere: null, KINDS: new Set(['eyebeams', 'beam', 'lightning', 'projectile', 'burst', 'heal', 'shield',
+  'slash', 'bite', 'arrow', 'spit', 'gunshot', 'miss']) }; // v.0510: melee and weapons too (see the end of this file)
 function v25MGlow() {
   if (V25M.glow) return V25M.glow;
   const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -59,7 +60,8 @@ function v25MSeen(px, py) { // players: is this spot in a crawler's sight right 
 function v25MClaim(v) { // does the 3D board draw this one? decided once per effect
   if (v.v25 != null) return v.v25 && V25.on;
   if (!V25.on || !V25.T || !V25M.KINDS.has(v.vfxType)) return false;
-  if (v.isMiss && ['burst', 'heal', 'shield'].includes(v.vfxType)) return (v.v25 = false);
+  if (v.isMiss && ['burst', 'heal', 'shield'].includes(v.vfxType) && !v25MMelee(v)) return (v.v25 = false);
+  if (v.vfxType === 'miss' && !v25MMelee(v)) return (v.v25 = false); // a ranged 'miss' stays flat for now
   return (v.v25 = v25MSeen(v.sx, v.sy) && v25MSeen(v.dx, v.dy));
 }
 drawVfxInstances = (orig => function (ctx, gs, nowMs) { // the 2D board skips the ones 3D draws (so the floor copy doesn't double them)
@@ -74,11 +76,14 @@ function v25MBuild(v) {
   const T = V25.T; v25MGeo();
   const g = new T.Group(), col = v.vfxColor || (v.vfxType === 'heal' ? '#4ade80' : '#38bdf8'), s = num(v.scale, 1), span = num(v.dstSpan, 1);
   const A = v25MPoint(v.sx, v.sy, v.vfxType === 'eyebeams' ? 'eyes' : 'chest'), B = v25MPoint(v.dx, v.dy, 'chest');
-  if (v.isMiss) { // veer past the target (same offsets as 2D) and land a little beyond
+  const B0 = B.clone(); // v.0510: where the target really is (a gun's miss zips past it its own way)
+  if (v.isMiss && !v25MMelee(v)) { // veer past the target (same offsets as 2D) and land a little beyond
     const d = new T.Vector3(B.x - A.x, 0, B.z - A.z), L = d.length() || 1; d.divideScalar(L); const side = v.missSide || 1, perp = new T.Vector3(-d.z * side, 0, d.x * side);
     B.addScaledVector(perp, span * 0.5 * 1.15 + 0.35).addScaledVector(d, 0.85);
   }
-  const e = { v, g, A, B, col, s, span, parts: {} }, P = e.parts, dist = A.distanceTo(B);
+  const e = { v, g, A, B, B0, col, s, span, parts: {} }, P = e.parts, dist = A.distanceTo(B);
+  if (v25MMelee(v)) { v25MWeapon(e, true); V25.scene.add(g); V25M.list.push(e); return e; } // v.0510: a melee miss is a whiff, whatever the kind
+  if (v25MWeaponKinds.has(v.vfxType)) { v25MWeapon(e, false); V25.scene.add(g); V25M.list.push(e); return e; }
   const impact = (at, n, sp) => { P.flash = v25MSprite('#ffffff', 0); P.flash.position.copy(at); g.add(P.flash); P.ring = v25MSprite(col, 0); P.ring.position.copy(at); g.add(P.ring);
     P.sp = v25MSparks(col, n, at, sp, 0.6, 0.1 * Math.max(1, s * 0.8)); g.add(P.sp.pts); };
   switch (v.vfxType) {
@@ -119,6 +124,7 @@ function v25MStep(e, el) {
   const T = V25.T, v = e.v, P = e.parts, p = Math.min(1, el / v.durationMs), A = e.A, B = e.B, s = e.s, span = e.span;
   const fade = p < 0.15 ? p / 0.15 : 1 - Math.pow((p - 0.15) / 0.85, 1.6);
   const hitP = e.hitAt ? Math.max(0, (p - e.hitAt) / (1 - e.hitAt)) : 0, lerp = (k, out) => (out || new T.Vector3()).lerpVectors(A, B, k);
+  if (e.weapon) return e.weapon(p, el, fade, hitP);
   const doImpact = () => { if (!P.flash || p < e.hitAt) { if (P.flash) { P.flash.material.opacity = 0; P.ring.material.opacity = 0; P.sp.pts.visible = false; } return; }
     const k = Math.min(1, hitP * 2.2); P.flash.scale.setScalar((0.5 + 0.9 * k) * span * Math.max(1, s * 0.7)); P.flash.material.opacity = 1 - k;
     P.ring.scale.setScalar((0.6 + 1.6 * hitP) * span); P.ring.material.opacity = 0.8 * (1 - hitP); P.sp.pts.visible = true; P.sp.step(hitP * 0.55, 1 - hitP); };
@@ -185,3 +191,102 @@ function v25Spells(now) {
   }
 }
 v25PlayFrame = (orig => function (now) { orig.apply(this, arguments); try { v25Spells(now); } catch (e) { console.warn('2.5D spells', e); } })(v25PlayFrame);
+
+/* ---------- v.0510 (GM picked "Melee and arrows in 3D"): ⚔️ weapon effects built in 3D ----------
+   The same way as the spells above (same start, same length, same moment of the hit as the 2D drawing and `dmgImpactMs`):
+   🗡️ a slash is a glowing swoosh sweeping round the target, cutting through it at the moment the damage lands; 🦷 a bite is a
+   pair of toothed jaws that open and snap shut on the target; 🏹 an arrow is a real arrow (shaft, head, fletching) that flies
+   on a gentle arc, sticks in the target and fades (a miss flies past); 🤢 spit is a string of green globs that splat; 🔫 a
+   gunshot is a muzzle flash and smoke at the barrel, then a tracer bullet (a shotgun's pellets spread, each landing on its own);
+   a melee miss is a grey whiff that swings past with a glint. Look only. */
+const v25MWeaponKinds = new Set(['slash', 'bite', 'arrow', 'spit', 'gunshot']);
+function v25MMelee(v) { return !!(v.isMiss || v.vfxType === 'miss') && (v.vfxType === 'slash' || Math.hypot(v.dx - v.sx, v.dy - v.sy) <= num(v.gs, 70) * 1.45); }
+function v25MFacing(e, tilt) { // a group at the target, its local X along the attack, then tipped toward flat (the camera looks down)
+  const T = V25.T, d = new T.Vector3(e.B0.x - e.A.x, 0, e.B0.z - e.A.z); if (d.lengthSq() < 1e-6) d.set(0, 0, 1); d.normalize();
+  const yaw = new T.Group(); yaw.position.copy(e.B0); yaw.rotation.y = Math.atan2(-d.z, d.x); const o = new T.Group(); o.rotation.x = tilt; yaw.add(o); e.g.add(yaw); return o;
+}
+function v25MArcMesh(col, op) { const m = v25MMesh(new V25.T.BufferGeometry(), col, op); m.userData.arc = 1; return m; }
+function v25MArc(m, r0, r1, a, len) { if (m.geometry) m.geometry.dispose(); m.geometry = new V25.T.RingGeometry(r0, r1, 28, 1, a, Math.max(0.01, len)); }
+function v25MPlain(geo, col, op) { const m = new V25.T.Mesh(geo, new V25.T.MeshBasicMaterial({ color: col, transparent: true, opacity: op == null ? 1 : op, depthWrite: false, side: V25.T.DoubleSide })); m.renderOrder = 5; return m; }
+function v25MWeapon(e, whiff) {
+  const T = V25.T, v = e.v, P = e.parts, g = e.g, span = e.span, ty = v.vfxType;
+  const ms = n => Math.min(0.8, n / Math.max(1, v.durationMs)); // a hit moment given in milliseconds (dmgImpactMs), as a fraction
+  const flashAt = (at, col, n, sp) => { P.flash = v25MSprite('#ffffff', 0); P.flash.position.copy(at); g.add(P.flash); P.sp = v25MSparks(col, n, at, sp, 0.5, 0.08); g.add(P.sp.pts); };
+  const flashStep = (k, size) => { if (!P.flash) return; const on = k > 0; P.flash.visible = P.sp.pts.visible = on; if (!on) return;
+    P.flash.scale.setScalar((0.35 + 0.6 * Math.min(1, k * 2.5)) * size); P.flash.material.opacity = Math.max(0, 1 - k * 2.5); P.sp.step(k * 0.45, 1 - k); };
+  if (whiff) { // swings past: grey arc, a glint at its head, no hit
+    const o = v25MFacing(e, -Math.PI / 2 + 0.5), side = v.missSide || 1, R = 0.62 * span;
+    P.arc = v25MArcMesh('#cbd5e1', 0.6); P.glint = v25MSprite('#ffffff', 1); o.add(P.arc, P.glint);
+    e.weapon = (p, el, fade) => { const head = Math.PI + side * (1.3 - p * 2.6), len = 0.9 * (1 - p * 0.4), a = side > 0 ? head : head - len;
+      v25MArc(P.arc, R * 0.94, R * 1.06, a, len); P.arc.material.opacity = 0.65 * fade;
+      P.glint.position.set(Math.cos(head) * R, Math.sin(head) * R, 0.02); P.glint.scale.setScalar(0.22 * (1 - p * 0.5)); P.glint.material.opacity = fade; };
+    return;
+  }
+  if (ty === 'slash') {
+    const o = v25MFacing(e, -Math.PI / 2 + 0.55), R = 0.7 * span, hit = ms(260);
+    P.glow = v25MArcMesh(e.col, 0.4); P.core = v25MArcMesh('#ffffff', 0.95); o.add(P.glow, P.core); flashAt(e.B0, e.col, 14, 1.2);
+    e.weapon = (p, el) => { const k = Math.min(1, p / (hit * 2)), head = Math.PI + 1.5 - k * 3, len = 1.5 * (1 - 0.5 * k), op = p < hit * 2 ? 1 : Math.max(0, 1 - (p - hit * 2) / 0.25);
+      v25MArc(P.glow, R * 0.72, R * 1.12, head, len); v25MArc(P.core, R * 0.9, R * 0.98, head, len * 0.9);
+      P.glow.material.opacity = 0.45 * op; P.core.material.opacity = 0.95 * op; flashStep(p < hit ? 0 : (p - hit) / (1 - hit), span); };
+  } else if (ty === 'bite') {
+    const o = v25MFacing(e, -0.35), R = 0.58 * span, hit = ms(300), col = e.col === '#38bdf8' ? '#f43f5e' : e.col, cone = new T.ConeGeometry(0.045 * span, 0.15 * span, 6);
+    P.jaws = [1, -1].map(up => { const j = new T.Group(), a0 = up > 0 ? Math.PI / 2 + 0.25 : Math.PI + 0.06, len = Math.PI / 2 - 0.31;
+      j.add(v25MMesh(new T.RingGeometry(R - 0.035 * span, R + 0.035 * span, 18, 1, a0, len), col, 0.85));
+      for (let i = 0; i < 4; i++) { const a = a0 + len * (i + 0.5) / 4, t = v25MPlain(cone, '#f8fafc', 1); t.position.set(Math.cos(a) * (R - 0.06 * span), Math.sin(a) * (R - 0.06 * span), 0);
+        t.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(-Math.cos(a), -Math.sin(a), 0)); j.add(t); }
+      o.add(j); return { j, up }; });
+    flashAt(e.B0, col, 16, 1.1);
+    e.weapon = (p) => { const q = p / hit, open = p < hit ? Math.min(1, q / 0.6) * (q < 0.75 ? 1 : (1 - q) / 0.25) : 0, op = p < 0.1 ? p / 0.1 : p < hit ? 1 : Math.max(0, 1 - (p - hit) / 0.35);
+      for (const { j, up } of P.jaws) { j.rotation.z = -up * open * 0.75; j.traverse(x => { if (x.material) x.material.opacity = op; }); }
+      flashStep(p < hit ? 0 : (p - hit) / (1 - hit), span); };
+  } else if (ty === 'arrow') {
+    const arrow = new T.Group(), sh = v25MPlain(new T.CylinderGeometry(0.016, 0.016, 0.52, 6).rotateZ(-Math.PI / 2).translate(-0.2, 0, 0), '#8b5a2b');
+    const hd = v25MPlain(new T.ConeGeometry(0.042, 0.13, 8).rotateZ(-Math.PI / 2).translate(0.12, 0, 0), '#cbd5e1');
+    const f1 = v25MPlain(new T.PlaneGeometry(0.15, 0.06).translate(-0.39, 0, 0), '#e2e8f0', 0.95), f2 = f1.clone(); f2.material = f1.material.clone(); f2.rotation.x = Math.PI / 2;
+    arrow.add(sh, hd, f1, f2); arrow.scale.setScalar(Math.max(1.35, span)); g.add(arrow); P.arrow = arrow;
+    P.streak = v25MMesh(V25M.unitCyl, '#ffffff', 0.3); g.add(P.streak);
+    const A = e.A, B = e.B, dist = A.distanceTo(B), arc = Math.min(0.5, dist * 0.08), hit = 1 / 2.2;
+    const at = t => new T.Vector3().lerpVectors(A, B, t).setY(A.y + (B.y - A.y) * t + arc * Math.sin(Math.PI * t));
+    if (!v.isMiss) flashAt(B, '#e5e7eb', 10, 0.9);
+    e.weapon = (p) => { const k = Math.min(1, p / hit), pos = at(k), ahead = at(Math.min(1, k + 0.02)), back = at(Math.max(0, k - 0.02));
+      const dir = new T.Vector3().subVectors(ahead, back); if (dir.lengthSq() > 1e-8) arrow.quaternion.setFromUnitVectors(new T.Vector3(1, 0, 0), dir.normalize());
+      if (k >= 1 && !v.isMiss) pos.addScaledVector(dir, -0.12); // it sinks in a little
+      arrow.position.copy(pos); const op = p < 0.7 ? 1 : Math.max(0, 1 - (p - 0.7) / 0.3); arrow.traverse(x => { if (x.material) x.material.opacity = op * (x === f1 || x === f2 ? 0.95 : 1); });
+      P.streak.visible = k < 1; if (k < 1) v25MSpan(P.streak, at(Math.max(0, k - 0.15)), pos, 0.012); flashStep(p < hit ? 0 : (p - hit) / (1 - hit), 0.7 * span); };
+  } else if (ty === 'spit') {
+    const col = e.col === '#38bdf8' ? '#84cc16' : e.col, A = e.A, B = e.B, dist = A.distanceTo(B), arc = Math.min(0.6, dist * 0.1), hit = 1 / 2.1;
+    P.globs = []; for (let d = 0; d < 5; d++) { const m = v25MPlain(V25M.sphere || (v25MGeo(), V25M.sphere), d ? col : '#d9f99d', 0.85); m.scale.setScalar((0.09 - d * 0.012) * span); g.add(m); P.globs.push(m); }
+    P.splat = v25MPlain(new T.CircleGeometry(1, 20).rotateX(-Math.PI / 2), col, 0.6); P.splat.position.set(B.x, 0.025, B.z); g.add(P.splat);
+    if (!v.isMiss) flashAt(B, col, 16, 1.1);
+    e.weapon = (p, el) => { const k = Math.min(1, p / hit);
+      P.globs.forEach((m, d) => { const t = Math.max(0, k - d * 0.08); m.visible = t < 1 && k < 1; m.position.lerpVectors(A, B, t).setY(A.y + (B.y - A.y) * t + arc * Math.sin(Math.PI * t) + Math.sin(el / 40 + d * 2) * 0.03); });
+      const q = p < hit ? 0 : (p - hit) / (1 - hit); P.splat.visible = q > 0; P.splat.scale.setScalar((0.15 + 0.35 * Math.min(1, q * 3)) * span); P.splat.material.opacity = 0.6 * (1 - q);
+      flashStep(q, 0.8 * span); };
+  } else if (ty === 'gunshot') {
+    const G = v.gun || { pellets: [0], side: 1 }, FL = 0.16 * (G.shot ? 1.3 : 1), HIT = 0.42, A = e.A, B0 = e.B0;
+    const d = new T.Vector3(B0.x - A.x, 0, B0.z - A.z), L0 = d.length() || 1; d.divideScalar(L0);
+    const M = A.clone().addScaledVector(d, 0.48), reach = Math.max(0.3, L0 - 0.45 - 0.48);
+    P.flashS = v25MSprite('#ffb703', 0); P.flashW = v25MSprite('#fff6d5', 0); P.flashS.position.copy(M); P.flashW.position.copy(M); g.add(P.flashS, P.flashW);
+    P.smoke = Array.from({ length: 5 }, () => { const m = new T.Sprite(new T.SpriteMaterial({ map: v25MGlow(), color: '#9ca3af', transparent: true, opacity: 0, depthWrite: false })); m.renderOrder = 5;
+      m.userData.o = [(Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3, 0.6 + Math.random() * 0.6]; g.add(m); return m; });
+    const rot = (a) => new T.Vector3(d.x * Math.cos(a) - d.z * Math.sin(a), 0, d.x * Math.sin(a) + d.z * Math.cos(a)); // turned in the floor plane
+    const shots = G.shot ? G.shot.map(S => ({ dir: rot(S.off + (v.isMiss ? G.side * 0.28 : 0)), L: reach * (v.isMiss ? S.far + 0.45 : S.far), sp: S.sp }))
+      : [{ dir: rot(v.isMiss ? G.side * 0.09 : 0), L: reach, sp: 1 }];
+    for (const S of shots) { S.b = v25MSprite('#fff3c4', 1); S.t = v25MMesh(V25M.unitCyl, '#ffe8a8', 0.8); g.add(S.b, S.t);
+      if (!v.isMiss) { S.f = v25MSprite('#ffe08a', 0); S.f.position.copy(M).addScaledVector(S.dir, S.L); g.add(S.f); } }
+    if (!v.isMiss && !G.shot) flashAt(B0.clone().addScaledVector(d, -0.4), '#ffd166', 12, 1.3);
+    e.weapon = (p) => {
+      const kf = p / FL; P.flashS.visible = P.flashW.visible = kf < 1;
+      if (kf < 1) { const r = (0.18 + 0.3 * Math.sin(Math.min(1, kf * 1.6) * Math.PI / 2)) * (G.shot ? 1.45 : 1) * 2.2; P.flashS.scale.setScalar(r); P.flashW.scale.setScalar(r * 0.5); P.flashS.material.opacity = P.flashW.material.opacity = 1 - kf * kf; }
+      P.smoke.forEach(m => { const k = Math.min(1, p / 0.9), [ox, oz, s] = m.userData.o; m.visible = k < 1; m.position.set(M.x + ox, M.y + 0.35 * k, M.z + oz).addScaledVector(d, 0.1 * k);
+        m.scale.setScalar(0.3 * s * (1 + k * 1.4)); m.material.opacity = 0.35 * (1 - k); });
+      for (const S of shots) {
+        const t0 = FL * 0.35, t1 = t0 + (HIT - t0) / S.sp, k = (p - t0) / (t1 - t0), over = v.isMiss ? Math.max(0, (p - t1) / 0.3) : 0;
+        const fly = k >= 0 && (k < 1 || (v.isMiss && over < 1)); S.b.visible = S.t.visible = fly;
+        if (fly) { const dd = S.L * Math.min(1, k) + (v.isMiss ? 2.2 * over : 0), pos = M.clone().addScaledVector(S.dir, dd), tail = pos.clone().addScaledVector(S.dir, -Math.min(dd, G.shot ? 0.45 : 0.85)); // the streak starts at the barrel
+          S.b.position.copy(pos); S.b.scale.setScalar(G.shot ? 0.08 : 0.12); v25MSpan(S.t, tail, pos, G.shot ? 0.01 : 0.016); const op = v.isMiss && over > 0 ? 1 - over : 1; S.b.material.opacity = op; S.t.material.opacity = 0.75 * op; }
+        if (S.f) { const q = (p - t1) / 0.22; S.f.visible = q > 0 && q < 1; if (S.f.visible) { S.f.scale.setScalar(0.3 * (1 + q)); S.f.material.opacity = 1 - q; } }
+      }
+      flashStep(p < HIT ? 0 : (p - HIT) / (1 - HIT), 0.8 * span); };
+  }
+}
