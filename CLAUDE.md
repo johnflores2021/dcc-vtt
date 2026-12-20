@@ -413,6 +413,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   First one: The Bar Render (Claude's match for the GM's sheet of an old man with a molotov and a beer; rename the folder if it's
   meant for another boss). No Python on the GM's PC that day, so it was cut in the browser with the same magenta keying as
   `cut_figure.py`; source `assets/skin/source/gemini-bar-render.webp` (3×3 labelled grid: N NE E / SE S SW / W NW TOP-DOWN).
+  🎆 Combat effects in 3D, first pass (v.0507, GM: "start moving stuff over and we can refine it over time"): `1580-board-25d-fx.js`
+  shows the 2D effects in 3D as they are, nicer 3D versions to come one at a time. The 2D effect canvases (`#bloodLayer`, `#fxUnder`,
+  `#bloodSpray`, `#fxOver`: blood, spell zones, buff auras, trails, hit bursts, the dynamite throw) are copied onto one picture
+  on the 3D floor (~30 times a second only while something plays; fog-faded for players); damage numbers rise above the 3D
+  figure's head; a hit shakes the figure and flashes it red; a death bursts into shards with a ring and a soft glow. Not moved
+  yet: the 2D board's SVG overlay (explosion areas, declaration ghosts, the orb), elevation lift.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.
