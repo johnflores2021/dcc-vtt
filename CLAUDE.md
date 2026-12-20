@@ -394,7 +394,13 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   `deckMove` request, checked by the GM side), never its own rules. GM: Shift+click or right-click = target, Alt+click = place
   anyway, a Mob picked up in Declare plans its move. Deck: tap your crawler then a square; tap anyone else to inspect. TV: view only.
   The move area is the 2D drawing (`moveFieldDraw`) on a canvas laid on the 3D floor, faded by the fog on players' screens.
-  Rings: cyan picked up, gold selected, orange target (deck: orange = inspected). Next parts: doors, attacks/targets, combat effects.
+  Rings: cyan picked up, gold selected, orange target (deck: orange = inspected). Next parts: attacks/targets, combat effects.
+  🚪 Doors in 3D (v.0504, GM pick): a click on a closed door's panel (or the stone over it), or on the floor of an open doorway
+  when no token is picked up, is handed to that door's 2D icon (`#doorMarks .doorMk`, still on the page) as the same mouse
+  event, so every door layer runs unchanged: GM left-click opens/closes, GM right-click opens the door settings; a deck tap opens
+  the deck's door menu (reach, Step 4 and Action checks; the GM side checks the request). A token standing in front of a door is
+  picked first. Hand cursor and the door icon's tooltip over doors. Fixed with it: the 3D doors' rebuild key counted the kind's
+  length ('door' and 'open' are both 4), so opened doors stayed drawn shut in 3D since v.0480.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.

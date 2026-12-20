@@ -230,7 +230,17 @@ function v25Blob(w, d, y) { // a soft round contact shadow lying flat, w by d sq
   const m = new T.Mesh(V25.blobGeo, v25Grad().blobMat); m.scale.set(w, 1, d); m.position.y = y || 0.004; m.renderOrder = 1; return m;
 }
 // ----- walls (maps without a rock grid) and doors (every map) -----
-function v25WallsKey(geomOnly) { let h = (state.walls || []).length; for (const w of state.walls || []) { for (let i = 0; i < 4; i++) h = (h * 31 + Math.round(num(w[i]) * 16)) | 0; h = (h * 31 + String(w[4] || '').length + (doorBroken(w) ? 7 : 0)) | 0; } return geomOnly ? String(h) : h + '|' + !!V25.hasRock; }
+// v.0504: the doors' key counts each wall's kind by its letters; it used the length, and 'door' and 'open' are both 4, so an
+// opened door stayed drawn shut in 3D. The rock's key (geomOnly) still ignores open/shut, as before: rock doesn't change with a door.
+function v25WallsKey(geomOnly) {
+  let h = (state.walls || []).length;
+  for (const w of state.walls || []) {
+    for (let i = 0; i < 4; i++) h = (h * 31 + Math.round(num(w[i]) * 16)) | 0;
+    const k = String(w[4] || ''); if (geomOnly) h = (h * 31 + k.length) | 0; else for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    h = (h * 31 + (doorBroken(w) ? 7 : 0)) | 0;
+  }
+  return geomOnly ? String(h) : h + '|' + !!V25.hasRock;
+}
 function v25Walls() {
   const T = V25.T, key = v25WallsKey(); if (key === V25.wallKey) return; V25.wallKey = key;
   if (V25.walls) { V25.scene.remove(V25.walls); V25.walls.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
@@ -241,13 +251,13 @@ function v25Walls() {
   for (const w of state.walls || []) {
     const k = w[4], dx = num(w[2]) - num(w[0]), dz = num(w[3]) - num(w[1]), len = Math.hypot(dx, dz); if (len < 0.01) continue;
     let h = 0, th = 0.2, mat = wallMat;
-    if (k === 'door') { if (doorBroken(w)) continue; h = 0.92; th = 0.12; mat = doorMats(len); if (V25.hasRock) grp.add(v25Lintel(w, len)); } // v.0501: doors keep their height; stone above
+    if (k === 'door') { if (doorBroken(w)) continue; h = 0.92; th = 0.12; mat = doorMats(len); if (V25.hasRock) { const l = v25Lintel(w, len); l.userData.door = w; grp.add(l); } } // v.0501: doors keep their height; stone above (v.0504: both clickable, 1579)
     else if (k === 'wall') { if (V25.hasRock) continue; h = V25_H; }
     else if (k === 'window') { if (V25.hasRock) continue; h = 0.4; }
     else continue; // open doors, sight-only lines
     const b = new T.Mesh(new T.BoxGeometry(len + (k === 'door' ? -0.04 : th), h, th), mat);
     b.position.set((num(w[0]) + num(w[2])) / 2, h / 2, (num(w[1]) + num(w[3])) / 2); b.rotation.y = -Math.atan2(dz, dx);
-    b.castShadow = true; b.receiveShadow = true; grp.add(b);
+    b.castShadow = true; b.receiveShadow = true; if (k === 'door') b.userData.door = w; grp.add(b);
   }
   V25.scene.add(grp); V25.walls = grp; V25.shadowsDirty = true;
 }

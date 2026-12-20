@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0503</title>
+<title>DCC VTT — Combat Core v.0504</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -28146,7 +28146,17 @@ function v25Blob(w, d, y) { // a soft round contact shadow lying flat, w by d sq
   const m = new T.Mesh(V25.blobGeo, v25Grad().blobMat); m.scale.set(w, 1, d); m.position.y = y || 0.004; m.renderOrder = 1; return m;
 }
 // ----- walls (maps without a rock grid) and doors (every map) -----
-function v25WallsKey(geomOnly) { let h = (state.walls || []).length; for (const w of state.walls || []) { for (let i = 0; i < 4; i++) h = (h * 31 + Math.round(num(w[i]) * 16)) | 0; h = (h * 31 + String(w[4] || '').length + (doorBroken(w) ? 7 : 0)) | 0; } return geomOnly ? String(h) : h + '|' + !!V25.hasRock; }
+// v.0504: the doors' key counts each wall's kind by its letters; it used the length, and 'door' and 'open' are both 4, so an
+// opened door stayed drawn shut in 3D. The rock's key (geomOnly) still ignores open/shut, as before: rock doesn't change with a door.
+function v25WallsKey(geomOnly) {
+  let h = (state.walls || []).length;
+  for (const w of state.walls || []) {
+    for (let i = 0; i < 4; i++) h = (h * 31 + Math.round(num(w[i]) * 16)) | 0;
+    const k = String(w[4] || ''); if (geomOnly) h = (h * 31 + k.length) | 0; else for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    h = (h * 31 + (doorBroken(w) ? 7 : 0)) | 0;
+  }
+  return geomOnly ? String(h) : h + '|' + !!V25.hasRock;
+}
 function v25Walls() {
   const T = V25.T, key = v25WallsKey(); if (key === V25.wallKey) return; V25.wallKey = key;
   if (V25.walls) { V25.scene.remove(V25.walls); V25.walls.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
@@ -28157,13 +28167,13 @@ function v25Walls() {
   for (const w of state.walls || []) {
     const k = w[4], dx = num(w[2]) - num(w[0]), dz = num(w[3]) - num(w[1]), len = Math.hypot(dx, dz); if (len < 0.01) continue;
     let h = 0, th = 0.2, mat = wallMat;
-    if (k === 'door') { if (doorBroken(w)) continue; h = 0.92; th = 0.12; mat = doorMats(len); if (V25.hasRock) grp.add(v25Lintel(w, len)); } // v.0501: doors keep their height; stone above
+    if (k === 'door') { if (doorBroken(w)) continue; h = 0.92; th = 0.12; mat = doorMats(len); if (V25.hasRock) { const l = v25Lintel(w, len); l.userData.door = w; grp.add(l); } } // v.0501: doors keep their height; stone above (v.0504: both clickable, 1579)
     else if (k === 'wall') { if (V25.hasRock) continue; h = V25_H; }
     else if (k === 'window') { if (V25.hasRock) continue; h = 0.4; }
     else continue; // open doors, sight-only lines
     const b = new T.Mesh(new T.BoxGeometry(len + (k === 'door' ? -0.04 : th), h, th), mat);
     b.position.set((num(w[0]) + num(w[2])) / 2, h / 2, (num(w[1]) + num(w[3])) / 2); b.rotation.y = -Math.atan2(dz, dx);
-    b.castShadow = true; b.receiveShadow = true; grp.add(b);
+    b.castShadow = true; b.receiveShadow = true; if (k === 'door') b.userData.door = w; grp.add(b);
   }
   V25.scene.add(grp); V25.walls = grp; V25.shadowsDirty = true;
 }
@@ -29002,10 +29012,47 @@ function v25PickAt(e) { // what's under the pointer: the token (its base or figu
   for (const [tid, o] of V25.toks) { // only the base and the figure count (the soft shadow round a token reaches into the next squares)
     for (const h of ray.intersectObjects([o.g.children[0], o.sp], false)) if (h.distance < best) { best = h.distance; id = tid; }
   }
+  // v.0504: a closed door's panel (or the stone over it) under the pointer, unless a token or rock is nearer
+  let door = null; const solid = [V25.walls, V25.rock, V25.wallFaces].filter(Boolean);
+  for (const h of ray.intersectObjects(solid, true)) { if (h.distance >= best) break; door = h.object.userData.door || null; best = h.distance; break; }
+  if (door) id = '';
   const o = ray.ray.origin, d = ray.ray.direction; let pt = null;
   if (d.y < -1e-4) { const k = -o.y / d.y; pt = { x: o.x + d.x * k, y: o.z + d.z * k }; }
-  return { id, pt };
+  return { id, pt, door };
 }
+/* ---------- v.0504 (GM picked "Doors in 3D"): doors work in the 3D view ----------
+   A click on a door in 3D is handed to that door's own icon on the 2D board (still on the page, just hidden), as the same
+   mouse event. So everything the door icon does happens, through the very same code and every layer on it: GM left-click
+   opens or closes it, GM right-click opens its settings (lock, thick, barricade, smashed-door repair, act for a crawler at it);
+   a deck tap opens the deck's door menu (open, close, listen, peek, bash, barricade… whatever that crawler can do there), with
+   the reach, Step 4 and Action checks it always had, and the GM side checking the request. Nothing about doors is decided here.
+   Closed doors: click the panel (or the stone over it). Open doorways have no panel, so a click on the floor of the doorway
+   (within about a third of a square of the door line) counts, unless a token is picked up (then the floor means "move there").
+   The pointer turns into a hand over doors and tokens, and the door icon's tooltip shows. */
+function v25DoorEl(w) { // the 2D board's icon for this door, if this screen has one (players get none for a smashed door)
+  if (!w) return null; const k = [w[0], w[1], w[2], w[3]].join(',');
+  return document.querySelector(`#doorMarks .doorMk[data-door="${CSS.escape(k)}"]`);
+}
+function v25DoorNear(pt) { // an open doorway whose door line the floor point is on
+  if (!pt) return null; let best = null, bd = 0.34;
+  for (const w of state.walls || []) {
+    if (w[4] !== 'open' && w[4] !== 'door') continue;
+    const ax = num(w[0]), ay = num(w[1]), bx = num(w[2]), by = num(w[3]), dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
+    const s = clamp(((pt.x - ax) * dx + (pt.y - ay) * dy) / L, 0, 1), d = Math.hypot(pt.x - ax - s * dx, pt.y - ay - s * dy);
+    if (d < bd) { bd = d; best = w; }
+  }
+  return best;
+}
+function v25DoorClick(w, e, right) { // hand the click to the door's 2D icon
+  const el = v25DoorEl(w); if (!el) return false;
+  const o = { bubbles: true, cancelable: true, composed: true, button: right ? 2 : 0, buttons: 0, clientX: e.clientX, clientY: e.clientY,
+    shiftKey: e.shiftKey, altKey: e.altKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, pointerId: 25025, pointerType: e.pointerType || 'mouse', isPrimary: true };
+  v25Drop();
+  if (right) el.dispatchEvent(new MouseEvent('contextmenu', o));
+  else { el.dispatchEvent(new PointerEvent('pointerdown', o)); el.dispatchEvent(new PointerEvent('pointerup', o)); } // the up lets the deck's touch tracking forget this press
+  V25.dirty = true; return true;
+}
+function v25DoorAt(p) { return p.door || (!V25P.lift && !p.id ? v25DoorNear(p.pt) : null); }
 function v25Dest(t, pt) { // the square a token of its size lands on with its middle at pt (as cellForMove on the 2D board)
   if (!t || !pt) return null; const sz = Math.max(1, num(t.size, 1)), m = state.map;
   const x = Math.floor(pt.x - sz / 2 + 0.5), y = Math.floor(pt.y - sz / 2 + 0.5);
@@ -29023,6 +29070,7 @@ function v25Drop() { if (!V25P.lift) return; V25P.lift = ''; V25P.hover = null; 
 function v25Click(e, right) {
   if (IS_PLAYER && !IS_DECK) return; // the TV is a view
   const p = v25PickAt(e);
+  { const w = v25DoorAt(p); if (w && v25DoorClick(w, e, right && !IS_DECK)) return; } // v.0504: doors
   if (IS_DECK) return v25DeckClick(e, p);
   const t = p.id && tok(p.id);
   if (t) {
@@ -29077,6 +29125,11 @@ function v25Bind() { // pointer handling on the 3D canvas, next to the camera co
     if (e.button === 0 || e.button === 2) try { v25Click(e, e.button === 2); } catch (er) { console.warn('2.5D click', er); }
   });
   cv.addEventListener('pointermove', e => {
+    if (!e.buttons && !(IS_PLAYER && !IS_DECK)) { // v.0504: a hand over tokens and doors, and the door's tooltip (once per frame at most)
+      V25P.pe = e; if (!V25P.peq) V25P.peq = requestAnimationFrame(() => { V25P.peq = 0; const ev = V25P.pe; if (!ev || !V25.on) return;
+        const p = v25PickAt(ev), w = v25DoorAt(p), el = w && v25DoorEl(w), tip = el ? el.title || '🚪 Door' : '';
+        cv.style.cursor = p.id || el ? 'pointer' : ''; if (cv.title !== tip) cv.title = tip; });
+    }
     if (!V25P.lift || e.buttons) return;
     const t = tok(V25P.lift), h = v25Dest(t, v25PickAt(e).pt), k = h ? h.x + ',' + h.y : '';
     if (k !== (V25P.hover ? V25P.hover.x + ',' + V25P.hover.y : '')) { V25P.hover = h; V25.dirty = true; }
@@ -29158,7 +29211,7 @@ function v25PlayFrame(now) { // called by the 3D loop every frame
   v25Bind(); v25MoveArea(now); v25Marks(now);
 }
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0503';
+const APP_VERSION = 'v.0504';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
