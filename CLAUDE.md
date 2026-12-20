@@ -297,7 +297,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   card with Three.js (`assets/vendor/three`, MIT). Shift+D or ⚙️ Toggles → 🧊 2.5D board switches the screen you're on (remembered per
   device, so a TV window on the same PC follows). It's a second way of drawing the same state, never a second set of rules:
   map picture as the floor, rock raised as blocks, closed doors as panels, tokens as standing miniatures that glide, torches as
-  flickering lights with shadows. For now it's view-only: every action still happens on the 2D board.
+  flickering lights with shadows. Since v.0503 tokens can be selected and moved in 3D (below); every other action still happens
+  on the 2D board or the side panels.
   v.0477 (GM): rock is found from the map's real walls (a fill from the tokens and start spots that never crosses a wall; what it
   can't reach is rock), never by re-running the generator (old or hand-edited maps didn't match and buried tokens); maps whose
   walls aren't on grid lines get raised wall lines instead. Fog on players' screens is soft shading by square (`v25Vis`: unexplored
@@ -386,6 +387,14 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   full anisotropic filtering. Each is a ⚙️ Toggles switch per device, on by default (✨ costs speed on weak laptops).
   v.0502 (GM: the cutaway looked super weird, skip it for now): 🔪 wall cutaway starts OFF on every screen (new key `dccvtt.cut25d2`);
   the code and switch stay. Walls stay 1.5 high.
+  🖱️ Playable 3D, part one (v.0503, GM picked "make the 3D board playable" as the next step): select and move in 3D
+  (`1579-board-25d-play.js`). Only a still click counts (a drag still turns/slides the camera). Click a token: selected as on the
+  2D board, and picked up (pulsing cyan ring) if it may move now; a cyan square follows the pointer; click a square to move there.
+  A 3D move runs the 2D drop code itself (GM: `endPointer` → `moveRules`, Actions, spotting, travel time; deck: the same
+  `deckMove` request, checked by the GM side), never its own rules. GM: Shift+click or right-click = target, Alt+click = place
+  anyway, a Mob picked up in Declare plans its move. Deck: tap your crawler then a square; tap anyone else to inspect. TV: view only.
+  The move area is the 2D drawing (`moveFieldDraw`) on a canvas laid on the 3D floor, faded by the fog on players' screens.
+  Rings: cyan picked up, gold selected, orange target (deck: orange = inspected). Next parts: doors, attacks/targets, combat effects.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.

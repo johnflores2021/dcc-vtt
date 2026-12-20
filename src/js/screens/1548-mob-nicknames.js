@@ -49,7 +49,9 @@ renderDock = (orig => function () {
   const r = orig.apply(this, arguments);
   document.querySelectorAll('#dock .dk-card[data-tok]').forEach(el => {
     const t = state.tokens.find(o => o.id === el.dataset.tok), b = el.querySelector('.dk-body > b');
-    if (t && b && mobGetsNick(t)) { b.innerHTML = mobNameStack(t, 'dk'); el.title = `${mobTypeOf(t)} · ${mobNick(t)}` + el.title.slice(t.name.length); }
+    // v.0503: the card stays on screen between redraws (patchHTML), so the title is rebuilt from its fixed tail; slicing off the
+    // name length stacked " · Ike" onto it at every redraw
+    if (t && b && mobGetsNick(t)) { b.innerHTML = mobNameStack(t, 'dk'); const i = el.title.search(/ \(hidden| — /); el.title = `${mobTypeOf(t)} · ${mobNick(t)}` + (i < 0 ? '' : el.title.slice(i)); }
   });
   return r;
 })(renderDock);

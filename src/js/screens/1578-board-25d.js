@@ -30,7 +30,7 @@ function v25Tex(url, rep) { // cached textures
 function v25Build() {
   const T = V25.T, wrapEl = $('#wrap');
   V25.el = document.createElement('div'); V25.el.id = 'board25d';
-  V25.el.innerHTML = '<div class="b25Note">🧊 2.5D test view · drag to turn, right-drag to slide, wheel to zoom · <b>Shift+D</b> back to 2D</div>';
+  V25.el.innerHTML = '<div class="b25Note">🧊 2.5D · click a token to pick it up, click a square to move · drag to turn, right-drag to slide, wheel to zoom · <b>Shift+D</b> 2D</div>'; // v.0503
   wrapEl.appendChild(V25.el);
   // v.0477 (GM: the camera stuck to the mouse): the 2D board below listens for drags on its frame and grabbed the mouse for its own
   // pan, so the 3D view never heard the button go up. Its mouse and wheel events now stop here.
@@ -1012,7 +1012,7 @@ function v25Frame(now) {
   const dt = Math.min(0.1, (now - (v25Last || now)) / 1000); v25Last = now;
   if (now - v25SyncAt > 120) { v25SyncAt = now; // the slower-changing parts, a few times a second
     try { v25Floor(); v25Rock(); v25Walls(); v25Fog(); v25Smoke(); v25Lights(); v25Objects(); } catch (e) { console.warn('2.5D sync', e); } }
-  try { v25Tokens(dt); } catch (e) { console.warn('2.5D tokens', e); }
+  try { v25Tokens(dt); v25PlayFrame(now); } catch (e) { console.warn('2.5D tokens', e); } // v.0503: selecting and moving (1579)
   if (!V25.fitted && num(state.map.cols)) v25Fit();
   for (const o of V25.lights) { // flicker: a few slow waves, no strobing
     const s = o.seed, t = now / 1000; o.l.intensity = o.base * (o.fx === 'flicker' ? 0.82 + 0.1 * Math.sin(t * 7.3 + s) + 0.06 * Math.sin(t * 13.1 + s * 2) + 0.04 * Math.sin(t * 23.7 + s * 3) : 1);
