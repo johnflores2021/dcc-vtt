@@ -339,6 +339,11 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   v.0491 (GM: the painted floor shadow under the feet looks meh): the cutter drops it (the key colour darkened, in the bottom of each
   view; all round the top-down view). The whole party has figures: Cody (mage), Alyssa (winged paladin), Frank (swamp gunslinger),
   David Rang (rogue, folder `david`), Donny (forest ranger). Sheets: 8 in a row on flat magenta, optional TOP-DOWN below.
+  v.0515 (GM: more accurate crawler sprites, one at a time): figures are being redone to show each crawler's current equipped gear
+  from `crawlers/roster.json` over street clothes. Cody first: Wizard Cloak (grey, hood down), Sword Cane in staff form, tragus clamp;
+  T-shirt, jeans, sneakers (source `assets/skin/source/gemini-cody-v2.webp`). Cut in the browser like `cut_figure.py --8` (no
+  Python that day), plus a stronger magenta clean-up: any magenta-tinted pixel in the figure is pulled toward grey (fine for
+  figures with no purple of their own; ask for no purple/pink in the prompt).
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,
