@@ -417,8 +417,13 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   shows the 2D effects in 3D as they are, nicer 3D versions to come one at a time. The 2D effect canvases (`#bloodLayer`, `#fxUnder`,
   `#bloodSpray`, `#fxOver`: blood, spell zones, buff auras, trails, hit bursts, the dynamite throw) are copied onto one picture
   on the 3D floor (~30 times a second only while something plays; fog-faded for players); damage numbers rise above the 3D
-  figure's head; a hit shakes the figure and flashes it red; a death bursts into shards with a ring and a soft glow. Not moved
-  yet: the 2D board's SVG overlay (explosion areas, declaration ghosts, the orb), elevation lift.
+  figure's head; a hit shakes the figure and flashes it red; a death bursts into shards with a ring and a soft glow.
+  v.0508 (GM pick: explosion and plan markers): the 2D board's `#overlay` picture (throw range, blast / splash squares, Mob
+  declaration ghosts, paths, area templates, attack lines and name tags, selection line, unseen-attacker ghosts, orb and
+  Puddle Jumper marks) is turned into an image whenever it changes and drawn on top of the same floor picture: same filtering
+  as 2D, so players get no more. Left out: 1408's `.aimLine` (3D draws its own) and the GM's wall/light outlines (`geomSVG`,
+  wrapped in `.v25geom`; the real walls show). A bang's blast area fades like 2D's (redrawn ~12 times a second while it fades);
+  other 2D pulsing doesn't carry over. Not moved yet: elevation lift (markers lie at floor level).
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.

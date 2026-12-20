@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0507</title>
+<title>DCC VTT — Combat Core v.0508</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -29296,13 +29296,43 @@ function v25PlayFrame(now) { // called by the 3D loop every frame
    • A hit (`juiceHit`: Health went down) shakes the 3D figure and flashes it red.
    • A death (`juiceDie`) bursts into glowing shards with a ring on the floor, in the token's colour (red for Mobs).
    Animations off (⚙️ Toggles, `state.fxOff`) skips shake and shards, as in 2D. */
-const V25X = { cv: null, tex: null, mesh: null, key: '', at: 0, live: 0, floats: [], shakes: new Map(), bursts: [], layer: null };
+const V25X = { cv: null, tex: null, mesh: null, key: '', at: 0, live: 0, floats: [], shakes: new Map(), bursts: [], layer: null, ov: { img: null, seq: 0, src: null, dirty: true, obs: null } };
+/* ---------- v.0508 (GM picked "explosion and plan markers" as the next thing to move over): the 2D board's marker layer in 3D ----------
+   Everything the 2D board draws into its `#overlay` picture now shows on the 3D floor too: 💣 the throw range and blast /
+   splash squares while aiming and after a bang, the Mobs' declared plans (move ghosts with their dashed path, area templates,
+   attack lines and name tags), the GM's selection line and distance, unseen-attacker ghosts and pings on players' screens,
+   the 💡 orb and 🌀 Puddle Jumper markers. It is the same picture the 2D board already filtered for this screen (players get
+   no more than in 2D), turned into an image whenever it changes and laid on the floor under the fog fade. Aim lines (1408's
+   `.aimLine`) are left out: 3D draws its own. Still pictures for now: the 2D markers' pulsing doesn't carry over. */
+function v25FxOverlay() {
+  const O = V25X.ov, svg = document.getElementById('overlay'); if (!svg) return;
+  if (O.src !== svg) { // watch the layer: it's redrawn by renderBoard and several later layers
+    if (O.obs) O.obs.disconnect(); O.src = svg; O.dirty = true;
+    O.obs = new MutationObserver(() => { O.dirty = true; }); O.obs.observe(svg, { childList: true, subtree: true, attributes: true, characterData: true });
+  }
+  if (!O.dirty) return; O.dirty = false;
+  const W = num(svg.getAttribute('width')), H = num(svg.getAttribute('height')), seq = ++O.seq;
+  const cl = svg.cloneNode(true); cl.querySelectorAll('.aimLine, .v25geom').forEach(e => e.remove());
+  if (!W || !H || !cl.childElementCount) { O.img = null; return; }
+  // the blast area fades out after a bang (a CSS animation in 2D, which a still picture can't play): redrawn ~12 times a second
+  const fade = cl.querySelector('.expArea[style*="expFade"]'), b = state.boom;
+  if (fade && b) { const p = (Date.now() - b.t) / 3200; fade.removeAttribute('style'); fade.setAttribute('opacity', Math.max(0, 1 - p * p).toFixed(2));
+    if (p < 1) setTimeout(() => { O.dirty = true; V25.dirty = true; }, 80); }
+  cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); cl.removeAttribute('style'); cl.removeAttribute('class');
+  const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(cl)], { type: 'image/svg+xml' })), img = new Image();
+  img.onload = () => { URL.revokeObjectURL(url); if (seq !== O.seq) return; O.img = img; V25X.key = ''; /* redraw the floor picture with it */ V25.dirty = true; };
+  img.onerror = () => { URL.revokeObjectURL(url); };
+  img.src = url;
+}
+// the GM's wall / light outlines (geomSVG) stay off the 3D floor: the real walls and torches show there
+geomSVG = (orig => function () { const s = orig.apply(this, arguments); return s ? `<g class="v25geom">${s}</g>` : s; })(geomSVG);
 // ----- the floor picture -----
 function v25FxFloor(now) {
   const T = V25.T, m = state.map, cols = num(m.cols), rows = num(m.rows), c = num(m.cell, 70) || 70; if (!cols || !rows) return;
   let busy = false; try { busy = fxNeedsLoop() || !!fxRaf || (typeof SPRAY !== 'undefined' && SPRAY.length > 0); } catch (e) {}
   let bs = ''; try { bs = bloodSig; } catch (e) {}
-  const key = [cols, rows, c, num(m.offX), num(m.offY), bs].join('|'), changed = key !== V25X.key;
+  v25FxOverlay();
+  const key = [cols, rows, c, num(m.offX), num(m.offY), bs, V25X.ov.seq].join('|'), changed = key !== V25X.key;
   if (!busy && !changed && !V25X.live) return;
   if (!changed && now - V25X.at < 33) return; // about 30 times a second while something moves
   V25X.live = busy || changed ? 3 : V25X.live - 1; // a few more draws once it stops, so the last frame of an effect is cleared
@@ -29314,6 +29344,7 @@ function v25FxFloor(now) {
   g.setTransform(k / c, 0, 0, k / c, -num(m.offX) * k / c, -num(m.offY) * k / c);
   let any = false;
   for (const id of ['bloodLayer', 'fxUnder', 'bloodSpray', 'fxOver']) { const s = document.getElementById(id); if (s && s.width && s.height) { g.drawImage(s, 0, 0); any = true; } }
+  if (V25X.ov.img) { g.drawImage(V25X.ov.img, 0, 0); any = true; } // v.0508: the 2D board's markers on top, as in 2D
   g.setTransform(1, 0, 0, 1, 0, 0);
   if (!any) { if (V25X.mesh) V25X.mesh.visible = false; return; }
   if (fresh || !V25X.mesh) {
@@ -29430,7 +29461,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #v25Floats .floatTxt { position: absolute }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0507';
+const APP_VERSION = 'v.0508';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
