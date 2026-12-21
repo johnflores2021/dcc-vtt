@@ -350,6 +350,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   takes the key's share out of red and blue (so a red cloak keeps its colour), and the floor-shadow remover only takes strongly
   magenta pixels (light sneakers with a pink cast were being cut away). Use these refined rules for the next crawlers:
   `tools/cut_figure_browser.js` (how to run it is in its header).
+  v.0517: Frank redone the same way (cut with that tool): Acruba Bush Hat (croc-tooth band), Croc Skin Bandolier, Flintlock of
+  the Gator (croc-jaw muzzle, right hand), Flintlock of the Deathroll (twisted dark barrel, left hand), Hawaiian shirt, cargo
+  shorts, hiking boots; the old sheet's long rifle is gone (he doesn't own one). Source `gemini-frank-v2.webp`.
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,
