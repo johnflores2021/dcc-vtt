@@ -339,6 +339,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   v.0491 (GM: the painted floor shadow under the feet looks meh): the cutter drops it (the key colour darkened, in the bottom of each
   view; all round the top-down view). The whole party has figures: Cody (mage), Alyssa (winged paladin), Frank (swamp gunslinger),
   David Rang (rogue, folder `david`), Donny (forest ranger). Sheets: 8 in a row on flat magenta, optional TOP-DOWN below.
+  v.0518 (GM: that sheet was Karl, David had no picture): the `david` folder is now `karl` (a crawler named Karl gets it); David
+  Rang shows his portrait card until his own sheet comes.
   v.0515 (GM: more accurate crawler sprites, one at a time): figures are being redone to show each crawler's current equipped gear
   from `crawlers/roster.json` over street clothes. Cody first: Wizard Cloak (grey, hood down), Sword Cane in staff form, tragus clamp;
   T-shirt, jeans, sneakers (source `assets/skin/source/gemini-cody-v2.webp`). Cut in the browser like `cut_figure.py --8` (no
