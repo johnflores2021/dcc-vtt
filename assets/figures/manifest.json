@@ -89,5 +89,18 @@
    "sw",
    "top"
   ]
+ },
+ "barflie": {
+  "views": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n",
+   "nw",
+   "w",
+   "sw",
+   "top"
+  ]
  }
 }

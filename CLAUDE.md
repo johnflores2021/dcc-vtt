@@ -364,6 +364,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   Gloves of the Bomb Tech (scorched work gloves), Tactical Eye Patch, the Plain Ole Bow (left hand, fuse cord at the grip), a quiver
   with one dynamite arrow; grey-green work shirt, cargo trousers, hiking boots. Old sheet's goggles and spiked pauldron gone. Gemini
   put the patch on the other eye in the west view; re-roll the sheet if that bothers the GM. Source `gemini-donny-v2.webp`.
+  v.0521 (GM: Mob figures next): Mobs are done in the order they appear on the GM's saved Prickly Pack Alley board (Barflie,
+  Canidna, Pack Rat, Homogenous Humors; swarms keep their cloud). Barflie first (`assets/figures/barflie`, source
+  `gemini-barflie.webp`): a beer-gut drunk with a housefly's head and wings, table-leg club and beer bottle. The book's art
+  couldn't be viewed (no PDF renderer on the GM's PC), so the look is Claude's, from the name and stat block; the GM can
+  correct it. Gemini's see-through wings came out pale and solid after cutting, which reads fine; its top-down view is
+  really a front view from above.
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,
