@@ -610,10 +610,7 @@
   "noteNames": [
    "Flight"
   ],
-  "hasNotes": true,
-  "review": [
-   "Shares identical stats with Pack Rats on the same page — may be a side-by-side pair mix-up; verify p.32"
-  ]
+  "hasNotes": true
  },
  {
   "name": "Mirror Cat",
@@ -709,58 +706,6 @@
   ],
   "noteNames": [],
   "hasNotes": false
- },
- {
-  "name": "Pack Rats",
-  "source": "Game Master's Toolkit",
-  "pdfPage": 36,
-  "page": 32,
-  "tier": "Mob",
-  "size": "Medium",
-  "sizeClass": 4,
-  "type": "Aberration",
-  "zone": "Neighborhood: Prickly Pack Alleys",
-  "floor": 1,
-  "hbSlots": 4,
-  "slotValue": 2,
-  "level": 3,
-  "surprise": 13,
-  "evade": 12,
-  "move": "20+S",
-  "dr": 2,
-  "str": 1,
-  "strMod": 1,
-  "int": 6,
-  "intMod": 3,
-  "con": 3,
-  "conMod": 2,
-  "dex": 3,
-  "dexMod": 2,
-  "cha": 1,
-  "chaMod": 1,
-  "attacks": [
-   {
-    "name": "Evil Eye",
-    "hit": 13,
-    "dmg": "1d6+3",
-    "type": "Necrotic",
-    "range": 50,
-    "effects": [
-     {
-      "trigger": "On an Evade Major Fail or worse",
-      "debuff": "Fatigued"
-     }
-    ]
-   }
-  ],
-  "noteNames": [
-   "Flight"
-  ],
-  "hasNotes": true,
-  "note": "HB 4 ≠ min(10, Level)",
-  "review": [
-   "Shares identical stats with Homogenous Humors on the same page — may be a side-by-side pair mix-up; verify p.32"
-  ]
  },
  {
   "name": "The Bar Render",

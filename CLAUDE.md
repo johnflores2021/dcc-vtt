@@ -395,8 +395,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   attacks didn't. Added the missing Gnawtria (p. 18; bite Armor-Piercing, Swim), Riff Roughers' Cutlass, the Trash Princess's
   Seduction (the book has the target make a free INT Stat Check vs 14 instead of an Evade; the app rolls it as an Evade, so the
   entry carries a ⚑ warn) and her Thunderclap's 10 ft push-back as a note (no push-back rule in the app yet), and the Rayzer's
-  Magic Missile now reaches Line of Sight (range 1000 + tag, as crawlers' Magic Missile). Still wrong, left alone: the
-  "Pack Rats" entry holds the Homogenous Humors' stats (the correct one is "Pack Rat"); check which one the GM's boards use first.
+  Magic Missile now reaches Line of Sight (range 1000 + tag, as crawlers' Magic Missile).
+  v.0532 (GM: remove it): the stray "Pack Rats" entry (an import copy holding the Homogenous Humors' stats) is gone; "Pack Rat" is
+  the real one (checked against p. 32, as are the Humors, whose review flag went with it). Boards and encounters used "Pack Rat".
+  `tools/site-build.ps1` (the GM's no-Python build, outside this repo) now rebuilds the @@json data blocks too.
   v.0527: Trash Princess (`assets/figures/trash-princess`, `"h": 0.6`, source `gemini-trash-princess.webp`, `band` cut): a female
   raccoon (the book: female Scat Thugs) in a garbage-bag gown with a newspaper frill, bottle-cap crown and stained gold cape,
   lobbing a rotten fish, a leaking trash-bag purse on her arm. Outfit is Claude's pick; no pink/purple so the keying stays clean.
