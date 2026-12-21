@@ -392,6 +392,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   Book descriptions can now be read: the Toolkit PDF's text streams unpack with .NET's DeflateStream (no renderer needed; the
   art itself still can't be seen). Use the text only to write prompts in our own words; never copy it into this repo.
   Bestiary gaps found there (not fixed yet): Gnawtria missing; Riff Roughers lack Cutlass; Trash Princess lacks Seduction.
+  v.0527: Trash Princess (`assets/figures/trash-princess`, `"h": 0.6`, source `gemini-trash-princess.webp`, `band` cut): a female
+  raccoon (the book: female Scat Thugs) in a garbage-bag gown with a newspaper frill, bottle-cap crown and stained gold cape,
+  lobbing a rotten fish, a leaking trash-bag purse on her arm. Outfit is Claude's pick; no pink/purple so the keying stays clean.
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,
