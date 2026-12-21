@@ -360,6 +360,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   existed, so his look was Claude's pick (GM asked): messy sandy-blond hair (Gemini drew it brown), stubble, round wire glasses.
   The cutter also strips magenta from every visible pixel now (the soft edge's outer pixels and magenta caught between fingers
   showed as a purple rim); Cody, Alyssa and Frank were re-cut with it.
+  v.0520: Donny redone (the last of the party): Enchanted Cloak of the Freeman (green, hood down), Chest Armor (brown leather vest),
+  Gloves of the Bomb Tech (scorched work gloves), Tactical Eye Patch, the Plain Ole Bow (left hand, fuse cord at the grip), a quiver
+  with one dynamite arrow; grey-green work shirt, cargo trousers, hiking boots. Old sheet's goggles and spiked pauldron gone. Gemini
+  put the patch on the other eye in the west view; re-roll the sheet if that bothers the GM. Source `gemini-donny-v2.webp`.
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,
