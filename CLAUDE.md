@@ -387,6 +387,11 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   an upright raccoon thug (GM: in the book's art they're raccoons) with a bone-tipped spear, a dung pellet, rope belt, snare and
   pouch. Still to do in Bogbricks: Gobblin' Gators, Trash Princess, Riff Roughers, Rayzer, Hide-Hitter Crib Daddy (Boss).
   Petite Mobs ≈ 0.6 h. Ask the GM what the book's art shows before writing a Mob's prompt (Claude can't open the PDFs here).
+  v.0526: Gobblin' Gators (`assets/figures/gobblin-gators`, `"h": 0.45`, source `gemini-gobblin-gators.webp`, `band` cut): a
+  half-size alligator on stubby legs with full-size gaping jaws, from the Toolkit's description (GM's Toolkit, Bogbricks Mobs).
+  Book descriptions can now be read: the Toolkit PDF's text streams unpack with .NET's DeflateStream (no renderer needed; the
+  art itself still can't be seen). Use the text only to write prompts in our own words; never copy it into this repo.
+  Bestiary gaps found there (not fixed yet): Gnawtria missing; Riff Roughers lack Cutlass; Trash Princess lacks Seduction.
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,
