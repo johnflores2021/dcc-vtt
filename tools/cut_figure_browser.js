@@ -13,7 +13,7 @@
    app, paste this file into the console (or the browser tool), then run
        await cutFig('assets/skin/source/gemini-NAME-v2.webp', 'fig_')
    and move each fig_<view>.png (it holds webp data) to assets/figures/NAME/<view>.webp. Check the result on dark and light. */
-async function cutFig(url, prefix) {
+async function cutFig(url, prefix, opts = {}) { // opts.band: keep the row views at the sheet's scale (see v.0523 below)
   const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url + '?x=' + Date.now(); });
   const W = im.naturalWidth, H = im.naturalHeight, N = W * H, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0);
   const O = cx.getImageData(0, 0, W, H).data, A = new Uint8ClampedArray(O);
@@ -56,8 +56,13 @@ async function cutFig(url, prefix) {
       let R = A[i], G = A[i + 1], B = A[i + 2]; if (R > G + 25 && B > G + 25) { const q = Math.min(R, B) - G; R -= q; B -= q; }
       id.data[k * 4] = R; id.data[k * 4 + 1] = G; id.data[k * 4 + 2] = B; id.data[k * 4 + 3] = al; if (al > 20) { if (x < X0) X0 = x; if (x > X1) X1 = x; if (y < Y0) Y0 = y; if (y > Y1) Y1 = y; } }
     g.putImageData(id, 0, 0);
-    const cw = X1 - X0 + 1, ch = Y1 - Y0 + 1, k = 640 / ch, o = document.createElement('canvas'); o.width = Math.round(cw * k); o.height = 640;
-    const og = o.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(c, X0, Y0, cw, ch, 0, 0, o.width, o.height);
+    // v.0523 (Pack Rat: tails curl below the feet in some views): with opts.band every row view is cut to the same height band
+    // of the sheet (top of the tallest view to the lowest point of any), so the views keep the sheet's scale and placement
+    // instead of each being stretched to fill 640 px (a rat whose tail hangs lower would otherwise shrink in that view)
+    const band = opts.band && v !== 'top', rY0 = Math.min(...tall.map(q => q.y0)), rY1 = Math.max(...tall.map(q => q.y1));
+    const cw = X1 - X0 + 1, ch = Y1 - Y0 + 1, k = 640 / (band ? rY1 - rY0 : ch), o = document.createElement('canvas'); o.width = Math.round(cw * k); o.height = 640;
+    const og = o.getContext('2d'); og.imageSmoothingQuality = 'high';
+    if (band) og.drawImage(c, X0, Y0, cw, ch, 0, (b.y0 + Y0 - rY0) * k, o.width, ch * k); else og.drawImage(c, X0, Y0, cw, ch, 0, 0, o.width, o.height);
     await fetch('/__shot/' + prefix + v, { method: 'POST', body: o.toDataURL('image/webp', 0.9) }); out[v] = o.width;
   }
   return { key, views: vb.map(b => [b.x0, b.y0, b.x1, b.y1]), widths: out };

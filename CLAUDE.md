@@ -375,6 +375,11 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   (Canidna 0.55), so animals aren't person-tall; `v25FigTex` draws the view that much lower on a wider canvas, and damage
   numbers / spell aim points use `o.figH`. The browser cutter now takes row views at least half as tall as the tallest
   (a low animal is under a quarter of the sheet). Thin quill tips keep a faint red edge from the magenta (reads as blood).
+  v.0523: Pack Rat (`assets/figures/pack-rat`, `"h": 0.4`, source `gemini-pack-rat.webp`): a cat-sized mangy rat with a
+  bundle of stolen junk tied on its back (Claude's look). Its tail curls below its feet in some views, so it was cut with
+  `cutFig(url, prefix, { band: true })`: every row view keeps the sheet's own scale and placement (one shared height band)
+  instead of each being stretched to fill the picture. Use `band` for any sheet whose views differ in height. The Pack Rat
+  swarm keeps its cloud. Bestiary note: the "Pack Rats" entry has the Homogenous Humors' stats (import mix-up, check p.32).
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,
