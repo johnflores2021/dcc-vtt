@@ -383,6 +383,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   v.0524: Homogenous Humors (`assets/figures/homogenous-humors`, `"h": 0.75`, source `gemini-homogenous-humors.webp`, cut with
   `band`): a floating ball of the four humours marbled together with one evil eye, hovering on drips of ooze (it flies). Claude's
   look from the name and stat block. That finishes every Mob on the Prickly Pack Alley board (swarm aside).
+  v.0525 (GM: Bogbricks next): Scat Thug (`assets/figures/scat-thug`, `"h": 0.6`, source `gemini-scat-thug.webp`, `band` cut):
+  an upright raccoon thug (GM: in the book's art they're raccoons) with a bone-tipped spear, a dung pellet, rope belt, snare and
+  pouch. Still to do in Bogbricks: Gobblin' Gators, Trash Princess, Riff Roughers, Rayzer, Hide-Hitter Crib Daddy (Boss).
+  Petite Mobs ≈ 0.6 h. Ask the GM what the book's art shows before writing a Mob's prompt (Claude can't open the PDFs here).
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,
