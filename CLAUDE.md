@@ -355,6 +355,11 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   v.0517: Frank redone the same way (cut with that tool): Acruba Bush Hat (croc-tooth band), Croc Skin Bandolier, Flintlock of
   the Gator (croc-jaw muzzle, right hand), Flintlock of the Deathroll (twisted dark barrel, left hand), Hawaiian shirt, cargo
   shorts, hiking boots; the old sheet's long rifle is gone (he doesn't own one). Source `gemini-frank-v2.webp`.
+  v.0519: David Rang's first real figure (`assets/figures/david`, source `gemini-david-v2.webp`). Nothing equipped in the roster,
+  so business casual from his backstory (Office Drone), empty hands in a light fighting stance (Unarmed Combat). No picture of him
+  existed, so his look was Claude's pick (GM asked): messy sandy-blond hair (Gemini drew it brown), stubble, round wire glasses.
+  The cutter also strips magenta from every visible pixel now (the soft edge's outer pixels and magenta caught between fingers
+  showed as a purple rim); Cody, Alyssa and Frank were re-cut with it.
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,

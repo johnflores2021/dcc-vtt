@@ -5,6 +5,8 @@
      (a red cloak keeps its colour, a pink rim goes);
    - the painted floor shadow under the feet (strongly magenta pixels in the bottom fifth; all round the top view) is dropped,
      light shoes with a pink cast are kept;
+   - v.0519: every visible pixel with red and blue both well above green loses that magenta share (the soft edge's outer
+     pixels and magenta caught between fingers showed as a purple rim);
    - views: the 8 tallest blobs in the upper part of the sheet, left to right (s se e ne n nw w sw), plus the biggest blob below
      them (top); each is cropped and scaled to 640 px high.
    How to use: serve .site with tools/serve-site.ps1 (it saves POST /__shot/NAME bodies as NAME.png in the scratchpad), open the
@@ -45,7 +47,11 @@ async function cutFig(url, prefix) {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let a = 0; for (let d = -2; d <= 2; d++) { const yy = y + d; if (yy >= 0 && yy < h) a += t[yy * w + x] * gk[d + 2]; } s[y * w + x] = a; }
     const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), id = g.createImageData(w, h); let X0 = w, Y0 = h, X1 = 0, Y1 = 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = y * w + x, i = ((b.y0 + y) * W + b.x0 + x) * 4, al = Math.max(0, Math.min(1, s[k] * 1.4 - 0.2)) * 255;
-      id.data[k * 4] = A[i]; id.data[k * 4 + 1] = A[i + 1]; id.data[k * 4 + 2] = A[i + 2]; id.data[k * 4 + 3] = al; if (al > 20) { if (x < X0) X0 = x; if (x > X1) X1 = x; if (y < Y0) Y0 = y; if (y > Y1) Y1 = y; } }
+      // v.0519: the soft edge reaches a pixel or two past the figure, where the colour is still the key's, and magenta can hide
+      // between fingers; any pixel left with red and blue both well above green loses that magenta share (red-only or
+      // blue-only colours, like a red cloak or blue jeans, are untouched)
+      let R = A[i], G = A[i + 1], B = A[i + 2]; if (R > G + 25 && B > G + 25) { const q = Math.min(R, B) - G; R -= q; B -= q; }
+      id.data[k * 4] = R; id.data[k * 4 + 1] = G; id.data[k * 4 + 2] = B; id.data[k * 4 + 3] = al; if (al > 20) { if (x < X0) X0 = x; if (x > X1) X1 = x; if (y < Y0) Y0 = y; if (y > Y1) Y1 = y; } }
     g.putImageData(id, 0, 0);
     const cw = X1 - X0 + 1, ch = Y1 - Y0 + 1, k = 640 / ch, o = document.createElement('canvas'); o.width = Math.round(cw * k); o.height = 640;
     const og = o.getContext('2d'); og.imageSmoothingQuality = 'high'; og.drawImage(c, X0, Y0, cw, ch, 0, 0, o.width, o.height);
