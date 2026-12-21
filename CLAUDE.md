@@ -401,6 +401,11 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   v.0529: Rayzer (`assets/figures/rayzer`, `"h": 0.7`, source `gemini-rayzer.webp`, `band` cut): a flying stingray with two
   eyestalks, mottled grey-green on top, its long barbed tail hanging down to the base so the body floats (the way to show a
   flier with a standing figure). Gemini drew the front view from below, so from the front it shows its pale belly.
+  v.0530: Hide-Hitter Crib Daddy, the Bogbricks Boss (`assets/figures/hide-hitter-crib-daddy`, no `"h"`: crawler height (Medium),
+  source `gemini-crib-daddy.webp`): the book's oversized raccoon in a blue fedora and red tie and nothing else, big claws, a
+  drumstick in each paw. His drum kit (a weapon rack in the rules) isn't on the figure; it could be its own 3D object later.
+  Cut with `{ band: true, haze: true }`: the new `haze` option keys out see-through smoke painted over the magenta (his stink
+  haze left mauve smudges). That finishes every Bogbricks Mob that's in the bestiary.
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,

@@ -16,6 +16,10 @@
 async function cutFig(url, prefix, opts = {}) { // opts.band: keep the row views at the sheet's scale (see v.0523 below)
   const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url + '?x=' + Date.now(); });
   const W = im.naturalWidth, H = im.naturalHeight, N = W * H, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const cx = cv.getContext('2d'); cx.drawImage(im, 0, 0);
+  /* v.0530 (Crib Daddy's stink haze): opts.haze = n turns every pixel whose red and blue both beat green by more than n (default 30)
+     into the key before cutting, so see-through smoke, haze or glow painted over the magenta goes instead of leaving mauve smudges.
+     Only for figures with no purple or pink of their own; thin light parts crossing the haze (drumstick tips) may lose a little. */
+  if (opts.haze) { const t = opts.haze === true ? 30 : opts.haze, D = cx.getImageData(0, 0, W, H), d = D.data; for (let i = 0; i < d.length; i += 4) if (Math.min(d[i], d[i + 2]) - d[i + 1] > t) { d[i] = 251; d[i + 1] = 4; d[i + 2] = 251; } cx.putImageData(D, 0, 0); }
   const O = cx.getImageData(0, 0, W, H).data, A = new Uint8ClampedArray(O);
   const bs = [[], [], []]; for (let x = 0; x < W; x++) for (const y of [0, H - 1]) for (let c = 0; c < 3; c++) bs[c].push(O[(y * W + x) * 4 + c]);
   for (let y = 0; y < H; y++) for (const x of [0, W - 1]) for (let c = 0; c < 3; c++) bs[c].push(O[(y * W + x) * 4 + c]);

@@ -174,5 +174,8 @@
  "rayzer": {
   "views": ["s","se","e","ne","n","nw","w","sw","top"],
   "h": 0.7
+ },
+ "hide-hitter-crib-daddy": {
+  "views": ["s","se","e","ne","n","nw","w","sw","top"]
  }
 }
