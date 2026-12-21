@@ -130,5 +130,19 @@
    "top"
   ],
   "h": 0.4
+ },
+ "homogenous-humors": {
+  "views": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n",
+   "nw",
+   "w",
+   "sw",
+   "top"
+  ],
+  "h": 0.75
  }
 }

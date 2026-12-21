@@ -380,6 +380,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   `cutFig(url, prefix, { band: true })`: every row view keeps the sheet's own scale and placement (one shared height band)
   instead of each being stretched to fill the picture. Use `band` for any sheet whose views differ in height. The Pack Rat
   swarm keeps its cloud. Bestiary note: the "Pack Rats" entry has the Homogenous Humors' stats (import mix-up, check p.32).
+  v.0524: Homogenous Humors (`assets/figures/homogenous-humors`, `"h": 0.75`, source `gemini-homogenous-humors.webp`, cut with
+  `band`): a floating ball of the four humours marbled together with one evil eye, hovering on drips of ooze (it flies). Claude's
+  look from the name and stat block. That finishes every Mob on the Prickly Pack Alley board (swarm aside).
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,
