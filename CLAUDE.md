@@ -391,7 +391,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   half-size alligator on stubby legs with full-size gaping jaws, from the Toolkit's description (GM's Toolkit, Bogbricks Mobs).
   Book descriptions can now be read: the Toolkit PDF's text streams unpack with .NET's DeflateStream (no renderer needed; the
   art itself still can't be seen). Use the text only to write prompts in our own words; never copy it into this repo.
-  Bestiary gaps found there (not fixed yet): Gnawtria missing; Riff Roughers lack Cutlass; Trash Princess lacks Seduction.
+  v.0531 (GM: fix the Bogbricks bestiary gaps): checked every Bogbricks entry against the Toolkit (pp. 18-27); stats all matched,
+  attacks didn't. Added the missing Gnawtria (p. 18; bite Armor-Piercing, Swim), Riff Roughers' Cutlass, the Trash Princess's
+  Seduction (the book has the target make a free INT Stat Check vs 14 instead of an Evade; the app rolls it as an Evade, so the
+  entry carries a ⚑ warn) and her Thunderclap's 10 ft push-back as a note (no push-back rule in the app yet), and the Rayzer's
+  Magic Missile now reaches Line of Sight (range 1000 + tag, as crawlers' Magic Missile). Still wrong, left alone: the
+  "Pack Rats" entry holds the Homogenous Humors' stats (the correct one is "Pack Rat"); check which one the GM's boards use first.
   v.0527: Trash Princess (`assets/figures/trash-princess`, `"h": 0.6`, source `gemini-trash-princess.webp`, `band` cut): a female
   raccoon (the book: female Scat Thugs) in a garbage-bag gown with a newspaper frill, bottle-cap crown and stained gold cape,
   lobbing a rotten fish, a leaking trash-bag purse on her arm. Outfit is Claude's pick; no pink/purple so the keying stays clean.
