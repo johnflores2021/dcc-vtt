@@ -398,6 +398,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   v.0528: Riff Roughers (`assets/figures/riff-roughers`, `"h": 0.8` (the book: ~4 ft, a foot taller than Scat Thugs), source
   `gemini-riff-roughers.webp`, `band` cut): a coatimundi-headed swashbuckler in a faded navy frock coat, mustard waistcoat and
   tricorn with a cutlass. The sheet's little green breath wisps were loose specks, so the cutter left them out.
+  v.0529: Rayzer (`assets/figures/rayzer`, `"h": 0.7`, source `gemini-rayzer.webp`, `band` cut): a flying stingray with two
+  eyestalks, mottled grey-green on top, its long barbed tail hanging down to the base so the body floats (the way to show a
+  flier with a standing figure). Gemini drew the front view from below, so from the front it shows its pale belly.
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,

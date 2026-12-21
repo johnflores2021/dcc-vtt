@@ -170,5 +170,9 @@
  "riff-roughers": {
   "views": ["s","se","e","ne","n","nw","w","sw","top"],
   "h": 0.8
+ },
+ "rayzer": {
+  "views": ["s","se","e","ne","n","nw","w","sw","top"],
+  "h": 0.7
  }
 }
