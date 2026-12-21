@@ -370,6 +370,11 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   couldn't be viewed (no PDF renderer on the GM's PC), so the look is Claude's, from the name and stat block; the GM can
   correct it. Gemini's see-through wings came out pale and solid after cutting, which reads fine; its top-down view is
   really a front view from above.
+  v.0522: Canidna (`assets/figures/canidna`, source `gemini-canidna.webp`): a feral dog with an echidna's quills (Claude's look
+  from the name and Spike Ball; GM can correct). New: a manifest entry's `"h"` is the figure's height as a share of a crawler's
+  (Canidna 0.55), so animals aren't person-tall; `v25FigTex` draws the view that much lower on a wider canvas, and damage
+  numbers / spell aim points use `o.figH`. The browser cutter now takes row views at least half as tall as the tallest
+  (a low animal is under a quarter of the sheet). Thin quill tips keep a faint red edge from the magenta (reads as blood).
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,

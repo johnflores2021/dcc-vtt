@@ -30,7 +30,10 @@ async function cutFig(url, prefix) {
   const bl = dilate(fg, 3), lab = new Int32Array(N), boxes = []; let n = 0;
   for (let s = 0; s < N; s++) if (bl[s] && !lab[s]) { n++; const st = [s]; lab[s] = n; let x0 = W, y0 = H, x1 = 0, y1 = 0; while (st.length) { const i = st.pop(), x = i % W, y = (i / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) if (j >= 0 && bl[j] && !lab[j]) { lab[j] = n; st.push(j); } } boxes.push({ x0, y0, x1: x1 + 1, y1: y1 + 1, id: n }); }
-  const tall = boxes.filter(b => b.y1 - b.y0 > 0.25 * H && b.y0 < 0.4 * H).sort((a, b) => a.x0 - b.x0);
+  // v.0522: row views are the blobs in the upper part at least half as tall as the tallest there (a low four-legged animal
+  // can be under a quarter of the sheet's height, which the old fixed 0.25 H rule threw away)
+  const upper = boxes.filter(b => b.y0 < 0.4 * H), maxH = Math.max(...upper.map(b => b.y1 - b.y0));
+  const tall = upper.filter(b => b.y1 - b.y0 > 0.5 * maxH && b.y1 - b.y0 > 0.1 * H).sort((a, b) => a.x0 - b.x0);
   const low = Math.max(...tall.map(b => b.y1)), top = boxes.filter(b => b.y0 > low && b.y1 - b.y0 > 0.07 * H).sort((a, b) => (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0))[0];
   if (tall.length !== 8 || !top) return { error: 'found ' + tall.length + ' views', boxes: boxes.map(b => [b.x0, b.y0, b.x1, b.y1]) };
   const names = ['s', 'se', 'e', 'ne', 'n', 'nw', 'w', 'sw', 'top'], vb = [...tall, top], out = {};

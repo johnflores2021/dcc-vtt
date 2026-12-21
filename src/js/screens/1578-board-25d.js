@@ -990,10 +990,15 @@ function v25FigTex(t, name, view) { // a canvas with the view drawn on it, Healt
   if (A && A.w && A.w[view]) return v25FigAnimTex(t, name, view, A);
   // one fixed canvas size for every view (the graphics card can't resize a picture once it has it): the view is drawn
   // centred, feet on the bottom edge, scaled down only if wider than the canvas
-  const T = V25.T, c = document.createElement('canvas'); c.width = view === 'top' ? 1856 : 448; c.height = 640; // top-down views can be wide (spread wings)
+  /* ---------- v.0522 (GM: Mob figures, the Canidna is a dog) ----------
+     A manifest entry's "h" is the figure's height as a share of a crawler's (default 1), so a dog-sized animal isn't drawn as
+     tall as a person. The view is drawn that much lower on a wider canvas (a side-on animal is long), so every view of the
+     same figure keeps the same height. The top-down view lies on the base and is unchanged. */
+  const fh = view === 'top' ? 1 : Math.min(1, Math.max(0.2, num(V25.figs[name] && V25.figs[name].h, 1)));
+  const T = V25.T, c = document.createElement('canvas'); c.width = view === 'top' ? 1856 : fh < 1 ? 1024 : 448; c.height = 640; // top-down views can be wide (spread wings)
   const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.aspect = c.width / c.height;
   const im = new Image(); im.onload = () => {
-    const g = c.getContext('2d'), k = Math.min(c.height / im.height, c.width / im.width), w = im.width * k, h = im.height * k;
+    const g = c.getContext('2d'), k = Math.min(c.height * fh / im.height, c.width / im.width), w = im.width * k, h = im.height * k;
     g.clearRect(0, 0, c.width, c.height); g.drawImage(im, (c.width - w) / 2, c.height - h, w, h);
     if (num(t.hbSlots) > 0) { const lost = 1 - num(t.hb) / num(t.hbSlots); if (lost > 0) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(220,38,38,.45)'; g.fillRect(0, c.height - h, c.width, h * lost); } }
     tex.needsUpdate = true; V25.dirty = true;
@@ -1089,7 +1094,8 @@ function v25Tokens(dt) {
       g.add(v25Blob(1.3 * sz, 1.3 * sz, 0.004)); // v.0497: soft contact shadow round the base, so it sits on the floor
       const feet = v25Blob(0.42 * sz, 0.42 * sz, 0.102); g.add(feet); // and a small one on the base under the feet
       g.position.set(num(t.x) + sz / 2, v25LiftTok(num(t.x) + sz / 2, num(t.y) + sz / 2, sz), num(t.y) + sz / 2); V25.scene.add(g);
-      o = { g, sp, feet, look, figs, face: o0face(t) }; V25.toks.set(t.id, o); V25.dirty = true;
+      // v.0522: figH = the figure's height share (manifest "h"), so damage numbers and spell effects find a low animal's head
+      o = { g, sp, feet, look, figs, face: o0face(t), figH: fig ? Math.min(1, Math.max(0.2, num(V25.figs[fig].h, 1))) : 1 }; V25.toks.set(t.id, o); V25.dirty = true;
     }
     const op = t.hidden ? 0.45 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
     const tx = num(t.x) + sz / 2, tz = num(t.y) + sz / 2, p = o.g.position, d = Math.hypot(tx - p.x, tz - p.z);

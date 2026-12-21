@@ -49,7 +49,7 @@ function v25MSparks(col, n, at, speed, up, size, plain) { // v.0511: plain = ord
 function v25MPoint(px, py, what) {
   const T = V25.T, m = state.map, c = num(m.cell, 70) || 70, x = (px - num(m.offX)) / c, z = (py - num(m.offY)) / c;
   let best = null, bd = 1e9; for (const [id, o] of V25.toks) { const d = Math.hypot(o.g.position.x - x, o.g.position.z - z), t = tok(id), sz = Math.max(1, num(t && t.size, 1)); if (d < 0.6 * sz && d < bd) { bd = d; best = { o, sz }; } }
-  let y = 0.5; if (best) { const { o, sz } = best, fig = o.figs && !o.top, H = fig ? V25_FIG_H * sz : 0.9 * sz; y = what === 'eyes' ? (fig ? 0.86 * H : 0.08 + 0.62 * sz) : (fig ? 0.55 * H : 0.08 + 0.45 * sz); }
+  let y = 0.5; if (best) { const { o, sz } = best, fig = o.figs && !o.top, H = fig ? V25_FIG_H * sz * (o.figH || 1) /* v.0522: manifest "h", a dog is lower than a person */ : 0.9 * sz; y = what === 'eyes' ? (fig ? 0.86 * H : 0.08 + 0.62 * sz) : (fig ? 0.55 * H : 0.08 + 0.45 * sz); }
   return new T.Vector3(x, y + (best ? best.o.g.position.y : v25LiftAt(x, z)), z); // v.0513: on raised or sunken ground
 }
 function v25MSeen(px, py) { // players: is this spot in a crawler's sight right now? (same picture the fog uses)

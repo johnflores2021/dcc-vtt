@@ -84,7 +84,7 @@ function v25FxFloor(now) {
 // ----- where a token's head is on screen -----
 function v25Head(id, fx, fy) {
   const t = tok(id), o = t && V25.toks.get(id), sz = Math.max(1, num(t && t.size, 1));
-  const p = o ? o.g.position : { x: num(fx) + 0.5, z: num(fy) + 0.5 }, h = o ? (o.figs && !o.top ? V25_FIG_H * sz + 0.12 : 0.95 * sz) : 0.9;
+  const p = o ? o.g.position : { x: num(fx) + 0.5, z: num(fy) + 0.5 }, h = o ? (o.figs && !o.top ? V25_FIG_H * sz * (o.figH || 1) + 0.12 : 0.95 * sz) : 0.9; // v.0522: a low animal's head is lower
   const v = new V25.T.Vector3(p.x, h + (p.y || 0), p.z).project(V25.cam); // v.0513: + the ground it stands on
   return v.z > 1 ? null : { x: (v.x + 1) / 2, y: (1 - v.y) / 2 };
 }
