@@ -97,7 +97,8 @@ function v25Build() {
   // pan, so the 3D view never heard the button go up. Its mouse and wheel events now stop here.
   ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel', 'contextmenu', 'click', 'dblclick'].forEach(ev =>
     V25.el.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'contextmenu') e.preventDefault(); }));
-  const r = V25.r = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  // v.0534: edges are smoothed in the off-screen picture (v25Draw); smoothing the canvas as well only cost memory and time
+  const r = V25.r = new T.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   // v.0476 (GM: 30-45 fps in 2.5D): shadows are worked out once and again only when walls, doors, rock or lights change (a torch's
   // flicker only changes its brightness, not its shadows; each shadow-throwing torch redrew the whole scene 6 times every frame);
   // and the picture is drawn at the screen's normal resolution (1.5x on sharp screens cost over twice the pixels)
@@ -447,7 +448,14 @@ function v25Vis(mat, opt) {
         #endif
       }` : '';
     sh.fragmentShader = 'varying vec3 vV25;\nvarying vec2 vC25;\nuniform sampler2D uVis;\nuniform vec2 uDims;\nuniform float uOn;\n' + V25_CUT_GLSL + '\n' + V25_HAZE_GLSL + '\n' + sh.fragmentShader
-      .replace('void main() {', 'void main() {\n' + (opt.cut ? '  if (v25Cut(vC25) && vV25.y > ' + (V25_CUT_Y + 0.002).toFixed(3) + ') discard;\n' : '') + (opt.lid ? '  if (vV25.y > ' + (V25_H - 0.004).toFixed(3) + ') discard;\n' : '')) // the lid only shows where the wall is cut
+      // v.0534 (GM: still chugging on the laptop): each pixel worked out every torch on the map in full, even ones too far away to reach
+      // it (they add nothing); those are skipped now. On players' screens ground nobody has explored is black anyway, so it's painted
+      // black at once. The picture is exactly the same.
+      .replace('#include <lights_fragment_begin>', V25.T.ShaderChunk.lights_fragment_begin.replace(/(PointShadow\([\s\S]*?#endif\s*)(RE_Direct\()/, '$1if ( directLight.visible ) $2'))
+      .replace('void main() {', `void main() {
+        #if defined( OPAQUE ) && ! defined( USE_ALPHATEST )
+          if (uOn > 0.5 && texture2D(uVis, vec2(vV25.x / uDims.x, vV25.z / uDims.y)).r <= 0.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+        #endif\n` + (opt.cut ? '  if (v25Cut(vC25) && vV25.y > ' + (V25_CUT_Y + 0.002).toFixed(3) + ') discard;\n' : '') + (opt.lid ? '  if (vV25.y > ' + (V25_H - 0.004).toFixed(3) + ') discard;\n' : '')) // the lid only shows where the wall is cut
       .replace('#include <opaque_fragment>', cap + '\n      outgoingLight += v25Haze(vV25);\n      #include <opaque_fragment>')
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
       if (uOn > 0.5) { float v25 = texture2D(uVis, vec2(vV25.x / uDims.x, vV25.z / uDims.y)).r; gl_FragColor.rgb *= v25; }`);
@@ -490,7 +498,7 @@ const v25Aniso = () => V25.r ? Math.min(16, V25.r.capabilities.getMaxAnisotropy(
 const V25_OPT_OFF = { cut: true }; // switches that start off
 const V25_OPT = { cut: ['dccvtt.cut25d2', '🔪 2.5D wall cutaway (test)'], haze: ['dccvtt.haze25d', '🌫️ 2.5D torch haze'], bump: ['dccvtt.bump25d', '🪨 2.5D stone relief'], sharp: ['dccvtt.sharp25d', '✨ 2.5D sharp picture'] };
 const v25Opt = k => { try { const v = localStorage.getItem(V25_OPT[k][0]); return V25_OPT_OFF[k] ? v === 'on' : v !== 'off'; } catch (e) { return !V25_OPT_OFF[k]; } };
-const v25Ratio = () => v25Opt('sharp') ? Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)) : 1; // ✨: drawn 1.5x (or the screen's own sharpness) and scaled down
+const v25Ratio = () => V25A.level >= 3 ? [0.75, 0.6][V25A.level - 3] : v25Opt('sharp') && !V25A.level ? Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)) : 1; // ✨: drawn 1.5x (or the screen's own sharpness) and scaled down
 function v25OptToggle(k) {
   const on = !v25Opt(k); try { localStorage.setItem(V25_OPT[k][0], on ? 'on' : 'off'); } catch (e) {}
   toast(V25_OPT[k][1] + (on ? ' on' : ' off') + ' (this screen)');
@@ -518,7 +526,7 @@ function v25CutHaze() {
     const u = g.userData.wall, cut = !!u && v25CutKJS(Math.floor(g.position.x - u[0] * 0.5) + 0.5, Math.floor(g.position.z - u[1] * 0.5) + 0.5) > 0.5; if (g.visible === cut) g.visible = !cut; }
   // haze: the torches nearest the focus that this screen may see lit right now
   let n = 0;
-  if (v25Opt('haze')) {
+  if (v25Opt('haze') && V25A.level < 2) { // v.0534: ⚡ auto quality drops it on slow machines
     const fogOn = V25U.uOn.value > 0.5, vt = V25U.uVis.value, cols = num(state.map.cols), rows = num(state.map.rows);
     const seen = e => { if (!fogOn || !vt || !vt.image || !vt.image.data) return true; const x = Math.floor(num(e.src.x)), y = Math.floor(num(e.src.y));
       return x >= 0 && y >= 0 && x < cols && y < rows && vt.image.data[(y * cols + x) * 4] > 200; };
@@ -847,10 +855,11 @@ function v25GlowToggle() {
 const V25B = { w: 0, h: 0 };
 function v25GlowInit() {
   const T = V25.T, s = V25.r.getDrawingBufferSize(new T.Vector2()), W = Math.max(2, s.x), H = Math.max(2, s.y);
-  if (V25B.w === W && V25B.h === H) return; V25B.w = W; V25B.h = H;
+  const ms = [4, 4, 2, 2, 0][V25A.level]; // v.0534: lighter edge smoothing on slow machines
+  if (V25B.w === W && V25B.h === H && V25B.ms === ms) return; V25B.w = W; V25B.h = H; V25B.ms = ms;
   ['sc', 'a0', 'a1', 'b0', 'b1'].forEach(k => V25B[k] && V25B[k].dispose());
   const rt = (w, h, ms) => new T.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: T.HalfFloatType, samples: ms || 0 });
-  V25B.sc = rt(W, H, 4); V25B.a0 = rt(W / 2, H / 2); V25B.a1 = rt(W / 2, H / 2); V25B.b0 = rt(W / 4, H / 4); V25B.b1 = rt(W / 4, H / 4);
+  V25B.sc = rt(W, H, ms); V25B.a0 = rt(W / 2, H / 2); V25B.a1 = rt(W / 2, H / 2); V25B.b0 = rt(W / 4, H / 4); V25B.b1 = rt(W / 4, H / 4);
   if (V25B.quad) return;
   const vs = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
   const sm = (fs, u) => new T.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, depthTest: false, depthWrite: false });
@@ -871,16 +880,19 @@ function v25GlowInit() {
 function v25Pass(mat, to) { V25B.quad.material = mat; V25.r.setRenderTarget(to); V25.r.render(V25B.qs, V25B.cam); }
 function v25Draw() { // the board on screen, with glow unless it's switched off on this device
   const r = V25.r;
-  V25S.uLin.value = v25GlowWanted() ? 1 : 0;
+  const glow = v25GlowWanted() && V25A.level < 4; // v.0534: without glow it takes the same road minus the blurs, so edges stay smooth
+  V25S.uLin.value = 1;
   v25SmokeDraw();
-  if (!v25GlowWanted()) { r.setRenderTarget(null); r.render(V25.scene, V25.cam); return; }
   v25GlowInit();
   r.setRenderTarget(V25B.sc); r.render(V25.scene, V25.cam);
   const B = V25B, blur = (from, to) => { B.blur.uniforms.tS.value = from.texture; v25Pass(B.blur, to); };
-  B.bright.uniforms.tS.value = B.sc.texture; v25Pass(B.bright, B.a0);
-  B.blur.uniforms.uD.value.set(1 / B.a0.width, 0); blur(B.a0, B.a1); B.blur.uniforms.uD.value.set(0, 1 / B.a0.height); blur(B.a1, B.a0);
-  B.blur.uniforms.uD.value.set(2 / B.a0.width, 0); blur(B.a0, B.b0); B.blur.uniforms.uD.value.set(0, 1 / B.b0.height); blur(B.b0, B.b1);
-  B.blur.uniforms.uD.value.set(2 / B.b0.width, 0); blur(B.b1, B.b0); B.blur.uniforms.uD.value.set(0, 2 / B.b0.height); blur(B.b0, B.b1);
+  if (glow) {
+    B.bright.uniforms.tS.value = B.sc.texture; v25Pass(B.bright, B.a0);
+    B.blur.uniforms.uD.value.set(1 / B.a0.width, 0); blur(B.a0, B.a1); B.blur.uniforms.uD.value.set(0, 1 / B.a0.height); blur(B.a1, B.a0);
+    B.blur.uniforms.uD.value.set(2 / B.a0.width, 0); blur(B.a0, B.b0); B.blur.uniforms.uD.value.set(0, 1 / B.b0.height); blur(B.b0, B.b1);
+    B.blur.uniforms.uD.value.set(2 / B.b0.width, 0); blur(B.b1, B.b0); B.blur.uniforms.uD.value.set(0, 2 / B.b0.height); blur(B.b0, B.b1);
+  }
+  B.comp.uniforms.uK.value = glow ? 0.9 : 0;
   B.comp.uniforms.tS.value = B.sc.texture; B.comp.uniforms.tA.value = B.a0.texture; B.comp.uniforms.tB.value = B.b1.texture;
   v25Pass(B.comp, null);
 }
@@ -1158,7 +1170,7 @@ function v25Tokens(dt) {
 // ----- the loop -----
 let v25Last = 0, v25SyncAt = 0;
 function v25Frame(now) {
-  if (!V25.on) return;
+  if (!V25.on) return; v25Auto(now);
   const dt = Math.min(0.1, (now - (v25Last || now)) / 1000); v25Last = now;
   if (now - v25SyncAt > 120) { v25SyncAt = now; // the slower-changing parts, a few times a second
     try { v25Floor(); v25Rock(); v25Walls(); v25Fog(); v25Smoke(); v25Lights(); v25Objects(); } catch (e) { console.warn('2.5D sync', e); } }
@@ -1174,7 +1186,7 @@ function v25Frame(now) {
   // v.0498: flames follow their light's flicker and lick upward, so with flames on the board it also draws ~30 times a second
   const flames = V25.flames ? V25.flames.list : [];
   if (flames.length) { V25F.uTime.value = now / 1000; for (const f of flames) f.mat.uniforms.uFlick.value = 0.55 + 0.45 * f.e.l.intensity / (f.e.base * 0.82); }
-  if (!V25.dirty && !V25.shadowsDirty && now - (V25.drawAt || 0) < (V25.smokeLive || flames.length ? 33 : 66)) return;
+  if (!V25.dirty && !V25.shadowsDirty && now - (V25.drawAt || 0) < (V25.smokeLive || flames.length ? [33, 33, 50, 66, 66][V25A.level] : 66)) return; // v.0534: calmer when idle on slow machines
   V25.dirty = false; V25.drawAt = now; v25CutHaze(); // v.0501
   if (V25.shadowsDirty) { V25.r.shadowMap.needsUpdate = true; V25.shadowsDirty = false; }
   v25Draw();
@@ -1184,7 +1196,8 @@ async function v25Set(on) {
   if (on) {
     try { await v25Load(); } catch (e) { V25.failed = true; console.warn('2.5D load', e); toast('🧊 The 2.5D view could not load here (it needs the app served over http, e.g. the GitHub Pages link).'); return; }
     if (!V25.r) v25Build();
-    V25.on = true; V25.el.hidden = false; document.body.classList.add('view25d'); v25Size(); V25.r.setAnimationLoop(v25Frame);
+    V25.on = true; V25.el.hidden = false; document.body.classList.add('view25d'); v25Size(); V25.r.setAnimationLoop(v25Frame); v25Gpu();
+    if (V25A.soft && !V25A.told && (!IS_PLAYER || IS_DECK)) { V25A.told = 1; toast('⚠ This browser isn\'t using a graphics chip, so 3D will be slow. Turn on "Use graphics acceleration when available" in the browser\'s System settings, then restart it.'); }
   } else {
     V25.on = false; if (V25.r) V25.r.setAnimationLoop(null); if (V25.el) V25.el.hidden = true; document.body.classList.remove('view25d');
     try { renderBoard(); } catch (e) {}

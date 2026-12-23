@@ -532,6 +532,11 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   Fog speed (v.0533, GM: the 3D board crawled on the laptop): the smoke reads a noise picture made once (`v25SmokeNoise`) instead of
   working its noise out per pixel, and is painted at half size on its own picture laid over the board (`v25SmokeDraw`). Also fixed: v.0501 had put a `//` note in the middle of a line, which switched off the v.0476
   shadow saving below (torch shadows were redrawn every frame). Never add a `//` note before other code on the same line.
+  ⚡ Auto quality (v.0534, GM: still chugging on the laptop; `1583-board-25d-auto.js`): each screen watches its own frame rate and steps
+  its picture down (0-4: resolution, edge smoothing, haze, glow, idle draw rate) until it keeps up; remembered per device, on by
+  default, ⚙️ Toggles → ⚡ 3D auto quality. The 📈 meter shows the step and the graphics chip. New costly 3D looks should have a step here.
+  Also v.0534: surfaces skip torches out of reach and unexplored ground (same picture, less work), and glow off uses the same
+  off-screen road as glow on.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.

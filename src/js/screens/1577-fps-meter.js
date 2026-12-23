@@ -23,6 +23,7 @@ function fpsLoop(now) {
   FPS.el.querySelector('.fpsN').textContent = fps; FPS.el.querySelector('.fpsN').style.color = col;
   FPS.el.querySelector('.fpsW').textContent = worst5 + ' ms';
   FPS.el.querySelector('.fpsS').textContent = stut;
+  FPS.el.querySelector('.fpsQ').textContent = v25AutoNote(); // v.0534: graphics chip and ⚡ auto quality step
   const g = FPS.cv.getContext('2d'), W = FPS.cv.width, H = FPS.cv.height, last = FPS.frames.slice(-W / 2);
   g.clearRect(0, 0, W, H);
   last.forEach(([, d], i) => { // one bar per frame; 16.7 ms (60 fps) is a third of the height, 50 ms+ is full
@@ -35,7 +36,7 @@ function fpsShow(on) {
   if (on) {
     if (!FPS.el) {
       FPS.el = document.createElement('div'); FPS.el.id = 'fpsMeter'; FPS.el.dataset.noemo = '1';
-      FPS.el.innerHTML = `<div class="fpsRow"><b class="fpsN">–</b><span>fps</span></div><div class="fpsMini">slowest <b class="fpsW">–</b> · stutters <b class="fpsS">–</b></div><canvas width="160" height="30"></canvas>`;
+      FPS.el.innerHTML = `<div class="fpsRow"><b class="fpsN">–</b><span>fps</span></div><div class="fpsMini">slowest <b class="fpsW">–</b> · stutters <b class="fpsS">–</b></div><canvas width="160" height="30"></canvas><div class="fpsMini fpsQ"></div>`;
       FPS.cv = FPS.el.querySelector('canvas'); document.body.appendChild(FPS.el);
     }
     FPS.el.hidden = false; FPS.frames = []; FPS.last = 0; FPS.raf = requestAnimationFrame(fpsLoop);
@@ -59,5 +60,6 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #fpsMeter { position: fixed; left: 8px; bottom: 8px; z-index: 9999; pointer-events: none; padding: 5px 7px 4px; border-radius: 8px;
     background: rgba(5,8,14,.82); border: 1px solid rgba(34,211,238,.35); font: 11px/1.2 var(--hud, ui-monospace, monospace); color: #cbd5e1 }
   #fpsMeter .fpsRow { display: flex; align-items: baseline; gap: 4px } #fpsMeter .fpsN { font-size: 18px }
+  #fpsMeter .fpsQ { max-width: 220px; margin-top: 3px }
   #fpsMeter canvas { display: block; margin-top: 3px; width: 160px; height: 30px }
 </style>`);
