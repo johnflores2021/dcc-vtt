@@ -529,6 +529,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   highest square under their base and step up or down as they walk; items, objects, the move area and effect copy on the
   floor (`v25Drape`), hover/aim squares, clicks (raycast on the floor) and spell effects follow the heights. A flat board pays
   nothing (`V25.elevOn` null). Look only; rules read the heights as before.
+  Fog speed (v.0533, GM: the 3D board crawled on the laptop): the smoke reads a noise picture made once (`v25SmokeNoise`) instead of
+  working its noise out per pixel, and is painted at half size on its own picture laid over the board (`v25SmokeDraw`). Also fixed: v.0501 had put a `//` note in the middle of a line, which switched off the v.0476
+  shadow saving below (torch shadows were redrawn every frame). Never add a `//` note before other code on the same line.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.

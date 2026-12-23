@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0532</title>
+<title>DCC VTT — Combat Core v.0533</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -28019,7 +28019,9 @@ function v25Build() {
   // v.0476 (GM: 30-45 fps in 2.5D): shadows are worked out once and again only when walls, doors, rock or lights change (a torch's
   // flicker only changes its brightness, not its shadows; each shadow-throwing torch redrew the whole scene 6 times every frame);
   // and the picture is drawn at the screen's normal resolution (1.5x on sharp screens cost over twice the pixels)
-  r.setPixelRatio(v25Ratio()); r.shadowMap.enabled = true; // v.0501: ✨ sharp picture (Toggles) draws at 1.5x r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false;
+  r.setPixelRatio(v25Ratio()); r.shadowMap.enabled = true; // v.0501: ✨ sharp picture (Toggles) draws at 1.5x
+  // v.0533: this line sat behind the note above since v.0501, so every torch's shadows were redrawn in every frame after all
+  r.shadowMap.type = T.PCFShadowMap; r.shadowMap.autoUpdate = false;
   r.outputColorSpace = T.SRGBColorSpace; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.15;
   V25.el.prepend(r.domElement);
   // the fog shading's inputs start as "all clear" (a 1x1 white picture), so screens without fog (the GM's) have something to read
@@ -28029,7 +28031,8 @@ function v25Build() {
   V25.cam = new T.PerspectiveCamera(38, 1, 0.1, 400);
   V25.ctl = new V25.OC(V25.cam, r.domElement); V25.ctl.enableDamping = true; V25.ctl.dampingFactor = 0.2; // v.0477: firmer, less drift after letting go
   V25.ctl.addEventListener('change', () => { V25.dirty = true; }); // the camera moved: draw
-  V25.ctl.maxPolarAngle = 1.25; V25.ctl.minDistance = 3; // (v.0501 note: closest 3 squares) V25.ctl.maxDistance = 120; V25.ctl.screenSpacePanning = false;
+  V25.ctl.maxPolarAngle = 1.25; V25.ctl.minDistance = 3; // closest 3 squares
+  V25.ctl.maxDistance = 120; V25.ctl.screenSpacePanning = false; // v.0533: was lost behind the note above
   V25.amb = new T.AmbientLight('#8fa3c7', 0.3); V25.scene.add(V25.amb);
   V25.hemi = new T.HemisphereLight('#b8c7e6', '#1a1410', 0.25); V25.scene.add(V25.hemi);
   V25.ro = new ResizeObserver(() => v25Size()); V25.ro.observe(wrapEl);
@@ -28394,7 +28397,7 @@ function v25Bump(url, rep, k) {
         let nx = -dx * S, ny = dy * S, nz = 1; const n = Math.hypot(nx, ny, nz); nx /= n; ny /= n; nz /= n; // canvas rows run down = texture v runs up
         const i = (y * w + x) * 4; d[i] = (nx * 0.5 + 0.5) * 255; d[i + 1] = (ny * 0.5 + 0.5) * 255; d[i + 2] = (nz * 0.5 + 0.5) * 255; d[i + 3] = 255;
       }
-      g.filter = 'none'; g.putImageData(px, 0, 0); t.source = new T.Source(c); t.needsUpdate = true; // a new source: a different size needs fresh memory on the card V25.dirty = true;
+      g.filter = 'none'; g.putImageData(px, 0, 0); t.source = new T.Source(c); t.needsUpdate = true; V25.dirty = true; // a new source: a different size needs fresh memory on the card
     }).catch(() => {});
   }
   return mat => { mat.normalMap = V25.tex[key]; mat.userData.bump = k || 1; mat.normalScale = new T.Vector2(1, 1).multiplyScalar(v25Opt('bump') ? mat.userData.bump : 0); V25.bumpMats.push(mat); return mat; };
@@ -28472,7 +28475,13 @@ function v25Fog() {
    solid dark underneath it on players' screens, so a thin patch of smoke never shows a wall or doorway nobody has explored. The
    GM sees the smoke at half strength over a board that isn't darkened (like the GM's 2D fog). Cost: about one extra pass over the
    screen; while there's smoke the board draws ~30 times a second when nothing else moves (15 before), so it can drift.
-   ⚙️ Toggles → 💨 2.5D smoke fog switches it per device (remembered); on unless switched off. */
+   ⚙️ Toggles → 💨 2.5D smoke fog switches it per device (remembered); on unless switched off.
+   v.0533 (GM request: the 3D board crawls on the laptop, make the fog cheaper): the noise used to be worked out from scratch for
+   every pixel of every layer in every frame. It's now worked out once, into a small repeating picture (`v25SmokeNoise`), and the
+   graphics card just reads it three times per layer. Same smoke, same drift; the pattern repeats only every ~50-90 squares.
+   The smoke is also painted on its own small picture first (half the screen's size each way, whatever ✨ sharp picture says) and
+   that is stretched over the board (`v25SmokeDraw`), so about a ninth of the pixels are worked out at 1.5x. It's soft, so it
+   looks the same. It can lie flat over the board because every layer is above the wall tops and the camera never goes under. */
 const V25_SMOKE_KEY = 'dccvtt.smoke25d';
 const v25SmokeWanted = () => { try { return localStorage.getItem(V25_SMOKE_KEY) !== 'off'; } catch (e) { return true; } };
 const V25S = { uTime: { value: 0 }, uLin: { value: 0 } };
@@ -28480,11 +28489,8 @@ const V25S = { uTime: { value: 0 }, uLin: { value: 0 } };
 // but not over floor, so unexplored floor would get more smoke than unexplored rock and show the shape of rooms nobody has seen
 const V25_SMOKE_LAYERS = [{ y: V25_H + 0.04, a: 0.55 }, { y: V25_H + 0.25, a: 0.45 }, { y: V25_H + 0.5, a: 0.45 }]; // v.0501: follow the wall height
 const V25_SMOKE_FS = `
-  uniform sampler2D uVis; uniform vec2 uDims; uniform float uTime, uLayer, uAlpha, uStrength, uLin; varying vec2 vXZ;
-  float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-  float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y); }
-  float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * vnoise(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; } return v; }
+  uniform sampler2D uVis, uNoise; uniform vec2 uDims; uniform float uTime, uLayer, uAlpha, uStrength, uLin; varying vec2 vXZ;
+  float fbm(vec2 p) { return texture2D(uNoise, p / 16.0).r; } // v.0533: the ready-made noise picture (it spans 16 noise cells)
   void main() {
     vec2 uv = vXZ / uDims;
     bool inMap = uv.x >= 0.0 && uv.x <= 1.0 && uv.y >= 0.0 && uv.y <= 1.0;
@@ -28503,24 +28509,52 @@ const V25_SMOKE_FS = `
     if (uLin > 0.5) col = pow(col, vec3(2.2)); // v.0498: drawn into the glow pass (linear light), not straight onto the screen
     gl_FragColor = vec4(col, a);
   }`;
+function v25SmokeNoise() { // v.0533: four octaves of soft noise, 16 cells across, wrapping seamlessly; made once per screen
+  if (V25.smokeNoise) return V25.smokeNoise;
+  const T = V25.T, N = 512, sum = new Float32Array(N * N), rnd = genRng('smoke');
+  for (let o = 0, cells = 16, amp = 0.5; o < 4; o++, cells *= 2, amp *= 0.5) {
+    const g = Float32Array.from({ length: cells * cells }, () => rnd()), step = cells / N;
+    for (let y = 0; y < N; y++) { const fy = y * step, y0 = fy | 0, y1 = (y0 + 1) % cells, ty = fy - y0, v = ty * ty * (3 - 2 * ty);
+      for (let x = 0; x < N; x++) { const fx = x * step, x0 = fx | 0, x1 = (x0 + 1) % cells, tx = fx - x0, u = tx * tx * (3 - 2 * tx);
+        const a = g[y0 * cells + x0], b = g[y0 * cells + x1], c = g[y1 * cells + x0], d = g[y1 * cells + x1];
+        sum[y * N + x] += amp * (a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v); } }
+  }
+  const t = new T.DataTexture(Uint8Array.from(sum, v => Math.round(v * 255)), N, N, T.RedFormat);
+  t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+  return (V25.smokeNoise = t);
+}
 function v25Smoke() {
   const T = V25.T, cols = num(state.map.cols), rows = num(state.map.rows);
   const want = !!(v25SmokeWanted() && state.fog && state.fog.on && cols && rows);
-  if (V25.smoke) V25.smoke.visible = want;
+  if (V25.smokeQ) V25.smokeQ.visible = want;
   if (want !== !!V25.smokeLive) { V25.smokeLive = want; V25.dirty = true; }
   if (!want) return;
   const key = cols + 'x' + rows; if (V25.smoke && V25.smokeKey === key) return;
-  if (V25.smoke) { V25.scene.remove(V25.smoke); V25.smoke.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); }
+  if (V25.smoke) { V25.smokeSc.remove(V25.smoke); V25.smoke.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); }
   const M = 6, grp = new T.Group();
   V25_SMOKE_LAYERS.forEach((L, i) => {
     const mat = new T.ShaderMaterial({
-      uniforms: { uVis: V25U.uVis, uDims: V25U.uDims, uTime: V25S.uTime, uLin: V25S.uLin, uLayer: { value: i }, uAlpha: { value: L.a }, uStrength: { value: IS_PLAYER ? 1 : 0.5 } },
+      uniforms: { uVis: V25U.uVis, uNoise: { value: v25SmokeNoise() }, uDims: V25U.uDims, uTime: V25S.uTime, uLin: V25S.uLin, uLayer: { value: i }, uAlpha: { value: L.a }, uStrength: { value: IS_PLAYER ? 1 : 0.5 } },
       vertexShader: 'varying vec2 vXZ; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vXZ = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
       fragmentShader: V25_SMOKE_FS, transparent: true, depthWrite: false, toneMapped: false });
     const m = new T.Mesh(new T.PlaneGeometry(cols + M * 2, rows + M * 2), mat);
     m.rotation.x = -Math.PI / 2; m.position.set(cols / 2, L.y, rows / 2); m.renderOrder = 10 + i; grp.add(m);
   });
-  V25.scene.add(grp); V25.smoke = grp; V25.smokeKey = key; V25.dirty = true;
+  if (!V25.smokeSc) { // v.0533: the smoke's own little scene, its picture, and the sheet that lays that picture over the board
+    V25.smokeSc = new T.Scene(); V25.smokeRT = new T.WebGLRenderTarget(2, 2, { type: T.HalfFloatType, depthBuffer: false });
+    V25.smokeQ = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { tS: { value: V25.smokeRT.texture } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+      blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: 'uniform sampler2D tS; varying vec2 vUv; void main() { gl_FragColor = texture2D(tS, vUv); }' }));
+    V25.smokeQ.frustumCulled = false; V25.smokeQ.renderOrder = 12; V25.scene.add(V25.smokeQ);
+  }
+  V25.smokeSc.add(grp); V25.smoke = grp; V25.smokeKey = key; V25.dirty = true;
+}
+function v25SmokeDraw() { // v.0533: before the board: the smoke on its small picture
+  if (!V25.smokeQ || !V25.smokeQ.visible) return;
+  const r = V25.r, k = r.getPixelRatio() * 2, c = r.domElement, W = Math.max(2, Math.round(c.width / k)), H = Math.max(2, Math.round(c.height / k)), a = r.getClearAlpha();
+  if (V25.smokeRT.width !== W || V25.smokeRT.height !== H) V25.smokeRT.setSize(W, H);
+  r.setClearAlpha(0); r.setRenderTarget(V25.smokeRT); r.render(V25.smokeSc, V25.cam); r.setRenderTarget(null); r.setClearAlpha(a);
 }
 function v25SmokeToggle() {
   const on = !v25SmokeWanted(); try { localStorage.setItem(V25_SMOKE_KEY, on ? 'on' : 'off'); } catch (e) {}
@@ -28756,6 +28790,7 @@ function v25Pass(mat, to) { V25B.quad.material = mat; V25.r.setRenderTarget(to);
 function v25Draw() { // the board on screen, with glow unless it's switched off on this device
   const r = V25.r;
   V25S.uLin.value = v25GlowWanted() ? 1 : 0;
+  v25SmokeDraw();
   if (!v25GlowWanted()) { r.setRenderTarget(null); r.render(V25.scene, V25.cam); return; }
   v25GlowInit();
   r.setRenderTarget(V25B.sc); r.render(V25.scene, V25.cam);
@@ -30145,7 +30180,7 @@ v25Click = (orig => function (e, right) {
   el.dispatchEvent(new PointerEvent('pointerdown', ev)); el.dispatchEvent(new PointerEvent('pointerup', ev)); el.dispatchEvent(new MouseEvent('click', ev)); V25.dirty = true;
 })(v25Click);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0532';
+const APP_VERSION = 'v.0533';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
