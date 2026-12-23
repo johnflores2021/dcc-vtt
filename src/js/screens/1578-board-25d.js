@@ -211,7 +211,7 @@ function v25Rock() {
   if (key === V25.rockKey) return; V25.rockKey = key;
   if (V25.rock) { V25.scene.remove(V25.rock); V25.rock.geometry.dispose(); V25.rock = null; }
   if (V25.wallFaces) { V25.scene.remove(V25.wallFaces); V25.wallFaces.children.forEach(m => m.geometry.dispose()); V25.wallFaces = null; }
-  const cells = v25RockCells(); V25.hasRock = !!(cells && cells.length);
+  const cells = v25RockCells(); V25.hasRock = !!(cells && cells.length); V25.rockSet = new Set((cells || []).map(([x, y]) => y * num(state.map.cols) + x)); // v.0536: the light map reads it
   if (!V25.hasRock) return;
   // v.0497: no self-glow any more (it flattened every surface); the hemisphere light keeps the blocks readable in the dark
   // v.0501: the cutaway can lay a block's side bare (next to a cut square), so its sides wear the plain wall panel, bricks at their real size
@@ -428,9 +428,11 @@ const V25_HAZE_GLSL = `uniform vec3 uHzP[${V25_HZN}]; uniform vec3 uHzC[${V25_HZ
 // opt.cap: 'back' fills a cut box's open inside with a dark slice; opt.lid: the rock lid (lies on a cut square, hidden elsewhere)
 function v25Vis(mat, opt) {
   opt = opt || {};
-  mat.customProgramCacheKey = () => 'v25|' + (opt.cut || '') + (opt.cap || '') + (opt.lid ? 'l' : ''); // the variants differ in code, so they need their own programs
+  V25L.mats.push(new WeakRef(mat)); // v.0536: 💡 Light 3D swaps the shader on these
+  mat.customProgramCacheKey = () => (V25L.on ? 'v25L|' : 'v25|') + (opt.plain ? 'p' : '') + (opt.cut || '') + (opt.cap || '') + (opt.lid ? 'l' : ''); // the variants differ in code, so they need their own programs
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, V25U, V25C, V25Z);
+    if (opt.plain && !V25L.on) return; // v.0536: token bases: ordinary lighting on the full board, the painted light on Light 3D
+    Object.assign(sh.uniforms, V25U, V25C, V25Z, V25L.u);
     const probe = opt.lid ? 'vC25 = (modelMatrix * instanceMatrix * vec4(0.5, 0.0, 0.5, 1.0)).xz;' : opt.cut === 'obj' ? 'vC25 = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz;'
       : opt.cut ? 'vC25 = floor(vV25.xz - normalize(mat3(modelMatrix) * objectNormal).xz * 0.05) + 0.5;' : 'vC25 = vec2(-99.0);';
     sh.vertexShader = 'varying vec3 vV25;\nvarying vec2 vC25;\n' + (opt.lid ? V25_CUT_GLSL + '\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -440,6 +442,7 @@ function v25Vis(mat, opt) {
       #endif
       vV25 = (modelMatrix * v25w).xyz; ${probe}` + (opt.lid ? `
       transformed.y = v25Cut(vC25) ? ${V25_CUT_Y.toFixed(3)} : ${V25_H.toFixed(3)}; vV25.y = transformed.y; // v.0501: the lid lies on a cut square` : ''));
+    if (V25L.on) { sh.vertexShader = 'varying vec3 vN25;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n      vN25 = mat3(modelMatrix) * objectNormal;'); sh.fragmentShader = v25LightFS(opt); return; } // v.0536
     const cap = opt.cap ? `if (!gl_FrontFacing) {
         #ifdef USE_MAP
           outgoingLight = texture2D(map, fract(vV25.xz + vV25.y * 0.37)).rgb * 0.24;
@@ -498,7 +501,7 @@ const v25Aniso = () => V25.r ? Math.min(16, V25.r.capabilities.getMaxAnisotropy(
 const V25_OPT_OFF = { cut: true }; // switches that start off
 const V25_OPT = { cut: ['dccvtt.cut25d2', '🔪 2.5D wall cutaway (test)'], haze: ['dccvtt.haze25d', '🌫️ 2.5D torch haze'], bump: ['dccvtt.bump25d', '🪨 2.5D stone relief'], sharp: ['dccvtt.sharp25d', '✨ 2.5D sharp picture'] };
 const v25Opt = k => { try { const v = localStorage.getItem(V25_OPT[k][0]); return V25_OPT_OFF[k] ? v === 'on' : v !== 'off'; } catch (e) { return !V25_OPT_OFF[k]; } };
-const v25Ratio = () => V25A.level >= 3 ? [0.75, 0.6][V25A.level - 3] : v25Opt('sharp') && !V25A.level ? Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)) : 1; // ✨: drawn 1.5x (or the screen's own sharpness) and scaled down
+const v25Ratio = () => V25A.level >= 3 ? [0.75, 0.6][V25A.level - 3] : v25Opt('sharp') && !V25A.level && !v25LightWanted() ? Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)) : 1; // ✨: drawn 1.5x (or the screen's own sharpness) and scaled down
 function v25OptToggle(k) {
   const on = !v25Opt(k); try { localStorage.setItem(V25_OPT[k][0], on ? 'on' : 'off'); } catch (e) {}
   toast(V25_OPT[k][1] + (on ? ' on' : ' off') + ' (this screen)');
@@ -526,7 +529,7 @@ function v25CutHaze() {
     const u = g.userData.wall, cut = !!u && v25CutKJS(Math.floor(g.position.x - u[0] * 0.5) + 0.5, Math.floor(g.position.z - u[1] * 0.5) + 0.5) > 0.5; if (g.visible === cut) g.visible = !cut; }
   // haze: the torches nearest the focus that this screen may see lit right now
   let n = 0;
-  if (v25Opt('haze') && V25A.level < 2) { // v.0534: ⚡ auto quality drops it on slow machines
+  if (v25Opt('haze') && !V25L.on) { // v.0534: ⚡ auto quality drops it on slow machines
     const fogOn = V25U.uOn.value > 0.5, vt = V25U.uVis.value, cols = num(state.map.cols), rows = num(state.map.rows);
     const seen = e => { if (!fogOn || !vt || !vt.image || !vt.image.data) return true; const x = Math.floor(num(e.src.x)), y = Math.floor(num(e.src.y));
       return x >= 0 && y >= 0 && x < cols && y < rows && vt.image.data[(y * cols + x) * 4] > 200; };
@@ -572,8 +575,8 @@ function v25Fog() {
    The smoke is also painted on its own small picture first (half the screen's size each way, whatever ✨ sharp picture says) and
    that is stretched over the board (`v25SmokeDraw`), so about a ninth of the pixels are worked out at 1.5x. It's soft, so it
    looks the same. It can lie flat over the board because every layer is above the wall tops and the camera never goes under. */
-const V25_SMOKE_KEY = 'dccvtt.smoke25d';
-const v25SmokeWanted = () => { try { return localStorage.getItem(V25_SMOKE_KEY) !== 'off'; } catch (e) { return true; } };
+const V25_SMOKE_KEY = 'dccvtt.smoke25d2'; // v.0536 (GM: ditch it for now): off unless switched on; 🌫️ still fog (1584) takes its place
+const v25SmokeWanted = () => { try { return localStorage.getItem(V25_SMOKE_KEY) === 'on'; } catch (e) { return false; } };
 const V25S = { uTime: { value: 0 }, uLin: { value: 0 } };
 // heights in squares. All three sit just above the rock tops (rock is 1.0 tall): a layer lower down would be hidden inside the rock
 // but not over floor, so unexplored floor would get more smoke than unexplored rock and show the shape of rooms nobody has seen
@@ -667,8 +670,9 @@ function v25Lights() {
   ranked.forEach(({ L }, n) => {
     const l = new T.PointLight(L.color || '#ffb057', 0, Math.max(2, num(L.r, 4) * 2.4), 1.4);
     l.position.set(num(L.x), L.carried ? 0.9 : 0.85, num(L.y));
-    if (n < 4) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.004; l.shadow.radius = 3; }
-    V25.scene.add(l); V25.lights.push({ l, base: L.obj ? 1.2 : 3.2, fx: L.fx || (L.carried ? 'flicker' : ''), seed: Math.random() * 100, src: L, col: new T.Color(L.color || '#ffb057') }); // v.0497: src/col light the figures
+    if (n < 4 && !V25L.on) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.004; l.shadow.radius = 3; }
+    if (!V25L.on) V25.scene.add(l); // v.0536: on Light 3D it only carries its place and flicker
+    V25.lights.push({ l, base: L.obj ? 1.2 : 3.2, fx: L.fx || (L.carried ? 'flicker' : ''), seed: Math.random() * 100, src: L, col: new T.Color(L.color || '#ffb057') }); // v.0497: src/col light the figures
   });
   V25.shadowsDirty = true;
   v25Flames();
@@ -835,6 +839,7 @@ function v25Flames() {
         vertexShader: V25_FLAME_VS, fragmentShader: V25_FLAME_FS, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
       const fl = new T.Mesh(V25.flameGeo, mat); fl.position.set(dx, 0.81 - V25_TQ.drop, (V25_TQ.hz + dz) * 1.15); fl.frustumCulled = false; fl.renderOrder = 20; fl.userData.own = true; g.add(fl);
       return mat; });
+    if (V25L.on) { const hl = v25Halo(col, e.seed); hl.position.set(0, 0.81 - V25_TQ.drop, V25_TQ.hz * 1.15); g.add(hl); } // v.0536
     grp.add(g); for (const mat of mats) list.push({ e, mat });
   }
   V25.scene.add(grp); V25.flames = { grp, list }; V25.dirty = true;
@@ -855,11 +860,12 @@ function v25GlowToggle() {
 const V25B = { w: 0, h: 0 };
 function v25GlowInit() {
   const T = V25.T, s = V25.r.getDrawingBufferSize(new T.Vector2()), W = Math.max(2, s.x), H = Math.max(2, s.y);
-  const ms = [4, 4, 2, 2, 0][V25A.level]; // v.0534: lighter edge smoothing on slow machines
-  if (V25B.w === W && V25B.h === H && V25B.ms === ms) return; V25B.w = W; V25B.h = H; V25B.ms = ms;
+  const ms = [4, 4, 4, 2, 0][V25A.level], li = V25L.on; // v.0534: lighter edge smoothing on slow machines
+  if (V25B.w === W && V25B.h === H && V25B.ms === ms && V25B.li === li) return; V25B.w = W; V25B.h = H; V25B.ms = ms; V25B.li = li;
   ['sc', 'a0', 'a1', 'b0', 'b1'].forEach(k => V25B[k] && V25B[k].dispose());
   const rt = (w, h, ms) => new T.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: T.HalfFloatType, samples: ms || 0 });
-  V25B.sc = rt(W, H, ms); V25B.a0 = rt(W / 2, H / 2); V25B.a1 = rt(W / 2, H / 2); V25B.b0 = rt(W / 4, H / 4); V25B.b1 = rt(W / 4, H / 4);
+  V25B.sc = li ? new T.WebGLRenderTarget(W, H, { colorSpace: T.SRGBColorSpace, samples: ms }) : rt(W, H, ms); // v.0536: Light 3D has no glow to pick out, so half the memory per pixel will do
+  V25B.a0 = rt(W / 2, H / 2); V25B.a1 = rt(W / 2, H / 2); V25B.b0 = rt(W / 4, H / 4); V25B.b1 = rt(W / 4, H / 4);
   if (V25B.quad) return;
   const vs = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
   const sm = (fs, u) => new T.ShaderMaterial({ uniforms: u, vertexShader: vs, fragmentShader: fs, depthTest: false, depthWrite: false });
@@ -869,7 +875,7 @@ function v25GlowInit() {
     vec3 c = texture2D(tS, vUv).rgb * 0.2270; c += (texture2D(tS, vUv + uD * 1.3846).rgb + texture2D(tS, vUv - uD * 1.3846).rgb) * 0.3162;
     c += (texture2D(tS, vUv + uD * 3.2308).rgb + texture2D(tS, vUv - uD * 3.2308).rgb) * 0.0703; gl_FragColor = vec4(c, 1.0); }`, { tS: { value: null }, uD: { value: new T.Vector2() } });
   V25B.comp = sm(`uniform sampler2D tS, tA, tB; uniform float uK; varying vec2 vUv; void main() {
-    vec3 c = texture2D(tS, vUv).rgb + uK * (texture2D(tA, vUv).rgb * 0.6 + texture2D(tB, vUv).rgb * 1.1); gl_FragColor = vec4(c, 1.0);
+    vec3 c = texture2D(tS, vUv).rgb; if (uK > 0.0) c += uK * (texture2D(tA, vUv).rgb * 0.6 + texture2D(tB, vUv).rgb * 1.1); gl_FragColor = vec4(c, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     }`, { tS: { value: null }, tA: { value: null }, tB: { value: null }, uK: { value: 0.9 } });
@@ -880,7 +886,7 @@ function v25GlowInit() {
 function v25Pass(mat, to) { V25B.quad.material = mat; V25.r.setRenderTarget(to); V25.r.render(V25B.qs, V25B.cam); }
 function v25Draw() { // the board on screen, with glow unless it's switched off on this device
   const r = V25.r;
-  const glow = v25GlowWanted() && V25A.level < 4; // v.0534: without glow it takes the same road minus the blurs, so edges stay smooth
+  const glow = v25GlowWanted() && !V25L.on; // v.0534: without glow it takes the same road minus the blurs, so edges stay smooth
   V25S.uLin.value = 1;
   v25SmokeDraw();
   v25GlowInit();
@@ -1006,8 +1012,8 @@ const V25_BASE_OF = t => t.kind === 'crawler' ? 'stone' : t.kind === 'mob' ? (ty
 function v25BaseMats(t) {
   const T = V25.T, k = V25_BASE_OF(t), c = V25.baseMats || (V25.baseMats = {}); if (c[k]) return c[k];
   const top = v25Tex('assets/tiles/stone/base3d_' + k + '_top.webp'), rim = v25Tex('assets/tiles/stone/base3d_' + k + '_rim.webp', [6, 1]);
-  const side = new T.MeshStandardMaterial({ map: rim, roughness: 0.7, metalness: 0.15 }); // v.0497: no self-glow
-  const cap = new T.MeshStandardMaterial({ map: top, roughness: 0.7, metalness: 0.15 });
+  const side = v25Vis(new T.MeshStandardMaterial({ map: rim, roughness: 0.7, metalness: 0.15 }), { plain: true }); // v.0497: no self-glow
+  const cap = v25Vis(new T.MeshStandardMaterial({ map: top, roughness: 0.7, metalness: 0.15 }), { plain: true });
   return (c[k] = [side, cap, side]); // CylinderGeometry: side, top, bottom
 }
 /* ---------- v.0487 (GM request: "model Cody", a first test of real figures) ----------
@@ -1170,11 +1176,12 @@ function v25Tokens(dt) {
 // ----- the loop -----
 let v25Last = 0, v25SyncAt = 0;
 function v25Frame(now) {
-  if (!V25.on) return; v25Auto(now);
+  if (!V25.on) return; v25Auto(now); v25LightSync();
   const dt = Math.min(0.1, (now - (v25Last || now)) / 1000); v25Last = now;
   if (now - v25SyncAt > 120) { v25SyncAt = now; // the slower-changing parts, a few times a second
-    try { v25Floor(); v25Rock(); v25Walls(); v25Fog(); v25Smoke(); v25Lights(); v25Objects(); } catch (e) { console.warn('2.5D sync', e); } }
+    try { v25Floor(); v25Rock(); v25Walls(); v25Fog(); v25Smoke(); v25Mist(); v25Lights(); v25LightMap(); v25Objects(); } catch (e) { console.warn('2.5D sync', e); } }
   try { v25Tokens(dt); v25PlayFrame(now); } catch (e) { console.warn('2.5D tokens', e); } // v.0503: selecting and moving (1579)
+  v25LightTick(dt, now);
   if (!V25.fitted && num(state.map.cols)) v25Fit();
   for (const o of V25.lights) { // flicker: a few slow waves, no strobing
     const s = o.seed, t = now / 1000; o.l.intensity = o.base * (o.fx === 'flicker' ? 0.82 + 0.1 * Math.sin(t * 7.3 + s) + 0.06 * Math.sin(t * 13.1 + s * 2) + 0.04 * Math.sin(t * 23.7 + s * 3) : 1);
@@ -1186,7 +1193,7 @@ function v25Frame(now) {
   // v.0498: flames follow their light's flicker and lick upward, so with flames on the board it also draws ~30 times a second
   const flames = V25.flames ? V25.flames.list : [];
   if (flames.length) { V25F.uTime.value = now / 1000; for (const f of flames) f.mat.uniforms.uFlick.value = 0.55 + 0.45 * f.e.l.intensity / (f.e.base * 0.82); }
-  if (!V25.dirty && !V25.shadowsDirty && now - (V25.drawAt || 0) < (V25.smokeLive || flames.length ? [33, 33, 50, 66, 66][V25A.level] : 66)) return; // v.0534: calmer when idle on slow machines
+  if (!V25.dirty && !V25.shadowsDirty && now - (V25.drawAt || 0) < (V25.smokeLive || flames.length ? (V25L.on ? (V25A.level > 2 ? 66 : 50) : 33) : 66)) return; // v.0534: calmer when idle on slow machines
   V25.dirty = false; V25.drawAt = now; v25CutHaze(); // v.0501
   if (V25.shadowsDirty) { V25.r.shadowMap.needsUpdate = true; V25.shadowsDirty = false; }
   v25Draw();

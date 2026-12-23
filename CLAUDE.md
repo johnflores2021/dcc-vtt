@@ -537,6 +537,14 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   default, ⚙️ Toggles → ⚡ 3D auto quality. The 📈 meter shows the step and the graphics chip. New costly 3D looks should have a step here.
   Also v.0534: surfaces skip torches out of reach and unexplored ground (same picture, less work), and glow off uses the same
   off-screen road as glow on.
+  💡 **Light 3D (v.0536, GM: full 3D struggles on the laptop, where the game is mostly played; `1584-board-25d-light.js`)**: same board,
+  figures and effects, but torchlight is painted once into a small light map (2x2 dots per square, walls block it by `clearSight`) and
+  only repainted when a light, wall or door changes; no live lights, shadow maps, relief, haze or glow. About 4x cheaper. Per
+  device: ⚙️ Toggles → 💡 Light 3D (off unless chosen); ⚡ auto quality turns it on from step 2 (3 and 4 are Light 3D at lower
+  resolution). Every surface material must go through `v25Vis` (`{ plain: true }` for things fog doesn't dim) so it works in both. **The
+  laptop is the target: a new 3D look must also work, or have a cheap stand-in, on Light 3D.**
+  🌫️ **Still fog (v.0536, GM: ditch the moving fog for now)**: the drifting smoke starts off (new key; the switch stays); one flat, unmoving
+  sheet of mist just above the wall tops replaces it (`v25Mist`), on by default.
   Speed (v.0476): shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`; flicker only changes
   brightness), the view draws every frame only while something moves (camera, gliding tokens, a change; `V25.dirty`) and
   ~15 times a second otherwise, at the screen's normal resolution. Moving things (tokens) never cast shadows.

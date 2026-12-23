@@ -151,3 +151,10 @@ scenario('Maps', 'Two big rooms, and rooms that connect directly', 'Layout → T
   T.check('no hallways: every way through is one square deep', long === 0, long + ' hallway squares');
   T.board({ cols: P.cols, rows: P.rows }); mutate(() => { state.walls = genWalls(P); }); T.crawler({ name: 'Testy', x: P.rooms[0].cx, y: P.rooms[0].cy }); T.show();
 });
+/* ---------- v.0536 (GM request): 💡 Light 3D's painted torchlight ---------- */
+scenario('Maps', 'Light 3D: painted torchlight stops at a closed door and spills through when it opens', 'A torch burns in the left room. Light 3D paints how much light reaches each spot: bright by the torch, fading with distance, nothing behind the wall or the shut door. Open the door and light reaches the right room.', async T => {
+  T.board({ cols: 16, rows: 8 }); mutate(() => { state.walls = [[8, 0, 8, 3, 'wall'], [8, 3, 8, 4, 'door'], [8, 4, 8, 8, 'wall']]; state.lights = [{ id: 'lt1', x: 5.5, y: 3.5, r: 4, color: '#ffb057', name: 'Torch' }]; }); T.crawler({ name: 'Testy', x: 5, y: 5 }); T.show();
+  const at = (x, y) => { const p = v25LightPart(state.lights[0], 16, 8, sightWalls(), new Set()), i = Math.floor((x + .25) * V25L_S) - p.x0, j = Math.floor((y + .25) * V25L_S) - p.y0; return i < 0 || j < 0 || i >= p.w || j >= p.h ? 0 : p.v[j * p.w + i]; };
+  const near = at(5, 3), far = at(1, 3), shut = at(9, 3); T.check('brighter by the torch than across the room', near > far * 2 && far > 0, near.toFixed(2) + ' / ' + far.toFixed(2)); T.check('nothing behind the shut door', shut === 0);
+  await T.wait(600); mutate(() => { state.walls[1][4] = 'open'; }); T.check('the open door lets light through', at(9, 3) > 0, at(9, 3).toFixed(2)); T.check('still dark behind the wall beside it', at(9, 7) === 0);
+});
