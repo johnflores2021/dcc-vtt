@@ -3,16 +3,18 @@
    Each screen now watches its own frame rate and, when it can't keep up, takes one step down at a time until it can:
      0  as chosen in ⚙️ Toggles
      1  the screen's plain resolution (no ✨ sharp picture)
-     2  💡 Light 3D (v.0536, 1584): painted torchlight, no live lights, relief, haze or glow; ~20 draws a second while nothing moves
-     3  Light 3D drawn at 3/4 size and stretched, lighter edge smoothing, ~15 draws a second while nothing moves
-     4  Light 3D at 60% size, no edge smoothing
+     2  💡 Light 3D (v.0536, 1584): painted torchlight, no live lights, relief, haze or glow; ~20 draws a second while nothing moves.
+        Drawn sharp again (v.0538)
+     3  Light 3D at the screen's plain resolution
+     4  Light 3D drawn at 3/4 size and stretched, lighter edge smoothing, ~15 draws a second while nothing moves
+     5  Light 3D at 60% size, no edge smoothing
    Look only, and only on that screen: a fast PC stays at 0. The step is remembered per device and kind of screen (GM, TV, deck), so
    the next start is smooth from the off. If two steps in a row don't help (a browser capped at 30 fps on battery, or something
    else hogging the PC), the picture goes back to how it was and is left alone. ⚙️ Toggles → ⚡ 3D auto quality turns it off, or off
    and on again to start over from full quality. The 📈 frame-rate meter shows the step and which graphics chip is drawing. */
-const V25A_KEY = 'dccvtt.auto25d', V25A_LV = 'dccvtt.auto25dLevel2.' + // v.0536: the steps changed, so every screen starts over
+const V25A_KEY = 'dccvtt.auto25d', V25A_LV = 'dccvtt.auto25dLevel3.' + // v.0536, v.0538: the steps changed, so every screen starts over
    (IS_DECK ? 'deck' : IS_PLAYER ? 'tv' : 'gm');
-const V25A_MAX = 4, V25A_LOW = 45; // steps; below this many frames a second it steps down
+const V25A_MAX = 5, V25A_LOW = 45; // steps; below this many frames a second it steps down
 const v25AutoWanted = () => { try { return localStorage.getItem(V25A_KEY) !== 'off'; } catch (e) { return true; } };
 const V25A = { on: v25AutoWanted(), level: 0, hold: false, n: 0, ms: 0, last: 0, wait: 0, map: null, hist: [] };
 try { if (V25A.on) V25A.level = Math.min(V25A_MAX, Math.max(0, num(localStorage.getItem(V25A_LV)))); } catch (e) {}

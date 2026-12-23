@@ -218,7 +218,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - **Tokens:** sized to sit inside their square (v.0422: with the Game Show base, whose art is 126% of the token, a 1×1
   token is drawn at 0.78 of the square; plain pucks at 0.9), centred, so nothing hangs over the edges.
   Friend/foe base colours (blue crawlers, red Mobs). Crawler tokens show Health as a red overlay on the portrait
-  (no HP/Mana rings). The deck Health bar stays green until 2 or fewer slots, then red.
+  (no HP/Mana rings) on the 2D board only: **3D figures and cards carry no Health tint (v.0538, GM: leave that for the side menus)**; the
+  short red flash on a hit stays. The deck Health bar stays green until 2 or fewer slots, then red.
 - **GM toolbar:** collapsed to a single ✏️ Edit button; opening it starts Edit mode, Select always picked; closing goes live.
   Edit opens on the 🎲 generator (sliders: width, height, rooms, room size, longest hallway, widest hallway, extra hallways, doors,
   treasure, traps, torches, darkness, monsters; biome, Mobs from; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
@@ -328,7 +329,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   stands as a full-height painted figure instead of the portrait card. `tools/cut_figure.py SHEET NAME --8` cuts an 8-direction
   sprite sheet (S, SE, E, NE, N, NW, W, SW in a row, each the figure facing that way seen from the south); the view shown is the
   one matching how the figure looks from the camera. A 3-view sheet (front, side, back) also works. Facing is look only, per screen:
-  the way the figure last moved, south to start. Health tints the figure red from the top, like the card. Cody has one.
+  the way the figure last moved, south to start. (Health tint removed in v.0538.) Cody has one.
   v.0488 (GM): animated figures. `tools/cut_figure_gif.py GIF NAME` cuts an animated 8-direction sheet (same layout) into one
   frame strip per direction (`anim_*.webp`, manifest "anim": frames, ms, size); the figure plays the loop (each token starts at
   its own point in it), pixel-crisp. v.0489 (GM): animation skipped for now; Cody is back on his still sheet (the code and tool
@@ -484,7 +485,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   Next part: combat effects in 3D.
   🧍 Mob figures (v.0506, GM: the sprite mechanic will cover all Mobs eventually): a Mob or Boss uses the figure folder named after
   its type, lower case with dashes (`v25FigSlug`: "The Bar Render" → `assets/figures/the-bar-render/`), so every Mob of that type
-  shares it; a new Mob sheet is only art + a manifest entry. Swarms keep their cloud. A Mob figure re-tints as it's hurt.
+  shares it; a new Mob sheet is only art + a manifest entry. Swarms keep their cloud. (Its Health tint went in v.0538.)
   First one: The Bar Render (Claude's match for the GM's sheet of an old man with a molotov and a beer; rename the folder if it's
   meant for another boss). No Python on the GM's PC that day, so it was cut in the browser with the same magenta keying as
   `cut_figure.py`; source `assets/skin/source/gemini-bar-render.webp` (3×3 labelled grid: N NE E / SE S SW / W NW TOP-DOWN).
@@ -534,15 +535,15 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   working its noise out per pixel, and is painted at half size on its own picture laid over the board (`v25SmokeDraw`). Also fixed: v.0501 had put a `//` note in the middle of a line, which switched off the v.0476
   shadow saving below (torch shadows were redrawn every frame). Never add a `//` note before other code on the same line.
   ⚡ Auto quality (v.0534, GM: still chugging on the laptop; `1583-board-25d-auto.js`): each screen watches its own frame rate and steps
-  its picture down (0-4: resolution, edge smoothing, haze, glow, idle draw rate) until it keeps up; remembered per device, on by
+  its picture down (0-5: resolution, edge smoothing, haze, glow, idle draw rate) until it keeps up; remembered per device, on by
   default, ⚙️ Toggles → ⚡ 3D auto quality. The 📈 meter shows the step and the graphics chip. New costly 3D looks should have a step here.
   Also v.0534: surfaces skip torches out of reach and unexplored ground (same picture, less work), and glow off uses the same
   off-screen road as glow on.
   💡 **Light 3D (v.0536, GM: full 3D struggles on the laptop, where the game is mostly played; `1584-board-25d-light.js`)**: same board,
   figures and effects, but torchlight is painted once into a small light map (2x2 dots per square, walls block it by `clearSight`) and
   only repainted when a light, wall or door changes; no live lights, shadow maps, relief, haze or glow. About 4x cheaper. Per
-  device: ⚙️ Toggles → 💡 Light 3D (off unless chosen); ⚡ auto quality turns it on from step 2 (3 and 4 are Light 3D at lower
-  resolution). Every surface material must go through `v25Vis` (`{ plain: true }` for things fog doesn't dim) so it works in both. **The
+  device: ⚙️ Toggles → 💡 Light 3D (off unless chosen); ⚡ auto quality turns it on from step 2 (3, 4 and 5 are Light 3D at lower
+  resolution). v.0538 (GM: improve the resolution, it runs really well): Light 3D follows ✨ sharp picture too (1.5x). Every surface material must go through `v25Vis` (`{ plain: true }` for things fog doesn't dim) so it works in both. **The
   laptop is the target: a new 3D look must also work, or have a cheap stand-in, on Light 3D.**
   🌫️ **Still fog (v.0536, GM: ditch the moving fog for now)**: the drifting smoke starts off (new key; the switch stays); one flat, unmoving
   sheet of mist just above the wall tops replaces it (`v25Mist`), on by default.

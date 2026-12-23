@@ -511,7 +511,8 @@ const v25Aniso = () => V25.r ? Math.min(16, V25.r.capabilities.getMaxAnisotropy(
 const V25_OPT_OFF = { cut: true }; // switches that start off
 const V25_OPT = { cut: ['dccvtt.cut25d2', '🔪 2.5D wall cutaway (test)'], haze: ['dccvtt.haze25d', '🌫️ 2.5D torch haze'], bump: ['dccvtt.bump25d', '🪨 2.5D stone relief'], sharp: ['dccvtt.sharp25d', '✨ 2.5D sharp picture'] };
 const v25Opt = k => { try { const v = localStorage.getItem(V25_OPT[k][0]); return V25_OPT_OFF[k] ? v === 'on' : v !== 'off'; } catch (e) { return !V25_OPT_OFF[k]; } };
-const v25Ratio = () => V25A.level >= 3 ? [0.75, 0.6][V25A.level - 3] : v25Opt('sharp') && !V25A.level && !v25LightWanted() ? Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)) : 1; // ✨: drawn 1.5x (or the screen's own sharpness) and scaled down
+// v.0538 (GM request: "improve the resolution a bit, it's running really well"): Light 3D is drawn sharp too now, not at the screen's plain resolution
+const v25Ratio = () => V25A.level >= 4 ? [0.75, 0.6][V25A.level - 4] : v25Opt('sharp') && (!V25A.level || V25A.level === 2) ? Math.min(2, Math.max(1.5, window.devicePixelRatio || 1)) : 1; // ✨: drawn 1.5x (or the screen's own sharpness) and scaled down
 function v25OptToggle(k) {
   const on = !v25Opt(k); try { localStorage.setItem(V25_OPT[k][0], on ? 'on' : 'off'); } catch (e) {}
   toast(V25_OPT[k][1] + (on ? ' on' : ' off') + ' (this screen)');
@@ -870,7 +871,7 @@ function v25GlowToggle() {
 const V25B = { w: 0, h: 0 };
 function v25GlowInit() {
   const T = V25.T, s = V25.r.getDrawingBufferSize(new T.Vector2()), W = Math.max(2, s.x), H = Math.max(2, s.y);
-  const ms = [4, 4, 4, 2, 0][V25A.level], li = V25L.on; // v.0534: lighter edge smoothing on slow machines
+  const ms = [4, 4, 4, 4, 2, 0][V25A.level], li = V25L.on; // v.0534: lighter edge smoothing on slow machines
   if (V25B.w === W && V25B.h === H && V25B.ms === ms && V25B.li === li) return; V25B.w = W; V25B.h = H; V25B.ms = ms; V25B.li = li;
   ['sc', 'a0', 'a1', 'b0', 'b1'].forEach(k => V25B[k] && V25B[k].dispose());
   const rt = (w, h, ms) => new T.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: T.HalfFloatType, samples: ms || 0 });
@@ -1004,7 +1005,6 @@ function v25Card(t, url) { // a round portrait with a friend/foe ring, as a canv
   const paint = img => {
     g.clearRect(0, 0, 256, 256); g.save(); g.beginPath(); g.arc(128, 128, 118, 0, Math.PI * 2); g.clip();
     if (img) g.drawImage(img, 0, 0, 256, 256); else { g.fillStyle = t.color || '#475569'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#fff'; g.font = 'bold 90px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(initials(t.name || '?'), 128, 136); }
-    if (t.kind === 'crawler' && num(t.hbSlots) > 0) { const lost = 1 - num(t.hb) / num(t.hbSlots); if (lost > 0) { g.fillStyle = 'rgba(220,38,38,.45)'; g.fillRect(0, 0, 256, 256 * lost); } } // the red Health overlay, as in 2D
     g.restore(); g.lineWidth = 14; g.strokeStyle = ring; g.beginPath(); g.arc(128, 128, 118, 0, Math.PI * 2); g.stroke();
     tex.needsUpdate = true; V25.dirty = true;
   };
@@ -1032,7 +1032,8 @@ function v25BaseMats(t) {
    like a cardboard miniature that turns: the view shown depends on where the camera is compared with the way the figure
    faces (front when you're in front of it, back from behind, the side profile from either side, mirrored for the other side).
    Facing is look only and local to each screen: a figure faces the way it last moved, and starts out facing south (toward the
-   usual camera). The red Health overlay works as on the card: the lost share of Health tints the figure from the top down.
+   usual camera). v.0538 (GM request: "lose the red life effect on the models, leave that for the side menus"): no red Health tint on
+   3D figures or portrait cards any more; Health is read in the side menus. A hit still flashes the figure red for a moment (1580).
    Without a sheet, the card stays. A fully modelled 3D figure (.glb) can replace this later. Cody has the GM's 8-direction sheet. */
 const v25TokDispose = o => { if (o.figs) Object.values(o.figs).forEach(x => x.dispose()); else o.sp.material.map.dispose(); o.sp.material.dispose(); };
 const o0face = t => (V25.faces || (V25.faces = {}))[t.id]; // a rebuilt token (Health changed) keeps facing the same way
@@ -1048,7 +1049,7 @@ function v25FigOf(t) {
   return V25.figs[n] ? n : V25.figs[n.split(/\s+/)[0]] ? n.split(/\s+/)[0] : null;
 }
 if (!window.__v25FigLoad) window.__v25FigLoad = fetch('assets/figures/manifest.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => { V25.figs = m || {}; V25.dirty = true; });
-function v25FigTex(t, name, view) { // a canvas with the view drawn on it, Health overlay included
+function v25FigTex(t, name, view) { // a canvas with the view drawn on it
   const A = V25.figs[name] && V25.figs[name].anim;
   if (A && A.w && A.w[view]) return v25FigAnimTex(t, name, view, A);
   // one fixed canvas size for every view (the graphics card can't resize a picture once it has it): the view is drawn
@@ -1063,7 +1064,6 @@ function v25FigTex(t, name, view) { // a canvas with the view drawn on it, Healt
   const im = new Image(); im.onload = () => {
     const g = c.getContext('2d'), k = Math.min(c.height * fh / im.height, c.width / im.width), w = im.width * k, h = im.height * k;
     g.clearRect(0, 0, c.width, c.height); g.drawImage(im, (c.width - w) / 2, c.height - h, w, h);
-    if (num(t.hbSlots) > 0) { const lost = 1 - num(t.hb) / num(t.hbSlots); if (lost > 0) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(220,38,38,.45)'; g.fillRect(0, c.height - h, c.width, h * lost); } }
     tex.needsUpdate = true; V25.dirty = true;
   };
   im.src = `assets/figures/${name}/${view}.webp`; return tex;
@@ -1076,14 +1076,13 @@ const V25_DIR8 = { e: 0, se: 1, s: 2, sw: 3, w: 4, nw: 5, n: 6, ne: 7 }; // 45°
    A figure whose manifest entry has "anim" (tools/cut_figure_gif.py: every frame of a direction side by side in one strip)
    plays that loop instead of the still: the picture holds the whole strip and the figure shows one frame-wide window of it,
    stepping on every frame time (Cody: 30 frames of 100 ms, an idle loop). Each figure starts at its own point in the loop so a
-   party doesn't breathe in step. The Health tint covers every frame. Look only. */
+   party doesn't breathe in step. Look only. */
 function v25FigAnimTex(t, name, view, A) {
   const T = V25.T, c = document.createElement('canvas'), fw = A.w[view]; c.width = fw * A.frames; c.height = A.h; // fixed size: see v25FigTex
   const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.aspect = fw / A.h; tex.repeat.set(1 / A.frames, 1);
   tex.userData.anim = A; tex.magFilter = T.NearestFilter; // pixel-art sprites stay crisp when drawn larger than they are
   const im = new Image(); im.onload = () => {
     const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-    if (num(t.hbSlots) > 0) { const lost = 1 - num(t.hb) / num(t.hbSlots); if (lost > 0) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(220,38,38,.45)'; g.fillRect(0, 0, c.width, c.height * lost); } }
     tex.needsUpdate = true; V25.dirty = true;
   };
   im.src = `assets/figures/${name}/anim_${view}.webp`; return tex;
@@ -1137,7 +1136,7 @@ function v25Tokens(dt) {
     if (!inScene(t) || t.dead) continue; seen.add(t.id);
     const sz = Math.max(1, num(t.size, 1)), url = (typeof artFor === 'function' && artFor(t)) || '';
     const fig = v25FigOf(t);
-    const look = [url.length, url.slice(-40), t.kind, sz, t.kind === 'crawler' || fig ? t.hb + '/' + t.hbSlots : '', fig || ''].join('|'); // v.0506: a Mob figure re-tints as it's hurt, like a crawler's
+    const look = [url.length, url.slice(-40), t.kind, sz, fig || ''].join('|'); // v.0538: Health isn't painted on any more, so a hit no longer redraws the picture
     let o = V25.toks.get(t.id);
     if (o && o.look !== look) { V25.scene.remove(o.g); v25TokDispose(o); V25.toks.delete(t.id); o = null; }
     if (!o) {
@@ -1203,7 +1202,7 @@ function v25Frame(now) {
   // v.0498: flames follow their light's flicker and lick upward, so with flames on the board it also draws ~30 times a second
   const flames = V25.flames ? V25.flames.list : [];
   if (flames.length) { V25F.uTime.value = now / 1000; for (const f of flames) f.mat.uniforms.uFlick.value = 0.55 + 0.45 * f.e.l.intensity / (f.e.base * 0.82); }
-  if (!V25.dirty && !V25.shadowsDirty && now - (V25.drawAt || 0) < (V25.smokeLive || flames.length ? (V25L.on ? (V25A.level > 2 ? 66 : 50) : 33) : 66)) return; // v.0534: calmer when idle on slow machines
+  if (!V25.dirty && !V25.shadowsDirty && now - (V25.drawAt || 0) < (V25.smokeLive || flames.length ? (V25L.on ? (V25A.level > 3 ? 66 : 50) : 33) : 66)) return; // v.0534: calmer when idle on slow machines
   V25.dirty = false; V25.drawAt = now; v25CutHaze(); // v.0501
   if (V25.shadowsDirty) { V25.r.shadowMap.needsUpdate = true; V25.shadowsDirty = false; }
   v25Draw();
