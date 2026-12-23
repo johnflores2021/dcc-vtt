@@ -181,6 +181,11 @@ function v25Floor() {
    it can't reach is rock. Before, the generator was re-run from the seed, which no longer matched maps made with an older
    generator or edited by hand, so rock blocks could land on the floor and bury the tokens standing there. Maps whose walls
    aren't on the grid lines (most library maps) leak everywhere, so they get raised wall lines instead. */
+/* v.0537 (GM report: "the walls are standing but the roof of the unused parts of the dungeon is gone"): one token standing in rock
+   (dropped or added there, seen again at the next page load) made the fill below count ALL the rock as open floor, so every roof
+   went and only bare wall lines stood. On a generated map the start spots are known floor, so they decide now: a token somewhere
+   they can't reach, in an area that runs to the board's edge, is standing in rock. Only its own squares are left open (so it isn't
+   buried); the rest keeps its roof. A generated map that is over 90% rock (few rooms on a big board) keeps its roofs too. */
 function v25RockCells() {
   const cols = num(state.map.cols), rows = num(state.map.rows); if (!cols || !rows) return null;
   const block = new Set();
@@ -193,18 +198,23 @@ function v25RockCells() {
   if (!block.size) return null;
   const seen = new Uint8Array(cols * rows), q = [];
   const seed = (x, y) => { x = Math.floor(x); y = Math.floor(y); if (x >= 0 && y >= 0 && x < cols && y < rows && !seen[y * cols + x]) { seen[y * cols + x] = 1; q.push(x, y); } };
-  for (const t of state.tokens || []) if (inScene(t) && !t.dead) seed(num(t.x), num(t.y));
-  const sp = state.startSpots && state.startSpots[state.mode]; (sp || []).forEach(p => seed(num(p.x), num(p.y)));
-  if (!q.length) return null;
-  while (q.length) {
-    const y = q.pop(), x = q.pop();
+  let edge = false, got = [];
+  const fill = () => { edge = false; got = []; while (q.length) {
+    const y = q.pop(), x = q.pop(); got.push(y * cols + x); if (!x || !y || x === cols - 1 || y === rows - 1) edge = true;
     if (x > 0 && !block.has('v' + x + ',' + y)) seed(x - 1, y);
     if (x < cols - 1 && !block.has('v' + (x + 1) + ',' + y)) seed(x + 1, y);
     if (y > 0 && !block.has('h' + x + ',' + y)) seed(x, y - 1);
     if (y < rows - 1 && !block.has('h' + x + ',' + (y + 1))) seed(x, y + 1);
-  }
+  } return got.length; };
+  const sp = state.startSpots && state.startSpots[state.mode]; (sp || []).forEach(p => seed(num(p.x), num(p.y)));
+  let gen = !!state.map.gen, sure = gen && fill() > 0; const open = []; // a generated map: what the start spots reach is floor for certain (players' screens don't get the spots; there any walled-in area with a token is)
+  for (const t of state.tokens || []) { if (!inScene(t) || t.dead) continue; seed(num(t.x), num(t.y)); if (!gen) continue;
+    if (!fill()) continue; if (!edge) sure = true; else { got.forEach(k => { seen[k] = 0; }); const n = Math.max(1, Math.ceil(num(t.size, 1))); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) open.push([Math.floor(num(t.x)) + i, Math.floor(num(t.y)) + j]); } }
+  if (gen && !sure) { gen = false; open.length = 0; for (const t of state.tokens || []) if (inScene(t) && !t.dead) seed(num(t.x), num(t.y)); } // floor runs to the board's edge: the old way
+  if (!gen && !fill()) return null;
+  open.forEach(([x, y]) => { if (x >= 0 && y >= 0 && x < cols && y < rows) seen[y * cols + x] = 1; });
   const out = []; for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!seen[y * cols + x]) out.push([x, y]);
-  return out.length && out.length < cols * rows * 0.9 ? out : null; // nothing walled off (or everything): no rock
+  return out.length && (gen || out.length < cols * rows * 0.9) ? out : null; // nothing walled off (or everything): no rock
 }
 function v25Rock() {
   const T = V25.T, key = v25WallsKey(true) + '|' + state.map.cols + 'x' + state.map.rows;

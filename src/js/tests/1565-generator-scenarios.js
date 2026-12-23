@@ -158,3 +158,12 @@ scenario('Maps', 'Light 3D: painted torchlight stops at a closed door and spills
   const near = at(5, 3), far = at(1, 3), shut = at(9, 3); T.check('brighter by the torch than across the room', near > far * 2 && far > 0, near.toFixed(2) + ' / ' + far.toFixed(2)); T.check('nothing behind the shut door', shut === 0);
   await T.wait(600); mutate(() => { state.walls[1][4] = 'open'; }); T.check('the open door lets light through', at(9, 3) > 0, at(9, 3).toFixed(2)); T.check('still dark behind the wall beside it', at(9, 7) === 0);
 });
+/* ---------- v.0537 (GM report): roofs vanished when a token stood in rock ---------- */
+scenario('Maps', '3D roofs stay on when a token stands in the rock', 'Mobs and crawlers can end up in the solid rock between rooms. That used to make the 3D board take all the rock for open floor, so every roof vanished and only wall lines stood. Now only the square under that token is open.', async T => {
+  const L = genLayout({ ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), theme: 'stone', layout: 'dungeon', seed: 'roof', w: 26, h: 18 });
+  T.board({ cols: L.cols, rows: L.rows }); const sp = genStartSpots(L, L.rooms[0], 6).map(([x, y]) => ({ x, y }));
+  mutate(() => { state.walls = genWalls(L); state.map.gen = { seed: 'roof' }; (state.startSpots = state.startSpots || {})[state.mode] = sp; }); T.crawler({ name: 'Testy', x: sp[0].x, y: sp[0].y }); T.show();
+  const roofs = () => (v25RockCells() || []).length, all = roofs(), rock = L.cell.reduce((a, v) => a + (v ? 0 : 1), 0); T.check('every square of rock has a roof', all === rock, all + ' of ' + rock);
+  await T.wait(500); T.mob({ name: 'Lost Mob', x: 0, y: 0 }); T.check('a token in the rock opens only its own square', roofs() === all - 1, roofs() + ' of ' + all);
+  const keep = state.startSpots[state.mode]; state.startSpots[state.mode] = []; T.check('the same on players’ screens, which don’t get the start spots', roofs() === all - 1, roofs() + ' of ' + all); state.startSpots[state.mode] = keep;
+});

@@ -301,7 +301,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   on the 2D board or the side panels.
   v.0477 (GM): rock is found from the map's real walls (a fill from the tokens and start spots that never crosses a wall; what it
   can't reach is rock), never by re-running the generator (old or hand-edited maps didn't match and buried tokens); maps whose
-  walls aren't on grid lines get raised wall lines instead. Fog on players' screens is soft shading by square (`v25Vis`: unexplored
+  walls aren't on grid lines get raised wall lines instead. v.0537: on generated maps the start spots decide what is floor; a token
+  standing in rock only opens its own squares (it used to turn all the rock, and its roofs, into open floor). Fog on players' screens is soft shading by square (`v25Vis`: unexplored
   dark, explored-but-unseen dim, in sight full), never black boxes. The 3D view's mouse and wheel events stop at its own layer,
   so the 2D board's drag handlers can't grab the mouse (left-drag turns, right-drag slides, wheel zooms).
   **New 3D test features are on by default (v.0479, GM):** anything being tried in the 2.5D board starts switched on, with a

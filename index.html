@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0536</title>
+<title>DCC VTT — Combat Core v.0537</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -27387,6 +27387,15 @@ scenario('Maps', 'Light 3D: painted torchlight stops at a closed door and spills
   const near = at(5, 3), far = at(1, 3), shut = at(9, 3); T.check('brighter by the torch than across the room', near > far * 2 && far > 0, near.toFixed(2) + ' / ' + far.toFixed(2)); T.check('nothing behind the shut door', shut === 0);
   await T.wait(600); mutate(() => { state.walls[1][4] = 'open'; }); T.check('the open door lets light through', at(9, 3) > 0, at(9, 3).toFixed(2)); T.check('still dark behind the wall beside it', at(9, 7) === 0);
 });
+/* ---------- v.0537 (GM report): roofs vanished when a token stood in rock ---------- */
+scenario('Maps', '3D roofs stay on when a token stands in the rock', 'Mobs and crawlers can end up in the solid rock between rooms. That used to make the 3D board take all the rock for open floor, so every roof vanished and only wall lines stood. Now only the square under that token is open.', async T => {
+  const L = genLayout({ ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), theme: 'stone', layout: 'dungeon', seed: 'roof', w: 26, h: 18 });
+  T.board({ cols: L.cols, rows: L.rows }); const sp = genStartSpots(L, L.rooms[0], 6).map(([x, y]) => ({ x, y }));
+  mutate(() => { state.walls = genWalls(L); state.map.gen = { seed: 'roof' }; (state.startSpots = state.startSpots || {})[state.mode] = sp; }); T.crawler({ name: 'Testy', x: sp[0].x, y: sp[0].y }); T.show();
+  const roofs = () => (v25RockCells() || []).length, all = roofs(), rock = L.cell.reduce((a, v) => a + (v ? 0 : 1), 0); T.check('every square of rock has a roof', all === rock, all + ' of ' + rock);
+  await T.wait(500); T.mob({ name: 'Lost Mob', x: 0, y: 0 }); T.check('a token in the rock opens only its own square', roofs() === all - 1, roofs() + ' of ' + all);
+  const keep = state.startSpots[state.mode]; state.startSpots[state.mode] = []; T.check('the same on players’ screens, which don’t get the start spots', roofs() === all - 1, roofs() + ' of ' + all); state.startSpots[state.mode] = keep;
+});
 /* ---------- v.0426 (GM request): live doors on 🎲 generated maps ----------
    The old doors were painted into the map picture, so an opened door still looked shut (only the little marker changed),
    and their angled art clashed with the flat top-down walls. Now the generator leaves doorways empty in the picture and
@@ -28216,6 +28225,11 @@ function v25Floor() {
    it can't reach is rock. Before, the generator was re-run from the seed, which no longer matched maps made with an older
    generator or edited by hand, so rock blocks could land on the floor and bury the tokens standing there. Maps whose walls
    aren't on the grid lines (most library maps) leak everywhere, so they get raised wall lines instead. */
+/* v.0537 (GM report: "the walls are standing but the roof of the unused parts of the dungeon is gone"): one token standing in rock
+   (dropped or added there, seen again at the next page load) made the fill below count ALL the rock as open floor, so every roof
+   went and only bare wall lines stood. On a generated map the start spots are known floor, so they decide now: a token somewhere
+   they can't reach, in an area that runs to the board's edge, is standing in rock. Only its own squares are left open (so it isn't
+   buried); the rest keeps its roof. A generated map that is over 90% rock (few rooms on a big board) keeps its roofs too. */
 function v25RockCells() {
   const cols = num(state.map.cols), rows = num(state.map.rows); if (!cols || !rows) return null;
   const block = new Set();
@@ -28228,18 +28242,23 @@ function v25RockCells() {
   if (!block.size) return null;
   const seen = new Uint8Array(cols * rows), q = [];
   const seed = (x, y) => { x = Math.floor(x); y = Math.floor(y); if (x >= 0 && y >= 0 && x < cols && y < rows && !seen[y * cols + x]) { seen[y * cols + x] = 1; q.push(x, y); } };
-  for (const t of state.tokens || []) if (inScene(t) && !t.dead) seed(num(t.x), num(t.y));
-  const sp = state.startSpots && state.startSpots[state.mode]; (sp || []).forEach(p => seed(num(p.x), num(p.y)));
-  if (!q.length) return null;
-  while (q.length) {
-    const y = q.pop(), x = q.pop();
+  let edge = false, got = [];
+  const fill = () => { edge = false; got = []; while (q.length) {
+    const y = q.pop(), x = q.pop(); got.push(y * cols + x); if (!x || !y || x === cols - 1 || y === rows - 1) edge = true;
     if (x > 0 && !block.has('v' + x + ',' + y)) seed(x - 1, y);
     if (x < cols - 1 && !block.has('v' + (x + 1) + ',' + y)) seed(x + 1, y);
     if (y > 0 && !block.has('h' + x + ',' + y)) seed(x, y - 1);
     if (y < rows - 1 && !block.has('h' + x + ',' + (y + 1))) seed(x, y + 1);
-  }
+  } return got.length; };
+  const sp = state.startSpots && state.startSpots[state.mode]; (sp || []).forEach(p => seed(num(p.x), num(p.y)));
+  let gen = !!state.map.gen, sure = gen && fill() > 0; const open = []; // a generated map: what the start spots reach is floor for certain (players' screens don't get the spots; there any walled-in area with a token is)
+  for (const t of state.tokens || []) { if (!inScene(t) || t.dead) continue; seed(num(t.x), num(t.y)); if (!gen) continue;
+    if (!fill()) continue; if (!edge) sure = true; else { got.forEach(k => { seen[k] = 0; }); const n = Math.max(1, Math.ceil(num(t.size, 1))); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) open.push([Math.floor(num(t.x)) + i, Math.floor(num(t.y)) + j]); } }
+  if (gen && !sure) { gen = false; open.length = 0; for (const t of state.tokens || []) if (inScene(t) && !t.dead) seed(num(t.x), num(t.y)); } // floor runs to the board's edge: the old way
+  if (!gen && !fill()) return null;
+  open.forEach(([x, y]) => { if (x >= 0 && y >= 0 && x < cols && y < rows) seen[y * cols + x] = 1; });
   const out = []; for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!seen[y * cols + x]) out.push([x, y]);
-  return out.length && out.length < cols * rows * 0.9 ? out : null; // nothing walled off (or everything): no rock
+  return out.length && (gen || out.length < cols * rows * 0.9) ? out : null; // nothing walled off (or everything): no rock
 }
 function v25Rock() {
   const T = V25.T, key = v25WallsKey(true) + '|' + state.map.cols + 'x' + state.map.rows;
@@ -30491,7 +30510,7 @@ function v25MistToggle() {
   toast(on ? '🌫️ Still fog on (this screen)' + (v25SmokeWanted() ? ': it shows once 💨 moving smoke is off' : '') : '🌫️ Still fog off (this screen): plain dark'); if (!IS_PLAYER) try { renderChrome(); } catch (e) {}
 }
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0536';
+const APP_VERSION = 'v.0537';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
