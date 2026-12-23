@@ -220,7 +220,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   Friend/foe base colours (blue crawlers, red Mobs). Crawler tokens show Health as a red overlay on the portrait
   (no HP/Mana rings). The deck Health bar stays green until 2 or fewer slots, then red.
 - **GM toolbar:** collapsed to a single ✏️ Edit button; opening it starts Edit mode, Select always picked; closing goes live.
-  Edit opens on the 🎲 generator (sliders: width, height, rooms, room size, widest hallway, extra hallways, doors,
+  Edit opens on the 🎲 generator (sliders: width, height, rooms, room size, longest hallway, widest hallway, extra hallways, doors,
   treasure, traps, torches, darkness, monsters; biome, Mobs from; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
   (walls, doors, lights, props, fog and brushes) sit behind 🛠 Advanced edit. No Ruler or Fit buttons.
   The Edit bar has 📢 Publish, ✅ Done: go live, ↩ Discard and 🗑️ Clear canvas (v.0449: same as Blank canvas; Mobs go, crawlers stay).
@@ -558,6 +558,11 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   v.0445 (GM: too many rectangles joined by 1-square halls): rooms come as small chambers, ordinary rooms, long galleries
   and big halls; shapes add T, U, diamond, ragged blob and notched corners (Odd room shapes default 70%); each hallway picks
   its own width up to the Widest hallway slider (default 3: mostly 1, some 2, a few 3) and about a third wind with two turns.
+  v.0535 (GM: battle arenas, shorter hallways): Layout has **Arena** (one room the size of the board) and **Two big rooms**
+  (`genBig`); **Longest hallway** slider (`hallLen`): 10 = "any" = the scattered layout exactly as before (old seeds unchanged),
+  below that rooms grow off each other (`genPacked`), 1 = "none" = one square of rock with a doorway between. Big rooms are split into
+  areas (`L.rooms`; the real number is `L.count`) so Mobs, treasure, cover, water and torches spread out; the crawlers' end stays clear, and Monsters above
+  0 always puts at least one group in. Sliders a layout ignores are greyed out (`GEN_UNUSED`).
   v.0446: the first room is the entrance (the roomiest of a few early rooms). Its 🚩 start spots (6, open floor round its
   middle, `genStartSpots`) are saved as the board's start spots, so crawlers stand there, new crawlers appear there and fights
   and resets start there. Mobs never start in it unless ⚔️ Ambush start is ticked (then one or two wait in its far corner).

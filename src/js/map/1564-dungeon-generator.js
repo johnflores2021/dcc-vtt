@@ -17,10 +17,10 @@
 const GEN_PX = 56; // pixels per square in the generated picture (kept modest so the picture fits in the browser's storage)
 // v.0407 (GM request): every setting is a slider: [key, label, min, max, step, default, unit]
 // v.0407 (GM request): every setting is a slider: [key, label, min, max, step, default, unit]. v.0409 adds shapes, pools, loot boxes, cover.
-const GEN_SLIDERS = [['w', 'Width', 14, 60, 1, 32, 'sq'], ['h', 'Height', 10, 44, 1, 22, 'sq'], ['rooms', 'Rooms', 2, 24, 1, 8, ''], ['roomMax', 'Room size', 4, 12, 1, 7, 'sq'],
-  ['shapes', 'Odd room shapes', 0, 100, 5, 70, '%'], ['hallW', 'Widest hallway', 1, 3, 1, 3, 'sq'], ['loops', 'Extra hallways', 0, 100, 5, 30, '%'], ['doors', 'Doors', 0, 100, 5, 70, '%'],
+const GEN_SLIDERS = [['w', 'Width', 14, 60, 1, 32, 'sq'], ['h', 'Height', 10, 44, 1, 22, 'sq'], ['rooms', 'Rooms', 2, 24, 1, 8, ''], ['roomMax', 'Room size', 4, 16, 1, 7, 'sq'],
+  ['shapes', 'Odd room shapes', 0, 100, 5, 70, '%'], ['hallLen', 'Longest hallway', 1, 10, 1, 10, 'sq'], ['hallW', 'Widest hallway', 1, 3, 1, 3, 'sq'], ['loops', 'Extra hallways', 0, 100, 5, 30, '%'], ['doors', 'Doors', 0, 100, 5, 70, '%'],
   ['water', 'Pools', 0, 100, 5, 20, '%'], ['flood', 'Flooded rooms', 0, 100, 5, 0, '%'], ['deep', 'Deep water', 0, 100, 5, 0, '%'], ['treasure', 'Treasure', 0, 12, 1, 3, ''], ['boxes', 'Loot boxes', 0, 6, 1, 1, ''],
-  ['traps', 'Traps', 0, 12, 1, 2, ''], ['cover', 'Cover', 0, 12, 1, 3, ''], ['torches', 'Torches', 0, 20, 1, 6, ''], ['dark', 'Darkness', 0, 100, 5, 100, '%'], ['mobs', 'Monsters', 0, 100, 5, 40, '%']]; // v.0447: Monsters = how many rooms get a group of Mobs
+  ['traps', 'Traps', 0, 12, 1, 2, ''], ['cover', 'Cover', 0, 24, 1, 3, ''], ['torches', 'Torches', 0, 20, 1, 6, ''], ['dark', 'Darkness', 0, 100, 5, 100, '%'], ['mobs', 'Monsters', 0, 100, 5, 40, '%']]; // v.0447: Monsters = how many rooms get a group of Mobs
 /* v.0409 (GM request): biomes. Each picks its tile art (assets/tiles/<tiles>/; until a biome has its own Gemini sheets it tints the
    stone set), its default layout, its liquid for pools, and the cover objects it scatters. */
 const GEN_THEMES = {
@@ -30,7 +30,21 @@ const GEN_THEMES = {
   office: { label: 'Office', tiles: 'office', filter: 'sepia(.25) saturate(.6) brightness(1.1)', layout: 'dungeon', liquid: 'water', cover: ['Industrial Cable Reel'] },
   hell: { label: 'Hellfire', organic: true, tiles: 'hell', filter: 'sepia(.6) hue-rotate(-35deg) saturate(2.2) brightness(.85)', layout: 'caves', liquid: 'lava', cover: ['Stone Sarcophagus'] },
   ice: { label: 'Frozen', organic: true, tiles: 'ice', filter: 'hue-rotate(170deg) saturate(.7) brightness(1.15)', layout: 'mixed', liquid: 'deep', cover: [] } };
-const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves', 'Caves'], ['maze', 'Maze'], ['mixed', 'Dungeon + caves']];
+const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves', 'Caves'], ['maze', 'Maze'], ['mixed', 'Dungeon + caves'], ['arena', 'Arena (one big room)'], ['halls', 'Two big rooms']];
+/* ---------- v.0535 (GM request): battle arenas and short hallways ----------
+   GM: "make just a battle arena, 1 really large room or 2 large rooms, or shorten the lengths of hallways, have rooms connect
+   directly". Two new layouts and a slider:
+   • Arena: one room as big as the board (Width and Height set its size). Two big rooms: each fills half the board, split along
+     its longer side. Odd room shapes still applies (only shapes that hold up at that size).
+   • Longest hallway: "any" scatters rooms as before (old seeds give the same maps). Lower than that, each new room is put
+     right beside one that's already there, at most that far away. "none" leaves just the wall between them, one square thick
+     with a door or an opening through it (a wall here is the edge of solid rock, so rooms always have a square of rock between).
+   A big room is split into areas for the things that go by room (Mobs, treasure, cover, water, torches): the crawlers' end is
+   the "entrance" and stays clear as always, and the rest starts a little way off, so nobody starts next to a Mob. */
+const GEN_BIG = ['arena', 'halls'], GEN_HALL_ANY = 10;
+const GEN_UNUSED = { arena: ['rooms', 'roomMax', 'hallLen', 'hallW', 'loops', 'doors'], halls: ['rooms', 'roomMax'], caves: ['shapes', 'hallLen', 'loops', 'doors'], maze: ['shapes', 'hallLen', 'hallW', 'doors'] }; // sliders a layout doesn't read (greyed out)
+const genLay = o => o.layout && o.layout !== 'auto' ? o.layout : (GEN_THEMES[o.theme] || GEN_THEMES.stone).layout;
+const genShow = (k, v, unit) => k === 'hallLen' ? (v >= GEN_HALL_ANY ? 'any' : v <= 1 ? 'none' : v + ' sq') : v + (unit ? ' ' + unit : '');
 /* ---------- v.0481 (GM request): only the Stone dungeon for now ----------
    GM: shelve the other biomes and focus on one. Caves, Sewer, Office, Hellfire and Frozen stay in the list greyed out as
    "(shelved)", like Explore mode, so new maps are always Stone; their art, code and any map already made with them are kept
@@ -53,19 +67,97 @@ function genRng(seed) { // seeded random numbers (mulberry32 on a hash of the se
 const genNewSeed = () => Math.random().toString(36).slice(2, 8);
 // ---- layout ----
 // cell values: 0 rock, 1 floor, 2 pillar (a blocked square inside a room). L.rubble: floor squares with rubble (difficult terrain).
+function genRoomSize(R, ri, big) {
+  /* v.0445 (GM request: maps were mostly rectangles joined by 1-square hallways): rooms come in kinds now: small chambers,
+     ordinary rooms, long galleries and the odd big hall, so sizes and proportions vary a lot more. */
+  const kind = R(), long = R() < .5;
+  if (kind < .2) { const w = ri(3, 4); return [w, ri(3, 4)]; }                                                                     // a small chamber
+  if (kind < .38) { const L = ri(Math.max(6, big), big + 5), S = ri(3, 4); return long ? [L, S] : [S, L]; }                         // a long gallery
+  if (kind < .5) { const w = ri(big, big + 4); return [w, ri(big - 1, big + 3)]; }                                                  // a big hall
+  const w = ri(4, big); return [w, ri(4, big)];                                                                                    // an ordinary room
+}
+function genCarve(r, cell, cols) { // dig a room's shape out of the rock
+  const mine = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (genInShape(r, x, y)) mine.push([x, y]);
+  // keep only the part joined to the centre (a ragged edge can leave a stray square on its own)
+  const set = new Set(mine.map(([x, y]) => x + ',' + y)), keep = new Set([r.cx + ',' + r.cy]), q = [[r.cx, r.cy]];
+  while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (set.has(k) && !keep.has(k)) { keep.add(k); q.push([x + dx, y + dy]); } } }
+  keep.forEach(k => { const [x, y] = k.split(',').map(Number); cell[y * cols + x] = 1; });
+}
+function genDoorsFit(list, cell, cols, rows) { // only doors in a real 1-wide doorway between two floor squares
+  const fl = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && cell[y * cols + x] === 1;
+  return list.filter(({ x, y, d }) => { const [dx, dy] = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }[d]; if (!fl(x, y) || !fl(x + dx, y + dy)) return false;
+    const side = dx ? [[x + dx, y - 1], [x + dx, y + 1]] : [[x - 1, y + dy], [x + 1, y + dy]]; return !side.some(([a, b]) => fl(a, b)); });
+}
+// v.0535: a straight way between two rooms that face each other, the shortest there is. False if they don't face each other.
+function genJoin(a, b, cell, cols, R, ri, o, doors) {
+  const across = a.x + a.w <= b.x || b.x + b.w <= a.x, [p, q] = across ? (a.x < b.x ? [a, b] : [b, a]) : (a.y < b.y ? [a, b] : [b, a]); // p = left / top
+  const [lo, hi] = across ? [Math.max(p.y, q.y), Math.min(p.y + p.h, q.y + q.h) - 1] : [Math.max(p.x, q.x), Math.min(p.x + p.w, q.x + q.w) - 1];
+  const at = (c, t) => across ? c * cols + t : t * cols + c, edgeP = across ? p.x + p.w - 1 : p.y + p.h - 1, edgeQ = across ? q.x : q.y, ways = [];
+  for (let c = lo; c <= hi; c++) { // from each room's edge inward to its floor (odd shapes don't fill their corners)
+    let s = edgeP, e = edgeQ; const s0 = across ? p.x : p.y, e1 = across ? q.x + q.w - 1 : q.y + q.h - 1;
+    while (s >= s0 && !cell[at(c, s)]) s--; while (e <= e1 && !cell[at(c, e)]) e++;
+    if (s >= s0 && e <= e1) ways.push({ c, s, e, n: e - s - 1 });
+  }
+  if (!ways.length) return false;
+  const best = Math.min(...ways.map(w => w.n)), good = ways.filter(w => w.n <= best), mid = good.filter(w => w.c > lo && w.c < hi), pool = mid.length ? mid : good, w0 = pool[ri(0, pool.length - 1)];
+  const v = R(), want = Math.min(clamp(num(o.hallW, 1), 1, 3), v < .55 ? 1 : v < .85 ? 2 : 3), lanes = [w0]; // as wide as the slider allows, where the rooms are that close
+  for (const k of [1, -1, 2]) { if (lanes.length >= want) break; const w = ways.find(x => x.c === w0.c + k && x.n <= best + 1); if (w && lanes.some(l => Math.abs(l.c - w.c) === 1)) lanes.push(w); }
+  for (const w of lanes) for (let t = w.s + 1; t < w.e; t++) cell[at(w.c, t)] = 1;
+  if (lanes.length === 1 && R() < clamp(num(o.doors, 70), 0, 100) / 100) { const far = R() < .5; // one door per way, at either end
+    doors.push(across ? (far ? { x: w0.e, y: w0.c, d: 'W' } : { x: w0.s, y: w0.c, d: 'E' }) : (far ? { x: w0.c, y: w0.e, d: 'N' } : { x: w0.c, y: w0.s, d: 'S' })); }
+  return true;
+}
+const genRoom = (x, y, w, h, more) => ({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1), ...more });
+function genPacked(o) { // v.0535: the dungeon with short hallways: every room grows off one that's already there
+  const cols = clamp(num(o.w, 32), 8, 80), rows = clamp(num(o.h, 22), 8, 60), gapMax = clamp(num(o.hallLen, 1), 1, GEN_HALL_ANY), R = genRng(`${o.seed}|packed|${cols}x${rows}|${o.rooms}|${o.roomMax}|${gapMax}|${o.hallW}|${o.loops}|${o.doors}|${o.shapes}`), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+  const cell = new Uint8Array(cols * rows), want = clamp(num(o.rooms, 8), 2, 40), big = clamp(num(o.roomMax, 7), 3, 16), oddP = clamp(num(o.shapes, 0), 0, 100) / 100, rooms = [], doors = [], links = new Set();
+  const SHAPES = ['round', 'cross', 'L', 'oct', 'T', 'U', 'diamond', 'blob', 'notch', 'blob'], maxW = Math.max(4, Math.min(cols - 4, Math.floor(cols * .55))), maxH = Math.max(4, Math.min(rows - 4, Math.floor(rows * .55)));
+  const size = () => { const [w, h] = genRoomSize(R, ri, big); return [clamp(w, 3, maxW), clamp(h, 3, maxH)]; };
+  const put = r => { r.shape = r.w >= 5 && r.h >= 5 && R() < oddP ? SHAPES[ri(0, SHAPES.length - 1)] : r.w >= 4 && r.h >= 4 && R() < oddP * .4 ? 'notch' : 'rect'; r.q = ri(0, 3); r.n = ri(1, 999); genCarve(r, cell, cols); rooms.push(r); return r; };
+  { const [w, h] = size(); put(genRoom(clamp(Math.floor(cols / 2 - w / 2) + ri(-3, 3), 1, cols - w - 1), clamp(Math.floor(rows / 2 - h / 2) + ri(-2, 2), 1, rows - h - 1), w, h)); }
+  const facing = (a, b) => { // squares of rock between two rooms that face each other, else null
+    const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return oy >= 2 && ox < 0 ? -ox : ox >= 2 && oy < 0 ? -oy : null; };
+  for (let tries = 0; tries < want * 150 && rooms.length < want; tries++) {
+    const pi = ri(0, rooms.length - 1), p = rooms[pi], [w, h] = size(), g = ri(1, gapMax), side = ri(0, 3), lap = 2;
+    const x = side === 1 ? p.x + p.w + g : side === 3 ? p.x - g - w : ri(p.x - w + lap, p.x + p.w - lap), y = side === 2 ? p.y + p.h + g : side === 0 ? p.y - g - h : ri(p.y - h + lap, p.y + p.h - lap);
+    if (x < 1 || y < 1 || x + w > cols - 1 || y + h > rows - 1 || rooms.some(r => x < r.x + r.w + 1 && x + w + 1 > r.x && y < r.y + r.h + 1 && y + h + 1 > r.y)) continue;
+    const save = Uint8Array.from(cell), r = put(genRoom(x, y, w, h));
+    if (genJoin(p, r, cell, cols, R, ri, o, doors)) links.add(pi + ',' + (rooms.length - 1)); else { rooms.pop(); cell.set(save); }
+  }
+  if (rooms.length < 2) return null;
+  const near = []; rooms.forEach((a, i) => rooms.forEach((b, j) => { if (j <= i || links.has(i + ',' + j)) return; const g = facing(a, b); if (g != null && g <= gapMax) near.push([i, j, g]); })); // loops: other rooms that already sit side by side
+  for (let k = Math.round(rooms.length * clamp(num(o.loops, 30), 0, 100) / 100); k > 0 && near.length; k--) { const [i, j] = near.splice(ri(0, near.length - 1), 1)[0]; genJoin(rooms[i], rooms[j], cell, cols, R, ri, o, doors); }
+  const cand = rooms.map((r, i) => [i, Math.min(r.w, r.h) >= 4 ? r.w * r.h : 0]).filter(([, a]) => a >= 16); if (cand.length) { const [i] = cand[ri(0, Math.min(2, cand.length - 1))]; rooms.unshift(rooms.splice(i, 1)[0]); } // the entrance is a proper room (v.0446)
+  return { cols, rows, cell, rooms, doors: genDoorsFit(doors, cell, cols, rows), rubble: new Set(), seed: o.seed, count: rooms.length };
+}
+function genBig(o, two) { // v.0535: the Arena and Two big rooms layouts
+  const cols = clamp(num(o.w, 32), 8, 80), rows = clamp(num(o.h, 22), 8, 60), len = clamp(num(o.hallLen, GEN_HALL_ANY), 1, GEN_HALL_ANY), R = genRng(`${o.seed}|${two ? 'halls' : 'arena'}|${cols}x${rows}|${o.shapes}|${two ? [len, o.hallW, o.loops, o.doors].join('|') : ''}`), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
+  const cell = new Uint8Array(cols * rows), oddP = clamp(num(o.shapes, 0), 0, 100) / 100, wide = cols >= rows, doors = [], SHAPES = ['oct', 'round', 'cross', 'notch', 'L'], halls = [];
+  if (!two) halls.push(genRoom(1, 1, cols - 2, rows - 2));
+  else { // the split isn't always down the middle, and the smaller room may be a bit narrower
+    const span = (wide ? cols : rows) - 2, gap = Math.min(len >= GEN_HALL_ANY ? ri(3, 6) : len <= 1 ? 1 : ri(2, len), Math.max(1, span - 8)), a = clamp(Math.round((span - gap) * (.42 + R() * .16)), 4, span - gap - 4), b = span - gap - a, deep = (wide ? rows : cols) - 2, trim = ri(0, Math.floor(deep / 5)), off = ri(0, trim), first = R() < .5;
+    const mk = (s, l, tr) => wide ? genRoom(1 + s, 1 + (tr ? off : 0), l, deep - (tr ? trim : 0)) : genRoom(1 + (tr ? off : 0), 1 + s, deep - (tr ? trim : 0), l);
+    halls.push(mk(0, a, a < b), mk(a + gap, b, a >= b)); if (first) halls.reverse();
+  }
+  halls.forEach(r => { r.shape = R() < oddP ? SHAPES[ri(0, SHAPES.length - 1)] : 'rect'; r.q = ri(0, 3); r.n = ri(1, 999); genCarve(r, cell, cols); });
+  if (two) { const n = 1 + Math.round(2 * clamp(num(o.loops, 30), 0, 100) / 100); let ok = false; for (let i = 0; i < n; i++) ok = genJoin(halls[0], halls[1], cell, cols, R, ri, o, doors) || ok; if (!ok) genConnect(cell, cols, rows, 1); }
+  // the areas things are placed by: along the longer side for an arena (crawlers at one end), the whole second room for two
+  const area = (x, y, w, h) => { let best = null, n = 0; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (cell[j * cols + i] === 1) { n++; const d = (i - x - w / 2) ** 2 + (j - y - h / 2) ** 2; if (!best || d < best.d) best = { i, j, d }; } return n >= 6 ? { x, y, w, h, cx: best.i, cy: best.j, shape: 'area' } : null; };
+  const split = (x, y, w, h) => { const nx = Math.max(1, Math.round(w / 9)), ny = Math.max(1, Math.round(h / 9)), out = []; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x0 = x + Math.floor(w * i / nx), x1 = x + Math.floor(w * (i + 1) / nx), y0 = y + Math.floor(h * j / ny), y1 = y + Math.floor(h * (j + 1) / ny), a = area(x0, y0, x1 - x0, y1 - y0); if (a) out.push(a); } return out; };
+  const H = halls[0]; let start = H, rest;
+  if (two) rest = split(halls[1].x, halls[1].y, halls[1].w, halls[1].h);
+  else { const L = wide ? H.w : H.h, s = Math.max(3, Math.round(L * .28)), from = Math.round(L * .42), flip = R() < .5; // start area, a clear strip, then everything else
+    const cut = (a, n) => wide ? [H.x + (flip ? L - a - n : a), H.y, n, H.h] : [H.x, H.y + (flip ? L - a - n : a), H.w, n];
+    start = area(...cut(0, s)) || H; rest = split(...cut(from, L - from)); }
+  return { cols, rows, cell, rooms: [start, ...rest], doors: genDoorsFit(doors, cell, cols, rows), rubble: new Set(), seed: o.seed, big: true, count: halls.length };
+}
 function genDungeon(o) {
+  if (num(o.hallLen, GEN_HALL_ANY) < GEN_HALL_ANY) { const L = genPacked(o); if (L) return L; } // v.0535
   const cols = clamp(num(o.w, 32), 8, 80), rows = clamp(num(o.h, 22), 8, 60), R = genRng(`${o.seed}|${cols}x${rows}|${o.rooms}|${o.roomMax}|${o.hallW}|${o.loops}|${o.doors}|${o.features ?? 30}`), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
   const cell = new Uint8Array(cols * rows), at = (x, y) => y * cols + x, inside = (x, y) => x >= 1 && y >= 1 && x < cols - 1 && y < rows - 1;
   const want = clamp(num(o.rooms, 8), 2, 40), big = clamp(num(o.roomMax, 7), 3, 16), rooms = [];
   for (let tries = 0; tries < want * 60 && rooms.length < want; tries++) {
-    /* v.0445 (GM request: maps were mostly rectangles joined by 1-square hallways): rooms come in kinds now: small chambers,
-       ordinary rooms, long galleries and the odd big hall, so sizes and proportions vary a lot more. */
-    const kind = R(), long = R() < .5;
-    let w, h;
-    if (kind < .2) { w = ri(3, 4); h = ri(3, 4); }                                                   // a small chamber
-    else if (kind < .38) { const L = ri(Math.max(6, big), big + 5), S = ri(3, 4); w = long ? L : S; h = long ? S : L; } // a long gallery
-    else if (kind < .5) { w = ri(big, big + 4); h = ri(big - 1, big + 3); }                          // a big hall
-    else { w = ri(4, big); h = ri(4, big); }                                                          // an ordinary room
+    let [w, h] = genRoomSize(R, ri, big);
     w = Math.min(w, cols - 4); h = Math.min(h, rows - 4); if (w < 3 || h < 3) continue;
     const x = ri(1, cols - w - 1), y = ri(1, rows - h - 1);
     if (x < 1 || y < 1 || rooms.some(r => x < r.x + r.w + 2 && x + w + 2 > r.x && y < r.y + r.h + 2 && y + h + 2 > r.y)) continue;
@@ -77,12 +169,7 @@ function genDungeon(o) {
   if (rooms.length < 2) { rooms.length = 0; rooms.push({ x: 1, y: 1, w: 3, h: 3, cx: 2, cy: 2 }, { x: cols - 4, y: rows - 4, w: 3, h: 3, cx: cols - 3, cy: rows - 3 }); }
   const oddP = clamp(num(o.shapes, 0), 0, 100) / 100;
   const SHAPES = ['round', 'cross', 'L', 'oct', 'T', 'U', 'diamond', 'blob', 'notch', 'blob']; // v.0445: more shapes (blobs twice as likely)
-  rooms.forEach(r => { r.shape = r.w >= 5 && r.h >= 5 && R() < oddP ? SHAPES[ri(0, SHAPES.length - 1)] : r.w >= 4 && r.h >= 4 && R() < oddP * .4 ? 'notch' : 'rect'; r.q = ri(0, 3); r.n = ri(1, 999);
-    const mine = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (genInShape(r, x, y)) mine.push([x, y]);
-    // keep only the part joined to the centre (a ragged edge can leave a stray square on its own)
-    const set = new Set(mine.map(([x, y]) => x + ',' + y)), keep = new Set([r.cx + ',' + r.cy]), q = [[r.cx, r.cy]];
-    while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (set.has(k) && !keep.has(k)) { keep.add(k); q.push([x + dx, y + dy]); } } }
-    keep.forEach(k => { const [x, y] = k.split(',').map(Number); cell[at(x, y)] = 1; }); });
+  rooms.forEach(r => { r.shape = r.w >= 5 && r.h >= 5 && R() < oddP ? SHAPES[ri(0, SHAPES.length - 1)] : r.w >= 4 && r.h >= 4 && R() < oddP * .4 ? 'notch' : 'rect'; r.q = ri(0, 3); r.n = ri(1, 999); genCarve(r, cell, cols); });
   const roomAt = (x, y) => rooms.findIndex(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
   const d2 = (a, b) => (a.cx - b.cx) ** 2 + (a.cy - b.cy) ** 2, linked = [0], links = [];
   while (linked.length < rooms.length) { let best = null; for (const i of linked) rooms.forEach((r, j) => { if (linked.includes(j)) return; const d = d2(rooms[i], r); if (!best || d < best.d) best = { i, j, d }; }); links.push([best.i, best.j]); linked.push(best.j); }
@@ -111,11 +198,7 @@ function genDungeon(o) {
       prev = [px, py];
     }
   }
-  const fl = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && cell[at(x, y)] === 1, out = [];
-  for (const k of doors.keys()) { const [x, y, d] = k.split(','), X = +x, Y = +y, [dx, dy] = { N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0] }[d];
-    if (!fl(X, Y) || !fl(X + dx, Y + dy)) continue;
-    const side = dx ? [[X + dx, Y - 1], [X + dx, Y + 1]] : [[X - 1, Y + dy], [X + 1, Y + dy]]; if (side.some(([a, b]) => fl(a, b))) continue;
-    out.push({ x: X, y: Y, d }); }
+  const out = genDoorsFit([...doors.keys()].map(k => { const [x, y, d] = k.split(','); return { x: +x, y: +y, d }; }), cell, cols, rows);
   // features: pillars near the corners of bigger rooms (never on the lines hallways come in on), and rubble patches
   const feat = GEN_PLAIN_GROUND ? 0 : clamp(num(o.features, 30), 0, 100) / 100, rubble = new Set(), roomOf = new Map();
   rooms.forEach((r, i) => { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) roomOf.set(at(x, y), i); });
@@ -210,8 +293,8 @@ function genSpecials(L, o) { // the stairwell (the far end) and the saferoom (a 
   return L;
 }
 function genLayout(o) { // v.0409: pick the layout (the biome's own unless the GM chose one)
-  const lay = o.layout && o.layout !== 'auto' ? o.layout : (GEN_THEMES[o.theme] || GEN_THEMES.stone).layout;
-  const L = lay === 'caves' ? genCaves(o) : lay === 'maze' ? genMaze(o) : lay === 'mixed' ? genCaves(o, genDungeon(o)) : genDungeon(o);
+  const lay = genLay(o);
+  const L = GEN_BIG.includes(lay) ? genBig(o, lay === 'halls') : lay === 'caves' ? genCaves(o) : lay === 'maze' ? genMaze(o) : lay === 'mixed' ? genCaves(o, genDungeon(o)) : genDungeon(o);
   L.layout = lay; return genSpecials(L, o);
 }
 // ---- walls: floor/rock edges merged into long segments, doors as door segments ----
@@ -519,8 +602,9 @@ function genPopulate(L, o, mobs) {
   const zone = o.mobZone != null ? o.mobZone : genMobZone(), dens = clamp(num(o.mobs, 0), 0, 100) / 100; if (!zone || !dens) return keep;
   const pool = BESTIARY.filter(e => String(e.zone) === zone && e.tier !== 'NPC' && !/Boss/.test(e.tier)); if (!pool.length) return keep;
   const R = genRng(L.seed + '|mobs|' + zone + '|' + dens), taken = new Set(), fl = (x, y) => L.cell[y * L.cols + x] === 1;
+  const rolls = L.big ? L.rooms.map(() => R() < dens) : []; if (L.big && !rolls.some((v, i) => v && i)) rolls[L.rooms.length - 1] = true; // v.0535: an arena with Monsters above 0 always has a fight in it
   L.rooms.forEach((r, i) => {
-    if (i === 0 || i === L.safeRoom || R() >= dens) return;
+    if (i === 0 || i === L.safeRoom || !(L.big ? rolls[i] : R() < dens)) return;
     const free = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y) && !taken.has(x + ',' + y) && !(L.special && L.special.has(`${x},${y}`)) && (state.fog.water || {})[CK(x, y)] !== 'deep') free.push([x, y]);
     if (!free.length) return;
     const e = pool[Math.floor(R() * pool.length)], n = Math.max(1, Math.min(free.length, 1 + Math.floor(R() * Math.min(3, Math.max(1, free.length / 8)))));
@@ -549,6 +633,7 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
   for (let i = 0; i < num(o.treasure); i++) { const p = pickIn(later[ri(0, later.length - 1)]); if (!p) continue; const gold = gx ? (rollExpr(gx) || { total: 0 }).total * 2 : 0, junk = dN(1, 6) + 1;
     state.drops.push({ id: uid(), x: p[0], y: p[1], t: Date.now(), item: { name: `Treasure (${gold ? gold + ' gold, ' : ''}${junk} Junk)`, pile: { gold, junk, items: [] } } }); }
   const hall = []; for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (fl(x, y) && !L.rooms.some(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)) hall.push([x, y]);
+  if (L.big) { hall.length = 0; const S = L.rooms[0]; for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (fl(x, y) && !(x >= S.x && x < S.x + S.w && y >= S.y && y < S.y + S.h)) hall.push([x, y]); } // v.0535: in a big room traps can lie anywhere past the crawlers' end
   const traps = OBJECT_TEMPLATES.filter(t => t.trap), spots = hall.length ? hall : later.flatMap(r => [[r.cx, r.cy]]);
   for (let i = 0; i < num(o.traps) && traps.length && spots.length; i++) { const p = spots[ri(0, spots.length - 1)], key = p.join(','); if (used.has(key)) continue; used.add(key); placeObject(traps[ri(0, traps.length - 1)], p[0], p[1]); }
   const B = GEN_THEMES[o.theme] || GEN_THEMES.stone, cellsOf = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y)) out.push([x, y]); return out; };
@@ -685,7 +770,7 @@ function genApply(o) {
         mobs.splice(0, Math.min(inEntrance, mobs.length));
         const far = L.rooms.slice(1).sort((a, b) => ((b.cx - L.rooms[0].cx) ** 2 + (b.cy - L.rooms[0].cy) ** 2) - ((a.cx - L.rooms[0].cx) ** 2 + (a.cy - L.rooms[0].cy) ** 2));
         mobs.forEach((m, i) => { if (!far.length) return; const r = far[i % far.length], spots = genFreeSpots(L, r, 1 + Math.floor(i / Math.max(1, far.length))), p = spots[spots.length - 1]; m.x = p[0]; m.y = p[1]; });
-        log(`🎲 Generated a ${L.cols}×${L.rows} ${GEN_THEMES[o.theme].label.toLowerCase()} battle space (${L.layout}) (seed ${o.seed}): ${L.rooms.length} rooms, ${L.doors.length} doors, ${state.drops.length} treasure, ${state.objects.filter(x => x.trap).length} traps, ${state.lights.filter(x => x.name === 'Torch').length} torches${L.stairsAt ? ', a stairwell' : ''}${L.safeRoom >= 0 ? ', a saferoom' : ''}.`);
+        log(`🎲 Generated a ${L.cols}×${L.rows} ${GEN_THEMES[o.theme].label.toLowerCase()} battle space (${L.layout}) (seed ${o.seed}): ${L.count || L.rooms.length} room${(L.count || L.rooms.length) === 1 ? '' : 's'}, ${L.doors.length} doors, ${state.drops.length} treasure, ${state.objects.filter(x => x.trap).length} traps, ${state.lights.filter(x => x.name === 'Torch').length} torches${L.stairsAt ? ', a stairwell' : ''}${L.safeRoom >= 0 ? ', a saferoom' : ''}.`);
       });
       /* v.0454 (GM report: after generating, a crawler could see light all over the new map): once the crawlers stand on their
          start spots the fog closes in again, so only what they can see from there is uncovered (and again when Edit goes live). */
@@ -710,14 +795,14 @@ function genSetDark(pct, local) {
 function genPanelHTML() {
   if (state.fog && state.fog.darkPct != null) genUI.dark = state.fog.darkPct; // the slider shows the map on the board
   if (state.mode === 'explore') return `<div class="mt-bar mt-sub gen-ins gen-panel"><b class="mt-note">🎲 Floor generator: Explore mode is under construction. Switch to the battle map to generate a battle space, or use 🛠 Advanced edit.</b></div>`;
-  if (genUI.min) return `<div class="mt-bar mt-sub gen-ins gen-panel gen-min"><b class="genHeadB">🎲 Generator</b><span class="mt-note">${esc((GEN_THEMES[genUI.theme] || {}).label || '')} · seed ${esc(genUI.seed || '–')} · ${genUI.w}×${genUI.h} · ${genUI.rooms} rooms</span><span class="grow"></span>
+  if (genUI.min) return `<div class="mt-bar mt-sub gen-ins gen-panel gen-min"><b class="genHeadB">🎲 Generator</b><span class="mt-note">${esc((GEN_THEMES[genUI.theme] || {}).label || '')} · seed ${esc(genUI.seed || '–')} · ${genUI.w}×${genUI.h} · ${{ arena: 'arena', halls: 'two big rooms' }[genLay(genUI)] || genUI.rooms + ' rooms'}</span><span class="grow"></span>
     <button class="mt-btn" data-act="genReroll" title="New seed, same settings, generate">🔀 Reroll</button><button class="mt-btn" data-act="genMin" title="Show the settings">▾ Settings</button></div>`;
-  const sl = ([k, label, min, max, step, , unit]) => `<label class="genSl"><span>${label}<b data-genval="${k}">${genUI[k]}${unit ? ' ' + unit : ''}</b></span><input type="range" min="${min}" max="${max}" step="${step}" value="${genUI[k]}" data-gensl="${k}"></label>`;
-  return `<div class="mt-bar mt-sub gen-ins gen-panel"><div class="genHead"><b>🎲 Generate a battle space</b><span class="mt-note">Same seed + same settings = the same map.</span><span class="grow"></span><button class="mt-btn" data-act="genMin" title="Fold the settings away">▴ Hide</button></div>
+  const off = GEN_UNUSED[genLay(genUI)] || []; // v.0535
+  const sl = ([k, label, min, max, step, , unit]) => `<label class="genSl${off.includes(k) ? ' genOff' : ''}"${off.includes(k) ? ' title="This layout doesn\'t use this setting"' : k === 'hallLen' ? ' title="How far apart joined rooms can be. None: rooms sit side by side with just a door or an opening between them"' : ''}><span>${label}<b data-genval="${k}">${genShow(k, genUI[k], unit)}</b></span><input type="range" min="${min}" max="${max}" step="${step}" value="${genUI[k]}" data-gensl="${k}"></label>`;
+  return `<div class="mt-bar mt-sub gen-ins gen-panel"><div class="genHead"><b>🎲 Generate a battle space</b><label class="genLbl">Layout <select class="mt-sel" data-gensel="layout">${GEN_LAYOUTS.map(([k, l]) => `<option value="${k}" ${genUI.layout === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><span class="mt-note">Same seed + same settings = the same map.</span><span class="grow"></span><button class="mt-btn" data-act="genMin" title="Fold the settings away">▴ Hide</button></div>
     <div class="genGrid">${GEN_SLIDERS.map(sl).join('')}</div>
     <div class="genFoot"><label class="genLbl">Biome <select class="mt-sel" data-gensel="theme">${Object.entries(GEN_THEMES).map(([k, t]) => `<option value="${k}" ${genUI.theme === k ? 'selected' : ''}${GEN_SHELVED(k) ? ' disabled' : ''}>${t.label}${GEN_SHELVED(k) ? ' (shelved)' : ''}</option>`).join('')}</select></label>
       <label class="genLbl" title="Where the Monsters slider draws its Mobs from (the bestiary's neighborhoods). You can still drop Mobs by hand.">Mobs from <select class="mt-sel" data-gensel="mobZone">${genMobZones().map(([k, l]) => `<option value="${esc(k)}" ${genMobZone() === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-      <label class="genLbl">Layout <select class="mt-sel" data-gensel="layout">${GEN_LAYOUTS.map(([k, l]) => `<option value="${k}" ${genUI.layout === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="genLbl">Corners <select class="mt-sel" data-gensel="corner">${[['posts', 'Posts'], ['bevel', 'Bevelled'], ['towers', 'Towers'], ['chamfer', 'Angled'], ['mixed', 'Mixed']].map(([k, l]) => `<option value="${k}" ${genUI.corner === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk" title="Some Mobs start in the entrance room with the crawlers (normally it's always clear)"><input type="checkbox" data-genchk="ambush" ${genUI.ambush ? 'checked' : ''}> ⚔️ Ambush start</label></div>
     <div class="genFoot">
@@ -752,11 +837,11 @@ if (!IS_PLAYER) {
   document.addEventListener('input', e => {
     const r = e.target.closest && e.target.closest('[data-gensl]');
     if (r && r.dataset.gensl === 'dark') { genUI.dark = num(r.value); genSetDark(genUI.dark, true); }
-    if (r) { const k = r.dataset.gensl, d = GEN_SLIDERS.find(x => x[0] === k); genUI[k] = num(r.value); const v = document.querySelector(`[data-genval="${k}"]`); if (v) v.textContent = genUI[k] + (d[6] ? ' ' + d[6] : ''); return; }
+    if (r) { const k = r.dataset.gensl, d = GEN_SLIDERS.find(x => x[0] === k); genUI[k] = num(r.value); const v = document.querySelector(`[data-genval="${k}"]`); if (v) v.textContent = genShow(k, genUI[k], d[6]); return; }
     const s = e.target.closest && e.target.closest('[data-genseed]'); if (s) genUI.seed = s.value.trim();
   });
   document.addEventListener('change', e => { const d = e.target.closest && e.target.closest('[data-gensl="dark"]'); if (d) mutate(() => genSetDark(num(d.value))); // send the new darkness to the players when the GM lets go
-    const s = e.target.closest && e.target.closest('[data-gensel]'); if (s) genUI[s.dataset.gensel] = s.value;
+    const s = e.target.closest && e.target.closest('[data-gensel]'); if (s) { genUI[s.dataset.gensel] = s.value; if (s.dataset.gensel === 'layout') renderMapTools(); } // v.0535: greys out what the layout doesn't use
     const c = e.target.closest && e.target.closest('[data-genchk]'); if (c) genUI[c.dataset.genchk] = c.checked; });
 }
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -766,6 +851,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   #maptools .genHead { display: flex; align-items: center; gap: 12px; margin-bottom: 8px } #maptools .genHead b { color: #fbbf24; letter-spacing: .04em }
   #maptools .genGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px 18px }
   #maptools .genSl { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #cbd5e1 }
+  #maptools .genOff { opacity: .38 }
   #maptools .genSl span { display: flex; justify-content: space-between } #maptools .genSl b { color: #fde68a; font-variant-numeric: tabular-nums }
   #maptools .genSl input[type=range] { width: 100%; accent-color: #f59e0b }
   #maptools .genFoot { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap }

@@ -132,3 +132,22 @@ scenario('Maps', 'Any water slider above 0 gives water', 'Pools, Flooded rooms a
     }
   }
 });
+/* ---------- v.0535 (GM request): battle arenas and rooms that connect directly ---------- */
+scenario('Maps', 'Battle arena: one big room, crawlers at one end, Mobs at the other', 'Layout → Arena makes a single room as big as the board. The crawlers start together at one end, that end stays clear, and there is always at least one Mob further in.', async T => {
+  T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); T.show();
+  await genApply({ ...genUI, layout: 'arena', seed: 'arena', w: 28, h: 18, shapes: 0, mobs: 10, traps: 0, mobZone: undefined }); await T.wait(2500);
+  const L = genLayout({ ...genUI, layout: 'arena', seed: 'arena', w: 28, h: 18, shapes: 0 }), floor = L.cell.reduce((a, v) => a + v, 0), S = L.rooms[0], inS = t => t.x >= S.x && t.x < S.x + S.w && t.y >= S.y && t.y < S.y + S.h;
+  const c = state.tokens.find(t => t.name === 'Testy'), mobs = state.tokens.filter(t => t.kind === 'mob' && t.genMob && !t.dead);
+  T.check('one open room fills the board', floor === 26 * 16, floor + ' floor squares');
+  T.check('no doors or inside walls', state.walls.length === 4, state.walls.length + ' walls');
+  T.check('Testy starts at the crawlers’ end', inS(c)); T.check('at least one Mob is in the arena', mobs.length > 0, mobs.length + ' Mobs'); T.check('no Mob starts at the crawlers’ end', !mobs.some(inS));
+});
+scenario('Maps', 'Two big rooms, and rooms that connect directly', 'Layout → Two big rooms makes two halls that join up. With Longest hallway at “none”, rooms sit side by side: only the wall, one square thick, lies between them.', async T => {
+  const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), theme: 'stone', shapes: 0 }, whole = L => genFlood(L.cell, L.cols, L.rows, L.rooms[0].cx, L.rooms[0].cy).size === L.cell.reduce((a, v) => a + v, 0);
+  const H = genLayout({ ...o, layout: 'halls', seed: 'two', hallLen: 1 }), P = genLayout({ ...o, layout: 'dungeon', seed: 'side', hallLen: 1 });
+  T.check('two rooms, joined', H.count === 2 && whole(H)); T.check('every room can be reached', P.count >= 4 && whole(P), P.count + ' rooms');
+  const inRoom = (x, y) => P.rooms.some(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); let long = 0;
+  P.cell.forEach((v, k) => { const x = k % P.cols, y = (k / P.cols) | 0; if (v && !inRoom(x, y) && !((inRoom(x - 1, y) && inRoom(x + 1, y)) || (inRoom(x, y - 1) && inRoom(x, y + 1)))) long++; });
+  T.check('no hallways: every way through is one square deep', long === 0, long + ' hallway squares');
+  T.board({ cols: P.cols, rows: P.rows }); mutate(() => { state.walls = genWalls(P); }); T.crawler({ name: 'Testy', x: P.rooms[0].cx, y: P.rooms[0].cy }); T.show();
+});
