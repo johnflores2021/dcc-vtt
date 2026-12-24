@@ -47,8 +47,10 @@ v25PropModel = (orig => function (name) { // Crate borrows the crate; furniture 
 })(v25PropModel);
 function v25FurnPlace(o, list) { // how it stands: { turn, dx, dz }, or null for the usual quarter turn from its id
   const D = [[0, -1], [1, 0], [0, 1], [-1, 0]], x = num(o.x), y = num(o.y);
+  if (o.turn != null && o.placed === 'turn') return null; // v.0543: the GM turned it by hand
+  if (o.name === 'Long Bookshelf') { const t = objTurnOf(o), [i, j] = D[(4 - t) % 4], k = 0.48 - 0.16; return { turn: t * Math.PI / 2, dx: i * k, dz: j * k }; }
   if (V25_FURN_DEEP[o.name]) { const W = sightWalls(), s = D.find(([i, j]) => !clearSight(x + 0.5, y + 0.5, x + 0.5 + i, y + 0.5 + j, W)); if (!s) return null; const k = 0.48 - V25_FURN_DEEP[o.name] / 2; return { turn: Math.atan2(-s[0], -s[1]), dx: s[0] * k, dz: s[1] * k }; }
-  if (o.name === 'Chair') { const s = D.find(([i, j]) => list.some(q => (q.name === 'Table' || q.name === 'Desk') && num(q.x) === x + i && num(q.y) === y + j)); return s ? { turn: Math.atan2(s[0], s[1]), dx: s[0] * 0.2, dz: s[1] * 0.2 } : null; }
+  if (o.name === 'Chair') { const s = D.find(([i, j]) => list.some(q => /Table$|^Desk$/.test(q.name) && objCells(q).some(c => c[0] === x + i && c[1] === y + j))); return s ? { turn: Math.atan2(s[0], s[1]), dx: s[0] * 0.2, dz: s[1] * 0.2 } : null; }
   if (o.name === 'Table') { const s = D.find(([i, j]) => list.some(q => q.name === 'Chair' && num(q.x) === x + i && num(q.y) === y + j)); return s ? { turn: s[0] ? Math.PI / 2 : 0, dx: 0, dz: 0 } : null; } // long side to its chair
   return null;
 }

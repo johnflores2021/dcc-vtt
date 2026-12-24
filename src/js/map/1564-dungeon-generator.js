@@ -667,7 +667,7 @@ function genFreeSpots(L, room, n) { const out = []; for (let y = room.y; y < roo
    spot where all of its squares are clear; everyone else, and every prop, stays put, so old seeds look the same otherwise. */
 function genSpread(L) {
   const S = L.rooms[0], K = (x, y) => x + ',' + y, stuff = new Set(), taken = new Set(), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
-  (state.objects || []).forEach(o => { if (!o.trap) stuff.add(K(o.x, o.y)); }); (state.drops || []).forEach(d => stuff.add(K(Math.floor(d.x), Math.floor(d.y))));
+  (state.objects || []).forEach(o => { if (!o.trap) objCells(o).forEach(c => stuff.add(K(...c))); }); (state.drops || []).forEach(d => stuff.add(K(Math.floor(d.x), Math.floor(d.y))));
   const cells = (x, y, n) => { const out = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) out.push([x + i, y + j]); return out; }, size = t => Math.max(1, Math.ceil(num(t.size, 1)));
   const live = state.tokens.filter(t => !t.dead && inScene(t)); live.filter(t => t.kind !== 'mob').forEach(t => cells(t.x, t.y, size(t)).forEach(c => taken.add(K(...c))));
   const start = (x, y) => x >= S.x && x < S.x + S.w && y >= S.y && y < S.y + S.h, deep = (x, y) => (state.fog.water || {})[CK(x, y)] === 'deep';

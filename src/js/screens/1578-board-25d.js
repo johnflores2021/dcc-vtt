@@ -993,9 +993,9 @@ function v25Objects() {
   if (V25.objs) { V25.scene.remove(V25.objs); V25.objs.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
   const grp = new T.Group();
   for (const o of list) {
-    const m = V25_CHESTS.includes(o.name) ? v25ChestModel() : V25_COFFIN_OBJ[o.name] ? v25CoffinModel(o.name) : v25PropModel(o.name), id = String(o.id || ''); let hsh = 0; for (const ch of id) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
-    m.add(V25_CHESTS.includes(o.name) ? v25Blob(0.95, 0.7) : v25Blob(0.95, 0.95)); // v.0497: a soft contact shadow so it sits on the floor
-    m.position.set(num(o.x) + 0.5, v25LiftAt(num(o.x) + 0.5, num(o.y) + 0.5), num(o.y) + 0.5); m.rotation.y = (o.turn != null ? num(o.turn) : ((hsh % 4) + 4) % 4) * Math.PI / 2; // v.0541: laid out by the generator, else by its id
+    const m = V25_CHESTS.includes(o.name) ? v25ChestModel() : V25_COFFIN_OBJ[o.name] ? v25CoffinModel(o.name) : v25PropModel(o.name), [dw, dh] = objDims(o), cx = num(o.x) + dw / 2, cy = num(o.y) + dh / 2;
+    m.add(V25_CHESTS.includes(o.name) ? v25Blob(0.95, 0.7) : v25Blob(num(o.fw, 1) - 0.05, num(o.fh, 1) - 0.05)); // v.0497: a soft contact shadow so it sits on the floor
+    m.position.set(cx, v25LiftAt(cx, cy), cy); m.rotation.y = objTurnOf(o) * Math.PI / 2; // v.0541: laid out by the generator, else by its id
     const st = v25FurnPlace(o, list); if (st) { m.rotation.y = st.turn; m.position.x += st.dx; m.position.z += st.dz; } // v.0540: furniture stands against its wall, chairs face their table
     grp.add(m);
   }

@@ -170,7 +170,7 @@ scenario('Maps', '3D roofs stay on when a token stands in the rock', 'Mobs and c
 /* ---------- v.0539 (GM): coffins, and nothing overlaps ---------- */
 scenario('Maps', 'Generated maps: no Mob stands on a prop, chest or another Mob', 'A small arena packed with crates, coffins, chests and Mobs. Every one of them gets its own square.', async T => {
   T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); T.show(); await genApply({ ...genUI, layout: 'arena', seed: 'crowd', w: 20, h: 14, shapes: 0, mobs: 100, props: 100, boxes: 6, traps: 0 }); await T.wait(2500);
-  const at = {}; const add = (x, y, n) => { (at[x + ',' + y] = at[x + ',' + y] || []).push(n); }; state.objects.forEach(o => add(o.x, o.y, o.name));
+  const at = {}; const add = (x, y, n) => { (at[x + ',' + y] = at[x + ',' + y] || []).push(n); }; state.objects.forEach(o => objCells(o).forEach(c => add(...c, o.name)));
   state.tokens.filter(t => !t.dead && inScene(t)).forEach(t => { const n = Math.max(1, Math.ceil(num(t.size, 1))); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) add(t.x + i, t.y + j, t.name); });
   const bad = Object.values(at).filter(v => v.length > 1); T.check('plenty on the board', Object.keys(at).length > 30, Object.keys(at).length + ' squares used'); T.check('nothing shares a square', !bad.length, bad.map(v => v.join(' + ')).join('; ') || 'all clear');
 });
@@ -196,10 +196,10 @@ scenario('Maps', 'Rooms are laid out with a purpose', 'Every kind of room in tur
   const W = 13, H = 10, fl = (x, y) => (x >= 1 && y >= 1 && x <= W - 2 && y <= H - 2) || (x === 0 && y === 5), cells = []; for (let y = 1; y <= H - 2; y++) for (let x = 1; x <= W - 2; x++) cells.push([x, y]);
   for (const [kind, name] of [['pillars', /Pillar|Column/], ['crypt', /Coffin|Sarcophagus/], ['stores', /Barrel|Keg|Crate/], ['study', /Bookshelf|Desk/], ['mess', /Table/]]) {
     T.board({ cols: W, rows: H }); let rm; mutate(() => { state.objects = []; const R = genRng('show|' + kind); rm = dressRoom(cells, fl, new Set(), R); DRESS[kind].lay(rm, R); }); T.show(); await T.wait(700);
-    const O = state.objects, key = O.map(o => o.x + ',' + o.y), main = O.filter(o => name.test(o.name)); T.check(`${kind}: ${O.length} props, one per square`, main.length >= 2 && new Set(key).size === O.length, [...new Set(O.map(o => o.name))].join(', '));
+    const O = state.objects, key = O.flatMap(o => objCells(o).map(c => c.join())), main = O.filter(o => name.test(o.name)); T.check(`${kind}: ${O.length} props, one per square`, main.length >= 2 && new Set(key).size === key.length, [...new Set(O.map(o => o.name))].join(', '));
     T.check(`${kind}: the way in is clear`, !key.includes('1,5') && !key.includes('2,5'));
     if (kind === 'pillars') T.check('the pillars stand in two straight rows', new Set(main.map(o => o.y)).size === 2, 'rows at ' + [...new Set(main.map(o => o.y))].join(' and '));
-    if (kind === 'stores') T.check('every barrel and crate is in or beside a corner', main.every(o => [[1, 1], [W - 2, 1], [1, H - 2], [W - 2, H - 2]].some(c => Math.hypot(c[0] - o.x, c[1] - o.y) < 2.3)));
+    if (kind === 'stores') T.check('every barrel and crate is in or beside a corner', main.filter(o => !o.fw).every(o => [[1, 1], [W - 2, 1], [1, H - 2], [W - 2, H - 2]].some(c => Math.hypot(c[0] - o.x, c[1] - o.y) < 2.3)));
     if (kind === 'study') T.check('the bookshelves stand against a wall', O.filter(o => o.name === 'Bookshelf').every(o => rm.walls(o.x, o.y).length)); }
 });
 /* ---------- v.0542 (GM): traps in 3D ---------- */
@@ -213,4 +213,11 @@ scenario('Maps', 'A hidden fire rune\u2019s glow does not give it away', 'The ru
   T.board({ cols: 10, rows: 8 }); T.crawler({ name: 'Testy', x: 1, y: 6 }); let o; mutate(() => { o = placeObject(OBJECT_TEMPLATES.find(t => t.name === 'Cinder Rune Trap'), 7, 2); o.trap.auto = false; }); T.show(); await T.wait(300);
   const glow = () => (playerState().lights || []).some(l => l.obj === o.id); mutate(() => { const q = objById(o.id); q.hidden = true; q.trap.detected = false; }); T.check('the GM\u2019s board has the glow', state.lights.some(l => l.obj === o.id)); T.check('hidden: players don\u2019t get it', !glow());
   mutate(() => { const q = objById(o.id); q.hidden = false; q.trap.detected = true; }); T.check('spotted: now they do', glow());
+});
+/* ---------- v.0543 (GM): props bigger than one square ---------- */
+scenario('Maps', 'Big props cover every square they stand on', 'A banquet table is three squares long. A shot across any of the three meets half cover, a barrel dropped on its far end slides off, and turning it swaps its length and width.', async T => {
+  T.board({ cols: 12, rows: 9 }); const tp = n => OBJECT_TEMPLATES.find(t => t.name === n); let a, b; mutate(() => { a = placeObject(tp('Banquet Table'), 4, 4); b = placeObject(tp('Barrel'), 6, 4); objSettle(b); }); T.show(); await T.wait(500);
+  T.check('three squares long', objCells(a).length === 3); T.check('the barrel slid off the far end', !objCells(a).some(c => c[0] === b.x && c[1] === b.y), b.x + ',' + b.y);
+  for (const x of [4, 5, 6]) T.check(`cover across square ${x - 3}`, !!coverBetween({ x, y: 1, size: 1 }, { x, y: 7, size: 1 }));
+  mutate(() => { state.objects = [a]; a.turn = 1; }); T.show(); await T.wait(500); const d = objDims(a); T.check('turned: one wide, three down', d[0] === 1 && d[1] === 3, d.join(' by '));
 });

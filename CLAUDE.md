@@ -432,6 +432,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   the lid and the skeletons are raised shapes.
   🪑 Furniture (v.0540, GM art; `1586-board-25d-furniture.js`, `tools/cut_furniture3d.py`): Table, Desk, Chair, Stool, Bookshelf, Cabinet, one texture, one draw
   call each; still the movable barricade objects. Shelves and desks stand flat against a wall beside them, chairs face their table. Claude's call: furniture size 3+ is half cover, chairs and stools aren't.
+  📐 Big props (v.0543, GM: bigger than one 5 ft square; `1589-big-props.js`): a template's `fw` / `fh` is its size in squares, x / y its top-left; always ask
+  `objDims(o)` / `objCells(o)`, never `o.x, o.y` alone. Long and Banquet Table, Long Bookshelf, Great Sarcophagus, Great Pillar, Great Column, Big Crate, Vat, all
+  from existing art. Claude's call: they can't barricade a door. ⟳ Turn in the prop's panel turns any prop.
   ⚠️ Traps in 3D (v.0542, GM art; `1588-board-25d-traps.js`, `tools/cut_traps3d.py`): all 13 library traps stand as models and play when they go off
   (`trap.sprungAt`; about 3.6 s), then stay sprung or reset if they re-arm. A new trap is one more `V25_TRAP` entry: add parts, return `pose(k, t)`.
   Players still only get a trap once it's spotted or sprung; the GM's unspotted ones have their faded icon floating above. Traps without a model keep the icon.

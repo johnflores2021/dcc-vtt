@@ -30,21 +30,30 @@ const OBJECT_TEMPLATES = [
 let objUI = { custom: { name: '', icon: '📦', light: 0, trap: false, detect: 12, disarm: 13, hit: 12, dmg: '1d6+F', type: 'Piercing', debuff: '', aoe: 5, notes: '', hidden: false } };
 let selObj = null, objDrag = null, lastTrap = null;
 const objById = id => (state.objects || []).find(o => o.id === id);
+/* v.0543 (GM: "i think we need props that are bigger than 1 5ft square"): a prop can cover several squares: fw across by fh down (1 by 1 unless
+   its template says so), x and y its top-left square. `turn` (quarter turns) swaps them. Everything that asks where a prop
+   is goes through objDims / objCells: cover, nothing-overlaps, room layouts, the 2D icon and the 3D model. */
+function objDims(o) { const w = Math.max(1, num(o.fw, 1)), h = Math.max(1, num(o.fh, 1)); return num(o.turn) % 2 ? [h, w] : [w, h]; }
+function objCells(o, x = num(o.x), y = num(o.y)) { const [w, h] = objDims(o), out = []; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) out.push([x + i, y + j]); return out; }
+function objTurnOf(o) { if (o.turn != null) return num(o.turn) % 4; if (num(o.fw, 1) > 1 || num(o.fh, 1) > 1) return 0; let h = 0; for (const ch of String(o.id || '')) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((h % 4) + 4) % 4; } // small props nobody turned face a way picked from their id
 function syncObjLight(o) {
   state.lights = state.lights.filter(L => L.obj !== o.id);
-  if (state.objects.includes(o) && num(o.light) > 0) state.lights.push({ id: 'ol_' + o.id, obj: o.id, x: o.x + .5, y: o.y + .5, r: num(o.light) / 5, color: o.color || '#ffb057', name: o.name });
+  if (state.objects.includes(o) && num(o.light) > 0) state.lights.push({ id: 'ol_' + o.id, obj: o.id, x: o.x + objDims(o)[0] / 2, y: o.y + objDims(o)[1] / 2, r: num(o.light) / 5, color: o.color || '#ffb057', name: o.name });
 }
 function placeObject(tpl, x, y) {
   const o = { id: uid(), name: tpl.name, icon: tpl.icon, color: tpl.color, light: num(tpl.light), cat: tpl.cat || 'Object', notes: tpl.notes || '', x, y,
     hidden: !!tpl.hidden || !!tpl.trap, trap: tpl.trap ? { ...tpl.trap, armed: true, detected: false } : null };
+  if (num(tpl.fw, 1) > 1 || num(tpl.fh, 1) > 1) { o.fw = num(tpl.fw, 1); o.fh = num(tpl.fh, 1); o.turn = 0; } // v.0543
   state.objects.push(o); syncObjLight(o); return o;
 }
 /* v.0539 (GM: props overlapping): a prop put down or dragged by hand onto another one slides to the nearest free square it can
    see (within 3). Traps and encounter markers may share a square, and Alt places it exactly there anyway. */
 const objSolid = o => !o.trap && !o.enc;
 function objFree(o, x, y) { // where this prop can stand, nearest to x, y
-  const full = new Set((state.objects || []).filter(q => q !== o && objSolid(q)).map(q => CK(q.x, q.y))); if (!objSolid(o) || !full.has(CK(x, y))) return [x, y];
-  let best = null; const W = sightWalls(), m = state.map; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const a = x + i, b = y + j, d = i * i + j * j; if (a < 0 || b < 0 || a >= num(m.cols) || b >= num(m.rows) || full.has(CK(a, b)) || (best && d >= best[2]) || !clearSight(x + .5, y + .5, a + .5, b + .5, W)) continue; best = [a, b, d]; }
+  const full = new Set((state.objects || []).filter(q => q !== o && objSolid(q)).flatMap(q => objCells(q).map(c => CK(...c)))), W = sightWalls(), m = state.map;
+  const fits = (a, b) => { const C = objCells(o, a, b); return C.every(([i, j]) => !full.has(CK(i, j)) && (C.length === 1 || (i >= 0 && j >= 0 && i < num(m.cols) && j < num(m.rows) && clearSight(a + .5, b + .5, i + .5, j + .5, W)))); }; // a big one can't straddle a wall either
+  if (!objSolid(o) || fits(x, y)) return [x, y];
+  let best = null; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const a = x + i, b = y + j, d = i * i + j * j; if (a < 0 || b < 0 || a >= num(m.cols) || b >= num(m.rows) || (best && d >= best[2]) || !fits(a, b) || !clearSight(x + .5, y + .5, a + .5, b + .5, W)) continue; best = [a, b, d]; }
   return best || [x, y];
 }
 function objSettle(o, anyway) { if (anyway) return; const [x, y] = objFree(o, o.x, o.y); if (x !== o.x || y !== o.y) { o.x = x; o.y = y; syncObjLight(o); toast(`${o.name} moved to the next free square (hold Alt to stack it)`); } }
@@ -52,7 +61,7 @@ function objectsHTML() { // map layer, under the fog
   const m = state.map, c = m.cell;
   return (state.objects || []).filter(o => !IS_PLAYER || (!o.hidden && (!o.trap || o.trap.detected))).map(o => {
     const st2 = o.trap ? (o.trap.armed ? (o.trap.detected ? 'armed' : 'hidden') : 'disarmed') : '';
-    return `<div class="obj ${selObj === o.id && !IS_PLAYER ? 'sel' : ''} ${o.hidden ? 'hid' : ''} ${st2}" data-obj="${o.id}" style="left:${m.offX + o.x * c}px;top:${m.offY + o.y * c}px;width:${c}px;height:${c}px;--oc:${esc(o.color || '#fbbf24')};font-size:${c * .52}px" title="${esc(o.name)}">${esc(o.icon || '📦')}</div>`;
+    return `<div class="obj ${selObj === o.id && !IS_PLAYER ? 'sel' : ''} ${o.hidden ? 'hid' : ''} ${st2}" data-obj="${o.id}" style="left:${m.offX + o.x * c}px;top:${m.offY + o.y * c}px;width:${c * objDims(o)[0]}px;height:${c * objDims(o)[1]}px;--oc:${esc(o.color || '#fbbf24')};font-size:${c * .52 * Math.min(...objDims(o))}px" title="${esc(o.name)}">${esc(o.icon || '📦')}</div>`;
   }).join('');
 }
 function trapDC(o, k) { return num(o.trap[k]) + F(); }
@@ -65,7 +74,7 @@ function objectsTab() {
       ${o.notes ? `<div class="muted small" style="margin-bottom:6px">${esc(o.notes)}</div>` : ''}
       <div class="row"><button class="sm ${o.hidden ? 'warn' : ''}" data-act="objHide">${o.hidden ? '🙈 Hidden from players' : '👁 Players can see it'}</button>
         <label class="small">Light</label><select data-objf="light">${[0, 5, 10, 15, 20, 30].map(n => `<option value="${n}" ${num(o.light) === n ? 'selected' : ''}>${n ? n + ' ft' : 'None'}</option>`).join('')}</select>
-        <span class="grow"></span><button class="sm warn" data-act="objDel">Delete</button><button class="sm" data-act="objDone">Done</button></div>
+        ${tr || o.enc ? '' : '<button class="sm" data-act="objTurn" title="Turn it a quarter turn">⟳ Turn</button>'}<span class="grow"></span><button class="sm warn" data-act="objDel">Delete</button><button class="sm" data-act="objDone">Done</button></div>
       ${tr ? `<div class="trapBox"><div class="row"><b class="grow">Trap · ${tr.armed ? (tr.detected ? '<span class="flag">armed, spotted</span>' : '<span class="bad">armed, hidden</span>') : '<span class="ok">disarmed</span>'}</b></div>
         <div class="kv small"><span>Spot DC</span><b>${trapDC(o, 'detect')} <span class="muted">(${tr.detect}+F)</span></b><span>Disarm DC</span><b>${trapDC(o, 'disarm')} <span class="muted">(${tr.disarm}+F)</span></b>
           <span>Evade DC</span><b>${trapDC(o, 'hit')} <span class="muted">(${tr.hit}+F)</span></b><span>Damage</span><b>${esc(tr.dmg)} ${esc(tr.type)}${tr.debuff ? ' + ' + esc(tr.debuff) : ''} · ${tr.aoe} ft</b></div>
@@ -102,6 +111,7 @@ function objAct(name, id, el) {
   if (!o) return name.startsWith('obj') || name.startsWith('trap');
   switch (name) {
     case 'objHide': mutate(() => { o.hidden = !o.hidden; }); return true;
+    case 'objTurn': mutate(() => { o.turn = (objTurnOf(o) + 3) % 4; o.placed = 'turn'; objSettle(o); syncObjLight(o); }); return true; // v.0543: clockwise
     case 'objDel': mutate(() => { state.objects = state.objects.filter(x => x !== o); syncObjLight(o); selObj = null; }); return true;
     case 'trapSet': mutate(() => { o.trap[id] = !o.trap[id]; if (id === 'detected' && o.trap.detected) o.hidden = false; if (id === 'detected' && !o.trap.detected) delete o.trap.rolled; log(`${o.name}: ${id === 'armed' ? (o.trap.armed ? 're-armed' : 'disarmed') : (o.trap.detected ? 'spotted' : 'hidden again')}.`); }); return true;
     case 'trapCheck': { const crew = state.tokens.filter(t => t.kind === 'crawler' && !t.dead); if (!crew.length) return toast('No crawlers.'), true;

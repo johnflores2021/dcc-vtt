@@ -19,7 +19,8 @@ function dressRoom(cells, fl, used, R) { // what a layout can ask about its room
   const put0 = new Set(), rm = { cells, has, x0, y0, x1, y1, w: x1 - x0 + 1, h: y1 - y0 + 1, gates, n: 0, wall: (x, y, s) => has(x, y) && !fl(x + DRESS_D[s][0], y + DRESS_D[s][1]), walls: (x, y) => [0, 1, 2, 3].filter(s => rm.wall(x, y, s)) };
   rm.free = (x, y) => has(x, y) && !used.has(K(x, y)) && !keep.has(K(x, y));
   const open = () => { if (gates.length < 2) return true; const seen = new Set([K(...gates[0])]), q = [gates[0]]; while (q.length) { const [x, y] = q.pop(); for (const [i, j] of DRESS_D) { const k = K(x + i, y + j); if (own.has(k) && !put0.has(k) && !seen.has(k)) { seen.add(k); q.push([x + i, y + j]); } } } return gates.every(c => seen.has(K(...c))); };
-  rm.put = (name, x, y, turn) => { const t = OBJECT_TEMPLATES.find(q => q.name === name && q.cat !== 'Furniture') || OBJECT_TEMPLATES.find(q => q.name === name), k = K(x, y); if (!t || !rm.free(x, y)) return null; put0.add(k); if (!open()) { put0.delete(k); return null; } used.add(k); rm.n++; const o = placeObject(t, x, y); if (turn != null) o.turn = turn; return o; };
+  rm.put = (name, x, y, turn) => { const t = OBJECT_TEMPLATES.find(q => q.name === name && q.cat !== 'Furniture') || OBJECT_TEMPLATES.find(q => q.name === name), ks = t ? objCells({ fw: t.fw, fh: t.fh, turn }, x, y) : []; if (!t || !ks.every(c => rm.free(...c))) return null; ks.forEach(c => put0.add(K(...c))); if (!open()) { ks.forEach(c => put0.delete(K(...c))); return null; } ks.forEach(c => used.add(K(...c))); rm.n++; const o = placeObject(t, x, y); if (turn != null) o.turn = turn; return o; };
+  rm.against = (name, x, y, s) => { const t = OBJECT_TEMPLATES.find(q => q.name === name), turn = dressTurn(s), [w, h] = objDims({ fw: t && t.fw, fh: t && t.fh, turn }); return rm.put(name, s === 1 ? x - w + 1 : x, s === 2 ? y - h + 1 : y, turn); }; // v.0543: a big prop with its back or head at the wall on side s of square x, y
   rm.runs = () => { const out = []; for (const s of [0, 1, 2, 3]) { const [ax, ay] = s % 2 ? [0, 1] : [1, 0], ok = (x, y) => rm.wall(x, y, s) && rm.free(x, y); for (const [x, y] of cells) { if (!ok(x, y) || ok(x - ax, y - ay)) continue; const run = []; for (let k = 0; ok(x + ax * k, y + ay * k); k++) run.push([x + ax * k, y + ay * k]); out.push({ s, run }); } } return out.sort((a, b) => b.run.length - a.run.length); }; // free stretches of straight wall, longest first
   rm.pick = a => a[Math.floor(R() * a.length)]; return rm;
 }
@@ -27,30 +28,39 @@ function dressPile(rm, R, corners, most) { // barrels and crates heaped into cor
   const spots = rm.cells.filter(([x, y]) => { const w = rm.walls(x, y); return rm.free(x, y) && w.some(a => w.includes((a + 1) % 4)); }).sort(() => R() - .5); let done = 0;
   for (const [cx, cy] of spots) { if (done >= corners) break; const kinds = rm.pick([['Barrel', 'Barrel', 'Keg'], ['Wooden Crate', 'Wooden Crate', 'Barrel'], ['Wooden Crate', 'Iron-bound Crate', 'Wooden Crate'], ['Keg', 'Barrel', 'Wooden Crate']]), want = 2 + Math.floor(R() * (most - 1));
     const near = rm.cells.filter(([x, y]) => Math.hypot(x - cx, y - cy) < 2.3 && (rm.walls(x, y).length || Math.hypot(x - cx, y - cy) < 1.5)).sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) + R() * .5 - Math.hypot(b[0] - cx, b[1] - cy) - R() * .5); let n = 0;
+    if (Math.min(rm.w, rm.h) >= 6 && most > 3 && R() < .4) { const w = rm.walls(cx, cy); if (rm.put(kinds[0] === 'Barrel' ? 'Vat' : 'Big Crate', w.includes(1) ? cx - 1 : cx, w.includes(2) ? cy - 1 : cy, 0)) n++; } // v.0543
     for (const [x, y] of near) { if (n >= want) break; if (rm.put(rm.pick(kinds), x, y)) n++; } if (n) done++; }
   return done;
 }
 const DRESS = {
   pillars: { fits: r => Math.min(r.w, r.h) >= 5 && Math.max(r.w, r.h) >= 6, odds: 3, extra: .5, lay(rm, R) {
-    const long = rm.w >= rm.h, L = long ? rm.w : rm.h, S = long ? rm.h : rm.w, a0 = long ? rm.x0 : rm.y0, b0 = long ? rm.y0 : rm.x0, round = R() < .5, step = L >= 9 && R() < .6 ? 3 : 2, inn = S >= 8 ? 2 : 1, n = Math.floor((L - 3) / step) + 1, first = Math.floor((L - 1 - (n - 1) * step) / 2);
+    const long = rm.w >= rm.h, L = long ? rm.w : rm.h, S = long ? rm.h : rm.w, a0 = long ? rm.x0 : rm.y0, b0 = long ? rm.y0 : rm.x0, round = R() < .5;
+    if (S >= 8 && L >= 9 && R() < .45) { const n = Math.floor((L - 4) / 4) + 1, first = Math.floor((L - 2 - (n - 1) * 4) / 2); for (let i = 0; i < n; i++) for (const b of [1, S - 3]) { const a = a0 + first + i * 4, c = b0 + b; rm.put(round ? 'Great Column' : 'Great Pillar', long ? a : c, long ? c : a, 0); } if (rm.n) return; } // v.0543: a hall big enough gets great pillars, two squares thick
+    const step = L >= 9 && R() < .6 ? 3 : 2, inn = S >= 8 ? 2 : 1, n = Math.floor((L - 3) / step) + 1, first = Math.floor((L - 1 - (n - 1) * step) / 2);
     const lanes = [inn, S - 1 - inn]; if (S >= 13) lanes.push(inn + 4, S - 5 - inn);
     for (let i = 0; i < n; i++) for (const b of lanes) { const a = a0 + first + i * step, c = b0 + b; rm.put(`${R() < .2 ? 'Broken' : round ? 'Round' : 'Stone'} ${round ? 'Column' : 'Pillar'}`, long ? a : c, long ? c : a); } } },
   crypt: { fits: r => Math.min(r.w, r.h) >= 4, odds: 3, extra: 0, lay(rm, R) {
     const stone = R() < .5, long = rm.w >= rm.h, L = long ? rm.w : rm.h, S = long ? rm.h : rm.w, a0 = long ? rm.x0 : rm.y0, b0 = long ? rm.y0 : rm.x0, name = () => (R() < .25 ? 'Open ' : stone ? 'Stone ' : 'Wooden ') + (stone ? 'Sarcophagus' : 'Coffin');
     const rows = [[0, 0], [S - 1, 1]]; if (S >= 8) rows.push([Math.floor(S / 2) - 1, 1], [Math.floor(S / 2), 0]); // ranks across the room; the two in the middle lie head to head
-    const end = R() < .5 ? 0 : L - 1, side = long ? (end ? 1 : 3) : (end ? 2 : 0), mid = Math.floor((S - 1) / 2), ex = long ? a0 + end : b0 + mid, ey = long ? b0 + mid : a0 + end; if (rm.wall(ex, ey, side)) rm.put('Stone Sarcophagus', ex, ey, dressTurn(side)); // the grand one, facing down the aisle
+    const end = R() < .5 ? 0 : L - 1, side = long ? (end ? 1 : 3) : (end ? 2 : 0), mid = Math.floor((S - 1) / 2), ex = long ? a0 + end : b0 + mid, ey = long ? b0 + mid : a0 + end; if (rm.wall(ex, ey, side) && !(L >= 6 && S >= 5 && rm.against('Great Sarcophagus', ex, ey, side))) rm.put('Stone Sarcophagus', ex, ey, dressTurn(side)); // the grand one, facing down the aisle
     for (let a = 1; a < L - 1; a += 2) for (const [b, far] of rows) { if (R() < .08) continue; const x = long ? a0 + a : b0 + b, y = long ? b0 + b : a0 + a, s = long ? (far ? 2 : 0) : (far ? 1 : 3), inner = b > 0 && b < S - 1; rm.put(name(), x, y, dressTurn(inner ? (s + 2) % 4 : s)); } } },
   stores: { fits: () => true, odds: 3, extra: 0, lay(rm, R) { dressPile(rm, R, 1 + Math.floor(R() * 3), 6); } },
   study: { fits: r => Math.min(r.w, r.h) >= 3 && r.w * r.h >= 12, odds: 2, extra: .3, lay(rm, R) {
-    const runs = rm.runs(); if (runs[0]) { const { s, run } = runs[0], n = Math.min(run.length, 2 + Math.floor(R() * 4)), at = Math.floor((run.length - n) / 2); for (let i = 0; i < n; i++) rm.put('Bookshelf', ...run[at + i], dressTurn(s)); }
+    const runs = rm.runs(); if (runs[0]) { const { s, run } = runs[0], n = Math.min(run.length, 2 + Math.floor(R() * 4)), at = Math.floor((run.length - n) / 2); for (let i = 0; i < n; i++) if (i + 1 < n && rm.put('Long Bookshelf', ...run[at + i], dressTurn(s))) i++; else rm.put('Bookshelf', ...run[at + i], dressTurn(s)); }
     const other = rm.runs().find(q => !runs[0] || q.s !== runs[0].s); if (other) rm.put('Cabinet', ...rm.pick(other.run), dressTurn(other.s));
     const mid = rm.cells.filter(([x, y]) => rm.free(x, y) && !rm.walls(x, y).length && rm.free(x, y + 1)).sort((a, b) => Math.hypot(a[0] - (rm.x0 + rm.x1) / 2, a[1] - (rm.y0 + rm.y1) / 2) - Math.hypot(b[0] - (rm.x0 + rm.x1) / 2, b[1] - (rm.y0 + rm.y1) / 2))[0];
     if (mid && Math.min(rm.w, rm.h) >= 5) { if (rm.put('Desk', ...mid, 2)) rm.put('Chair', mid[0], mid[1] - 1); if (R() < .6) rm.put('Stool', mid[0], mid[1] + 1); }
     else { const q = rm.runs()[0]; if (q) { const p = rm.pick(q.run), d = DRESS_D[q.s]; if (rm.put('Desk', ...p, dressTurn(q.s))) rm.put('Chair', p[0] - d[0], p[1] - d[1]); } } } },
   mess: { fits: r => Math.min(r.w, r.h) >= 5, odds: 2, extra: .5, lay(rm, R) {
+    const kegs = () => { const q = rm.runs()[0]; if (q) { const n = Math.min(3, q.run.length), at = Math.floor(R() * (q.run.length - n + 1)); for (let i = 0; i < n; i++) rm.put(R() < .75 ? 'Keg' : 'Barrel', ...q.run[at + i], dressTurn(q.s)); } };
+    if (Math.max(rm.w, rm.h) >= 6 && R() < .6) { // v.0543: long tables end to end down the room, seats along both sides
+      const long = rm.w >= rm.h, L = long ? rm.w : rm.h, S = long ? rm.h : rm.w, a0 = long ? rm.x0 : rm.y0, b0 = long ? rm.y0 : rm.x0, len = L >= 7 ? 3 : 2, name = len === 3 ? 'Banquet Table' : 'Long Table', n = Math.max(1, Math.floor((L - 1) / (len + 1))), rows = S >= 9 ? [Math.floor(S / 2) - 2, Math.floor(S / 2) + 2] : [Math.floor((S - 1) / 2)], first = Math.floor((L - (n * (len + 1) - 1)) / 2);
+      for (const b of rows) for (let i = 0; i < n; i++) { const a = a0 + first + i * (len + 1), c = b0 + b; if (!rm.put(name, long ? a : c, long ? c : a, long ? 0 : 1)) continue; for (let k = 0; k < len; k++) for (const e of [-1, 1]) if (R() < .8) rm.put(R() < .75 ? 'Chair' : 'Stool', long ? a + k : c + e, long ? c + e : a + k); }
+      if (rm.n) { kegs(); return; }
+    }
     const across = R() < .5, sx = across ? 4 : 3, sy = across ? 3 : 4, nx = Math.max(1, Math.floor((rm.w - 2) / sx)), ny = Math.max(1, Math.floor((rm.h - 2) / sy)), fx = rm.x0 + Math.floor((rm.w - 1 - (nx - 1) * sx) / 2), fy = rm.y0 + Math.floor((rm.h - 1 - (ny - 1) * sy) / 2), sides = across ? [1, 3] : [0, 2];
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = fx + i * sx, y = fy + j * sy; if (!rm.put('Table', x, y, across ? 1 : 0)) continue; for (const s of sides) if (R() < .85) rm.put(R() < .75 ? 'Chair' : 'Stool', x + DRESS_D[s][0], y + DRESS_D[s][1]); }
-    const q = rm.runs()[0]; if (q) { const n = Math.min(3, q.run.length), at = Math.floor(R() * (q.run.length - n + 1)); for (let i = 0; i < n; i++) rm.put(R() < .75 ? 'Keg' : 'Barrel', ...q.run[at + i], dressTurn(q.s)); } } },
+    kegs(); } },
 };
 function dressRooms(L, o, cellsOf, fl, used) { // the Props slider: how many of the rooms (never the entrance) are dressed
   const p = clamp(num(o.props), 0, 100) / 100; if (!p) return; const list = L.rooms.map((r, i) => [r, i]).slice(1).filter(([, i]) => i !== L.safeRoom), last = []; let any = 0;
