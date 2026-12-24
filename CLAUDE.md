@@ -431,6 +431,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   one texture, one draw call each; the open one is really hollow, its lid leaning on it. The knight on
   the lid and the skeletons are raised shapes. The generator puts any of the four where it used to put a sarcophagus (`genGrave`,
   from the place, so old seeds keep everything else).
+  🪑 Furniture (v.0540, GM art; `1586-board-25d-furniture.js`, `tools/cut_furniture3d.py`): Table, Desk, Chair, Stool, Bookshelf, Cabinet, one texture, one draw
+  call each; still the movable barricade objects. Shelves and desks stand flat against a wall beside them, chairs face their table. The generator
+  turns ~4 in 10 crates/barrels into furniture (`genFurniture`). Claude's call: furniture size 3+ is half cover, chairs and stools aren't.
   **Nothing overlaps (v.0539, GM):** the generator moves Mobs off props, treasure, walls and each other (`genSpread`, only the ones that
   landed badly); a prop placed or dragged by hand onto another slides to the nearest free square (`objSettle`; Alt stacks it; traps may share).
   💡 Lighting pass (v.0497, GM: the 3D board didn't look convincing): figures and portrait cards are panels (`v25TokTurn`) coloured
@@ -652,6 +655,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - Round puddles are out (v.0461, GM): puddles 1-5 of the Stone sheet (near-perfect circles) are marked `"kind": "round"` in
   `assets/tiles/stone/manifest.json` and never used; only the irregular ones (6-15) make pools. Re-cutting the sheet with
   `cut_puddles.py` writes them back as pools, so mark them again.
+- **Stitched water (v.0540, GM: flat at the walls, any size):** all water on generated Stone maps is one sheet per pool for any set of
+  quarter-squares, painted from the GM's seamless all-water picture (`genWaterSheet` + `genPoolPatches` in 1564, `genFillPic` in 1568; both boards use
+  the same picture): flat against rock, ragged shore on open floor. The puddle sheet's pictures aren't drawn on new maps any more
+  (older saved boards still show theirs; shelved biomes use them for outlines).
+- **No treasure on the floor (v.0540, GM):** the generator puts Treasure Chest objects instead (the 3D chest; Treasure chests slider).
+  What's inside gets special rules the GM hasn't set yet; until then nothing in the app opens one.
 - Water sliders (v.0457): Pools, Flooded rooms and Deep water are the share of rooms that get them; any setting above 0 gives
   at least one (roomiest rooms first), and a pool that doesn't fit tries other spots.
 - Generating a map or a Blank canvas also washes away the blood from earlier fights (v.0455).
@@ -679,9 +688,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   generator is fully in the game).
 - **Door Breaching** (GM, Dec 2026): shoulder-charging a door (today's 💥 Break through, `1437-breach.js`) becomes its own
   Skill, to be expanded later (ranks, upgrades, tools).
-- **Water from pieces** (GM, Dec 2026): drop the free-standing pre-made puddles and build pools from the Stone puddle sheet's
+- **Water from pieces** (done in v.0540 as one painted sheet, not separate pieces): drop the free-standing pre-made puddles and build pools from the Stone puddle sheet's
   row 4 (puddle_16-20: straight-edged pieces, liked by the GM) plus a plain all-water square, so water fills any shape of
-  squares with natural edges. Not started. The all-water art is in: `assets/tiles/stone/water_full.webp` (the GM's seamless
+  squares with natural edges. The all-water art is in: `assets/tiles/stone/water_full.webp` (the GM's seamless
   Gemini texture, 1024 px, tiles without seams; darker teal than the paler row-4 pieces, so match one to the other when used).
 - Shops overhaul (incl. ammo packs like a box of 20 bullets).
 - Rework of the "?" encounter markers.

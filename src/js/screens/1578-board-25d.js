@@ -134,7 +134,7 @@ function v25Fit() { // a tilted view of the whole map
 function v25FloorPud(src, mat) { // v.0512: the map picture with the generator's puddles painted on, as the 2D board layers them
   const T = V25.T, m = state.map, c = num(m.cell, 50), live = genPuddlesLive(), seq = (V25.pudSeq = (V25.pudSeq || 0) + 1);
   const load = s => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = s; });
-  Promise.all([load(src), ...live.map(p => load(`assets/tiles/${p.dir}/${p.f}`))]).then(([base, ...pics]) => {
+  Promise.all([load(src), ...live.map(p => p.fill ? genFillPic(p) : load(`assets/tiles/${p.dir}/${p.f}`))]).then(([base, ...pics]) => {
     if (!base || seq !== V25.pudSeq) return;
     const bw = num(m.width) > 0 ? num(m.width) : num(m.cols) * c, bh = num(m.height) > 0 ? num(m.height) : num(m.rows) * c;
     const s = Math.min(1, 4096 / Math.max(base.naturalWidth, base.naturalHeight)), cv = document.createElement('canvas');
@@ -142,7 +142,7 @@ function v25FloorPud(src, mat) { // v.0512: the map picture with the generator's
     const g = cv.getContext('2d'); g.drawImage(base, 0, 0, cv.width, cv.height); g.scale(cv.width / bw, cv.height / bh);
     live.forEach((p, i) => { const im = pics[i]; if (!im) return; // same placement as genPuddlesHTML
       const ww = (p.k % 2 ? p.h : p.w) * c, hh = (p.k % 2 ? p.w : p.h) * c, cx = num(m.offX) + p.x * c + ww / 2, cy = num(m.offY) + p.y * c + hh / 2, w = p.w * c, h = p.h * c;
-      g.save(); g.translate(cx, cy); g.rotate(p.k * Math.PI / 2); if (p.flip) g.scale(-1, 1); if (p.deep) g.filter = 'brightness(.5) saturate(1.3) hue-rotate(10deg)';
+      g.save(); g.translate(cx, cy); g.rotate(p.k * Math.PI / 2); if (p.flip) g.scale(-1, 1); if (p.deep && !p.fill) g.filter = 'brightness(.5) saturate(1.3) hue-rotate(10deg)';
       g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); });
     const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = v25Aniso();
     if (mat.map) mat.map.dispose(); mat.map = t; mat.needsUpdate = true; V25.dirty = true;
@@ -985,16 +985,19 @@ function v25PropModel(name) {
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }
+const V25_CHESTS = ['Dungeon Loot Box', 'Treasure Chest'];
 const V25_PROPS = ['Wooden Crate', 'Iron-bound Crate', 'Barrel', 'Keg', 'Stone Pillar', 'Round Column', 'Broken Pillar', 'Broken Column', 'Wooden Coffin', 'Open Coffin', 'Stone Sarcophagus', 'Open Sarcophagus'];
 function v25Objects() {
-  const T = V25.T, list = (state.objects || []).filter(o => o && (o.name === 'Dungeon Loot Box' || V25_PROPS.includes(o.name)) && !o.hidden && (typeof inScene !== 'function' || inScene(o)));
+  const T = V25.T, list = (state.objects || []).filter(o => o && (V25_CHESTS.includes(o.name) || V25_PROPS.includes(o.name)) && !o.hidden && (typeof inScene !== 'function' || inScene(o)));
   const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y).join(';') + '|' + (V25.elevKey || ''); if (key === V25.objKey) return; V25.objKey = key;
   if (V25.objs) { V25.scene.remove(V25.objs); V25.objs.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
   const grp = new T.Group();
   for (const o of list) {
-    const m = o.name === 'Dungeon Loot Box' ? v25ChestModel() : V25_COFFIN_OBJ[o.name] ? v25CoffinModel(o.name) : v25PropModel(o.name), id = String(o.id || ''); let hsh = 0; for (const ch of id) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
-    m.add(o.name === 'Dungeon Loot Box' ? v25Blob(0.95, 0.7) : v25Blob(0.95, 0.95)); // v.0497: a soft contact shadow so it sits on the floor
-    m.position.set(num(o.x) + 0.5, v25LiftAt(num(o.x) + 0.5, num(o.y) + 0.5), num(o.y) + 0.5); m.rotation.y = (((hsh % 4) + 4) % 4) * Math.PI / 2; grp.add(m);
+    const m = V25_CHESTS.includes(o.name) ? v25ChestModel() : V25_COFFIN_OBJ[o.name] ? v25CoffinModel(o.name) : v25PropModel(o.name), id = String(o.id || ''); let hsh = 0; for (const ch of id) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
+    m.add(V25_CHESTS.includes(o.name) ? v25Blob(0.95, 0.7) : v25Blob(0.95, 0.95)); // v.0497: a soft contact shadow so it sits on the floor
+    m.position.set(num(o.x) + 0.5, v25LiftAt(num(o.x) + 0.5, num(o.y) + 0.5), num(o.y) + 0.5); m.rotation.y = (((hsh % 4) + 4) % 4) * Math.PI / 2;
+    const st = v25FurnPlace(o, list); if (st) { m.rotation.y = st.turn; m.position.x += st.dx; m.position.z += st.dz; } // v.0540: furniture stands against its wall, chairs face their table
+    grp.add(m);
   }
   V25.scene.add(grp); V25.objs = grp; V25.shadowsDirty = true; V25.dirty = true;
 }

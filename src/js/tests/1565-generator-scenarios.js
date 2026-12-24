@@ -1,6 +1,6 @@
 /* ---------- v.0405: 🧪 the battle-space generator ---------- */
 scenario('Maps', 'Generated battle space: everything connects, walls fit, same seed same map, treasure and traps placed', 'Builds a medium map from seed "carl": every floor square can be reached from the first room, every door sits in a real doorway between two floor squares, rock is walled off, and the same seed gives the same map again.', async T => {
-  const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed: 'carl', theme: 'stone', features: 100, treasure: 4, traps: 3, torches: 5 }, L = genLayout(o), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
+  const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed: 'carl', theme: 'stone', features: 100, boxes: 4, traps: 3, torches: 5 }, L = genLayout(o), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
   const seen = new Set(), r0 = L.rooms[0], q = [[r0.cx, r0.cy]]; seen.add(r0.cx + ',' + r0.cy); // v.0445: from the room's centre (odd shapes can leave the corner as rock)
   while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + dx) + ',' + (y + dy); if (fl(x + dx, y + dy) && !seen.has(k)) { seen.add(k); q.push([x + dx, y + dy]); } } }
   const floor = L.cell.reduce((a, v) => a + (v === 1 ? 1 : 0), 0), pillars = L.cell.reduce((a, v) => a + (v === 2 ? 1 : 0), 0);
@@ -12,8 +12,8 @@ scenario('Maps', 'Generated battle space: everything connects, walls fit, same s
   const L3 = genLayout({ ...o, seed: 'donut' }); T.check('another seed, another map', L3.cell.join('') !== L.cell.join(''));
   T.board({ cols: L.cols, rows: L.rows }); mutate(() => { state.walls = walls; });
   const a = T.crawler({ name: 'Carl', x: L.rooms[0].cx, y: L.rooms[0].cy }), far = L.rooms[L.rooms.length - 1], m = T.mob({ name: 'Goblin', x: far.cx, y: far.cy });
-  mutate(() => genFurnish(L, o));
-  T.check('4 treasure piles, 3 hidden traps, 5 torches', state.drops.length === 4 && state.objects.filter(x => x.trap && x.hidden).length === 3 && state.lights.filter(l => l.name === 'Torch').length === 5, `${state.drops.length} / ${state.objects.length} / ${state.lights.filter(l => l.name === 'Torch').length}`);
+  let born = []; mutate(() => { genFurnish(L, o); born = state.objects.filter(x => x.trap).map(x => x.hidden); }); // looked at as they're made: the crawler may spot one right after
+  const chests = state.objects.filter(x => x.name === 'Treasure Chest').length; T.check('4 treasure chests, nothing loose on the floor, 3 hidden traps, 5 torches', chests === 4 && !state.drops.length && born.length === 3 && born.every(Boolean) && state.lights.filter(l => l.name === 'Torch').length === 5, `${chests} chests, ${state.drops.length} loose, ${born.length} traps (${born.filter(Boolean).length} hidden), ${state.lights.filter(l => l.name === 'Torch').length} torches`);
   T.check('nothing placed in the first room (where the party starts)', [...state.drops, ...state.objects].every(x => !(x.x >= L.rooms[0].x && x.x < L.rooms[0].x + L.rooms[0].w && x.y >= L.rooms[0].y && x.y < L.rooms[0].y + L.rooms[0].h)));
   const W = genLayout({ ...o, w: 50, h: 36, rooms: 18, hallW: 2 }); T.check('a big map with wide hallways builds', W.cols === 50 && W.rooms.length >= 10, `${W.cols}×${W.rows}, ${W.rooms.length} rooms`);
   T.check("rooms apart can't see each other through the rock", !losOK(a, m) || Math.abs(a.x - m.x) + Math.abs(a.y - m.y) < 6);
@@ -168,13 +168,26 @@ scenario('Maps', '3D roofs stay on when a token stands in the rock', 'Mobs and c
   const keep = state.startSpots[state.mode]; state.startSpots[state.mode] = []; T.check('the same on players’ screens, which don’t get the start spots', roofs() === all - 1, roofs() + ' of ' + all); state.startSpots[state.mode] = keep;
 });
 /* ---------- v.0539 (GM): coffins, and nothing overlaps ---------- */
-scenario('Maps', 'Generated maps: no Mob stands on a prop, treasure or another Mob', 'A small arena packed with crates, coffins, treasure and Mobs. Every one of them gets its own square.', async T => {
-  T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); T.show(); await genApply({ ...genUI, layout: 'arena', seed: 'crowd', w: 20, h: 14, shapes: 0, mobs: 100, cover: 24, treasure: 10, boxes: 3, traps: 0 }); await T.wait(2500);
-  const at = {}; const add = (x, y, n) => { (at[x + ',' + y] = at[x + ',' + y] || []).push(n); }; state.objects.forEach(o => add(o.x, o.y, o.name)); state.drops.forEach(d => add(Math.floor(d.x), Math.floor(d.y), 'Treasure'));
+scenario('Maps', 'Generated maps: no Mob stands on a prop, chest or another Mob', 'A small arena packed with crates, coffins, chests and Mobs. Every one of them gets its own square.', async T => {
+  T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); T.show(); await genApply({ ...genUI, layout: 'arena', seed: 'crowd', w: 20, h: 14, shapes: 0, mobs: 100, cover: 24, boxes: 6, traps: 0 }); await T.wait(2500);
+  const at = {}; const add = (x, y, n) => { (at[x + ',' + y] = at[x + ',' + y] || []).push(n); }; state.objects.forEach(o => add(o.x, o.y, o.name));
   state.tokens.filter(t => !t.dead && inScene(t)).forEach(t => { const n = Math.max(1, Math.ceil(num(t.size, 1))); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) add(t.x + i, t.y + j, t.name); });
   const bad = Object.values(at).filter(v => v.length > 1); T.check('plenty on the board', Object.keys(at).length > 30, Object.keys(at).length + ' squares used'); T.check('nothing shares a square', !bad.length, bad.map(v => v.join(' + ')).join('; ') || 'all clear');
 });
 scenario('Maps', 'A coffin dropped on another prop slides to a free square', 'The GM puts a coffin where a barrel already stands: it lands on the nearest free square instead. Both give half cover.', async T => {
   T.board({ cols: 10, rows: 8 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); const tp = n => OBJECT_TEMPLATES.find(t => t.name === n); let a, b; mutate(() => { a = placeObject(tp('Barrel'), 5, 4); b = placeObject(tp('Open Coffin'), 5, 4); objSettle(b); }); T.show();
   T.check('the barrel stays', a.x === 5 && a.y === 4); T.check('the coffin is right beside it', Math.max(Math.abs(b.x - 5), Math.abs(b.y - 4)) === 1, b.x + ',' + b.y); T.check('it counts as cover', b.cat === 'Cover');
+});
+/* ---------- v.0540 (GM): water meets the walls with a flat edge ---------- */
+scenario('Maps', 'Pools lie flat against the walls', 'Every pool is one stitched sheet of water, any size. Most start at a wall and lie flat against it, and none spill into the rock. A flooded room is wet right up to its walls.', async T => {
+  const PA = { dir: 'stone', list: [{ file: 'puddle_6.webp', kind: 'pool', w: 100, h: 100, mask: Array(32).fill('1'.repeat(32)) }] }, was = GEN_ART.set; GEN_ART.set = { ...(GEN_ART.set || {}), puddleArt: PA };
+  const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed: 'walls', theme: 'stone', layout: 'dungeon', water: 100, flood: 20, deep: 0 }, L = genLayout(o), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
+  T.board({ cols: L.cols, rows: L.rows }); try { mutate(() => { state.map.gen = { sig: 0 }; state.walls = genWalls(L); genFurnish(L, o); }); } finally { GEN_ART.set = was; } T.show(); await T.wait(600);
+  const P = state.map.gen.puddles || [], Q = q => q.split(',').map(Number), sq = v => Math.floor(v / WSUB), touch = p => Math.max(...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([i, j]) => p.cells.filter(q => { const [x, y] = Q(q); return !fl(sq(x + i), sq(y + j)); }).length));
+  T.check('several sheets of water', P.length >= 3 && P.every(p => p.fill), P.length + ' pools'); T.check('most lie at least a square along a wall', P.filter(p => touch(p) >= 4).length >= P.length / 2, P.map(touch).join(', ') + ' quarter-squares');
+  T.check('sizes differ', new Set(P.map(p => p.cells.length)).size > 1, P.map(p => Math.round(p.cells.length / 16)).join(', ') + ' squares'); T.check('no water in the rock', P.every(p => p.cells.every(q => { const [x, y] = Q(q); return fl(sq(x), sq(y)); })));
+});
+scenario('Maps', 'Furniture is cover, chairs are not', 'A table, bookshelf or cabinet between two tokens gives half cover, like a crate. A chair is too small to hide behind.', async T => {
+  T.board({ cols: 12, rows: 8 }); T.crawler({ name: 'Testy', x: 2, y: 3 }); T.mob({ name: 'Goblin', x: 8, y: 3 }); const tp = n => OBJECT_TEMPLATES.find(t => t.name === n && t.cat === 'Furniture'), has = o => coverBoxes().some(b => b.x0 === o.x && b.y0 === o.y); let a, b; mutate(() => { a = placeObject(tp('Bookshelf'), 5, 3); b = placeObject(tp('Chair'), 5, 5); }); T.show();
+  T.check('the bookshelf is cover', has(a)); T.check('the chair isn\u2019t', !has(b));
 });

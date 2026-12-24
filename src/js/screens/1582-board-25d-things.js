@@ -28,7 +28,7 @@ function v25ThingsList() { // read from this screen's 2D icons (already filtered
     const img = el.querySelector('img'), name = el.getAttribute('title') || '';
     if (!img || !img.getAttribute('src') || !isFinite(x) || !isFinite(y)) return;
     out.push({ kind, el, id: kind === 'drop' ? el.dataset.drop : el.dataset.obj, src: img.getAttribute('src'), x, y, sz: w / c, hid: /\bhid\b/.test(el.className), name, vis: v25ThingVis(x, y) }); };
-  document.querySelectorAll('#objects > .obj').forEach(el => { const t = el.getAttribute('title') || ''; if (t === 'Dungeon Loot Box' || (typeof V25_PROPS !== 'undefined' && V25_PROPS.includes(t))) return; read(el, 'obj'); });
+  document.querySelectorAll('#objects > .obj').forEach(el => { const t = el.getAttribute('title') || ''; if (V25_CHESTS.includes(t) || (typeof V25_PROPS !== 'undefined' && V25_PROPS.includes(t))) return; read(el, 'obj'); });
   document.querySelectorAll('#tokens > .drop').forEach(el => read(el, 'drop'));
   return out.filter(o => o.vis > 0);
 }

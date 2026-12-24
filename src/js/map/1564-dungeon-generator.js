@@ -19,7 +19,7 @@ const GEN_PX = 56; // pixels per square in the generated picture (kept modest so
 // v.0407 (GM request): every setting is a slider: [key, label, min, max, step, default, unit]. v.0409 adds shapes, pools, loot boxes, cover.
 const GEN_SLIDERS = [['w', 'Width', 14, 60, 1, 32, 'sq'], ['h', 'Height', 10, 44, 1, 22, 'sq'], ['rooms', 'Rooms', 2, 24, 1, 8, ''], ['roomMax', 'Room size', 4, 16, 1, 7, 'sq'],
   ['shapes', 'Odd room shapes', 0, 100, 5, 70, '%'], ['hallLen', 'Longest hallway', 1, 10, 1, 10, 'sq'], ['hallW', 'Widest hallway', 1, 3, 1, 3, 'sq'], ['loops', 'Extra hallways', 0, 100, 5, 30, '%'], ['doors', 'Doors', 0, 100, 5, 70, '%'],
-  ['water', 'Pools', 0, 100, 5, 20, '%'], ['flood', 'Flooded rooms', 0, 100, 5, 0, '%'], ['deep', 'Deep water', 0, 100, 5, 0, '%'], ['treasure', 'Treasure', 0, 12, 1, 3, ''], ['boxes', 'Loot boxes', 0, 6, 1, 1, ''],
+  ['water', 'Pools', 0, 100, 5, 20, '%'], ['flood', 'Flooded rooms', 0, 100, 5, 0, '%'], ['deep', 'Deep water', 0, 100, 5, 0, '%'], ['boxes', 'Treasure chests', 0, 6, 1, 1, ''],
   ['traps', 'Traps', 0, 12, 1, 2, ''], ['cover', 'Cover', 0, 24, 1, 3, ''], ['torches', 'Torches', 0, 20, 1, 6, ''], ['dark', 'Darkness', 0, 100, 5, 100, '%'], ['mobs', 'Monsters', 0, 100, 5, 40, '%']]; // v.0447: Monsters = how many rooms get a group of Mobs
 /* v.0409 (GM request): biomes. Each picks its tile art (assets/tiles/<tiles>/; until a biome has its own Gemini sheets it tints the
    stone set), its default layout, its liquid for pools, and the cover objects it scatters. */
@@ -46,6 +46,14 @@ const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves'
 function genGrave(t, x, y, seed) {
   if (t.name !== 'Stone Sarcophagus') return t; const v = genRng(`${seed}|grave|${x},${y}`)(), n = v < 0.28 ? 'Wooden Coffin' : v < 0.5 ? 'Open Coffin' : v < 0.72 ? 'Open Sarcophagus' : t.name;
   return OBJECT_TEMPLATES.find(q => q.name === n) || t;
+}
+/* v.0540 (GM: more props): about 4 in 10 crates, barrels and kegs become furniture: beside a wall a bookshelf, cabinet or desk, out on
+   the floor a table with one to three seats round it. Picked from the place too, so everything else keeps its square. */
+function genFurniture(t, x, y, seed, solid, free, take) {
+  if (!/Crate|Barrel|Keg/.test(t.name)) return t; const R = genRng(`${seed}|furniture|${x},${y}`); if (R() > .4) return t; const D = [[0, -1], [1, 0], [0, 1], [-1, 0]], T = n => OBJECT_TEMPLATES.find(q => q.name === n && q.cat === 'Furniture') || t;
+  if (D.some(([i, j]) => solid(x + i, y + j))) return T(['Bookshelf', 'Bookshelf', 'Cabinet', 'Desk'][Math.floor(R() * 4)]);
+  let n = 1 + Math.floor(R() * 3); const s = Math.floor(R() * 4); for (let k = 0; k < 4 && n; k++) { const [i, j] = D[(s + k * 2 + (k > 1 ? 1 : 0)) % 4]; if (!free(x + i, y + j)) continue; take(x + i, y + j); placeObject(T(R() < .65 ? 'Chair' : 'Stool'), x + i, y + j); n--; }
+  return T('Table');
 }
 const GEN_BIG = ['arena', 'halls'], GEN_HALL_ANY = 10;
 const GEN_UNUSED = { arena: ['rooms', 'roomMax', 'hallLen', 'hallW', 'loops', 'doors'], halls: ['rooms', 'roomMax'], caves: ['shapes', 'hallLen', 'loops', 'doors'], maze: ['shapes', 'hallLen', 'hallW', 'doors'] }; // sliders a layout doesn't read (greyed out)
@@ -353,22 +361,60 @@ function genPuddle(PA, pools, c, rad, R, Fm, floorOK, another, room, pud, opt = 
     const bw = k % 2 ? sh : sw, bh = k % 2 ? sw : sh; // size in squares, then the box it fills once turned
     const fit = (v, lo, len, sz) => sz >= len ? lo + (len - sz) / 2 : Math.min(Math.max(v, lo + .1), lo + len - sz - .1); // kept inside the room's box
     const ox = opt.same ? opt.same.cx - bw / 2 : fit(c[0] + .5 - bw / 2 + (tries && !opt.box ? (R() - .5) : 0), room.x, room.w, bw), oy = opt.same ? opt.same.cy - bh / 2 : fit(c[1] + .5 - bh / 2 + (tries && !opt.box ? (R() - .5) : 0), room.y, room.h, bh), N = pd.mask.length, cells = [];
-    let ok = true;
-    for (let fy = Math.floor(oy * WSUB); ok && fy < Math.ceil((oy + bh) * WSUB); fy++) for (let fx = Math.floor(ox * WSUB); fx < Math.ceil((ox + bw) * WSUB); fx++) {
-      let X = (fx + .5) / WSUB - (ox + bw / 2), Y = (fy + .5) / WSUB - (oy + bh / 2); // from the box centre, turned back to the sprite's own frame
-      for (let q = 0; q < k; q++) { const t = X; X = Y; Y = -t; }
-      if (flip) X = -X;
-      const u = Math.floor((X / sw + .5) * N), v = Math.floor((Y / sh + .5) * N); if (u < 0 || v < 0 || u >= N || v >= N || pd.mask[v][u] !== '1') continue;
-      if (!floorOK(Math.floor(fx / WSUB), Math.floor(fy / WSUB)) || (opt.within && !opt.within.has(CK(fx, fy)))) { ok = false; break; }
-      cells.push(CK(fx, fy));
-    }
-    if (!ok || cells.length < WSUB * WSUB) continue;
+    const got = genMaskCells(pd, k, flip, sw, sh, ox, oy, (x, y, q) => floorOK(x, y) && (!opt.within || opt.within.has(q))); if (!got || got.length < WSUB * WSUB) continue; cells.push(...got);
     cells.forEach(q => { Fm[q] = opt.kind || 'water'; });
     pud.push({ dir: PA.dir, f: pd.file, x: ox, y: oy, w: sw, h: sh, k, flip, cells, ...(opt.kind === 'deep' ? { deep: true } : {}) });
     cells.shape = { pd, k, flip, w: sw, h: sh, cx: ox + bw / 2, cy: oy + bh / 2 };
     return cells;
   }
   return false;
+}
+// the quarter-squares a puddle picture covers where it lies (null when any of them isn't allowed)
+function genMaskCells(pd, k, flip, sw, sh, ox, oy, okAt) {
+  const bw = k % 2 ? sh : sw, bh = k % 2 ? sw : sh, N = pd.mask.length, cells = [];
+  for (let fy = Math.floor(oy * WSUB + 1e-6); fy < Math.ceil((oy + bh) * WSUB - 1e-6); fy++) for (let fx = Math.floor(ox * WSUB + 1e-6); fx < Math.ceil((ox + bw) * WSUB - 1e-6); fx++) {
+    let X = (fx + .5) / WSUB - (ox + bw / 2), Y = (fy + .5) / WSUB - (oy + bh / 2); // from the box centre, turned back to the sprite's own frame
+    for (let q = 0; q < k; q++) { const t = X; X = Y; Y = -t; }
+    if (flip) X = -X;
+    const u = Math.floor((X / sw + .5) * N), v = Math.floor((Y / sh + .5) * N); if (u < 0 || v < 0 || u >= N || v >= N || pd.mask[v][u] !== '1') continue;
+    if (!okAt(Math.floor(fx / WSUB), Math.floor(fy / WSUB), CK(fx, fy))) return null;
+    cells.push(CK(fx, fy));
+  }
+  return cells;
+}
+/* ---------- v.0540 (GM: water should "hit the wall more and have like flat edge at the wall", and "all be stitched together for
+   variable sizes") ----------
+   All water on a generated map is now one stitched sheet per pool, any shape and size (genWaterSheet below). A pool is a few round
+   patches run together: three in four start at a wall and spread along it, the rest lie out in the room. */
+function genPoolPatches(own, fl, R) {
+  const D = [[0, -1], [1, 0], [0, 1], [-1, 0]], cells = [...own].map(k => k.split(',').map(Number)), edge = cells.flatMap(([x, y]) => D.map((d, s) => [x, y, s]).filter(([, , s]) => !fl(x + D[s][0], y + D[s][1])));
+  const big = Math.min(3.2, Math.max(1.1, Math.sqrt(cells.length) * .32)), wall = edge.length && R() < .75, n = 2 + Math.floor(R() * 3), out = [];
+  const [x, y, s] = wall ? edge[Math.floor(R() * edge.length)] : [...cells[Math.floor(R() * cells.length)], 0], ang = wall ? (s % 2 ? Math.PI / 2 : 0) : R() * Math.PI; let px = x + .5 + (wall ? D[s][0] * .4 : 0), py = y + .5 + (wall ? D[s][1] * .4 : 0);
+  for (let i = 0; i < n; i++) { const r = Math.max(.9, big * (.55 + R() * .5)); out.push([px, py, r]); const st = r * (.7 + R() * .6), a = ang + (R() - .5) * .7; px += Math.cos(a) * st; py += Math.sin(a) * st; }
+  return (px, py, w) => out.some(([x, y, r]) => Math.hypot(px - x, py - y) < r + w * .35);
+}
+/* Flooded and deep-water rooms fill right up to their walls. The water is any set of quarter-squares, painted
+   as one sheet from the GM's all-water picture (genFillPic in 1568): flat against rock, a ragged shore where it meets open floor.
+   Half the flooded rooms lie under water from one wall to about the middle, the rest all over; doorways and set pieces keep a
+   dry lip. Deep rooms get a darker deep middle about a square in from the edge. */
+function genWaterSheet(L, cs, R, Fm, dir, pud, deep, inside) {
+  const fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1, own = new Set(cs.map(q => q.join(','))), sp = L.special || new Set();
+  const ok = (x, y) => own.has(`${x},${y}`) && !sp.has(`${x},${y}`), xs = cs.map(q => q[0]), ys = cs.map(q => q[1]), bx = Math.min(...xs), by = Math.min(...ys), bw = Math.max(...xs) - bx + 1, bh = Math.max(...ys) - by + 1;
+  const a = R() * 6.3, b = R() * 6.3, side = Math.floor(R() * 4), half = !inside && R() < .5 && !deep && Math.min(bw, bh) > 3, frac = .5 + R() * .2, wob = (x, y) => .5 * Math.sin(x * 1.3 + a + Math.sin(y * .9)) + .35 * Math.sin(y * 1.7 + b) + .2 * Math.sin((x + y) * 3.1 + a), wet = new Set(), rock = new Set();
+  for (const [x, y] of cs) { if (!ok(x, y)) continue; const dry = [];
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!ok(x + i, y + j)) { if (fl(x + i, y + j)) dry.push([x + i, y + j]); else rock.add(CK(x + i, y + j)); }
+    for (let j = 0; j < WSUB; j++) for (let i = 0; i < WSUB; i++) { const px = x + (i + .5) / WSUB, py = y + (j + .5) / WSUB, w = wob(px, py);
+      if (dry.some(([u, v]) => Math.hypot(Math.max(u - px, 0, px - u - 1), Math.max(v - py, 0, py - v - 1)) < .45 + .3 * w)) continue;
+      if (inside && !inside(px, py, w)) continue;
+      if (half) { const t = [py - by, bx + bw - px, by + bh - py, px - bx][side]; if (t > frac * (side % 2 ? bw : bh) + w * .8) continue; }
+      wet.add(CK(x * WSUB + i, y * WSUB + j)); } }
+  if (wet.size < WSUB * WSUB) return false;
+  if (inside) { const q0 = new Set([...wet]), go = [[...wet][Math.floor(wet.size / 2)]]; q0.delete(go[0]); const keep = new Set(go); while (go.length) { const [x, y] = go.pop().split(',').map(Number); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = CK(x + i, y + j); if (q0.delete(k)) { keep.add(k); go.push(k); } } } wet.clear(); keep.forEach(k => wet.add(k)); if (wet.size < WSUB * WSUB) return false; } // one pool, no stray drops
+  const wx = [...wet].map(q => Math.floor(q.split(',')[0] / WSUB)), wy = [...wet].map(q => Math.floor(q.split(',')[1] / WSUB)), x0 = Math.min(...wx), y0 = Math.min(...wy), W = Math.max(...wx) - x0 + 1, H = Math.max(...wy) - y0 + 1;
+  const box = { dir, fill: true, x: x0, y: y0, w: W, h: H, k: 0, flip: false }; wet.forEach(q => { Fm[q] = 'water'; }); pud.push({ ...box, cells: [...wet], rock: [...rock] });
+  if (deep) { const r0 = Math.min(1, Math.min(bw, bh) / 2 - .6), core = [...wet].filter(q => { const [x, y] = q.split(',').map(Number), r = Math.max(.6, r0 + .3 * wob(x / WSUB, y / WSUB)) * WSUB, n = Math.ceil(r); for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) if (i * i + j * j < r * r && !wet.has(CK(x + i, y + j))) return false; return true; });
+    if (core.length >= WSUB * WSUB / 2) { core.forEach(q => { Fm[q] = 'deep'; }); pud.push({ ...box, cells: core, rock: [], deep: true }); } }
+  return true;
 }
 // which sides of a floor square are walled: N=1 E=2 S=4 W=8; the art piece and how far to turn it (quarter turns clockwise)
 const genRot = (m, r) => { for (let i = 0; i < r; i++) m = ((m << 1) | (m >> 3)) & 15; return m; };
@@ -647,23 +693,21 @@ function genSpread(L) {
     cells(m.x, m.y, n).forEach(c => taken.add(K(...c)));
   }
 }
-function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, from the same seed
+function genFurnish(L, o) { // treasure chests, hidden traps and wall torches, from the same seed
   const R = genRng(L.seed + '|stuff'), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
   const used = new Set(L.special ? [...L.special.keys()] : []), pickIn = r => { for (let k = 0; k < 30; k++) { const x = ri(r.x, r.x + r.w - 1), y = ri(r.y, r.y + r.h - 1), key = x + ',' + y; if (fl(x, y) && !used.has(key)) { used.add(key); return [x, y]; } } return null; };
   const later = L.rooms.slice(1); if (!later.length) return;
   state.fog.difficult = [...(L.rubble || [])];
-  const gx = MOB_GOLD[Math.min(5, F())];
-  for (let i = 0; i < num(o.treasure); i++) { const p = pickIn(later[ri(0, later.length - 1)]); if (!p) continue; const gold = gx ? (rollExpr(gx) || { total: 0 }).total * 2 : 0, junk = dN(1, 6) + 1;
-    state.drops.push({ id: uid(), x: p[0], y: p[1], t: Date.now(), item: { name: `Treasure (${gold ? gold + ' gold, ' : ''}${junk} Junk)`, pile: { gold, junk, items: [] } } }); }
+  // v.0540 (GM): no treasure piles on the floor any more; treasure comes in chests, and what's in one gets its own rules (GM to set)
   const hall = []; for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (fl(x, y) && !L.rooms.some(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)) hall.push([x, y]);
   if (L.big) { hall.length = 0; const S = L.rooms[0]; for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (fl(x, y) && !(x >= S.x && x < S.x + S.w && y >= S.y && y < S.y + S.h)) hall.push([x, y]); } // v.0535: in a big room traps can lie anywhere past the crawlers' end
-  const traps = OBJECT_TEMPLATES.filter(t => t.trap), spots = hall.length ? hall : later.flatMap(r => [[r.cx, r.cy]]);
-  for (let i = 0; i < num(o.traps) && traps.length && spots.length; i++) { const p = spots[ri(0, spots.length - 1)], key = p.join(','); if (used.has(key)) continue; used.add(key); placeObject(traps[ri(0, traps.length - 1)], p[0], p[1]); }
+  const traps = OBJECT_TEMPLATES.filter(t => t.trap && !t.enc) /* v.0540: not the visible "?" encounter marker */, spots = hall.length ? hall : later.flatMap(r => [[r.cx, r.cy]]);
+  for (let i = 0; i < num(o.traps) && traps.length && spots.length; i++) { let p = spots[ri(0, spots.length - 1)]; for (let k = 0; k < 20 && used.has(p.join(',')); k++) p = spots[ri(0, spots.length - 1)]; const key = p.join(','); if (used.has(key)) continue; used.add(key); /* v.0540: a taken spot picks again (the slider's number came out short) */ placeObject(traps[ri(0, traps.length - 1)], p[0], p[1]); }
   const B = GEN_THEMES[o.theme] || GEN_THEMES.stone, cellsOf = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y)) out.push([x, y]); return out; };
   if (L.safeRoom >= 0) { state.safe = cellsOf(L.rooms[L.safeRoom]).map(([x, y]) => CK(x, y)); }
   if (L.stairsAt) placeObject({ name: 'Stairwell down', icon: '🪜', color: '#93c5fd', light: 0, cat: 'Object', notes: 'Stairs down to the next floor.' }, L.stairsAt[0], L.stairsAt[1]);
-  const box = OBJECT_TEMPLATES.find(t => t.name === 'Dungeon Loot Box'); for (let i = 0; i < num(o.boxes) && box; i++) { const r = L.rooms[L.safeRoom >= 0 && i === 0 ? L.safeRoom : ri(1, L.rooms.length - 1)], p = pickIn(r); if (p) placeObject(box, p[0], p[1]); }
-  const covers = OBJECT_TEMPLATES.filter(t => t.cat === 'Cover' && (!B.cover.length || B.cover.includes(t.name))); for (let i = 0; i < num(o.cover) && covers.length; i++) { const p = pickIn(later[ri(0, later.length - 1)]); if (p) placeObject(genGrave(covers[ri(0, covers.length - 1)], p[0], p[1], o.seed), p[0], p[1]); }
+  const box = OBJECT_TEMPLATES.find(t => t.name === 'Treasure Chest'); for (let i = 0; i < num(o.boxes) && box; i++) { const r = L.rooms[L.safeRoom >= 0 && i === 0 ? L.safeRoom : ri(1, L.rooms.length - 1)], p = pickIn(r); if (p) placeObject(box, p[0], p[1]); }
+  const covers = OBJECT_TEMPLATES.filter(t => t.cat === 'Cover' && (!B.cover.length || B.cover.includes(t.name))); for (let i = 0; i < num(o.cover) && covers.length; i++) { const p = pickIn(later[ri(0, later.length - 1)]); if (p) placeObject(genFurniture(genGrave(covers[ri(0, covers.length - 1)], p[0], p[1], o.seed), p[0], p[1], o.seed, (x, y) => !fl(x, y), (x, y) => fl(x, y) && !used.has(x + ',' + y), (x, y) => used.add(x + ',' + y)), p[0], p[1]); }
   // v.0409 (GM request): flooded rooms (knee-deep water everywhere) and deep-water rooms (a shallow rim you can wade, deep in the
   // middle). Painted like the Liquid brush, so the liquid rules (difficult terrain, swimming in deep water) apply as usual.
   const Fm = {}, paint = (x, y, kind) => { for (let j = 0; j < WSUB; j++) for (let k = 0; k < WSUB; k++) Fm[CK(x * WSUB + k, y * WSUB + j)] = kind; };
@@ -684,35 +728,7 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
       while (front.length && got.size < want) { const [x, y] = front.splice(Math.floor(R() * front.length), 1)[0]; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + dx},${y + dy}`; if (fl(x + dx, y + dy) && !got.has(k) && got.size < want) { got.add(k); front.push([x + dx, y + dy]); } } }
       cs = [...got].map(k => k.split(',').map(Number)); }
     const inSet = new Set(cs.map(c => c.join(',')));
-    /* v.0434 (GM request: deep water the same way as the puddles): in a rectangular room, a deep-water room is one big puddle
-       stretched to nearly fill the room (wadeable water) with the same puddle at about half size, darker, in its middle: the
-       deep part. Both shapes are
-       the water the rules use: the outer one is water, the inner one deep. Rooms where it won't fit (and cave areas) keep the
-       square rim-and-core version below. */
-    /* v.0438 (GM report: a blue square patch on a generated map that didn't use the water art): with puddle art, every room's
-       water is a painted puddle. Flooded rooms are one big puddle stretched over the room; cave areas fit theirs inside the
-       flooded area's squares. If no puddle fits, the room stays dry instead of getting the square fill. */
-    if (roll < deepP + floodP && PDL.length && roll >= deepP) {
-      const own = new Set(cs.map(q => q.join(','))), ok = (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`));
-      const xs = cs.map(q => q[0]), ys = cs.map(q => q[1]), bx = Math.min(...xs), by = Math.min(...ys), bw = Math.max(...xs) - bx + 1, bh = Math.max(...ys) - by + 1, box = { x: bx, y: by, w: bw, h: bh }, mid = [Math.floor(bx + bw / 2), Math.floor(by + bh / 2)];
-      const bigP = PDL.filter(p => Math.max(p.w, p.h) / Math.min(p.w, p.h) < 1.6);
-      genPuddle(PA, bigP.length ? bigP : PDL, mid, 0, R, Fm, ok, () => mid, box, pud, { box: { w: bw - .2, h: bh - .2 } });
-      return;
-    }
-    if (roll < deepP && PDL.length && r.shape !== 'area' && Math.min(r.w, r.h) < 3) return; // too small for a deep pond: stays dry
-    if (roll < deepP && PDL.length && r.shape === 'area') { // a cave's deep water: a big puddle in the flooded area with a deep middle
-      const own = new Set(cs.map(q => q.join(','))), ok = (x, y) => own.has(`${x},${y}`), xs = cs.map(q => q[0]), ys = cs.map(q => q[1]), bx = Math.min(...xs), by = Math.min(...ys), bw = Math.max(...xs) - bx + 1, bh = Math.max(...ys) - by + 1, box = { x: bx, y: by, w: bw, h: bh }, mid = [Math.floor(bx + bw / 2), Math.floor(by + bh / 2)];
-      const outer = genPuddle(PA, PDL, mid, 0, R, Fm, ok, () => mid, box, pud, { box: { w: bw - .2, h: bh - .2 } });
-      if (outer) genPuddle(PA, PDL, mid, 0, R, Fm, ok, () => mid, box, pud, { same: { ...outer.shape, f: .55 }, kind: 'deep', within: new Set(outer) });
-      return;
-    }
-    if (roll < deepP && PDL.length && r.shape !== 'area' && Math.min(r.w, r.h) >= 3) {
-      const own = new Set(cs.map(q => q.join(','))), ok = (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), mid = [Math.floor(r.x + r.w / 2), Math.floor(r.y + r.h / 2)], bigP = PDL.filter(p => Math.max(p.w, p.h) / Math.min(p.w, p.h) < 1.6);
-      const outer = genPuddle(PA, bigP.length ? bigP : PDL, mid, 0, R, Fm, ok, () => mid, r, pud, { box: { w: r.w - .2, h: r.h - .2 } });
-      if (outer) { const inner = genPuddle(PA, PDL, mid, 0, R, Fm, ok, () => mid, r, pud, { same: { ...outer.shape, f: .55 }, kind: 'deep', within: new Set(outer) });
-        if (inner) return; } // no deep middle fits: it stays a shallow pond (v.0438)
-      return;
-    }
+    if (PDL.length && roll < deepP + floodP) { if (roll < deepP && Math.min(r.w, r.h) < 3) return; genWaterSheet(L, cs, R, Fm, PA.dir, pud, roll < deepP); return; } // v.0540: wall to wall (too small for a deep pond: stays dry). Below: biomes without water art
     if (roll < deepP) { const inner = new Set(cs.filter(([x, y]) => [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].every(([dx, dy]) => fl(x + dx, y + dy) && inSet.has(`${x + dx},${y + dy}`))).map(c => c.join(',')));
       cs.forEach(([x, y]) => paint(x, y, inner.has(`${x},${y}`) ? 'deep' : 'water')); }
     else if (roll < deepP + floodP) cs.forEach(([x, y]) => paint(x, y, 'water'));
@@ -726,7 +742,7 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
   const poolP = clamp(num(o.water, 0), 0, 100) / 100; if (typeof WSUB !== 'undefined') { // pools of the biome's liquid
     const pools = PDL.length ? PDL : SHAPES_ONLY, liqKind = PDL.length ? undefined : B.liquid, artPud = PDL.length ? pud : [];
     const poolRoom = (r, i, force) => { if (!poolP || i + 1 === L.safeRoom || (!force && R() >= poolP)) return; let c = pickIn(r); if (!c) return; const rad = 1 + Math.floor(R() * 2);
-      if (pools.length) { const own = new Set(cellsOf(r).map(q => q.join(','))); if ([...own].some(k => { const [x, y] = k.split(',').map(Number); return Fm[CK(x * WSUB, y * WSUB)] || Fm[CK(x * WSUB + 1, y * WSUB + 1)]; })) return; /* v.0438: a room that's already flooded gets no extra pool on top */ for (let tries = 0; tries < 4; tries++) { if (genPuddle(PA, pools, c, rad, R, Fm, (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), () => pickIn(r), r, artPud, liqKind ? { kind: liqKind } : {})) break; c = pickIn(r); if (!c) break; } return; } // v.0438: no fit, no pool (never the square fill) // v.0434: a painted puddle, if one fits
+      if (pools.length) { const own = new Set(cellsOf(r).map(q => q.join(','))); if ([...own].some(k => { const [x, y] = k.split(',').map(Number); return Fm[CK(x * WSUB, y * WSUB)] || Fm[CK(x * WSUB + 1, y * WSUB + 1)]; })) return; /* v.0438: a room that's already flooded gets no extra pool on top */ if (PDL.length) { const cs = cellsOf(r); for (let k = 0; k < 6; k++) if (genWaterSheet(L, cs, R, Fm, PA.dir, pud, false, genPoolPatches(own, fl, R))) return; return; } /* v.0540 */ for (let tries = 0; tries < 4; tries++) { if (genPuddle(PA, pools, c, rad, R, Fm, (x, y) => own.has(`${x},${y}`) && !(L.special && L.special.has(`${x},${y}`)), () => pickIn(r), r, artPud, liqKind ? { kind: liqKind } : {})) break; c = pickIn(r); if (!c) break; } return; } // v.0438: no fit, no pool (never the square fill) // v.0434: a painted puddle, if one fits
       for (let y = c[1] - rad; y <= c[1] + rad; y++) for (let x = c[0] - rad; x <= c[0] + rad; x++) if (fl(x, y) && (x - c[0]) ** 2 + (y - c[1]) ** 2 <= rad * rad + .5 && !(L.special && L.special.has(`${x},${y}`)))
         paint(x, y, B.liquid); };
     const pools0 = nPud('pool'), before = Object.keys(Fm).length;
@@ -794,7 +810,7 @@ function genApply(o) {
         const far = L.rooms.slice(1).sort((a, b) => ((b.cx - L.rooms[0].cx) ** 2 + (b.cy - L.rooms[0].cy) ** 2) - ((a.cx - L.rooms[0].cx) ** 2 + (a.cy - L.rooms[0].cy) ** 2));
         mobs.forEach((m, i) => { if (!far.length) return; const r = far[i % far.length], spots = genFreeSpots(L, r, 1 + Math.floor(i / Math.max(1, far.length))), p = spots[spots.length - 1]; m.x = p[0]; m.y = p[1]; });
         genSpread(L); // v.0539
-        log(`🎲 Generated a ${L.cols}×${L.rows} ${GEN_THEMES[o.theme].label.toLowerCase()} battle space (${L.layout}) (seed ${o.seed}): ${L.count || L.rooms.length} room${(L.count || L.rooms.length) === 1 ? '' : 's'}, ${L.doors.length} doors, ${state.drops.length} treasure, ${state.objects.filter(x => x.trap).length} traps, ${state.lights.filter(x => x.name === 'Torch').length} torches${L.stairsAt ? ', a stairwell' : ''}${L.safeRoom >= 0 ? ', a saferoom' : ''}.`);
+        log(`🎲 Generated a ${L.cols}×${L.rows} ${GEN_THEMES[o.theme].label.toLowerCase()} battle space (${L.layout}) (seed ${o.seed}): ${L.count || L.rooms.length} room${(L.count || L.rooms.length) === 1 ? '' : 's'}, ${L.doors.length} doors, ${state.objects.filter(x => x.name === 'Treasure Chest').length} treasure chests, ${state.objects.filter(x => x.trap).length} traps, ${state.lights.filter(x => x.name === 'Torch').length} torches${L.stairsAt ? ', a stairwell' : ''}${L.safeRoom >= 0 ? ', a saferoom' : ''}.`);
       });
       /* v.0454 (GM report: after generating, a crawler could see light all over the new map): once the crawlers stand on their
          start spots the fog closes in again, so only what they can see from there is uncovered (and again when Edit goes live). */

@@ -18,7 +18,8 @@ const seesInDark = t => !!t && (!!t.darkvision || (t.kind === 'mob' && /dark ?vi
 // Cover (p. 79): crates, terrain, cars, low walls between attacker and target, for attacks beyond melee range
 function coverBoxes() {
   const out = [];
-  for (const o of state.objects || []) if (o.cat === 'Cover' && !o.hidden) out.push({ x0: o.x, y0: o.y, x1: o.x + 1, y1: o.y + 1, name: o.name });
+  // v.0540: big furniture (table, desk, bookshelf, cabinet, crate, statue) is half cover too, like the crates; chairs and stools aren't
+  for (const o of state.objects || []) if ((o.cat === 'Cover' || (o.cat === 'Furniture' && num(o.size) >= 3)) && !o.hidden) out.push({ x0: o.x, y0: o.y, x1: o.x + 1, y1: o.y + 1, name: o.name });
   for (const p of state.props || []) if (p.cover) { const turned = Math.abs(((num(p.rot) % 180) + 180) % 180 - 90) < 45, w = turned ? p.h : p.w, h = turned ? p.w : p.h;
     out.push({ x0: p.x - w / 2, y0: p.y - h / 2, x1: p.x + w / 2, y1: p.y + h / 2, name: assetLabel(p.a) }); }
   return out;

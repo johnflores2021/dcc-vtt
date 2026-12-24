@@ -23,6 +23,8 @@ const OBJECT_TEMPLATES = [
   { name: 'Round Column', icon: '🏛️', color: '#a8a29e', light: 0, cat: 'Cover', notes: 'Half cover. A fluted stone column.' },
   { name: 'Broken Pillar', icon: '🪨', color: '#78716c', light: 0, cat: 'Cover', notes: 'Half cover. The stump of a square pillar.' },
   { name: 'Broken Column', icon: '🪨', color: '#78716c', light: 0, cat: 'Cover', notes: 'Half cover. The stump of a round column.' },
+  /* v.0540 (GM: chests instead of treasure on the floor; "special rules for contents" to come): nothing opens it in the app yet */
+  { name: 'Treasure Chest', icon: '🧰', color: '#fbbf24', light: 0, cat: 'Loot', notes: 'Closed. The GM says what is inside.' },
   { name: 'Dungeon Loot Box', icon: '📦', color: '#fbbf24', light: 5, cat: 'Loot', notes: 'Opened only in a saferoom.' },
   { name: 'Potion of Clarity', icon: '🧪', color: '#a78bfa', light: 5, cat: 'Loot', notes: 'Removes Confused.' }];
 let objUI = { custom: { name: '', icon: '📦', light: 0, trap: false, detect: 12, disarm: 13, hit: 12, dmg: '1d6+F', type: 'Piercing', debuff: '', aoe: 5, notes: '', hidden: false } };
