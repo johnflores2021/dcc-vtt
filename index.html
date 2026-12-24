@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0543</title>
+<title>DCC VTT — Combat Core v.0544</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -5305,7 +5305,7 @@ function objectsTab() {
       ${o.notes ? `<div class="muted small" style="margin-bottom:6px">${esc(o.notes)}</div>` : ''}
       <div class="row"><button class="sm ${o.hidden ? 'warn' : ''}" data-act="objHide">${o.hidden ? '🙈 Hidden from players' : '👁 Players can see it'}</button>
         <label class="small">Light</label><select data-objf="light">${[0, 5, 10, 15, 20, 30].map(n => `<option value="${n}" ${num(o.light) === n ? 'selected' : ''}>${n ? n + ' ft' : 'None'}</option>`).join('')}</select>
-        ${tr || o.enc ? '' : '<button class="sm" data-act="objTurn" title="Turn it a quarter turn">⟳ Turn</button>'}<span class="grow"></span><button class="sm warn" data-act="objDel">Delete</button><button class="sm" data-act="objDone">Done</button></div>
+        ${tr || o.enc ? '' : '<button class="sm" data-act="objTurn" title="Turn it a quarter turn">⟳ Turn</button>'}${propLookKind(o) ? `<button class="sm" data-act="objLook" title="Next look">🎨 ${esc(PROP_LOOKS[propLookKind(o)].find(l => l[0] === propLook(o))[1])}${num(o.fw) > 1 ? ' + ' + esc(PROP_LOOKS[propLookKind(o)].find(l => l[0] === propLook(o, 1))[1]) : ''}</button>` : ''}<span class="grow"></span><button class="sm warn" data-act="objDel">Delete</button><button class="sm" data-act="objDone">Done</button></div>
       ${tr ? `<div class="trapBox"><div class="row"><b class="grow">Trap · ${tr.armed ? (tr.detected ? '<span class="flag">armed, spotted</span>' : '<span class="bad">armed, hidden</span>') : '<span class="ok">disarmed</span>'}</b></div>
         <div class="kv small"><span>Spot DC</span><b>${trapDC(o, 'detect')} <span class="muted">(${tr.detect}+F)</span></b><span>Disarm DC</span><b>${trapDC(o, 'disarm')} <span class="muted">(${tr.disarm}+F)</span></b>
           <span>Evade DC</span><b>${trapDC(o, 'hit')} <span class="muted">(${tr.hit}+F)</span></b><span>Damage</span><b>${esc(tr.dmg)} ${esc(tr.type)}${tr.debuff ? ' + ' + esc(tr.debuff) : ''} · ${tr.aoe} ft</b></div>
@@ -5342,6 +5342,7 @@ function objAct(name, id, el) {
   if (!o) return name.startsWith('obj') || name.startsWith('trap');
   switch (name) {
     case 'objHide': mutate(() => { o.hidden = !o.hidden; }); return true;
+    case 'objLook': if (propLookKind(o)) mutate(() => propLookNext(o)); return true; // v.0544
     case 'objTurn': mutate(() => { o.turn = (objTurnOf(o) + 3) % 4; o.placed = 'turn'; objSettle(o); syncObjLight(o); }); return true; // v.0543: clockwise
     case 'objDel': mutate(() => { state.objects = state.objects.filter(x => x !== o); syncObjLight(o); selObj = null; }); return true;
     case 'trapSet': mutate(() => { o.trap[id] = !o.trap[id]; if (id === 'detected' && o.trap.detected) o.hidden = false; if (id === 'detected' && !o.trap.detected) delete o.trap.rolled; log(`${o.name}: ${id === 'armed' ? (o.trap.armed ? 're-armed' : 'disarmed') : (o.trap.detected ? 'spotted' : 'hidden again')}.`); }); return true;
@@ -27504,6 +27505,12 @@ scenario('Maps', 'Big props cover every square they stand on', 'A banquet table 
   for (const x of [4, 5, 6]) T.check(`cover across square ${x - 3}`, !!coverBetween({ x, y: 1, size: 1 }, { x, y: 7, size: 1 }));
   mutate(() => { state.objects = [a]; a.turn = 1; }); T.show(); await T.wait(500); const d = objDims(a); T.check('turned: one wide, three down', d[0] === 1 && d[1] === 3, d.join(' by '));
 });
+/* ---------- v.0544 (GM): bookshelf looks ---------- */
+scenario('Maps', 'Bookshelves and table tops come in seven looks', 'One shelf of each kind in a row: every look has its own picture, and the players\u2019 screens get the same one the GM sees.', async T => {
+  const tp = OBJECT_TEMPLATES.find(t => t.name === 'Bookshelf'), L = PROP_LOOKS.shelf.map(l => l[0]); T.board({ cols: 12, rows: 6 }); mutate(() => { L.forEach((l, i) => { const o = placeObject(tp, 2 + i, 1); o.look = l; o.turn = 0; }); }); T.show(); await T.wait(700);
+  T.check('each look has a picture', L.every(l => V25_FURN_BOX[v25ShelfPic(l)]) && PROP_LOOKS.table.every(l => V25_FURN_BOX[v25TopPic(l[0])]), `${L.length} shelves, ${PROP_LOOKS.table.length} table tops`); T.check('players get the same looks', playerState().objects.map(o => propLook(o)).join() === L.join());
+  const o = state.objects[0]; mutate(() => propLookNext(o)); T.check('🎨 steps to the next one', o.look === L[1], PROP_LOOKS.shelf[1][1]);
+});
 /* ---------- v.0426 (GM request): live doors on 🎲 generated maps ----------
    The old doors were painted into the map picture, so an opened door still looked shut (only the little marker changed),
    and their angled art clashed with the flat top-down walls. Now the generator leaves doorways empty in the picture and
@@ -29176,11 +29183,11 @@ const V25_CHESTS = ['Dungeon Loot Box', 'Treasure Chest'];
 const V25_PROPS = ['Wooden Crate', 'Iron-bound Crate', 'Barrel', 'Keg', 'Stone Pillar', 'Round Column', 'Broken Pillar', 'Broken Column', 'Wooden Coffin', 'Open Coffin', 'Stone Sarcophagus', 'Open Sarcophagus'];
 function v25Objects() {
   const T = V25.T, list = (state.objects || []).filter(o => o && (V25_CHESTS.includes(o.name) || V25_PROPS.includes(o.name)) && !o.hidden && (typeof inScene !== 'function' || inScene(o)));
-  const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y + ',' + o.turn).join(';') + '|' + (V25.elevKey || ''); if (key === V25.objKey) return; V25.objKey = key;
+  const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y + ',' + o.turn + ',' + o.look + ',' + o.look2).join(';') + '|' + (V25.elevKey || ''); if (key === V25.objKey) return; V25.objKey = key;
   if (V25.objs) { V25.scene.remove(V25.objs); V25.objs.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
   const grp = new T.Group();
   for (const o of list) {
-    const m = V25_CHESTS.includes(o.name) ? v25ChestModel() : V25_COFFIN_OBJ[o.name] ? v25CoffinModel(o.name) : v25PropModel(o.name), [dw, dh] = objDims(o), cx = num(o.x) + dw / 2, cy = num(o.y) + dh / 2;
+    const m = V25_CHESTS.includes(o.name) ? v25ChestModel() : V25_COFFIN_OBJ[o.name] ? v25CoffinModel(o.name) : v25PropModel(o.name, o), [dw, dh] = objDims(o), cx = num(o.x) + dw / 2, cy = num(o.y) + dh / 2;
     m.add(V25_CHESTS.includes(o.name) ? v25Blob(0.95, 0.7) : v25Blob(num(o.fw, 1) - 0.05, num(o.fh, 1) - 0.05)); // v.0497: a soft contact shadow so it sits on the floor
     m.position.set(cx, v25LiftAt(cx, cy), cy); m.rotation.y = objTurnOf(o) * Math.PI / 2; // v.0541: laid out by the generator, else by its id
     const st = v25FurnPlace(o, list); if (st) { m.rotation.y = st.turn; m.position.x += st.dx; m.position.z += st.dz; } // v.0540: furniture stands against its wall, chairs face their table
@@ -30741,7 +30748,7 @@ function v25CoffinModel(name) { // every coffin of a kind shares one shape and o
    one draw call. The old "Crate" borrows the Wooden Crate's model; its Barrel already had one.
    Placing (look only, the object stays on its square): a Bookshelf, Cabinet or Desk beside a wall stands with its back flat
    against it; a Chair next to a Table or Desk faces it and is pulled up to it. Otherwise turned by the object's own id. */
-const V25_FURN_BOX = { shelf: [8, 8, 325, 640], shelfSide: [349, 8, 143, 640], cab: [508, 8, 336, 640], cabSide: [860, 8, 156, 640], table: [8, 664, 600, 360], stool: [624, 664, 360, 360], back: [8, 1040, 336, 336], beam: [360, 1040, 656, 88], W: 1024, H: 1392 }; // same as BOX in the cutter
+const V25_FURN_BOX = { shelf: [8, 8, 325, 640], shelfSide: [349, 8, 143, 640], cab: [508, 8, 336, 640], cabSide: [860, 8, 156, 640], table: [8, 664, 600, 360], stool: [624, 664, 360, 360], back: [8, 1040, 336, 336], beam: [360, 1040, 656, 88], shelf_alchemy: [8, 1400, 325, 640], shelf_scrolls: [349, 1400, 325, 640], shelf_necro: [690, 1400, 325, 640], shelf_pantry: [1031, 1400, 325, 640], shelf_ruined: [1372, 1400, 325, 640], shelf_scholar: [1713, 1400, 325, 640], table_feast: [1032, 8, 500, 305], table_map: [1540, 8, 500, 305], table_alchemy: [1032, 329, 500, 305], table_butcher: [1540, 329, 500, 305], table_cards: [1032, 650, 500, 305], table_ruined: [1540, 650, 500, 305], W: 2048, H: 2048 }; // same as BOX in the cutter
 const V25_FURN = ['Table', 'Desk', 'Chair', 'Stool', 'Bookshelf', 'Cabinet']; V25_PROPS.push(...V25_FURN, 'Crate');
 const V25_FURN_DEEP = { Bookshelf: 0.3, Cabinet: 0.36, Desk: 0.44 }; // how deep the ones that stand against a wall are
 /* A small kit for building props out of boards that wear pieces of one texture (v.0542: shared with the traps). B = each piece's
@@ -30760,14 +30767,26 @@ function v25Kit(B) {
   const geo = () => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.userData.shared = true; return g; };
   return { P, N, U, V, put, tri, box, geo };
 }
-function v25FurnGeo(name) {
+/* ---------- v.0544 (GM request + GM art: "new variations for like book shelves and table tops") ----------
+   Looks: the same piece of furniture with another picture on it. A prop's `look` (and `look2` for a long one's other half) says which; one without
+   falls back to a pick from its id, so shelves on older boards vary too. The room layouts (1587) choose fitting ones; 🎨 Look in
+   the prop's panel steps through them. A new look is one more entry here plus its picture in the texture. */
+const PROP_LOOKS = { shelf: [['', 'Old books'], ['alchemy', 'Alchemist'], ['scrolls', 'Maps and scrolls'], ['necro', 'Necromancer'], ['pantry', 'Pantry'], ['ruined', 'Ransacked'], ['scholar', 'Scholar']],
+  table: [['', 'Bare'], ['feast', 'Feast'], ['map', 'Map and coins'], ['alchemy', 'Alchemist'], ['butcher', 'Butcher'], ['cards', 'Card game'], ['ruined', 'Ruined']] };
+const propLookKind = o => /Bookshelf$/.test(o.name) ? 'shelf' : /Table$|^Desk$/.test(o.name) ? 'table' : null;
+function propLook(o, second) { const L = PROP_LOOKS[propLookKind(o)]; if (!L) return ''; const v = second ? o.look2 : o.look; if (v != null && L.some(l => l[0] === v)) return v; let h = second ? 7 : 0; for (const ch of String(o.id || '')) h = (h * 33 + ch.charCodeAt(0)) >>> 0; return L[(h >>> 3) % L.length][0]; }
+function propLookNext(o) { // 🎨 the next look; a long one's other half moves on each time the first has been through them all
+  const L = PROP_LOOKS[propLookKind(o)].map(l => l[0]), a = propLook(o), b = propLook(o, 1), i = (L.indexOf(a) + 1) % L.length; o.look = L[i]; if (num(o.fw) > 1) o.look2 = i ? b : L[(L.indexOf(b) + 1) % L.length];
+}
+const v25ShelfPic = look => look ? 'shelf_' + look : 'shelf', v25TopPic = look => look ? 'table_' + look : 'table';
+function v25FurnGeo(name, look) {
   const T = V25.T, B = V25_FURN_BOX, { P, N, U, V, put, box, geo } = v25Kit(B), Z = V(0, 0, 1);
   const edge = ['beam', 0.02, 0.1, 0.98, 0.9], post = ['beam', 0.05, 0.1, 0.55, 0.9, true], legs = (w, d, h, t) => { for (const i of [-1, 1]) for (const j of [-1, 1]) box(i * (w / 2 - t), h / 2, j * (d / 2 - t), t, h, t, post, post, edge); };
-  if (name === 'Table') { box(0, 0.4, 0, 0.92, 0.05, 0.56, edge, edge, ['table']); legs(0.86, 0.5, 0.376, 0.065); for (const j of [-1, 1]) box(0, 0.335, j * 0.185, 0.72, 0.07, 0.03, edge, edge, edge); for (const i of [-1, 1]) box(i * 0.365, 0.12, 0, 0.035, 0.05, 0.37, edge, edge, edge); }
-  else if (name === 'Desk') { box(0, 0.4, 0, 0.84, 0.045, 0.44, edge, edge, ['table']); const s = ['cabSide', 0.06, 0.08, 0.94, 0.5], d = 0.38; for (const i of [-1, 1]) box(i * 0.37, 0.19, 0, 0.05, 0.38, d, post, s, edge);
+  if (name === 'Table') { box(0, 0.4, 0, 0.92, 0.05, 0.56, edge, edge, [v25TopPic(look)]); legs(0.86, 0.5, 0.376, 0.065); for (const j of [-1, 1]) box(0, 0.335, j * 0.185, 0.72, 0.07, 0.03, edge, edge, edge); for (const i of [-1, 1]) box(i * 0.365, 0.12, 0, 0.035, 0.05, 0.37, edge, edge, edge); }
+  else if (name === 'Desk') { box(0, 0.4, 0, 0.84, 0.045, 0.44, edge, edge, [v25TopPic(look), 0, 0.05, 1, 0.95]); const s = ['cabSide', 0.06, 0.08, 0.94, 0.5], d = 0.38; for (const i of [-1, 1]) box(i * 0.37, 0.19, 0, 0.05, 0.38, d, post, s, edge);
     box(0, 0.24, -0.17, 0.7, 0.27, 0.03, ['back', 0.13, 0.14, 0.87, 0.86], post, edge); box(0.23, 0.22, 0.01, 0.23, 0.31, 0.33, ['cab', 0.08, 0.06, 0.5, 0.47], s, edge); box(-0.13, 0.335, 0.02, 0.45, 0.075, 0.32, edge, edge, edge); }
   else if (name === 'Chair') { box(0, 0.245, 0.02, 0.36, 0.04, 0.36, edge, edge, ['back', 0.13, 0.14, 0.87, 0.86]); legs(0.34, 0.34, 0.23, 0.045); box(0, 0.43, -0.165, 0.36, 0.37, 0.04, ['back'], post, edge, -0.1); }
-  else if (name === 'Bookshelf') { box(0, 0.6, 0, 0.72, 1.2, 0.3, ['shelf'], ['shelfSide'], ['shelfSide', 0.05, 0.2, 0.95, 0.8, true], 0, ['shelfSide', 0.05, 0.02, 0.95, 0.98]); box(0, 1.21, 0.005, 0.76, 0.035, 0.34, edge, edge, ['shelfSide', 0.05, 0.22, 0.95, 0.78, true]); }
+  else if (name === 'Bookshelf') { box(0, 0.6, 0, 0.72, 1.2, 0.3, [v25ShelfPic(look)], ['shelfSide'], ['shelfSide', 0.05, 0.2, 0.95, 0.8, true], 0, ['shelfSide', 0.05, 0.02, 0.95, 0.98]); box(0, 1.21, 0.005, 0.76, 0.035, 0.34, edge, edge, ['shelfSide', 0.05, 0.22, 0.95, 0.78, true]); }
   else if (name === 'Cabinet') { box(0, 0.56, 0, 0.7, 1.12, 0.34, ['cab', 0, 0.035, 1, 1], ['cabSide', 0, 0.04, 1, 1], ['cabSide', 0.05, 0.2, 0.95, 0.8, true], 0, ['cabSide', 0.05, 0.06, 0.95, 0.98]); box(0, 1.14, 0.005, 0.76, 0.05, 0.39, ['cab', 0, 0, 1, 0.034], edge, ['cabSide', 0.05, 0.22, 0.95, 0.78, true]); }
   else { // Stool: a round seat on three splayed legs
     const R = 0.19, y = 0.3, n = 24, M = new T.Matrix4(), [x, z, w, h] = B.stool, uv = (a, r) => [(x + (0.5 + Math.cos(a) * r) * w) / B.W, 1 - (z + (0.5 + Math.sin(a) * r) * h) / B.H];
@@ -30777,10 +30796,10 @@ function v25FurnGeo(name) {
       for (let q = 0; q < 4; q++) put(M2.clone().multiply(new T.Matrix4().makeRotationY(q * Math.PI / 2)), [V(-t, -h2, t), V(t, -h2, t), V(t, h2, t), V(-t, h2, t)], Z, post); } }
   return geo();
 }
-v25PropModel = (orig => function (name) { // Crate borrows the crate; furniture shares one shape per kind and one material
+v25PropModel = (orig => function (name, o) { // Crate borrows the crate; furniture shares one shape per kind and one material
   if (name === 'Crate') return orig('Wooden Crate'); if (!V25_FURN.includes(name)) return orig.apply(this, arguments);
   const T = V25.T, K = V25.furn || (V25.furn = {}), url = 'assets/tiles/stone/furniture3d.webp', mat = K.mat || (K.mat = v25Bump(url, null, 0.7)(v25Vis(new T.MeshStandardMaterial({ map: v25Tex(url), color: new T.Color().setScalar(1.75), roughness: 0.9, metalness: 0.05 }))));
-  const m = new T.Mesh(K[name] || (K[name] = v25FurnGeo(name)), mat), g = new T.Group(); m.castShadow = m.receiveShadow = true; g.add(m); return g;
+  const look = o ? propLook(o) : '', key = name + (look && '|' + look), m = new T.Mesh(K[key] || (K[key] = v25FurnGeo(name, look)), mat), g = new T.Group(); m.castShadow = m.receiveShadow = true; g.add(m); return g;
 })(v25PropModel);
 function v25FurnPlace(o, list) { // how it stands: { turn, dx, dz }, or null for the usual quarter turn from its id
   const D = [[0, -1], [1, 0], [0, 1], [-1, 0]], x = num(o.x), y = num(o.y);
@@ -30817,6 +30836,9 @@ function dressRoom(cells, fl, used, R) { // what a layout can ask about its room
   rm.runs = () => { const out = []; for (const s of [0, 1, 2, 3]) { const [ax, ay] = s % 2 ? [0, 1] : [1, 0], ok = (x, y) => rm.wall(x, y, s) && rm.free(x, y); for (const [x, y] of cells) { if (!ok(x, y) || ok(x - ax, y - ay)) continue; const run = []; for (let k = 0; ok(x + ax * k, y + ay * k); k++) run.push([x + ax * k, y + ay * k]); out.push({ s, run }); } } return out.sort((a, b) => b.run.length - a.run.length); }; // free stretches of straight wall, longest first
   rm.pick = a => a[Math.floor(R() * a.length)]; return rm;
 }
+function dressShelf(rm, looks, R) { // v.0544: one bookshelf that says what the room is for, at a wall
+  const q = rm.runs().filter(r => r.run.length)[0]; if (!q) return null; const o = rm.put('Bookshelf', ...rm.pick(q.run), dressTurn(q.s)); if (o) o.look = rm.pick(looks); return o;
+}
 function dressPile(rm, R, corners, most) { // barrels and crates heaped into corners: the corner first, then outward along its walls
   const spots = rm.cells.filter(([x, y]) => { const w = rm.walls(x, y); return rm.free(x, y) && w.some(a => w.includes((a + 1) % 4)); }).sort(() => R() - .5); let done = 0;
   for (const [cx, cy] of spots) { if (done >= corners) break; const kinds = rm.pick([['Barrel', 'Barrel', 'Keg'], ['Wooden Crate', 'Wooden Crate', 'Barrel'], ['Wooden Crate', 'Iron-bound Crate', 'Wooden Crate'], ['Keg', 'Barrel', 'Wooden Crate']]), want = 2 + Math.floor(R() * (most - 1));
@@ -30836,24 +30858,27 @@ const DRESS = {
     const stone = R() < .5, long = rm.w >= rm.h, L = long ? rm.w : rm.h, S = long ? rm.h : rm.w, a0 = long ? rm.x0 : rm.y0, b0 = long ? rm.y0 : rm.x0, name = () => (R() < .25 ? 'Open ' : stone ? 'Stone ' : 'Wooden ') + (stone ? 'Sarcophagus' : 'Coffin');
     const rows = [[0, 0], [S - 1, 1]]; if (S >= 8) rows.push([Math.floor(S / 2) - 1, 1], [Math.floor(S / 2), 0]); // ranks across the room; the two in the middle lie head to head
     const end = R() < .5 ? 0 : L - 1, side = long ? (end ? 1 : 3) : (end ? 2 : 0), mid = Math.floor((S - 1) / 2), ex = long ? a0 + end : b0 + mid, ey = long ? b0 + mid : a0 + end; if (rm.wall(ex, ey, side) && !(L >= 6 && S >= 5 && rm.against('Great Sarcophagus', ex, ey, side))) rm.put('Stone Sarcophagus', ex, ey, dressTurn(side)); // the grand one, facing down the aisle
-    for (let a = 1; a < L - 1; a += 2) for (const [b, far] of rows) { if (R() < .08) continue; const x = long ? a0 + a : b0 + b, y = long ? b0 + b : a0 + a, s = long ? (far ? 2 : 0) : (far ? 1 : 3), inner = b > 0 && b < S - 1; rm.put(name(), x, y, dressTurn(inner ? (s + 2) % 4 : s)); } } },
-  stores: { fits: () => true, odds: 3, extra: 0, lay(rm, R) { dressPile(rm, R, 1 + Math.floor(R() * 3), 6); } },
+    for (let a = 1; a < L - 1; a += 2) for (const [b, far] of rows) { if (R() < .08) continue; const x = long ? a0 + a : b0 + b, y = long ? b0 + b : a0 + a, s = long ? (far ? 2 : 0) : (far ? 1 : 3), inner = b > 0 && b < S - 1; rm.put(name(), x, y, dressTurn(inner ? (s + 2) % 4 : s)); }
+    if (R() < .3) dressShelf(rm, ['necro', 'necro', 'ruined'], R); } },
+  stores: { fits: () => true, odds: 3, extra: 0, lay(rm, R) { dressPile(rm, R, 1 + Math.floor(R() * 3), 6); if (R() < .35) dressShelf(rm, ['pantry', 'pantry', 'ruined'], R); } },
   study: { fits: r => Math.min(r.w, r.h) >= 3 && r.w * r.h >= 12, odds: 2, extra: .3, lay(rm, R) {
-    const runs = rm.runs(); if (runs[0]) { const { s, run } = runs[0], n = Math.min(run.length, 2 + Math.floor(R() * 4)), at = Math.floor((run.length - n) / 2); for (let i = 0; i < n; i++) if (i + 1 < n && rm.put('Long Bookshelf', ...run[at + i], dressTurn(s))) i++; else rm.put('Bookshelf', ...run[at + i], dressTurn(s)); }
+    const seen = [], look = () => { let l; for (let k = 0; k < 5; k++) { l = rm.pick(['', 'scholar', 'scholar', 'scrolls', 'scrolls', 'alchemy', 'alchemy', 'necro', 'ruined']); if (!seen.includes(l)) break; } seen.push(l); return l; }, dress = o => { if (o) { o.look = look(); if (o.fw > 1) o.look2 = look(); } return o; }; // v.0544: neighbours differ
+    const desk = o => { if (o) o.look = rm.pick(['map', 'map', 'alchemy', 'alchemy', '', 'ruined']); return o; }, runs = rm.runs(); if (runs[0]) { const { s, run } = runs[0], n = Math.min(run.length, 2 + Math.floor(R() * 4)), at = Math.floor((run.length - n) / 2); for (let i = 0; i < n; i++) if (i + 1 < n && dress(rm.put('Long Bookshelf', ...run[at + i], dressTurn(s)))) i++; else dress(rm.put('Bookshelf', ...run[at + i], dressTurn(s))); }
     const other = rm.runs().find(q => !runs[0] || q.s !== runs[0].s); if (other) rm.put('Cabinet', ...rm.pick(other.run), dressTurn(other.s));
     const mid = rm.cells.filter(([x, y]) => rm.free(x, y) && !rm.walls(x, y).length && rm.free(x, y + 1)).sort((a, b) => Math.hypot(a[0] - (rm.x0 + rm.x1) / 2, a[1] - (rm.y0 + rm.y1) / 2) - Math.hypot(b[0] - (rm.x0 + rm.x1) / 2, b[1] - (rm.y0 + rm.y1) / 2))[0];
-    if (mid && Math.min(rm.w, rm.h) >= 5) { if (rm.put('Desk', ...mid, 2)) rm.put('Chair', mid[0], mid[1] - 1); if (R() < .6) rm.put('Stool', mid[0], mid[1] + 1); }
-    else { const q = rm.runs()[0]; if (q) { const p = rm.pick(q.run), d = DRESS_D[q.s]; if (rm.put('Desk', ...p, dressTurn(q.s))) rm.put('Chair', p[0] - d[0], p[1] - d[1]); } } } },
+    if (mid && Math.min(rm.w, rm.h) >= 5) { if (desk(rm.put('Desk', ...mid, 2))) rm.put('Chair', mid[0], mid[1] - 1); if (R() < .6) rm.put('Stool', mid[0], mid[1] + 1); }
+    else { const q = rm.runs()[0]; if (q) { const p = rm.pick(q.run), d = DRESS_D[q.s]; if (desk(rm.put('Desk', ...p, dressTurn(q.s)))) rm.put('Chair', p[0] - d[0], p[1] - d[1]); } } } },
   mess: { fits: r => Math.min(r.w, r.h) >= 5, odds: 2, extra: .5, lay(rm, R) {
+    const tops = ['feast', 'feast', 'feast', 'cards', 'cards', '', '', 'map', 'butcher', 'ruined'], lay = o => { if (o) { o.look = rm.pick(tops); if (o.fw > 1) o.look2 = o.look === 'feast' || R() < .4 ? o.look : rm.pick(tops); } return o; }; // v.0544: what's on the tables
     const kegs = () => { const q = rm.runs()[0]; if (q) { const n = Math.min(3, q.run.length), at = Math.floor(R() * (q.run.length - n + 1)); for (let i = 0; i < n; i++) rm.put(R() < .75 ? 'Keg' : 'Barrel', ...q.run[at + i], dressTurn(q.s)); } };
     if (Math.max(rm.w, rm.h) >= 6 && R() < .6) { // v.0543: long tables end to end down the room, seats along both sides
       const long = rm.w >= rm.h, L = long ? rm.w : rm.h, S = long ? rm.h : rm.w, a0 = long ? rm.x0 : rm.y0, b0 = long ? rm.y0 : rm.x0, len = L >= 7 ? 3 : 2, name = len === 3 ? 'Banquet Table' : 'Long Table', n = Math.max(1, Math.floor((L - 1) / (len + 1))), rows = S >= 9 ? [Math.floor(S / 2) - 2, Math.floor(S / 2) + 2] : [Math.floor((S - 1) / 2)], first = Math.floor((L - (n * (len + 1) - 1)) / 2);
-      for (const b of rows) for (let i = 0; i < n; i++) { const a = a0 + first + i * (len + 1), c = b0 + b; if (!rm.put(name, long ? a : c, long ? c : a, long ? 0 : 1)) continue; for (let k = 0; k < len; k++) for (const e of [-1, 1]) if (R() < .8) rm.put(R() < .75 ? 'Chair' : 'Stool', long ? a + k : c + e, long ? c + e : a + k); }
-      if (rm.n) { kegs(); return; }
+      for (const b of rows) for (let i = 0; i < n; i++) { const a = a0 + first + i * (len + 1), c = b0 + b; if (!lay(rm.put(name, long ? a : c, long ? c : a, long ? 0 : 1))) continue; for (let k = 0; k < len; k++) for (const e of [-1, 1]) if (R() < .8) rm.put(R() < .75 ? 'Chair' : 'Stool', long ? a + k : c + e, long ? c + e : a + k); }
+      if (rm.n) { kegs(); if (R() < .6) dressShelf(rm, ['pantry'], R); return; }
     }
     const across = R() < .5, sx = across ? 4 : 3, sy = across ? 3 : 4, nx = Math.max(1, Math.floor((rm.w - 2) / sx)), ny = Math.max(1, Math.floor((rm.h - 2) / sy)), fx = rm.x0 + Math.floor((rm.w - 1 - (nx - 1) * sx) / 2), fy = rm.y0 + Math.floor((rm.h - 1 - (ny - 1) * sy) / 2), sides = across ? [1, 3] : [0, 2];
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = fx + i * sx, y = fy + j * sy; if (!rm.put('Table', x, y, across ? 1 : 0)) continue; for (const s of sides) if (R() < .85) rm.put(R() < .75 ? 'Chair' : 'Stool', x + DRESS_D[s][0], y + DRESS_D[s][1]); }
-    kegs(); } },
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = fx + i * sx, y = fy + j * sy; if (!lay(rm.put('Table', x, y, across ? 1 : 0))) continue; for (const s of sides) if (R() < .85) rm.put(R() < .75 ? 'Chair' : 'Stool', x + DRESS_D[s][0], y + DRESS_D[s][1]); }
+    kegs(); if (R() < .6) dressShelf(rm, ['pantry'], R); } },
 };
 function dressRooms(L, o, cellsOf, fl, used) { // the Props slider: how many of the rooms (never the entrance) are dressed
   const p = clamp(num(o.props), 0, 100) / 100; if (!p) return; const list = L.rooms.map((r, i) => [r, i]).slice(1).filter(([, i]) => i !== L.safeRoom), last = []; let any = 0;
@@ -30952,20 +30977,20 @@ v25PlayFrame = (orig => function (now) { orig.apply(this, arguments); try { cons
 [['Long Table', '🍽️', 2, 1, 'Seats four to six.'], ['Banquet Table', '🍽️', 3, 1, 'Seats six to eight.'], ['Long Bookshelf', '📚', 2, 1, 'Stands with its back to a wall: ⟳ Turn it to face the right way.'], ['Great Sarcophagus', '⚰️', 1, 2, 'Somebody important.'],
   ['Great Pillar', '🏛️', 2, 2, 'Holds up the ceiling.'], ['Great Column', '🏛️', 2, 2, 'Holds up the ceiling.'], ['Big Crate', '📦', 2, 2, 'Ten feet on a side.'], ['Vat', '🛢️', 2, 2, 'A barrel the size of a small room.']]
   .forEach(([name, icon, fw, fh, notes]) => { OBJECT_TEMPLATES.push({ name, icon, color: '#a16207', light: 0, cat: 'Cover', fw, fh, notes: `Covers ${fw} by ${fh} squares. Half cover. ${notes}` }); V25_PROPS.push(name); });
-function v25BigTable(len, wide) { // boards on trestles
-  const key = 'table' + len, K = V25.furn; if (K[key]) return K[key]; const k = v25Kit(V25_FURN_BOX), edge = ['beam', 0.02, 0.1, 0.98, 0.9], post = ['beam', 0.05, 0.1, 0.55, 0.9, true], parts = len > 2 ? 2 : 1, w = (len - 0.1) / parts;
-  for (let i = 0; i < parts; i++) k.box((i - (parts - 1) / 2) * w, 0.41, 0, w, 0.06, wide, edge, edge, i % 2 ? ['table', 1, 0, 0, 1] : ['table']);
+function v25BigTable(len, wide, a, b) { // boards on trestles; a, b: the looks of its two halves (cropped to fit, never stretched)
+  const key = `table${len}|${a}|${b}`, K = V25.furn; if (K[key]) return K[key]; const k = v25Kit(V25_FURN_BOX), edge = ['beam', 0.02, 0.1, 0.98, 0.9], post = ['beam', 0.05, 0.1, 0.55, 0.9, true], w = (len - 0.1) / 2, cut = len > 2 ? [0, 0.07, 1, 0.93] : [0.115, 0, 0.885, 1];
+  for (const i of [0, 1]) { const [u0, v0, u1, v1] = cut; k.box((i - 0.5) * w, 0.41, 0, w, 0.06, wide, edge, edge, i && a === b ? [v25TopPic(b), u1, v1, u0, v0] : [v25TopPic(i ? b : a), u0, v0, u1, v1]); } // the same look twice: the far half is turned round
   const n = len > 2 ? 3 : 2, end = (len - 0.1) / 2 - 0.22; for (let i = 0; i < n; i++) { const x = -end + i * 2 * end / (n - 1); for (const j of [-1, 1]) k.box(x, 0.19, j * (wide / 2 - 0.13), 0.08, 0.38, 0.08, post, post, edge); k.box(x, 0.35, 0, 0.09, 0.07, wide - 0.1, edge, edge, edge); k.box(x, 0.04, 0, 0.1, 0.06, wide - 0.06, edge, edge, edge); }
   k.box(0, 0.16, 0, end * 2, 0.07, 0.05, edge, edge, edge); return (K[key] = k.geo());
 }
-function v25BigShelf() {
-  const K = V25.furn; if (K.longshelf) return K.longshelf; const k = v25Kit(V25_FURN_BOX), edge = ['beam', 0.02, 0.1, 0.98, 0.9], top = ['shelfSide', 0.05, 0.22, 0.95, 0.78, true];
-  for (const i of [-1, 1]) k.box(i * 0.465, 0.6, 0, 0.93, 1.2, 0.3, i < 0 ? ['shelf'] : ['shelf', 1, 0, 0, 1], ['shelfSide'], top, 0, ['shelfSide', 0.05, 0.02, 0.95, 0.98]);
-  k.box(0, 1.215, 0.005, 1.92, 0.045, 0.34, edge, edge, top); return (K.longshelf = k.geo());
+function v25BigShelf(a, b) { // a, b: the looks of its two halves
+  const K = V25.furn, key = `longshelf|${a}|${b}`; if (K[key]) return K[key]; const k = v25Kit(V25_FURN_BOX), edge = ['beam', 0.02, 0.1, 0.98, 0.9], top = ['shelfSide', 0.05, 0.22, 0.95, 0.78, true];
+  for (const i of [-1, 1]) k.box(i * 0.465, 0.6, 0, 0.93, 1.2, 0.3, i < 0 ? [v25ShelfPic(a)] : a === b ? [v25ShelfPic(b), 1, 0, 0, 1] : [v25ShelfPic(b)], ['shelfSide'], top, 0, ['shelfSide', 0.05, 0.02, 0.95, 0.98]);
+  k.box(0, 1.215, 0.005, 1.92, 0.045, 0.34, edge, edge, top); return (K[key] = k.geo());
 }
-v25PropModel = (orig => function (name) {
+v25PropModel = (orig => function (name, o) {
   const T = V25.T, g = new T.Group(), scaled = (m, x, y, z) => { m.scale.set(x, y, z); g.add(m); return g; };
-  if (/^(Long|Banquet) Table$|^Long Bookshelf$/.test(name)) { const mat = orig('Table').children[0].material, m = new T.Mesh(name === 'Long Bookshelf' ? v25BigShelf() : v25BigTable(name === 'Long Table' ? 2 : 3, 0.74), mat); m.castShadow = m.receiveShadow = true; g.add(m); return g; }
+  if (/^(Long|Banquet) Table$|^Long Bookshelf$/.test(name)) { const mat = orig('Table').children[0].material, m = new T.Mesh(name === 'Long Bookshelf' ? v25BigShelf(o ? propLook(o) : '', o ? propLook(o, 1) : '') : v25BigTable(name === 'Long Table' ? 2 : 3, 0.74, o ? propLook(o) : '', o ? propLook(o, 1) : ''), mat); m.castShadow = m.receiveShadow = true; g.add(m); return g; }
   if (name === 'Great Sarcophagus') return scaled(v25CoffinModel('Stone Sarcophagus'), 1.8, 1.55, 1.85);
   if (name === 'Big Crate') return scaled(orig('Wooden Crate'), 2.95, 2.0, 2.95);
   if (name === 'Vat') return scaled(orig('Barrel'), 3.2, 1.75, 3.2);
@@ -30977,7 +31002,7 @@ v25PropModel = (orig => function (name) {
   return g;
 })(v25PropModel);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0543';
+const APP_VERSION = 'v.0544';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

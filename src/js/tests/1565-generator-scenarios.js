@@ -221,3 +221,9 @@ scenario('Maps', 'Big props cover every square they stand on', 'A banquet table 
   for (const x of [4, 5, 6]) T.check(`cover across square ${x - 3}`, !!coverBetween({ x, y: 1, size: 1 }, { x, y: 7, size: 1 }));
   mutate(() => { state.objects = [a]; a.turn = 1; }); T.show(); await T.wait(500); const d = objDims(a); T.check('turned: one wide, three down', d[0] === 1 && d[1] === 3, d.join(' by '));
 });
+/* ---------- v.0544 (GM): bookshelf looks ---------- */
+scenario('Maps', 'Bookshelves and table tops come in seven looks', 'One shelf of each kind in a row: every look has its own picture, and the players\u2019 screens get the same one the GM sees.', async T => {
+  const tp = OBJECT_TEMPLATES.find(t => t.name === 'Bookshelf'), L = PROP_LOOKS.shelf.map(l => l[0]); T.board({ cols: 12, rows: 6 }); mutate(() => { L.forEach((l, i) => { const o = placeObject(tp, 2 + i, 1); o.look = l; o.turn = 0; }); }); T.show(); await T.wait(700);
+  T.check('each look has a picture', L.every(l => V25_FURN_BOX[v25ShelfPic(l)]) && PROP_LOOKS.table.every(l => V25_FURN_BOX[v25TopPic(l[0])]), `${L.length} shelves, ${PROP_LOOKS.table.length} table tops`); T.check('players get the same looks', playerState().objects.map(o => propLook(o)).join() === L.join());
+  const o = state.objects[0]; mutate(() => propLookNext(o)); T.check('🎨 steps to the next one', o.look === L[1], PROP_LOOKS.shelf[1][1]);
+});

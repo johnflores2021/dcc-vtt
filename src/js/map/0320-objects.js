@@ -74,7 +74,7 @@ function objectsTab() {
       ${o.notes ? `<div class="muted small" style="margin-bottom:6px">${esc(o.notes)}</div>` : ''}
       <div class="row"><button class="sm ${o.hidden ? 'warn' : ''}" data-act="objHide">${o.hidden ? '🙈 Hidden from players' : '👁 Players can see it'}</button>
         <label class="small">Light</label><select data-objf="light">${[0, 5, 10, 15, 20, 30].map(n => `<option value="${n}" ${num(o.light) === n ? 'selected' : ''}>${n ? n + ' ft' : 'None'}</option>`).join('')}</select>
-        ${tr || o.enc ? '' : '<button class="sm" data-act="objTurn" title="Turn it a quarter turn">⟳ Turn</button>'}<span class="grow"></span><button class="sm warn" data-act="objDel">Delete</button><button class="sm" data-act="objDone">Done</button></div>
+        ${tr || o.enc ? '' : '<button class="sm" data-act="objTurn" title="Turn it a quarter turn">⟳ Turn</button>'}${propLookKind(o) ? `<button class="sm" data-act="objLook" title="Next look">🎨 ${esc(PROP_LOOKS[propLookKind(o)].find(l => l[0] === propLook(o))[1])}${num(o.fw) > 1 ? ' + ' + esc(PROP_LOOKS[propLookKind(o)].find(l => l[0] === propLook(o, 1))[1]) : ''}</button>` : ''}<span class="grow"></span><button class="sm warn" data-act="objDel">Delete</button><button class="sm" data-act="objDone">Done</button></div>
       ${tr ? `<div class="trapBox"><div class="row"><b class="grow">Trap · ${tr.armed ? (tr.detected ? '<span class="flag">armed, spotted</span>' : '<span class="bad">armed, hidden</span>') : '<span class="ok">disarmed</span>'}</b></div>
         <div class="kv small"><span>Spot DC</span><b>${trapDC(o, 'detect')} <span class="muted">(${tr.detect}+F)</span></b><span>Disarm DC</span><b>${trapDC(o, 'disarm')} <span class="muted">(${tr.disarm}+F)</span></b>
           <span>Evade DC</span><b>${trapDC(o, 'hit')} <span class="muted">(${tr.hit}+F)</span></b><span>Damage</span><b>${esc(tr.dmg)} ${esc(tr.type)}${tr.debuff ? ' + ' + esc(tr.debuff) : ''} · ${tr.aoe} ft</b></div>
@@ -111,6 +111,7 @@ function objAct(name, id, el) {
   if (!o) return name.startsWith('obj') || name.startsWith('trap');
   switch (name) {
     case 'objHide': mutate(() => { o.hidden = !o.hidden; }); return true;
+    case 'objLook': if (propLookKind(o)) mutate(() => propLookNext(o)); return true; // v.0544
     case 'objTurn': mutate(() => { o.turn = (objTurnOf(o) + 3) % 4; o.placed = 'turn'; objSettle(o); syncObjLight(o); }); return true; // v.0543: clockwise
     case 'objDel': mutate(() => { state.objects = state.objects.filter(x => x !== o); syncObjLight(o); selObj = null; }); return true;
     case 'trapSet': mutate(() => { o.trap[id] = !o.trap[id]; if (id === 'detected' && o.trap.detected) o.hidden = false; if (id === 'detected' && !o.trap.detected) delete o.trap.rolled; log(`${o.name}: ${id === 'armed' ? (o.trap.armed ? 're-armed' : 'disarmed') : (o.trap.detected ? 'spotted' : 'hidden again')}.`); }); return true;

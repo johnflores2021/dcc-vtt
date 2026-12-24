@@ -432,6 +432,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   the lid and the skeletons are raised shapes.
   🪑 Furniture (v.0540, GM art; `1586-board-25d-furniture.js`, `tools/cut_furniture3d.py`): Table, Desk, Chair, Stool, Bookshelf, Cabinet, one texture, one draw
   call each; still the movable barricade objects. Shelves and desks stand flat against a wall beside them, chairs face their table. Claude's call: furniture size 3+ is half cover, chairs and stools aren't.
+  🎨 Looks (v.0544, GM art): the same furniture with another picture: `PROP_LOOKS` in 1586, a prop's `look` / `look2` (a long one's other half), a pick
+  from its id if unset; rooms choose fitting ones, 🎨 in the prop's panel steps through. Bookshelves have seven, table tops (Table, Desk, Long, Banquet) seven;
+  both sheets are cut by `cut_furniture3d.py` into the one 2048 px furniture texture.
   📐 Big props (v.0543, GM: bigger than one 5 ft square; `1589-big-props.js`): a template's `fw` / `fh` is its size in squares, x / y its top-left; always ask
   `objDims(o)` / `objCells(o)`, never `o.x, o.y` alone. Long and Banquet Table, Long Bookshelf, Great Sarcophagus, Great Pillar, Great Column, Big Crate, Vat, all
   from existing art. Claude's call: they can't barricade a door. ⟳ Turn in the prop's panel turns any prop.
