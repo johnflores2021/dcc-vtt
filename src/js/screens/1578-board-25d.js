@@ -1144,7 +1144,7 @@ function v25TokLight(o, p) {
 function v25Tokens(dt) {
   const T = V25.T, seen = new Set();
   for (const t of state.tokens || []) {
-    if (!inScene(t) || t.dead) continue; seen.add(t.id);
+    if (!inScene(t) || shownDead(t)) continue; seen.add(t.id); // v.0551: a Mob stays until the hit that killed it has landed on this screen
     const sz = Math.max(1, num(t.size, 1)), url = (typeof artFor === 'function' && artFor(t)) || '';
     const fig = v25FigOf(t), bod = v25BodyOf(t); // v.0550: a 3D body (1594) goes before the painted figure
     const look = [url.length, url.slice(-40), t.kind, sz, fig || '', bod || ''].join('|'); // v.0538: Health isn't painted on any more, so a hit no longer redraws the picture

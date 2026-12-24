@@ -71,6 +71,7 @@ These are the most important rules in the app. Players must never learn more tha
 - **Trap rolls** (Spot, Disarm) stay GM-only until the trap no longer matters: disarmed, sprung, or spotted. Passive Detect
   Trap rolls are always hidden.
 - **No early reveals:** never show the damage or outcome of any attack or trap until its animation has played out.
+  The 3D board draws every frame outside `renderBoard`'s holds, so it must ask `shownDead(t)`, never `t.dead` (v.0551).
 - **Mob names:** no numbers anywhere (v.0466, GM): an ordinary Mob's name is its plain type ("Goblin Bomb Bard") in the log,
   roll cards, banners and lists; where it's described (Hostile cards, Inspect) it also gets a first name (Tim, Skat…) under
   the type. No numbers on token bases.

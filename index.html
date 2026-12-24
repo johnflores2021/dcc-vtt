@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0550</title>
+<title>DCC VTT — Combat Core v.0551</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -16871,8 +16871,14 @@ dmgStart = (orig => function (d) {
     const t = d.before && tok(d.before.id); if (t) { const el = document.querySelector(`#tokens [data-id="${t.id}"]`); if (el && !state.fxOff) { el.classList.remove('hitLand'); void el.offsetWidth; el.classList.add('hitLand'); setTimeout(() => el.classList.remove('hitLand'), 520); } }
   }, dmgShowMs(d) + dmgImpactMs(d)); DMG.T.push(DMG.t2);
 })(dmgStart);
+// v.0551: and everyone it hit stays as they were until that swing lands (closing the card early used to drop a killed Mob first)
+function closeHold(d) {
+  if (!d || !d.before || state.fxOff) return; const end = Date.now() + dmgImpactMs(d) + 80, s = d.before, H = state.holds || (state.holds = []);
+  for (const h of H) if (h.dmg === d.id) { h.dmg = null; h.end = end; Object.values(h.snaps).forEach(x => { x.end = end; }); }
+  H.push({ id: uid(), kind: '', dmg: null, end, snaps: { [s.id]: { s: { hb: s.hb, dead: !!s.dead, dying: s.dying, debuffs: s.debuffs || [] }, end } }, lines: [], floats: [], notes: [], cel: null });
+}
 // a roll closed before its count finished still gets its swing
-closeRoll = (orig => function () { const r = state.roll; if (!IS_PLAYER && r && r.dmgVfx && !r.vfxDone) { r.vfxDone = true; const v = r.dmgVfx, c = tok(v.c), t = tok(v.t); if (c && t) pushVfx(c, t, v.o); } return orig.apply(this, arguments); })(closeRoll);
+closeRoll = (orig => function () { const r = state.roll; if (!IS_PLAYER && r && r.dmgVfx && !r.vfxDone) { r.vfxDone = true; const v = r.dmgVfx, c = tok(v.c), t = tok(v.t); if (c && t) { pushVfx(c, t, v.o); closeHold(r.dmg); } } return orig.apply(this, arguments); })(closeRoll);
 
 document.head.insertAdjacentHTML('beforeend', `<style>.token.hitLand .disc { animation: hitLand .5s ease-out } @keyframes hitLand { 0% { filter: brightness(2.2) saturate(1.4); transform: scale(1.08) } 100% { filter: none; transform: none } }</style>`);
 /* ---------- v.0164 (GM request): clearing the dead ----------
@@ -21061,7 +21067,7 @@ function scnKit(s, watch) { // what a scenario script gets
       try { if (typeof resolveFlush === 'function') resolveFlush(); } catch (e) {}
       Object.assign(state.combat, { active: false, round: 0, step: 0 }); delete state.combat.setup; delete state.combat.quiet; delete state.combat.paused;
       if (state.edit && state.edit.on) state.edit = { on: false };
-      Object.assign(state, { blood: [], bleedq: [], tokens: [], decls: [], objects: [], drops: [], lights: [], props: [], zones: [], trades: [], doorInfo: {}, doorfx: [], bashq: [], listenHeard: {}, evades: {}, pending: [], roll: null, safe: [] });
+      Object.assign(state, { blood: [], bleedq: [], tokens: [], decls: [], objects: [], drops: [], lights: [], props: [], zones: [], trades: [], doorInfo: {}, doorfx: [], bashq: [], listenHeard: {}, evades: {}, pending: [], roll: null, safe: [], holds: [], floats: [] }); // v.0551: nor the last scenario's hits still on their way
       state.walls = walls.map(w => w.slice()); state.startSpots = { combat: [] };
       state.fog = { ...(state.fog || {}), on: fog, explored: [], ambient, radius: 8, difficult: [] };
       Object.assign(state.map, { cols, rows, offX: 0, offY: 0, cell: state.map.cell || 50 });
@@ -23653,6 +23659,14 @@ function holdOn(h, now) {
   return now < h.end;
 }
 const snapOn = (h, x, now) => h.dmg ? holdOn(h, now) : now < x.end;
+/* v.0551 (GM report: "the mob's token disappeared before the spell animation even went off or the damage rolls completed"): the 3D board
+   draws from the real state every frame, not through renderBoard's holds, so a Mob was taken away the moment the rules killed it. It
+   asks this instead: is the token down as far as this screen has shown? Same holds as the 2D board, cheap enough for every frame. */
+function shownDead(t) {
+  const d = dmgHolding(); if (d && d.before.id === t.id) return !!d.before.dead;
+  if (state.holds && state.holds.length) { const now = Date.now(); for (const h of state.holds) { const x = h.snaps && h.snaps[t.id]; if (x && holdOn(h, now) && snapOn(h, x, now)) return !!x.s.dead; } }
+  return !!t.dead;
+}
 function holdsDrop(kind) { if (state.holds && state.holds.length) state.holds = kind ? state.holds.filter(h => h.kind !== kind) : []; }
 
 // ---- every screen: show the held picture ----
@@ -27875,6 +27889,15 @@ scenario('Seeing', 'A Mob that survives an attack fights back', 'In a pitch-dark
   if (state.roll && !state.roll.revealed) mutate(() => revealRoll()); await T.wait(600);
   T.check('the Goblin is in the fight', state.combat.active && !g.unaware, state.log.slice(-3).join(' | '));
 });
+
+/* ---------- v.0551 (GM report): the 3D board took a killed Mob away before the dice had rolled ---------- */
+scenario('Crawlers', 'A Mob killed by a spell stays on the board until the spell reaches it', 'Testy\u2019s Magic Missile kills a Goblin outright. The Goblin keeps standing, on the 3D board too, while the damage dice count up and the lasers fly, and only then goes down.', async T => {
+  T.board({ cols: 14, rows: 10 }); state.fxOff = false; const c = T.crawler({ name: 'Testy', x: 3, y: 5, int: 18, mp: 10, spells: [{ name: 'Magic Missile', rank: 5 }] }), g = T.mob({ name: 'Goblin', x: 8, y: 5, hbSlots: 1, hb: 1 }); T.show(); await T.wait(900);
+  const stands = () => V25.on ? V25.toks.has(g.id) : !shownDead(g), i = crawlerAttacks(c).findIndex(a => /missile/i.test(a.name)); T.check('the Goblin stands there', stands());
+  T.roll(19); act('inspAttack', c.id, { dataset: { k: String(i), tgt: g.id } }); const r = state.roll; await T.wait(2600); if (r && !r.revealed) mutate(() => revealRoll()); await T.wait(200); if (r && !r.damageDone) mutate(() => rollCrawlerDamage()); await T.wait(250);
+  T.check('by the rules it is dead already', !!g.dead); T.check('but it still stands while the dice count up', !!dmgHolding() && stands()); if (!r || !r.dmg) return;
+  const t0 = Date.now(); let left = null, held = true; while (Date.now() - t0 < 9000 && left == null) { const h = !!dmgHolding(); await T.wait(40); if (!stands()) { left = Date.now() - t0; held = h && !!dmgHolding(); } } T.check('it goes down once the lasers have landed, not before', left != null && !held && left > dmgImpactMs(r.dmg) + 800, left + ' ms later');
+});
 /* ---------- v.0439 (GM request): crawlers see the dice for the damage a Mob does to them ----------
    Until now only a crawler's own attacks (and traps) showed damage dice; a Mob's hit just changed the Health Bar. Now, when a
    Mob's attack lands on a crawler in Resolve (Evaded or not), the hit goes into the 🎲 Rolls box on the decks as a damage
@@ -29407,7 +29430,7 @@ function v25TokLight(o, p) {
 function v25Tokens(dt) {
   const T = V25.T, seen = new Set();
   for (const t of state.tokens || []) {
-    if (!inScene(t) || t.dead) continue; seen.add(t.id);
+    if (!inScene(t) || shownDead(t)) continue; seen.add(t.id); // v.0551: a Mob stays until the hit that killed it has landed on this screen
     const sz = Math.max(1, num(t.size, 1)), url = (typeof artFor === 'function' && artFor(t)) || '';
     const fig = v25FigOf(t), bod = v25BodyOf(t); // v.0550: a 3D body (1594) goes before the painted figure
     const look = [url.length, url.slice(-40), t.kind, sz, fig || '', bod || ''].join('|'); // v.0538: Health isn't painted on any more, so a hit no longer redraws the picture
@@ -31393,7 +31416,7 @@ function v25BodyPose(o, p, dt) { // facing, walking, breathing
   let kx = 0.25, ky = 0.9, kz = 0.45; for (const [e, f] of o.lit || []) { const q = f * e.l.intensity / 3.2 * 1.6, L = Math.hypot(num(e.src.x) - p.x, num(e.src.y) - p.z) || 1; kx += (num(e.src.x) - p.x) / L * q; kz += (num(e.src.y) - p.z) / L * q; ky += 0.35 * q; } b.uKey.value.set(kx, ky, kz);
 }
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0550';
+const APP_VERSION = 'v.0551';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

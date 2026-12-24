@@ -38,6 +38,14 @@ function holdOn(h, now) {
   return now < h.end;
 }
 const snapOn = (h, x, now) => h.dmg ? holdOn(h, now) : now < x.end;
+/* v.0551 (GM report: "the mob's token disappeared before the spell animation even went off or the damage rolls completed"): the 3D board
+   draws from the real state every frame, not through renderBoard's holds, so a Mob was taken away the moment the rules killed it. It
+   asks this instead: is the token down as far as this screen has shown? Same holds as the 2D board, cheap enough for every frame. */
+function shownDead(t) {
+  const d = dmgHolding(); if (d && d.before.id === t.id) return !!d.before.dead;
+  if (state.holds && state.holds.length) { const now = Date.now(); for (const h of state.holds) { const x = h.snaps && h.snaps[t.id]; if (x && holdOn(h, now) && snapOn(h, x, now)) return !!x.s.dead; } }
+  return !!t.dead;
+}
 function holdsDrop(kind) { if (state.holds && state.holds.length) state.holds = kind ? state.holds.filter(h => h.kind !== kind) : []; }
 
 // ---- every screen: show the held picture ----

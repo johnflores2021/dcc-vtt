@@ -93,7 +93,13 @@ dmgStart = (orig => function (d) {
     const t = d.before && tok(d.before.id); if (t) { const el = document.querySelector(`#tokens [data-id="${t.id}"]`); if (el && !state.fxOff) { el.classList.remove('hitLand'); void el.offsetWidth; el.classList.add('hitLand'); setTimeout(() => el.classList.remove('hitLand'), 520); } }
   }, dmgShowMs(d) + dmgImpactMs(d)); DMG.T.push(DMG.t2);
 })(dmgStart);
+// v.0551: and everyone it hit stays as they were until that swing lands (closing the card early used to drop a killed Mob first)
+function closeHold(d) {
+  if (!d || !d.before || state.fxOff) return; const end = Date.now() + dmgImpactMs(d) + 80, s = d.before, H = state.holds || (state.holds = []);
+  for (const h of H) if (h.dmg === d.id) { h.dmg = null; h.end = end; Object.values(h.snaps).forEach(x => { x.end = end; }); }
+  H.push({ id: uid(), kind: '', dmg: null, end, snaps: { [s.id]: { s: { hb: s.hb, dead: !!s.dead, dying: s.dying, debuffs: s.debuffs || [] }, end } }, lines: [], floats: [], notes: [], cel: null });
+}
 // a roll closed before its count finished still gets its swing
-closeRoll = (orig => function () { const r = state.roll; if (!IS_PLAYER && r && r.dmgVfx && !r.vfxDone) { r.vfxDone = true; const v = r.dmgVfx, c = tok(v.c), t = tok(v.t); if (c && t) pushVfx(c, t, v.o); } return orig.apply(this, arguments); })(closeRoll);
+closeRoll = (orig => function () { const r = state.roll; if (!IS_PLAYER && r && r.dmgVfx && !r.vfxDone) { r.vfxDone = true; const v = r.dmgVfx, c = tok(v.c), t = tok(v.t); if (c && t) { pushVfx(c, t, v.o); closeHold(r.dmg); } } return orig.apply(this, arguments); })(closeRoll);
 
 document.head.insertAdjacentHTML('beforeend', `<style>.token.hitLand .disc { animation: hitLand .5s ease-out } @keyframes hitLand { 0% { filter: brightness(2.2) saturate(1.4); transform: scale(1.08) } 100% { filter: none; transform: none } }</style>`);

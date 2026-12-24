@@ -134,3 +134,12 @@ scenario('Seeing', 'A Mob that survives an attack fights back', 'In a pitch-dark
   if (state.roll && !state.roll.revealed) mutate(() => revealRoll()); await T.wait(600);
   T.check('the Goblin is in the fight', state.combat.active && !g.unaware, state.log.slice(-3).join(' | '));
 });
+
+/* ---------- v.0551 (GM report): the 3D board took a killed Mob away before the dice had rolled ---------- */
+scenario('Crawlers', 'A Mob killed by a spell stays on the board until the spell reaches it', 'Testy\u2019s Magic Missile kills a Goblin outright. The Goblin keeps standing, on the 3D board too, while the damage dice count up and the lasers fly, and only then goes down.', async T => {
+  T.board({ cols: 14, rows: 10 }); state.fxOff = false; const c = T.crawler({ name: 'Testy', x: 3, y: 5, int: 18, mp: 10, spells: [{ name: 'Magic Missile', rank: 5 }] }), g = T.mob({ name: 'Goblin', x: 8, y: 5, hbSlots: 1, hb: 1 }); T.show(); await T.wait(900);
+  const stands = () => V25.on ? V25.toks.has(g.id) : !shownDead(g), i = crawlerAttacks(c).findIndex(a => /missile/i.test(a.name)); T.check('the Goblin stands there', stands());
+  T.roll(19); act('inspAttack', c.id, { dataset: { k: String(i), tgt: g.id } }); const r = state.roll; await T.wait(2600); if (r && !r.revealed) mutate(() => revealRoll()); await T.wait(200); if (r && !r.damageDone) mutate(() => rollCrawlerDamage()); await T.wait(250);
+  T.check('by the rules it is dead already', !!g.dead); T.check('but it still stands while the dice count up', !!dmgHolding() && stands()); if (!r || !r.dmg) return;
+  const t0 = Date.now(); let left = null, held = true; while (Date.now() - t0 < 9000 && left == null) { const h = !!dmgHolding(); await T.wait(40); if (!stands()) { left = Date.now() - t0; held = h && !!dmgHolding(); } } T.check('it goes down once the lasers have landed, not before', left != null && !held && left > dmgImpactMs(r.dmg) + 800, left + ' ms later');
+});
