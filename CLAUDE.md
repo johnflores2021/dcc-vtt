@@ -770,7 +770,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   (47 layers; the Edit-mode gate question is settled: v.0472 moved it to `requestIn()`, so every request waits while editing). No file regrouping (GM: not now).
 - Possibly offering the app to other groups later (each downloads or imports their own maps).
 
-## 8b. 🎮 The game (v.0564, GM: "a huge pivot … a fully playable experience that could be done by 1 person")
+## 8b. 🎮 Dungeon Diver Extreme, the game (v.0564, GM: "a huge pivot … a fully playable experience that could be done by 1 person")
 
 **The game is the main focus now.** The table app stays online and working as it is (tag `vtt-v0563`); a separate simple combat map for play sessions comes
 before the mid-January 2027 session. This replaces the older "GM-less play" and Explore-mode plans in section 8.
@@ -779,10 +779,12 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
   `playerState()` limits. Game saves start with `dccgame.` and use their own channel: the game must never touch a table's saves.
 - **GM's decisions:** free walking with turn-based fights (Baldur's Gate 3 style); player crawlers only (bots later); scaled to the number of players;
   **a roguelite**. How it works in detail is to be tweaked later.
+- **Game changes stay in the game (v.0571, GM: "all these changes should just stick with the new dungeon diver extreme"):** a rule, balance or gear change asked for while working on the game applies there
+  only (behind `GAME` or `state.game`); the table app keeps its own rules. Only plain bug fixes in shared code reach both.
 - `GAME_RUN` is the run (dungeon, saferoom, deeper dungeon, Boss, then round again a little harder), `GAME_PEOPLE` / `GAME_TALK` the people in it.
 - **Claude's calls, open to change:** death ends the run and pays Fame, which buys permanent perks (`GAME_PERKS`); 20 Health Bar slots alone (15 for two, 13 for three); half the
-  missing Health back after a fight; everybody carries a light; Gnawtria left out until it has art; "Dungeon Run"
-  and the people's names are placeholders.
+  missing Health back after a fight; everybody carries a light; Gnawtria left out until it has art; the
+  people's names are placeholders (the game's name is the GM's, v.0571).
 - **Starting gear shows while making a crawler (v.0566, GM):** the weapon, style or Spell is picked there (`GAME_STARTS`; no Warhammer, GM: too powerful to start with). **No armor at the start (v.0567, GM):** it's a Fame perk, one piece a level (`GAME_ARMOR`); Spellcasters start with a staff and cape (`GAME_KIT`). `gameCrawler()` makes both
   the preview and the real crawler, so they can't differ: change starting gear only there.
 - **Armor types (v.0568, GM), game only, per piece (`GAME_MATS`):** cloth +1 Mana; leather +4% Critical Hits; mail +2 Health Bar slots, chest and legs −1 Evade; plate +1 DR, −1 Evade.

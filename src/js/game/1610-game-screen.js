@@ -11,7 +11,7 @@ const gameFree = () => gameLive() && state.game.status === 'play' && !state.comb
 const gameNear = (t, ft = 10) => { const me = dkMe(); return !!me && distFt(me, { x: t.x, y: t.y, size: 1 }) <= ft; };
 if (GAME === 'play') {
   window.confirm = () => true; // no browser pop-ups asking "are you sure": a game doesn't stop for that
-  document.body.classList.add('game'); document.title = 'Dungeon run';
+  document.body.classList.add('game'); document.title = 'Dungeon Diver Extreme';
   { const f = document.createElement('iframe'); f.id = 'gameMaster'; f.title = 'Game master'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.src = location.pathname + location.search + '#engine-' + GAME_ID; document.body.appendChild(f); }
   { const d = document.createElement('div'); d.id = 'gameUI'; d.innerHTML = '<div id="gameTags"></div><div id="gameTop"></div><div id="gamePrompt"></div><div id="gameWon"></div><div id="gamePage"></div>'; document.body.appendChild(d); }
   handleMsg = (orig => function (m) {
@@ -132,7 +132,7 @@ function gamePerksHTML() { // between runs: Fame and what it buys
 function gameUI() { // everything flat on top of the board; only what changed is touched (patchHTML)
   if (GAME !== 'play') return; const g = state.game, page = $('#gamePage'), live = gameLive(); let h = '', saved = false; try { saved = !!localStorage.getItem('checkpoint'); } catch (e) {}
   document.body.classList.toggle('gameOn', live && g.status === 'play');
-  if (GP.view === 'title') h = `<div class="gmTitle"><h1>Dungeon Run</h1><p>One floor. One way down. Everything in between wants you dead, and somebody is watching.</p><button class="big" data-game="make" ${GP.ready ? '' : 'disabled'}>${GP.ready ? 'New run' : 'Waking the dungeon…'}</button>${saved ? `<button data-game="continue" ${GP.ready ? '' : 'disabled'}>Continue run</button>` : ''}${gamePerksHTML()}<small class="gmVer">${APP_VERSION}</small></div>`;
+  if (GP.view === 'title') h = `<div class="gmTitle"><h1>Dungeon Diver Extreme</h1><p>One floor. One way down. Everything in between wants you dead, and somebody is watching.</p><button class="big" data-game="make" ${GP.ready ? '' : 'disabled'}>${GP.ready ? 'New run' : 'Waking the dungeon…'}</button>${saved ? `<button data-game="continue" ${GP.ready ? '' : 'disabled'}>Continue run</button>` : ''}${gamePerksHTML()}<small class="gmVer">${APP_VERSION}</small></div>`;
   else if (GP.view === 'make') h = gameMakeHTML();
   else if (GP.view === 'wait' || (g && g.status === 'loading')) h = `<div class="gmTitle gmWait"><h1>${esc(g && g.name || 'Going down…')}</h1><p>${esc(g && g.sub || '')}</p></div>`;
   else if (g && g.status === 'dead') h = `<div class="gmTitle"><h1 class="dead">You died</h1><p>${num(g.kills)} Mob${num(g.kills) === 1 ? '' : 's'} went first. You made it to ${esc(g.name)}. This run is over, but people were watching.</p><p class="gmFame">⭐ +${num(g.fame)} Fame</p><button class="big" data-game="title">Spend it</button></div>`;

@@ -1235,3 +1235,4 @@ body.game #deckApp{display:flex;flex-direction:column} body.game #deckApp>*{flex
 body.game:not(.gameOn) :is(#gameTags,#celebBanner,#celebFlash,#announce){visibility:hidden}
 .gmKit{display:flex;flex-direction:column;gap:2px} #gamePage .gmKit p{margin:0;font-size:13px;color:#bdb3a2} .gmKit .gmRow{max-width:360px}
 .gmVer{color:#8d8373;font-size:13px}
+#gamePage .gmTitle h1{text-wrap:balance}
