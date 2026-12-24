@@ -27,7 +27,8 @@ function playerState() {
     s.safe = (s.safe || []).filter(k => ex.has(k) || lit.has(k));
   }
   s.hood = { name: state.hood && state.hood.name || '' }; // the TV only gets the neighborhood's name
-  s.objects = (s.objects || []).map(o => o.enc && !o.enc.done ? { id: o.id, x: o.x, y: o.y, cat: 'Encounter', name: '?', icon: '❓', color: '#fbbf24', light: 0, notes: '', enc: { done: false } } : o).filter(o => !o.hidden && (!o.trap || o.trap.detected)).map(o => o.trap ? { ...o, trap: { armed: o.trap.armed, detected: true } } : o);
+  s.objects = (s.objects || []).map(o => o.enc && !o.enc.done ? { id: o.id, x: o.x, y: o.y, cat: 'Encounter', name: '?', icon: '❓', color: '#fbbf24', light: 0, notes: '', enc: { done: false } } : o).filter(o => !o.hidden && (!o.trap || o.trap.detected)).map(o => o.trap ? { ...o, trap: { armed: o.trap.armed, detected: true, ...(o.trap.sprungAt ? { sprungAt: o.trap.sprungAt } : {}) /* v.0542: so the 3D trap plays on their screens too */ } } : o);
+  { const out = new Set(s.objects.map(o => o.id)); s.lights = (s.lights || []).filter(l => !l.obj || out.has(l.obj)); } // v.0542: a hidden trap's own glow (fire rune, electric panel) gave its square away
   if (s.roll) { delete s.roll.dc; delete s.roll.modText; if (s.roll.dmg) { s.roll.dmg = { ...s.roll.dmg }; delete s.roll.dmg.dealt; delete s.roll.dmg.before; } /* v.0163: no Mob DR/HB on players cards */ if (s.roll.sealed) { s.roll.tier = 'Locked in'; } }
   if (s.roll && s.roll.batch) {
     s.roll.view = {};

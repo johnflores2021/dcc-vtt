@@ -26,6 +26,7 @@ function v25ThingsList() { // read from this screen's 2D icons (already filtered
   const m = state.map, c = num(m.cell, 70) || 70, out = [];
   const read = (el, kind) => { const s = el.style, w = parseFloat(s.width) || c * 0.5, x = (parseFloat(s.left) + w / 2 - num(m.offX)) / c, y = (parseFloat(s.top) + (parseFloat(s.height) || w) / 2 - num(m.offY)) / c;
     const img = el.querySelector('img'), name = el.getAttribute('title') || '';
+    if (!img || !img.getAttribute('src')) V25T.late = true; // its emoji hasn't been swapped for its picture yet
     if (!img || !img.getAttribute('src') || !isFinite(x) || !isFinite(y)) return;
     out.push({ kind, el, id: kind === 'drop' ? el.dataset.drop : el.dataset.obj, src: img.getAttribute('src'), x, y, sz: w / c, hid: /\bhid\b/.test(el.className), name, vis: v25ThingVis(x, y) }); };
   document.querySelectorAll('#objects > .obj').forEach(el => { const t = el.getAttribute('title') || ''; if (V25_CHESTS.includes(t) || (typeof V25_PROPS !== 'undefined' && V25_PROPS.includes(t))) return; read(el, 'obj'); });
@@ -34,14 +35,17 @@ function v25ThingsList() { // read from this screen's 2D icons (already filtered
 }
 function v25Things() {
   if (!V25.T || !V25.scene) return;
-  const list = v25ThingsList(), key = list.map(o => [o.kind, o.id, o.src.slice(-40), o.x.toFixed(2), o.y.toFixed(2), o.sz.toFixed(2), o.hid ? 1 : 0, o.vis].join(':')).join(';') + '|' + (V25.elevKey || ''); // v.0513: heights move them
+  // v.0542: for a moment after each board redraw the icons are still plain emoji; a frame drawn then used to blink every one of them away. Keep what's there until they're ready (3 seconds at most)
+  V25T.late = false; const list = v25ThingsList(); if (V25T.late && V25T.g) { V25T.since = V25T.since || performance.now(); if (performance.now() - V25T.since < 3000) return; } else V25T.since = 0;
+  const key = list.map(o => [o.kind, o.id, o.src.slice(-40), o.x.toFixed(2), o.y.toFixed(2), o.sz.toFixed(2), o.hid ? 1 : 0, o.vis, v25TrapKey(o)].join(':')).join(';') + '|' + (V25.elevKey || ''); // v.0513: heights move them
   if (key === V25T.key) return; V25T.key = key; V25T.list = list; V25.dirty = true;
-  if (V25T.g) { V25.scene.remove(V25T.g); V25T.g.traverse(x => { if (x.material && x.isSprite) x.material.dispose(); }); }
+  if (V25T.g) { V25.scene.remove(V25T.g); V25T.g.traverse(x => { if (x.material && x.isSprite) x.material.dispose(); }); v25TrapsClear(); }
   const T = V25.T, g = V25T.g = new T.Group(); V25.scene.add(g);
   for (const o of list) {
-    const s = Math.max(0.35, Math.min(1.1, o.sz * (o.kind === 'drop' ? 0.9 : 0.8))), dim = o.vis === 1 ? 0.5 : 1;
-    const sp = new T.Sprite(new T.SpriteMaterial({ map: v25ThingTex(o.src), transparent: true, opacity: o.hid ? 0.45 : 1, depthWrite: false }));
-    sp.material.color.setScalar(dim); sp.scale.set(s, s, 1); sp.position.set(o.x, s * 0.55 + 0.05 + v25LiftAt(o.x, o.y), o.y); sp.renderOrder = 4; sp.userData.thing = o;
+    const trap = v25TrapModel(o); if (trap) g.add(trap); // v.0542: a trap stands as its 3D model; the icon stays as what you click (and, on the GM's screen, floats faded over one nobody has spotted yet)
+    const s = trap ? 0.4 : Math.max(0.35, Math.min(1.1, o.sz * (o.kind === 'drop' ? 0.9 : 0.8))), dim = o.vis === 1 ? 0.5 : 1;
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: v25ThingTex(o.src), transparent: true, opacity: trap ? (o.hid ? 0.6 : 0) : o.hid ? 0.45 : 1, depthWrite: false }));
+    sp.material.color.setScalar(dim); sp.scale.set(s, s, 1); sp.position.set(o.x, s * 0.55 + 0.05 + v25LiftAt(o.x, o.y), o.y); sp.renderOrder = 4; sp.userData.thing = o; if (trap) { sp.position.y += o.hid ? 0.5 : 0; if (!o.hid) sp.scale.set(0.9, 0.5, 1); g.add(sp); continue; }
     const sh = v25Blob(s * 0.8, s * 0.8); sh.position.set(o.x, 0.004 + v25LiftAt(o.x, o.y), o.y); g.add(sp, sh);
   }
 }

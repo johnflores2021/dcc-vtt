@@ -202,3 +202,15 @@ scenario('Maps', 'Rooms are laid out with a purpose', 'Every kind of room in tur
     if (kind === 'stores') T.check('every barrel and crate is in or beside a corner', main.every(o => [[1, 1], [W - 2, 1], [1, H - 2], [W - 2, H - 2]].some(c => Math.hypot(c[0] - o.x, c[1] - o.y) < 2.3)));
     if (kind === 'study') T.check('the bookshelves stand against a wall', O.filter(o => o.name === 'Bookshelf').every(o => rm.walls(o.x, o.y).length)); }
 });
+/* ---------- v.0542 (GM): traps in 3D ---------- */
+scenario('Maps', 'Traps: every kind has a 3D model, and players only learn of one when it is spotted or goes off', 'A spike pit nobody has noticed: the players\u2019 screens get nothing. Then it goes off, and their screens are told so the 3D spikes can shoot up.', async T => {
+  T.board({ cols: 10, rows: 8 }); const kinds = OBJECT_TEMPLATES.filter(t => t.trap && !t.enc).map(t => t.name), bare = kinds.filter(n => !V25_TRAP[n]); T.check(`all ${kinds.length} library traps have a model`, !bare.length, bare.join(', ') || 'none missing');
+  const c = T.crawler({ name: 'Testy', x: 1, y: 6 }); let o; mutate(() => { o = placeObject(OBJECT_TEMPLATES.find(t => t.name === 'Spike Pit Trap'), 7, 2); o.trap.auto = false; o.trap.rearm = false; }); T.show(); await T.wait(500);
+  const seen = () => (playerState().objects || []).find(x => x.name === 'Spike Pit Trap'); T.check('hidden: players get nothing about it', !seen());
+  mutate(() => trapSpring(objById(o.id), state.tokens.find(t => t.name === 'Testy'))); await T.wait(900); const s = seen(); T.check('sprung: players see it, and when it went off', !!s && !!s.trap.sprungAt && !s.trap.armed); T.check('nothing else about the trap goes out', !!s && Object.keys(s.trap).every(k => ['armed', 'detected', 'sprungAt', 'spotAt', 'spotBy'].includes(k)), s && Object.keys(s.trap).join(', '));
+});
+scenario('Maps', 'A hidden fire rune\u2019s glow does not give it away', 'The rune shines, but while nobody has spotted it the players\u2019 screens get neither the trap nor its light.', async T => {
+  T.board({ cols: 10, rows: 8 }); T.crawler({ name: 'Testy', x: 1, y: 6 }); let o; mutate(() => { o = placeObject(OBJECT_TEMPLATES.find(t => t.name === 'Cinder Rune Trap'), 7, 2); o.trap.auto = false; }); T.show(); await T.wait(300);
+  const glow = () => (playerState().lights || []).some(l => l.obj === o.id); mutate(() => { const q = objById(o.id); q.hidden = true; q.trap.detected = false; }); T.check('the GM\u2019s board has the glow', state.lights.some(l => l.obj === o.id)); T.check('hidden: players don\u2019t get it', !glow());
+  mutate(() => { const q = objById(o.id); q.hidden = false; q.trap.detected = true; }); T.check('spotted: now they do', glow());
+});

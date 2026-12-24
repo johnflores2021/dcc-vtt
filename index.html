@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0541</title>
+<title>DCC VTT — Combat Core v.0542</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -2734,7 +2734,8 @@ function playerState() {
     s.safe = (s.safe || []).filter(k => ex.has(k) || lit.has(k));
   }
   s.hood = { name: state.hood && state.hood.name || '' }; // the TV only gets the neighborhood's name
-  s.objects = (s.objects || []).map(o => o.enc && !o.enc.done ? { id: o.id, x: o.x, y: o.y, cat: 'Encounter', name: '?', icon: '❓', color: '#fbbf24', light: 0, notes: '', enc: { done: false } } : o).filter(o => !o.hidden && (!o.trap || o.trap.detected)).map(o => o.trap ? { ...o, trap: { armed: o.trap.armed, detected: true } } : o);
+  s.objects = (s.objects || []).map(o => o.enc && !o.enc.done ? { id: o.id, x: o.x, y: o.y, cat: 'Encounter', name: '?', icon: '❓', color: '#fbbf24', light: 0, notes: '', enc: { done: false } } : o).filter(o => !o.hidden && (!o.trap || o.trap.detected)).map(o => o.trap ? { ...o, trap: { armed: o.trap.armed, detected: true, ...(o.trap.sprungAt ? { sprungAt: o.trap.sprungAt } : {}) /* v.0542: so the 3D trap plays on their screens too */ } } : o);
+  { const out = new Set(s.objects.map(o => o.id)); s.lights = (s.lights || []).filter(l => !l.obj || out.has(l.obj)); } // v.0542: a hidden trap's own glow (fire rune, electric panel) gave its square away
   if (s.roll) { delete s.roll.dc; delete s.roll.modText; if (s.roll.dmg) { s.roll.dmg = { ...s.roll.dmg }; delete s.roll.dmg.dealt; delete s.roll.dmg.before; } /* v.0163: no Mob DR/HB on players cards */ if (s.roll.sealed) { s.roll.tier = 'Locked in'; } }
   if (s.roll && s.roll.batch) {
     s.roll.view = {};
@@ -27474,6 +27475,18 @@ scenario('Maps', 'Rooms are laid out with a purpose', 'Every kind of room in tur
     if (kind === 'stores') T.check('every barrel and crate is in or beside a corner', main.every(o => [[1, 1], [W - 2, 1], [1, H - 2], [W - 2, H - 2]].some(c => Math.hypot(c[0] - o.x, c[1] - o.y) < 2.3)));
     if (kind === 'study') T.check('the bookshelves stand against a wall', O.filter(o => o.name === 'Bookshelf').every(o => rm.walls(o.x, o.y).length)); }
 });
+/* ---------- v.0542 (GM): traps in 3D ---------- */
+scenario('Maps', 'Traps: every kind has a 3D model, and players only learn of one when it is spotted or goes off', 'A spike pit nobody has noticed: the players\u2019 screens get nothing. Then it goes off, and their screens are told so the 3D spikes can shoot up.', async T => {
+  T.board({ cols: 10, rows: 8 }); const kinds = OBJECT_TEMPLATES.filter(t => t.trap && !t.enc).map(t => t.name), bare = kinds.filter(n => !V25_TRAP[n]); T.check(`all ${kinds.length} library traps have a model`, !bare.length, bare.join(', ') || 'none missing');
+  const c = T.crawler({ name: 'Testy', x: 1, y: 6 }); let o; mutate(() => { o = placeObject(OBJECT_TEMPLATES.find(t => t.name === 'Spike Pit Trap'), 7, 2); o.trap.auto = false; o.trap.rearm = false; }); T.show(); await T.wait(500);
+  const seen = () => (playerState().objects || []).find(x => x.name === 'Spike Pit Trap'); T.check('hidden: players get nothing about it', !seen());
+  mutate(() => trapSpring(objById(o.id), state.tokens.find(t => t.name === 'Testy'))); await T.wait(900); const s = seen(); T.check('sprung: players see it, and when it went off', !!s && !!s.trap.sprungAt && !s.trap.armed); T.check('nothing else about the trap goes out', !!s && Object.keys(s.trap).every(k => ['armed', 'detected', 'sprungAt', 'spotAt', 'spotBy'].includes(k)), s && Object.keys(s.trap).join(', '));
+});
+scenario('Maps', 'A hidden fire rune\u2019s glow does not give it away', 'The rune shines, but while nobody has spotted it the players\u2019 screens get neither the trap nor its light.', async T => {
+  T.board({ cols: 10, rows: 8 }); T.crawler({ name: 'Testy', x: 1, y: 6 }); let o; mutate(() => { o = placeObject(OBJECT_TEMPLATES.find(t => t.name === 'Cinder Rune Trap'), 7, 2); o.trap.auto = false; }); T.show(); await T.wait(300);
+  const glow = () => (playerState().lights || []).some(l => l.obj === o.id); mutate(() => { const q = objById(o.id); q.hidden = true; q.trap.detected = false; }); T.check('the GM\u2019s board has the glow', state.lights.some(l => l.obj === o.id)); T.check('hidden: players don\u2019t get it', !glow());
+  mutate(() => { const q = objById(o.id); q.hidden = false; q.trap.detected = true; }); T.check('spotted: now they do', glow());
+});
 /* ---------- v.0426 (GM request): live doors on 🎲 generated maps ----------
    The old doors were painted into the map picture, so an opened door still looked shut (only the little marker changed),
    and their angled art clashed with the flat top-down walls. Now the generator leaves doorways empty in the picture and
@@ -30413,6 +30426,7 @@ function v25ThingsList() { // read from this screen's 2D icons (already filtered
   const m = state.map, c = num(m.cell, 70) || 70, out = [];
   const read = (el, kind) => { const s = el.style, w = parseFloat(s.width) || c * 0.5, x = (parseFloat(s.left) + w / 2 - num(m.offX)) / c, y = (parseFloat(s.top) + (parseFloat(s.height) || w) / 2 - num(m.offY)) / c;
     const img = el.querySelector('img'), name = el.getAttribute('title') || '';
+    if (!img || !img.getAttribute('src')) V25T.late = true; // its emoji hasn't been swapped for its picture yet
     if (!img || !img.getAttribute('src') || !isFinite(x) || !isFinite(y)) return;
     out.push({ kind, el, id: kind === 'drop' ? el.dataset.drop : el.dataset.obj, src: img.getAttribute('src'), x, y, sz: w / c, hid: /\bhid\b/.test(el.className), name, vis: v25ThingVis(x, y) }); };
   document.querySelectorAll('#objects > .obj').forEach(el => { const t = el.getAttribute('title') || ''; if (V25_CHESTS.includes(t) || (typeof V25_PROPS !== 'undefined' && V25_PROPS.includes(t))) return; read(el, 'obj'); });
@@ -30421,14 +30435,17 @@ function v25ThingsList() { // read from this screen's 2D icons (already filtered
 }
 function v25Things() {
   if (!V25.T || !V25.scene) return;
-  const list = v25ThingsList(), key = list.map(o => [o.kind, o.id, o.src.slice(-40), o.x.toFixed(2), o.y.toFixed(2), o.sz.toFixed(2), o.hid ? 1 : 0, o.vis].join(':')).join(';') + '|' + (V25.elevKey || ''); // v.0513: heights move them
+  // v.0542: for a moment after each board redraw the icons are still plain emoji; a frame drawn then used to blink every one of them away. Keep what's there until they're ready (3 seconds at most)
+  V25T.late = false; const list = v25ThingsList(); if (V25T.late && V25T.g) { V25T.since = V25T.since || performance.now(); if (performance.now() - V25T.since < 3000) return; } else V25T.since = 0;
+  const key = list.map(o => [o.kind, o.id, o.src.slice(-40), o.x.toFixed(2), o.y.toFixed(2), o.sz.toFixed(2), o.hid ? 1 : 0, o.vis, v25TrapKey(o)].join(':')).join(';') + '|' + (V25.elevKey || ''); // v.0513: heights move them
   if (key === V25T.key) return; V25T.key = key; V25T.list = list; V25.dirty = true;
-  if (V25T.g) { V25.scene.remove(V25T.g); V25T.g.traverse(x => { if (x.material && x.isSprite) x.material.dispose(); }); }
+  if (V25T.g) { V25.scene.remove(V25T.g); V25T.g.traverse(x => { if (x.material && x.isSprite) x.material.dispose(); }); v25TrapsClear(); }
   const T = V25.T, g = V25T.g = new T.Group(); V25.scene.add(g);
   for (const o of list) {
-    const s = Math.max(0.35, Math.min(1.1, o.sz * (o.kind === 'drop' ? 0.9 : 0.8))), dim = o.vis === 1 ? 0.5 : 1;
-    const sp = new T.Sprite(new T.SpriteMaterial({ map: v25ThingTex(o.src), transparent: true, opacity: o.hid ? 0.45 : 1, depthWrite: false }));
-    sp.material.color.setScalar(dim); sp.scale.set(s, s, 1); sp.position.set(o.x, s * 0.55 + 0.05 + v25LiftAt(o.x, o.y), o.y); sp.renderOrder = 4; sp.userData.thing = o;
+    const trap = v25TrapModel(o); if (trap) g.add(trap); // v.0542: a trap stands as its 3D model; the icon stays as what you click (and, on the GM's screen, floats faded over one nobody has spotted yet)
+    const s = trap ? 0.4 : Math.max(0.35, Math.min(1.1, o.sz * (o.kind === 'drop' ? 0.9 : 0.8))), dim = o.vis === 1 ? 0.5 : 1;
+    const sp = new T.Sprite(new T.SpriteMaterial({ map: v25ThingTex(o.src), transparent: true, opacity: trap ? (o.hid ? 0.6 : 0) : o.hid ? 0.45 : 1, depthWrite: false }));
+    sp.material.color.setScalar(dim); sp.scale.set(s, s, 1); sp.position.set(o.x, s * 0.55 + 0.05 + v25LiftAt(o.x, o.y), o.y); sp.renderOrder = 4; sp.userData.thing = o; if (trap) { sp.position.y += o.hid ? 0.5 : 0; if (!o.hid) sp.scale.set(0.9, 0.5, 1); g.add(sp); continue; }
     const sh = v25Blob(s * 0.8, s * 0.8); sh.position.set(o.x, 0.004 + v25LiftAt(o.x, o.y), o.y); g.add(sp, sh);
   }
 }
@@ -30710,17 +30727,24 @@ function v25CoffinModel(name) { // every coffin of a kind shares one shape and o
 const V25_FURN_BOX = { shelf: [8, 8, 325, 640], shelfSide: [349, 8, 143, 640], cab: [508, 8, 336, 640], cabSide: [860, 8, 156, 640], table: [8, 664, 600, 360], stool: [624, 664, 360, 360], back: [8, 1040, 336, 336], beam: [360, 1040, 656, 88], W: 1024, H: 1392 }; // same as BOX in the cutter
 const V25_FURN = ['Table', 'Desk', 'Chair', 'Stool', 'Bookshelf', 'Cabinet']; V25_PROPS.push(...V25_FURN, 'Crate');
 const V25_FURN_DEEP = { Bookshelf: 0.3, Cabinet: 0.36, Desk: 0.44 }; // how deep the ones that stand against a wall are
-function v25FurnGeo(name) {
-  const T = V25.T, B = V25_FURN_BOX, P = [], N = [], U = [], Z = new T.Vector3(0, 0, 1);
+/* A small kit for building props out of boards that wear pieces of one texture (v.0542: shared with the traps). B = each piece's
+   place in the texture, plus its size as W and H. put: one flat face; box: a board; geo: everything so far as one shape. */
+function v25Kit(B) {
+  const T = V25.T, P = [], N = [], U = [], V = (...a) => new T.Vector3(...a);
   // a face: middle, size, which way it looks; f = [picture, u0, v0, u1, v1, quarter-turned?]
   const put = (M, pts, n, f) => { const [k, u0 = 0, v0 = 0, u1 = 1, v1 = 1, turn] = f, [x, y, w, h] = B[k], q = n.clone().transformDirection(M);
     for (const i of [0, 1, 2, 0, 2, 3]) { const p = pts[i].clone().applyMatrix4(M); let [a, b] = [[0, 1], [1, 1], [1, 0], [0, 0]][i]; if (turn) [a, b] = [b, 1 - a]; P.push(p.x, p.y, p.z); N.push(q.x, q.y, q.z); U.push((x + (u0 + (u1 - u0) * a) * w) / B.W, 1 - (y + (v0 + (v1 - v0) * b) * h) / B.H); } };
-  const V = (...a) => new T.Vector3(...a);
   // a board: middle, size, pictures for front/back, left/right, top/bottom; tilt turns it about its middle (x axis)
   const box = (cx, cy, cz, w, h, d, fb, lr, tb, tilt = 0, back) => { const M = new T.Matrix4().makeTranslation(cx, cy, cz).multiply(new T.Matrix4().makeRotationX(tilt)), a = w / 2, b = h / 2, c = d / 2;
     put(M, [V(-a, -b, c), V(a, -b, c), V(a, b, c), V(-a, b, c)], V(0, 0, 1), fb); put(M, [V(a, -b, -c), V(-a, -b, -c), V(-a, b, -c), V(a, b, -c)], V(0, 0, -1), back || fb);
     put(M, [V(a, -b, c), V(a, -b, -c), V(a, b, -c), V(a, b, c)], V(1, 0, 0), lr); put(M, [V(-a, -b, -c), V(-a, -b, c), V(-a, b, c), V(-a, b, -c)], V(-1, 0, 0), lr);
     put(M, [V(-a, b, c), V(a, b, c), V(a, b, -c), V(-a, b, -c)], V(0, 1, 0), tb); put(M, [V(-a, -b, -c), V(a, -b, -c), V(a, -b, c), V(-a, -b, c)], V(0, -1, 0), tb); };
+  const tri = (pts, n, f) => { const [k, u0 = 0, v0 = 0, u1 = 1, v1 = 1] = f, [x, y, w, h] = B[k]; pts.forEach((p, i) => { const [a, b] = [[0.5, 0], [0, 1], [1, 1]][i]; P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); U.push((x + (u0 + (u1 - u0) * a) * w) / B.W, 1 - (y + (v0 + (v1 - v0) * b) * h) / B.H); }); };
+  const geo = () => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.userData.shared = true; return g; };
+  return { P, N, U, V, put, tri, box, geo };
+}
+function v25FurnGeo(name) {
+  const T = V25.T, B = V25_FURN_BOX, { P, N, U, V, put, box, geo } = v25Kit(B), Z = V(0, 0, 1);
   const edge = ['beam', 0.02, 0.1, 0.98, 0.9], post = ['beam', 0.05, 0.1, 0.55, 0.9, true], legs = (w, d, h, t) => { for (const i of [-1, 1]) for (const j of [-1, 1]) box(i * (w / 2 - t), h / 2, j * (d / 2 - t), t, h, t, post, post, edge); };
   if (name === 'Table') { box(0, 0.4, 0, 0.92, 0.05, 0.56, edge, edge, ['table']); legs(0.86, 0.5, 0.376, 0.065); for (const j of [-1, 1]) box(0, 0.335, j * 0.185, 0.72, 0.07, 0.03, edge, edge, edge); for (const i of [-1, 1]) box(i * 0.365, 0.12, 0, 0.035, 0.05, 0.37, edge, edge, edge); }
   else if (name === 'Desk') { box(0, 0.4, 0, 0.84, 0.045, 0.44, edge, edge, ['table']); const s = ['cabSide', 0.06, 0.08, 0.94, 0.5], d = 0.38; for (const i of [-1, 1]) box(i * 0.37, 0.19, 0, 0.05, 0.38, d, post, s, edge);
@@ -30734,7 +30758,7 @@ function v25FurnGeo(name) {
       put(M, [V(Math.cos(b) * R, y - 0.045, Math.sin(b) * R), V(Math.cos(a) * R, y - 0.045, Math.sin(a) * R), V(Math.cos(a) * R, y, Math.sin(a) * R), V(Math.cos(b) * R, y, Math.sin(b) * R)], V(Math.cos((a + b) / 2), 0, Math.sin((a + b) / 2)), ['beam', i / n * 0.9 + 0.04, 0.12, (i + 1) / n * 0.9 + 0.04, 0.88]); }
     for (let i = 0; i < 3; i++) { const M2 = new T.Matrix4().makeRotationY(i * Math.PI * 2 / 3).multiply(new T.Matrix4().makeTranslation(0, 0.13, 0.125)).multiply(new T.Matrix4().makeRotationX(-0.2)), t = 0.024, h2 = 0.135;
       for (let q = 0; q < 4; q++) put(M2.clone().multiply(new T.Matrix4().makeRotationY(q * Math.PI / 2)), [V(-t, -h2, t), V(t, -h2, t), V(t, h2, t), V(-t, h2, t)], Z, post); } }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.userData.shared = true; return g;
+  return geo();
 }
 v25PropModel = (orig => function (name) { // Crate borrows the crate; furniture shares one shape per kind and one material
   if (name === 'Crate') return orig('Wooden Crate'); if (!V25_FURN.includes(name)) return orig.apply(this, arguments);
@@ -30816,8 +30840,83 @@ function dressChest(L, cells, fl, used, R) { // against a wall, as far from the 
   while (best.length) { const [c] = best.splice(Math.floor(R() * best.length), 1); if (rm.put('Treasure Chest', ...c, dressTurn(rm.walls(...c)[0]))) return true; }
   return false;
 }
+/* ---------- v.0542 (GM request + GM art: "id like to make traps 3d as well") ----------
+   Each of the 13 library traps stands in 3D instead of its flat icon, and plays when somebody sets it off: spikes shoot up, jaws
+   snap, the blade swings, darts and arrows fly from the wall, the net drops, the ceiling comes down, and so on. Built from the GM's
+   two trap sheets (tools/cut_traps3d.py, one texture) with the spikes, bolts, rocks and wires made here.
+   Who sees what is unchanged: players' screens only have a trap once it's spotted or sprung (playerState), and the GM's unspotted ones keep a
+   faded icon floating over them. A sprung trap stays sprung (spikes up, rocks on the floor) unless it re-arms itself or the GM
+   re-arms it. Wall parts hang on the wall beside the trap. A trap the GM made up keeps its icon.
+   Each entry's make(c) adds its parts and returns pose(k, t): k = 0 set, 1 sprung; t = seconds since it went off (null when
+   nothing's playing). Look only: the rules in 1060 decide everything. */
+const V25_TRAP_BOX = { pit: [8, 8, 336, 336], plate: [360, 8, 336, 335], rune: [712, 8, 336, 336], tesla: [8, 360, 336, 336], vent: [360, 360, 336, 336], grave: [712, 360, 335, 336], jaw: [8, 712, 336, 143], blade: [360, 712, 336, 323], slit: [712, 712, 336, 335], net: [8, 1064, 336, 336], nozzle: [360, 1064, 336, 336], can: [712, 1064, 193, 336], glow: [8, 1416, 336, 336], wood: [360, 1416, 336, 45], W: 1056, H: 1760 }; // from tools/cut_traps3d.py
+const V25TR = { mat: null, live: [], seen: new Map(), ready: false, geo: {} };
+const V25_IRON = ['blade', 0.46, 0.05, 0.54, 0.36], V25_ROCK = ['slit', 0.36, 0.72, 0.64, 0.98], V25_BEAM = ['wood', 0.03, 0.12, 0.97, 0.88];
+const v25Ease = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+function v25TrapCone(K, x, y, z, r, h, f, n = 6, lean = [0, 0]) { // a spike, point up
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, m = (a + b) / 2, A = K.V(x + Math.cos(a) * r, y, z + Math.sin(a) * r), B = K.V(x + Math.cos(b) * r, y, z + Math.sin(b) * r); K.tri([K.V(x + lean[0], y + h, z + lean[1]), B, A], K.V(Math.cos(m), 0.35, Math.sin(m)).normalize(), f); } }
+function v25TrapRock(K, x, y, z, s, seed) { // a lump of stone: a box with its corners pushed about
+  const T = V25.T, g = new T.IcosahedronGeometry(s, 0), p = g.attributes.position, R = genRng('rock' + seed), off = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => v.toFixed(3)).join(); if (!off.has(k)) off.set(k, 0.7 + R() * 0.5); p.setXYZ(i, p.getX(i) * off.get(k), p.getY(i) * off.get(k) * 0.8, p.getZ(i) * off.get(k)); }
+  for (let i = 0; i < p.count; i += 3) { const v = [0, 1, 2].map(j => K.V(p.getX(i + j), p.getY(i + j), p.getZ(i + j))), n = v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).normalize(); K.tri(v.map(q => q.add(K.V(x, y, z))), n, V25_ROCK); } g.dispose(); }
+function v25TrapCtx(o, x, y) { // what a trap is built with
+  const T = V25.T, g = new T.Group(), fx = [], D = [[0, -1], [1, 0], [0, 1], [-1, 0]], W = sightWalls(), s = D.findIndex(([i, j]) => !clearSight(x + 0.5, y + 0.5, x + 0.5 + i, y + 0.5 + j, W)), side = s < 0 ? 0 : s, d = D[side];
+  const mat = V25TR.mat || (V25TR.mat = v25Vis(new T.MeshStandardMaterial({ map: v25Tex('assets/tiles/stone/traps3d.webp'), color: new T.Color().setScalar(1.35), roughness: 0.85, metalness: 0.1, alphaTest: 0.45, side: T.DoubleSide })));
+  const glow = f => new T.MeshBasicMaterial({ ...f, transparent: true, blending: T.AdditiveBlending, depthWrite: false });
+  const c = { T, g, side, d, onWall: s >= 0, turn: Math.atan2(-d[0], -d[1]), // turned so -z is the wall
+    part(key, build, parent) { const G = V25TR.geo[key] || (() => { const K = v25Kit(V25_TRAP_BOX); build(K); return (V25TR.geo[key] = K.geo()); })(), m = new T.Mesh(G, mat); (parent || g).add(m); return m; },
+    tile(k, size = 0.94) { const m = c.part('tile|' + k + size, K => K.put(new T.Matrix4(), [K.V(-size / 2, 0, size / 2), K.V(size / 2, 0, size / 2), K.V(size / 2, 0, -size / 2), K.V(-size / 2, 0, -size / 2)], K.V(0, 1, 0), [k])); m.position.y = 0.012; m.receiveShadow = true; return m; },
+    wallGroup(h) { const w = new T.Group(); w.rotation.y = c.turn; w.position.y = h; g.add(w); return w; }, // its -z side is the wall
+    plate() { const w = c.wallGroup(0.62); c.part('slit', K => K.box(0, 0, -0.455, 0.46, 0.46, 0.06, ['slit'], ['slit', 0, 0, 0.1, 1], ['slit', 0, 0.9, 1, 1]), w); if (!c.onWall) c.part('stele', K => K.box(0, -0.37, -0.455, 0.36, 0.5, 0.05, V25_ROCK, V25_ROCK, V25_ROCK), w); return w; },
+    wire() { const w = c.wallGroup(0); c.part('pegs', K => { for (const z of [-0.47, 0.47]) K.box(0, 0.08, z, 0.035, 0.16, 0.035, V25_IRON, V25_IRON, V25_IRON); }, w); return c.part('wire', K => K.box(0, 0.13, 0, 0.012, 0.012, 0.94, V25_IRON, V25_IRON, V25_IRON), w); },
+    bolts(w, list, len) { return list.map(([bx, by]) => { const m = c.part('bolt' + len, K => { K.box(0, 0, 0, 0.018, 0.018, len, V25_BEAM, V25_BEAM, V25_BEAM); K.box(0, 0, len / 2 + 0.02, 0.035, 0.035, 0.05, V25_IRON, V25_IRON, V25_IRON); K.box(0, 0, -len / 2 + 0.03, 0.06, 0.006, 0.07, V25_IRON, V25_IRON, V25_IRON); }, w); m.position.set(bx, by, -0.4); m.visible = false; return m; }); },
+    fly(ms, t, far) { ms.forEach((m, i) => { const q = t == null ? -1 : (t - i * 0.05) / 0.22; m.visible = q > 0 && q < 1; if (m.visible) m.position.z = -0.4 + q * far; }); },
+    light(color, opacity) { const m = glow({ color, opacity }); fx.push(m); return m; },
+    glowMap() { const m = glow({ map: v25Tex('assets/tiles/stone/traps3d.webp'), opacity: 0.8 }); fx.push(m); return m; },
+    puffs(n, o2) { // soft round puffs: from, spread, rise, size, life, delay, color, add (shines)
+      const L = Array.from({ length: n }, (_, i) => { const m = new T.SpriteMaterial({ map: v25TrapDot(), color: o2.color, transparent: true, opacity: 0, depthWrite: false, ...(o2.add ? { blending: T.AdditiveBlending } : {}) }), sp = new T.Sprite(m), R = genRng('puff' + i + o2.color); fx.push(m); sp.visible = false; sp.renderOrder = 6; g.add(sp); return { sp, a: R() * 6.28, r: Math.sqrt(R()) * o2.spread, d: R() * (o2.stagger == null ? 0.4 : o2.stagger), v: 0.7 + R() * 0.6 }; });
+      return t => L.forEach(p => { const q = t == null ? -1 : (t - (o2.delay || 0) - p.d) / (o2.life * p.v); p.sp.visible = q > 0 && q < 1; if (!p.sp.visible) return; const k = 1 + (o2.grow || 0.8) * q, r = p.r * k; p.sp.position.set(Math.cos(p.a) * r, (o2.from || 0.1) + o2.rise * p.v * q * (o2.fall ? q : 1), Math.sin(p.a) * r); p.sp.scale.setScalar(o2.size * k); p.sp.material.opacity = (o2.op || 0.6) * Math.min(1, q * 6) * (1 - q); }); } };
+  g.userData.fx = fx; return c;
+}
+function v25TrapDot() { if (V25TR.dot) return V25TR.dot; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,.45)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return (V25TR.dot = new V25.T.CanvasTexture(c)); }
+const V25_TRAP = {
+  'Spike Pit Trap': c => { c.tile('pit'); const s = c.part('spikes', K => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) v25TrapCone(K, i * 0.15, 0, j * 0.15, 0.035, 0.52 - (Math.abs(i) + Math.abs(j)) * 0.05, V25_IRON); }), dust = c.puffs(8, { color: '#8a8378', spread: 0.3, rise: 0.4, size: 0.35, life: 0.9 }); return (k, t) => { s.position.y = -0.55 + 0.53 * k; s.visible = k > 0.02; dust(t); }; },
+  'Poison Dart Slit': c => { c.tile('plate', 0.8); const b = c.bolts(c.plate(), [[-0.11, 0], [0, 0.04], [0.11, 0]], 0.13), mist = c.puffs(6, { color: '#6fbf4a', spread: 0.25, from: 0.5, rise: -0.2, size: 0.25, life: 0.8, delay: 0.15 }); return (k, t) => { c.fly(b, t, 1.5); mist(t); }; },
+  'Pressure Plate Arrows': c => { const p = c.tile('plate', 0.86), w = c.plate(), b = c.bolts(w, [[-0.11, 0.05], [0, 0.05], [0.11, 0.05], [-0.11, -0.08], [0, -0.08], [0.11, -0.08]], 0.34); return (k, t) => { p.position.y = 0.012; c.fly(b, t, 2.2); }; },
+  'Cinder Rune Trap': c => { const T = c.T, tile = c.tile('rune'), m = c.glowMap(), G = new T.Mesh(tile.geometry, m); G.position.y = 0.02; c.g.add(G); const fire = c.puffs(22, { color: '#ff7a1e', spread: 0.38, rise: 1.0, size: 0.42, life: 0.7, add: true, op: 0.9, stagger: 0.5 }), smoke = c.puffs(8, { color: '#3a3634', spread: 0.3, from: 0.5, rise: 0.9, size: 0.5, life: 1.4, delay: 0.4 }); return (k, t, on) => { m.opacity = on ? 0.55 + 0.25 * Math.sin(performance.now() / 600) : t != null ? Math.max(0, 1 - t) : 0; fire(t); smoke(t); }; },
+  'Collapsed Grave Pit': c => { c.tile('grave'); const r = c.part('graverocks', K => { for (let i = 0; i < 7; i++) { const a = i * 2.4; v25TrapRock(K, Math.cos(a) * 0.3, 0.03, Math.sin(a) * 0.3, 0.05 + (i % 3) * 0.02, 'g' + i); } }), dust = c.puffs(14, { color: '#7a6448', spread: 0.4, rise: 0.6, size: 0.5, life: 1.4 }); return (k, t) => { r.position.y = 0.05 * (1 - k); r.scale.setScalar(1 - 0.12 * k); dust(t); }; },
+  'Bear Trap': c => { const base = c.part('bearbase', K => { K.box(0, 0.015, 0, 0.62, 0.02, 0.07, V25_IRON, V25_IRON, V25_IRON); K.box(0, 0.015, 0, 0.07, 0.02, 0.44, V25_IRON, V25_IRON, V25_IRON); K.put(new c.T.Matrix4(), [K.V(-0.11, 0.045, 0.11), K.V(0.11, 0.045, 0.11), K.V(0.11, 0.045, -0.11), K.V(-0.11, 0.045, -0.11)], K.V(0, 1, 0), ['nozzle', 0.15, 0.15, 0.85, 0.85]); }); base.castShadow = true;
+    const jaw = f => { const h = new c.T.Group(); h.rotation.y = f; c.g.add(h); return c.part('jaw', K => K.put(new c.T.Matrix4(), [K.V(-0.31, 0, 0.264), K.V(0.31, 0, 0.264), K.V(0.31, 0, 0), K.V(-0.31, 0, 0)], K.V(0, 1, 0), ['jaw']), h); }, a = jaw(0), b = jaw(Math.PI); return k => { for (const j of [a, b]) { j.position.y = 0.05; j.rotation.x = -(0.12 + k * 1.38); } }; },
+  'Swinging Blade': c => { const w = c.wallGroup(0), wire = c.wire(), beam = c.part('beam', K => { K.box(0, 1.4, 0, 0.09, 0.09, 1, V25_BEAM, V25_BEAM, V25_BEAM); K.box(0, 1.4, 0, 0.12, 0.12, 0.12, V25_IRON, V25_IRON, V25_IRON); }, w), p = new c.T.Group(); beam.castShadow = true; p.position.y = 1.4; w.add(p); c.part('blade', K => { for (const z of [-0.012, 0.012]) K.put(new c.T.Matrix4(), [K.V(-0.42, -1.12, z), K.V(0.42, -1.12, z), K.V(0.42, -0.31, z), K.V(-0.42, -0.31, z)], K.V(0, 0, z < 0 ? -1 : 1), ['blade']); K.box(0, -0.17, 0, 0.05, 0.34, 0.03, V25_IRON, V25_IRON, V25_IRON); }, p); // swings along the way through
+    return (k, t) => { const up = 1.35, sw = t == null ? null : t < 2.6 ? up * Math.cos(t * 5.2) * Math.exp(-t * 0.45) : null; p.rotation.z = sw != null ? sw + (t > 1.8 ? (up - sw) * v25Ease((t - 1.8) / 0.8) : 0) : up; wire.visible = t == null || t > 2.4; }; },
+  'Tesla Floor Panel': c => { const T = c.T; c.tile('tesla'); const m = c.light('#8fd8ff', 0.95), n = 7, S = 8, geo = new T.BufferGeometry(), P = new Float32Array(n * S * 18); geo.setAttribute('position', new T.BufferAttribute(P, 3)); const arcs = new T.Mesh(geo, m); m.side = T.DoubleSide; arcs.frustumCulled = false; c.g.add(arcs); const flash = c.puffs(5, { color: '#6cc6ff', spread: 0.2, rise: 0.2, size: 0.9, life: 0.5, add: true, op: 0.7, stagger: 0.9 }); let last = 0;
+    return (k, t, on) => { const now = performance.now(), idle = t == null && on && Math.sin(now / 370) + Math.sin(now / 811) > 1.75, big = t != null && t < 1.5; arcs.visible = big || idle; flash(t); if (!arcs.visible || now - last < 45) return; last = now; let i = 0; for (let a = 0; a < n; a++) { const act = big || a === 0, h = big ? 0.75 : 0.18; let p = [(Math.random() - 0.5) * 0.7, 0.03, (Math.random() - 0.5) * 0.7]; const e = [(Math.random() - 0.5) * 0.8, big && a % 2 ? h : 0.04, (Math.random() - 0.5) * 0.8]; for (let s = 1; s <= S; s++) { const q = s / S, b = [0, 1, 2].map(j => p[j] + (e[j] - p[j]) / (S - s + 1) + (s < S ? (Math.random() - 0.5) * 0.12 : 0)); b[1] = Math.max(0.03, b[1] + Math.sin(q * Math.PI) * h * 0.18); const w = act ? 0.011 : 0; for (const [u, d] of [[p, -w], [b, -w], [b, w], [p, -w], [b, w], [p, w]]) { P[i++] = u[0] + d; P[i++] = u[1] + Math.abs(d); P[i++] = u[2] + d; } p = b; } } geo.attributes.position.needsUpdate = true; }; },
+  'Collapsing Ceiling': c => { const wire = c.wire(), w = c.wallGroup(0), slab = c.part('slab', K => K.box(0, 1.33, 0, 0.8, 0.1, 0.9, ['grave', 0, 0, 1, 0.12], ['grave', 0, 0, 1, 0.12], ['slit', 0.02, 0.02, 0.98, 0.18]), w), props = c.part('props', K => { for (const z of [-0.4, 0.4]) K.box(0.3, 0.64, z, 0.07, 1.28, 0.07, ['wood', 0.05, 0.12, 0.9, 0.88, true], ['wood', 0.05, 0.12, 0.9, 0.88, true], V25_BEAM); }, w); slab.castShadow = props.castShadow = true;
+    const rocks = Array.from({ length: 11 }, (_, i) => { const m = c.part('fall' + i, K => v25TrapRock(K, 0, 0, 0, 0.09 + (i % 4) * 0.035, 'f' + i)), a = i * 2.4, r = 0.1 + i * 0.033; m.userData = { x: Math.cos(a) * r, z: Math.sin(a) * r, y: 0.05 + (i < 4 ? 0.14 : 0) + (i % 4) * 0.02, d: (i % 5) * 0.06 }; return m; }), dust = c.puffs(16, { color: '#8d867b', spread: 0.5, rise: 0.7, size: 0.6, life: 1.7, delay: 0.3 });
+    return (k, t) => { const down = t != null || k > 0.5; slab.visible = props.visible = wire.visible = !down; rocks.forEach((m, i) => { m.visible = down; const { x, y, z, d } = m.userData, q = t == null ? 1 : Math.min(1, Math.max(0, (t - d) / 0.42)); m.position.set(x, y + (1.3 - y) * (1 - q * q), z); m.rotation.set(i + (1 - q) * 4, i * 2, (1 - q) * 3); }); dust(t); }; },
+  'Snare Net': c => { const T = c.T, wall = c.wallGroup(0), hook = c.part('nethook', K => K.box(0, 1.38, 0, 0.05, 0.05, 1, V25_BEAM, V25_BEAM, V25_BEAM), wall), n = 10, geo = new T.PlaneGeometry(1, 1, n, n).rotateX(-Math.PI / 2), uv = geo.attributes.uv, [bx, by, bw, bh] = V25_TRAP_BOX.net; for (let i = 0; i < uv.count; i++) uv.setXY(i, (bx + uv.getX(i) * bw) / V25_TRAP_BOX.W, 1 - (by + (1 - uv.getY(i)) * bh) / V25_TRAP_BOX.H);
+    hook.castShadow = true; const m = new T.Mesh(geo, V25TR.mat), base = geo.attributes.position.array.slice(); c.g.add(m); let was = -1; return (k, t) => { const q = t == null ? k : v25Ease(t / 0.45); if (Math.abs(q - was) < 0.004) return; was = q; const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = base[i * 3], z = base[i * 3 + 2], r = Math.hypot(x, z), hang = 1.3 - r * 0.55 + Math.sin(x * 17) * Math.cos(z * 13) * 0.03, lie = 0.03 + Math.max(0, 0.07 * Math.sin(x * 9 + 1) * Math.cos(z * 8)); p.setXYZ(i, x * (0.55 + 0.6 * q), hang + (lie - hang) * q, z * (0.55 + 0.6 * q)); } geo.computeVertexNormals(); p.needsUpdate = true; }; },
+  'Acid Sprinkler': c => { const w = c.wallGroup(0), T = c.T; c.part('nozzle', K => { K.put(new T.Matrix4(), [K.V(-0.24, 1.22, 0.24), K.V(0.24, 1.22, 0.24), K.V(0.24, 1.22, -0.24), K.V(-0.24, 1.22, -0.24)], K.V(0, 1, 0), ['nozzle']); K.box(0, 1.27, -0.24, 0.06, 0.06, 0.52, V25_IRON, V25_IRON, V25_IRON); K.box(0, 1.27, -0.47, 0.16, 0.16, 0.05, V25_IRON, V25_IRON, V25_IRON); }, w).castShadow = true; const pm = c.light('#4f9a22', 0), pool = new T.Mesh(new T.CircleGeometry(0.42, 24).rotateX(-Math.PI / 2), pm); pool.position.y = 0.015; c.g.add(pool);
+    const drops = c.puffs(46, { color: '#9be83a', spread: 0.24, from: 1.18, rise: -1.15, fall: true, size: 0.075, life: 0.5, op: 1, stagger: 1.5, grow: 0.7 }), fume = c.puffs(9, { color: '#7fae4a', spread: 0.35, rise: 0.5, size: 0.45, life: 1.4, delay: 0.5, stagger: 1 }); return (k, t) => { drops(t); fume(t); pm.opacity = t == null ? 0.1 * k : 0.35 * Math.min(1, t * 2) * Math.max(0.28 * k, 1 - t / 3); pool.visible = pm.opacity > 0.01; }; },
+  'Knockout Gas Vent': c => { c.tile('vent'); const gas = c.puffs(26, { color: '#b9a3ea', spread: 0.34, rise: 0.8, size: 0.6, life: 1.8, grow: 1.6, op: 0.5, stagger: 1.3 }); return (k, t) => gas(t); },
+  'Flash-Bang Tripwire': c => { const wire = c.wire(), T = c.T, w = c.wallGroup(0), p = new T.Group(); p.position.set(0, 0, -0.33); w.add(p); c.part('can', K => { const n = 14, r = 0.075, h = 0.24; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, u = i / n * 2, f = v => 0.03 + 0.74 * (v > 1 ? 2 - v : v), A = [Math.sin(a) * r, Math.cos(a) * r], B = [Math.sin(b) * r, Math.cos(b) * r]; K.put(new T.Matrix4(), [K.V(A[0], 0, A[1]), K.V(B[0], 0, B[1]), K.V(B[0], h, B[1]), K.V(A[0], h, A[1])], K.V(Math.sin((a + b) / 2), 0, Math.cos((a + b) / 2)), ['can', f(u), 0.27, f(u + 2 / n), 0.985]); K.tri([K.V(0, h + 0.02, 0), K.V(A[0], h, A[1]), K.V(B[0], h, B[1])], K.V(0, 1, 0), V25_IRON); } K.put(new T.Matrix4(), [K.V(-0.075, h, 0), K.V(0.117, h, 0), K.V(0.117, h + 0.1, 0), K.V(-0.075, h + 0.1, 0)], K.V(0, 0, 1), ['can', 0, 0, 1, 0.3]); }, p).castShadow = true;
+    const bang = c.puffs(6, { color: '#ffffff', spread: 0.1, from: 0.3, rise: 0.1, size: 1.5, life: 0.35, add: true, op: 1, stagger: 0.1 }), smoke = c.puffs(14, { color: '#c9c7c0', spread: 0.4, rise: 0.8, size: 0.6, life: 1.7, delay: 0.12 }); return (k, t) => { const off = t != null || k > 0.5; wire.visible = !off; p.rotation.z = off ? Math.PI / 2 : 0; p.position.y = off ? 0.075 : 0; bang(t); smoke(t); }; }
+};
+const v25TrapOf = o => o.kind === 'obj' && V25_TRAP[o.name] && objById(o.id) || null;
+function v25TrapKey(o) { const ob = v25TrapOf(o), tr = ob && ob.trap; return tr ? `${tr.armed ? 1 : 0}${tr.sprungAt || ''}` : ''; }
+function v25TrapsClear() { for (const L of V25TR.live) { L.g.userData.fx.forEach(m => m.dispose()); L.g.traverse(x => { if (x.geometry && !x.geometry.userData.shared) x.geometry.dispose(); }); } V25TR.live = []; }
+function v25TrapModel(o) { // called by v25Things for every icon: null unless it's a trap with a model
+  const ob = v25TrapOf(o); if (!ob || !ob.trap || !V25.T) return null; const tr = ob.trap, x = num(ob.x), y = num(ob.y), c = v25TrapCtx(ob, x, y), pose = V25_TRAP[o.name](c), was = V25TR.seen.get(ob.id), at = tr.sprungAt || 0, now = performance.now();
+  let t0 = was && was.at === at ? was.t0 : null; if (at && (was ? was.at !== at : V25TR.ready && Math.abs(Date.now() - at) < 60000)) t0 = now; // it just went off
+  V25TR.seen.set(ob.id, { at, t0 }); c.g.position.set(x + 0.5, v25LiftAt(x + 0.5, y + 0.5), y + 0.5);
+  const L = { g: c.g, pose, t0, rest: tr.armed || !at ? 0 : 1, on: !!tr.armed, id: ob.id }; V25TR.live.push(L); v25TrapStep(L, now); return c.g;
+}
+function v25TrapStep(L, now) { // 3.6 s of show, then at rest
+  let t = L.t0 == null ? null : (now - L.t0) / 1000; if (t > 3.6) { t = L.t0 = null; const s = V25TR.seen.get(L.id); if (s) s.t0 = null; V25.dirty = true; }
+  const k = t == null ? L.rest : v25Ease(t / 0.14) * (L.rest ? 1 : 1 - v25Ease((t - 2.4) / 0.9)); L.pose(k, t, L.on && t == null); if (t != null) V25.dirty = true;
+}
+v25PlayFrame = (orig => function (now) { orig.apply(this, arguments); try { const n = performance.now(); for (const L of V25TR.live) v25TrapStep(L, n); if (state && state.objects) V25TR.ready = true; } catch (e) { console.warn('3D traps', e); } })(v25PlayFrame);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0541';
+const APP_VERSION = 'v.0542';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

@@ -7,17 +7,24 @@
 const V25_FURN_BOX = { shelf: [8, 8, 325, 640], shelfSide: [349, 8, 143, 640], cab: [508, 8, 336, 640], cabSide: [860, 8, 156, 640], table: [8, 664, 600, 360], stool: [624, 664, 360, 360], back: [8, 1040, 336, 336], beam: [360, 1040, 656, 88], W: 1024, H: 1392 }; // same as BOX in the cutter
 const V25_FURN = ['Table', 'Desk', 'Chair', 'Stool', 'Bookshelf', 'Cabinet']; V25_PROPS.push(...V25_FURN, 'Crate');
 const V25_FURN_DEEP = { Bookshelf: 0.3, Cabinet: 0.36, Desk: 0.44 }; // how deep the ones that stand against a wall are
-function v25FurnGeo(name) {
-  const T = V25.T, B = V25_FURN_BOX, P = [], N = [], U = [], Z = new T.Vector3(0, 0, 1);
+/* A small kit for building props out of boards that wear pieces of one texture (v.0542: shared with the traps). B = each piece's
+   place in the texture, plus its size as W and H. put: one flat face; box: a board; geo: everything so far as one shape. */
+function v25Kit(B) {
+  const T = V25.T, P = [], N = [], U = [], V = (...a) => new T.Vector3(...a);
   // a face: middle, size, which way it looks; f = [picture, u0, v0, u1, v1, quarter-turned?]
   const put = (M, pts, n, f) => { const [k, u0 = 0, v0 = 0, u1 = 1, v1 = 1, turn] = f, [x, y, w, h] = B[k], q = n.clone().transformDirection(M);
     for (const i of [0, 1, 2, 0, 2, 3]) { const p = pts[i].clone().applyMatrix4(M); let [a, b] = [[0, 1], [1, 1], [1, 0], [0, 0]][i]; if (turn) [a, b] = [b, 1 - a]; P.push(p.x, p.y, p.z); N.push(q.x, q.y, q.z); U.push((x + (u0 + (u1 - u0) * a) * w) / B.W, 1 - (y + (v0 + (v1 - v0) * b) * h) / B.H); } };
-  const V = (...a) => new T.Vector3(...a);
   // a board: middle, size, pictures for front/back, left/right, top/bottom; tilt turns it about its middle (x axis)
   const box = (cx, cy, cz, w, h, d, fb, lr, tb, tilt = 0, back) => { const M = new T.Matrix4().makeTranslation(cx, cy, cz).multiply(new T.Matrix4().makeRotationX(tilt)), a = w / 2, b = h / 2, c = d / 2;
     put(M, [V(-a, -b, c), V(a, -b, c), V(a, b, c), V(-a, b, c)], V(0, 0, 1), fb); put(M, [V(a, -b, -c), V(-a, -b, -c), V(-a, b, -c), V(a, b, -c)], V(0, 0, -1), back || fb);
     put(M, [V(a, -b, c), V(a, -b, -c), V(a, b, -c), V(a, b, c)], V(1, 0, 0), lr); put(M, [V(-a, -b, -c), V(-a, -b, c), V(-a, b, c), V(-a, b, -c)], V(-1, 0, 0), lr);
     put(M, [V(-a, b, c), V(a, b, c), V(a, b, -c), V(-a, b, -c)], V(0, 1, 0), tb); put(M, [V(-a, -b, -c), V(a, -b, -c), V(a, -b, c), V(-a, -b, c)], V(0, -1, 0), tb); };
+  const tri = (pts, n, f) => { const [k, u0 = 0, v0 = 0, u1 = 1, v1 = 1] = f, [x, y, w, h] = B[k]; pts.forEach((p, i) => { const [a, b] = [[0.5, 0], [0, 1], [1, 1]][i]; P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); U.push((x + (u0 + (u1 - u0) * a) * w) / B.W, 1 - (y + (v0 + (v1 - v0) * b) * h) / B.H); }); };
+  const geo = () => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.userData.shared = true; return g; };
+  return { P, N, U, V, put, tri, box, geo };
+}
+function v25FurnGeo(name) {
+  const T = V25.T, B = V25_FURN_BOX, { P, N, U, V, put, box, geo } = v25Kit(B), Z = V(0, 0, 1);
   const edge = ['beam', 0.02, 0.1, 0.98, 0.9], post = ['beam', 0.05, 0.1, 0.55, 0.9, true], legs = (w, d, h, t) => { for (const i of [-1, 1]) for (const j of [-1, 1]) box(i * (w / 2 - t), h / 2, j * (d / 2 - t), t, h, t, post, post, edge); };
   if (name === 'Table') { box(0, 0.4, 0, 0.92, 0.05, 0.56, edge, edge, ['table']); legs(0.86, 0.5, 0.376, 0.065); for (const j of [-1, 1]) box(0, 0.335, j * 0.185, 0.72, 0.07, 0.03, edge, edge, edge); for (const i of [-1, 1]) box(i * 0.365, 0.12, 0, 0.035, 0.05, 0.37, edge, edge, edge); }
   else if (name === 'Desk') { box(0, 0.4, 0, 0.84, 0.045, 0.44, edge, edge, ['table']); const s = ['cabSide', 0.06, 0.08, 0.94, 0.5], d = 0.38; for (const i of [-1, 1]) box(i * 0.37, 0.19, 0, 0.05, 0.38, d, post, s, edge);
@@ -31,7 +38,7 @@ function v25FurnGeo(name) {
       put(M, [V(Math.cos(b) * R, y - 0.045, Math.sin(b) * R), V(Math.cos(a) * R, y - 0.045, Math.sin(a) * R), V(Math.cos(a) * R, y, Math.sin(a) * R), V(Math.cos(b) * R, y, Math.sin(b) * R)], V(Math.cos((a + b) / 2), 0, Math.sin((a + b) / 2)), ['beam', i / n * 0.9 + 0.04, 0.12, (i + 1) / n * 0.9 + 0.04, 0.88]); }
     for (let i = 0; i < 3; i++) { const M2 = new T.Matrix4().makeRotationY(i * Math.PI * 2 / 3).multiply(new T.Matrix4().makeTranslation(0, 0.13, 0.125)).multiply(new T.Matrix4().makeRotationX(-0.2)), t = 0.024, h2 = 0.135;
       for (let q = 0; q < 4; q++) put(M2.clone().multiply(new T.Matrix4().makeRotationY(q * Math.PI / 2)), [V(-t, -h2, t), V(t, -h2, t), V(t, h2, t), V(-t, h2, t)], Z, post); } }
-  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.userData.shared = true; return g;
+  return geo();
 }
 v25PropModel = (orig => function (name) { // Crate borrows the crate; furniture shares one shape per kind and one material
   if (name === 'Crate') return orig('Wooden Crate'); if (!V25_FURN.includes(name)) return orig.apply(this, arguments);
