@@ -169,7 +169,7 @@ scenario('Maps', '3D roofs stay on when a token stands in the rock', 'Mobs and c
 });
 /* ---------- v.0539 (GM): coffins, and nothing overlaps ---------- */
 scenario('Maps', 'Generated maps: no Mob stands on a prop, chest or another Mob', 'A small arena packed with crates, coffins, chests and Mobs. Every one of them gets its own square.', async T => {
-  T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); T.show(); await genApply({ ...genUI, layout: 'arena', seed: 'crowd', w: 20, h: 14, shapes: 0, mobs: 100, cover: 24, boxes: 6, traps: 0 }); await T.wait(2500);
+  T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); T.show(); await genApply({ ...genUI, layout: 'arena', seed: 'crowd', w: 20, h: 14, shapes: 0, mobs: 100, props: 100, boxes: 6, traps: 0 }); await T.wait(2500);
   const at = {}; const add = (x, y, n) => { (at[x + ',' + y] = at[x + ',' + y] || []).push(n); }; state.objects.forEach(o => add(o.x, o.y, o.name));
   state.tokens.filter(t => !t.dead && inScene(t)).forEach(t => { const n = Math.max(1, Math.ceil(num(t.size, 1))); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) add(t.x + i, t.y + j, t.name); });
   const bad = Object.values(at).filter(v => v.length > 1); T.check('plenty on the board', Object.keys(at).length > 30, Object.keys(at).length + ' squares used'); T.check('nothing shares a square', !bad.length, bad.map(v => v.join(' + ')).join('; ') || 'all clear');
@@ -190,4 +190,15 @@ scenario('Maps', 'Pools lie flat against the walls', 'Every pool is one stitched
 scenario('Maps', 'Furniture is cover, chairs are not', 'A table, bookshelf or cabinet between two tokens gives half cover, like a crate. A chair is too small to hide behind.', async T => {
   T.board({ cols: 12, rows: 8 }); T.crawler({ name: 'Testy', x: 2, y: 3 }); T.mob({ name: 'Goblin', x: 8, y: 3 }); const tp = n => OBJECT_TEMPLATES.find(t => t.name === n && t.cat === 'Furniture'), has = o => coverBoxes().some(b => b.x0 === o.x && b.y0 === o.y); let a, b; mutate(() => { a = placeObject(tp('Bookshelf'), 5, 3); b = placeObject(tp('Chair'), 5, 5); }); T.show();
   T.check('the bookshelf is cover', has(a)); T.check('the chair isn\u2019t', !has(b));
+});
+/* ---------- v.0541 (GM): rooms laid out by purpose ---------- */
+scenario('Maps', 'Rooms are laid out with a purpose', 'Every kind of room in turn, on one open floor: pillar rows, a crypt, stores in the corners, a study and a mess hall. Props line up, shelves stand at walls, piles sit in corners, and the way in stays clear.', async T => {
+  const W = 13, H = 10, fl = (x, y) => (x >= 1 && y >= 1 && x <= W - 2 && y <= H - 2) || (x === 0 && y === 5), cells = []; for (let y = 1; y <= H - 2; y++) for (let x = 1; x <= W - 2; x++) cells.push([x, y]);
+  for (const [kind, name] of [['pillars', /Pillar|Column/], ['crypt', /Coffin|Sarcophagus/], ['stores', /Barrel|Keg|Crate/], ['study', /Bookshelf|Desk/], ['mess', /Table/]]) {
+    T.board({ cols: W, rows: H }); let rm; mutate(() => { state.objects = []; const R = genRng('show|' + kind); rm = dressRoom(cells, fl, new Set(), R); DRESS[kind].lay(rm, R); }); T.show(); await T.wait(700);
+    const O = state.objects, key = O.map(o => o.x + ',' + o.y), main = O.filter(o => name.test(o.name)); T.check(`${kind}: ${O.length} props, one per square`, main.length >= 2 && new Set(key).size === O.length, [...new Set(O.map(o => o.name))].join(', '));
+    T.check(`${kind}: the way in is clear`, !key.includes('1,5') && !key.includes('2,5'));
+    if (kind === 'pillars') T.check('the pillars stand in two straight rows', new Set(main.map(o => o.y)).size === 2, 'rows at ' + [...new Set(main.map(o => o.y))].join(' and '));
+    if (kind === 'stores') T.check('every barrel and crate is in or beside a corner', main.every(o => [[1, 1], [W - 2, 1], [1, H - 2], [W - 2, H - 2]].some(c => Math.hypot(c[0] - o.x, c[1] - o.y) < 2.3)));
+    if (kind === 'study') T.check('the bookshelves stand against a wall', O.filter(o => o.name === 'Bookshelf').every(o => rm.walls(o.x, o.y).length)); }
 });

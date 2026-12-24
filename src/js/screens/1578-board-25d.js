@@ -989,13 +989,13 @@ const V25_CHESTS = ['Dungeon Loot Box', 'Treasure Chest'];
 const V25_PROPS = ['Wooden Crate', 'Iron-bound Crate', 'Barrel', 'Keg', 'Stone Pillar', 'Round Column', 'Broken Pillar', 'Broken Column', 'Wooden Coffin', 'Open Coffin', 'Stone Sarcophagus', 'Open Sarcophagus'];
 function v25Objects() {
   const T = V25.T, list = (state.objects || []).filter(o => o && (V25_CHESTS.includes(o.name) || V25_PROPS.includes(o.name)) && !o.hidden && (typeof inScene !== 'function' || inScene(o)));
-  const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y).join(';') + '|' + (V25.elevKey || ''); if (key === V25.objKey) return; V25.objKey = key;
+  const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y + ',' + o.turn).join(';') + '|' + (V25.elevKey || ''); if (key === V25.objKey) return; V25.objKey = key;
   if (V25.objs) { V25.scene.remove(V25.objs); V25.objs.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
   const grp = new T.Group();
   for (const o of list) {
     const m = V25_CHESTS.includes(o.name) ? v25ChestModel() : V25_COFFIN_OBJ[o.name] ? v25CoffinModel(o.name) : v25PropModel(o.name), id = String(o.id || ''); let hsh = 0; for (const ch of id) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
     m.add(V25_CHESTS.includes(o.name) ? v25Blob(0.95, 0.7) : v25Blob(0.95, 0.95)); // v.0497: a soft contact shadow so it sits on the floor
-    m.position.set(num(o.x) + 0.5, v25LiftAt(num(o.x) + 0.5, num(o.y) + 0.5), num(o.y) + 0.5); m.rotation.y = (((hsh % 4) + 4) % 4) * Math.PI / 2;
+    m.position.set(num(o.x) + 0.5, v25LiftAt(num(o.x) + 0.5, num(o.y) + 0.5), num(o.y) + 0.5); m.rotation.y = (o.turn != null ? num(o.turn) : ((hsh % 4) + 4) % 4) * Math.PI / 2; // v.0541: laid out by the generator, else by its id
     const st = v25FurnPlace(o, list); if (st) { m.rotation.y = st.turn; m.position.x += st.dx; m.position.z += st.dz; } // v.0540: furniture stands against its wall, chairs face their table
     grp.add(m);
   }

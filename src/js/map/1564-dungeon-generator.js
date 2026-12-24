@@ -20,11 +20,11 @@ const GEN_PX = 56; // pixels per square in the generated picture (kept modest so
 const GEN_SLIDERS = [['w', 'Width', 14, 60, 1, 32, 'sq'], ['h', 'Height', 10, 44, 1, 22, 'sq'], ['rooms', 'Rooms', 2, 24, 1, 8, ''], ['roomMax', 'Room size', 4, 16, 1, 7, 'sq'],
   ['shapes', 'Odd room shapes', 0, 100, 5, 70, '%'], ['hallLen', 'Longest hallway', 1, 10, 1, 10, 'sq'], ['hallW', 'Widest hallway', 1, 3, 1, 3, 'sq'], ['loops', 'Extra hallways', 0, 100, 5, 30, '%'], ['doors', 'Doors', 0, 100, 5, 70, '%'],
   ['water', 'Pools', 0, 100, 5, 20, '%'], ['flood', 'Flooded rooms', 0, 100, 5, 0, '%'], ['deep', 'Deep water', 0, 100, 5, 0, '%'], ['boxes', 'Treasure chests', 0, 6, 1, 1, ''],
-  ['traps', 'Traps', 0, 12, 1, 2, ''], ['cover', 'Cover', 0, 24, 1, 3, ''], ['torches', 'Torches', 0, 20, 1, 6, ''], ['dark', 'Darkness', 0, 100, 5, 100, '%'], ['mobs', 'Monsters', 0, 100, 5, 40, '%']]; // v.0447: Monsters = how many rooms get a group of Mobs
+  ['traps', 'Traps', 0, 12, 1, 2, ''], ['props', 'Props', 0, 100, 5, 70, '%'], ['torches', 'Torches', 0, 20, 1, 6, ''], ['dark', 'Darkness', 0, 100, 5, 100, '%'], ['mobs', 'Monsters', 0, 100, 5, 40, '%']]; // v.0447: Monsters = how many rooms get a group of Mobs
 /* v.0409 (GM request): biomes. Each picks its tile art (assets/tiles/<tiles>/; until a biome has its own Gemini sheets it tints the
    stone set), its default layout, its liquid for pools, and the cover objects it scatters. */
 const GEN_THEMES = {
-  stone: { label: 'Stone dungeon', tiles: 'stone', filter: 'none', layout: 'dungeon', liquid: 'water', cover: ['Stone Sarcophagus', 'Wooden Crate', 'Iron-bound Crate', 'Barrel', 'Keg', 'Stone Pillar', 'Round Column', 'Broken Pillar', 'Broken Column'] }, // v.0495/0496: the GM's crates, barrel, keg and pillars
+  stone: { label: 'Stone dungeon', tiles: 'stone', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] }, // props: see 1587-room-dressing (v.0541)
   caves: { label: 'Caves', organic: true, tiles: 'caves', filter: 'sepia(.35) saturate(.75) brightness(.85)', layout: 'caves', liquid: 'water', cover: [] },
   sewer: { label: 'Sewer', tiles: 'sewer', filter: 'sepia(.45) hue-rotate(50deg) saturate(1.3) brightness(.9)', layout: 'mixed', liquid: 'murky', cover: ['Industrial Cable Reel'] },
   office: { label: 'Office', tiles: 'office', filter: 'sepia(.25) saturate(.6) brightness(1.1)', layout: 'dungeon', liquid: 'water', cover: ['Industrial Cable Reel'] },
@@ -41,20 +41,6 @@ const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves'
      with a door or an opening through it (a wall here is the edge of solid rock, so rooms always have a square of rock between).
    A big room is split into areas for the things that go by room (Mobs, treasure, cover, water, torches): the crawlers' end is
    the "entrance" and stays clear as always, and the rest starts a little way off, so nobody starts next to a Mob. */
-// v.0539 (GM: real coffins): where a sarcophagus would go, a coffin or an open sarcophagus often stands instead. Picked from
-// the place, not the map's own dice, so everything else on an old seed stays exactly where it was
-function genGrave(t, x, y, seed) {
-  if (t.name !== 'Stone Sarcophagus') return t; const v = genRng(`${seed}|grave|${x},${y}`)(), n = v < 0.28 ? 'Wooden Coffin' : v < 0.5 ? 'Open Coffin' : v < 0.72 ? 'Open Sarcophagus' : t.name;
-  return OBJECT_TEMPLATES.find(q => q.name === n) || t;
-}
-/* v.0540 (GM: more props): about 4 in 10 crates, barrels and kegs become furniture: beside a wall a bookshelf, cabinet or desk, out on
-   the floor a table with one to three seats round it. Picked from the place too, so everything else keeps its square. */
-function genFurniture(t, x, y, seed, solid, free, take) {
-  if (!/Crate|Barrel|Keg/.test(t.name)) return t; const R = genRng(`${seed}|furniture|${x},${y}`); if (R() > .4) return t; const D = [[0, -1], [1, 0], [0, 1], [-1, 0]], T = n => OBJECT_TEMPLATES.find(q => q.name === n && q.cat === 'Furniture') || t;
-  if (D.some(([i, j]) => solid(x + i, y + j))) return T(['Bookshelf', 'Bookshelf', 'Cabinet', 'Desk'][Math.floor(R() * 4)]);
-  let n = 1 + Math.floor(R() * 3); const s = Math.floor(R() * 4); for (let k = 0; k < 4 && n; k++) { const [i, j] = D[(s + k * 2 + (k > 1 ? 1 : 0)) % 4]; if (!free(x + i, y + j)) continue; take(x + i, y + j); placeObject(T(R() < .65 ? 'Chair' : 'Stool'), x + i, y + j); n--; }
-  return T('Table');
-}
 const GEN_BIG = ['arena', 'halls'], GEN_HALL_ANY = 10;
 const GEN_UNUSED = { arena: ['rooms', 'roomMax', 'hallLen', 'hallW', 'loops', 'doors'], halls: ['rooms', 'roomMax'], caves: ['shapes', 'hallLen', 'loops', 'doors'], maze: ['shapes', 'hallLen', 'hallW', 'doors'] }; // sliders a layout doesn't read (greyed out)
 const genLay = o => o.layout && o.layout !== 'auto' ? o.layout : (GEN_THEMES[o.theme] || GEN_THEMES.stone).layout;
@@ -706,8 +692,9 @@ function genFurnish(L, o) { // treasure chests, hidden traps and wall torches, f
   const B = GEN_THEMES[o.theme] || GEN_THEMES.stone, cellsOf = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y)) out.push([x, y]); return out; };
   if (L.safeRoom >= 0) { state.safe = cellsOf(L.rooms[L.safeRoom]).map(([x, y]) => CK(x, y)); }
   if (L.stairsAt) placeObject({ name: 'Stairwell down', icon: '🪜', color: '#93c5fd', light: 0, cat: 'Object', notes: 'Stairs down to the next floor.' }, L.stairsAt[0], L.stairsAt[1]);
-  const box = OBJECT_TEMPLATES.find(t => t.name === 'Treasure Chest'); for (let i = 0; i < num(o.boxes) && box; i++) { const r = L.rooms[L.safeRoom >= 0 && i === 0 ? L.safeRoom : ri(1, L.rooms.length - 1)], p = pickIn(r); if (p) placeObject(box, p[0], p[1]); }
-  const covers = OBJECT_TEMPLATES.filter(t => t.cat === 'Cover' && (!B.cover.length || B.cover.includes(t.name))); for (let i = 0; i < num(o.cover) && covers.length; i++) { const p = pickIn(later[ri(0, later.length - 1)]); if (p) placeObject(genFurniture(genGrave(covers[ri(0, covers.length - 1)], p[0], p[1], o.seed), p[0], p[1], o.seed, (x, y) => !fl(x, y), (x, y) => fl(x, y) && !used.has(x + ',' + y), (x, y) => used.add(x + ',' + y)), p[0], p[1]); }
+  if (B.tiles === 'stone') dressRooms(L, o, cellsOf, fl, used); // v.0541: rooms laid out by purpose (1587); shelved biomes only scatter their few cover objects
+  else { const covers = OBJECT_TEMPLATES.filter(t => t.cat === 'Cover' && B.cover.includes(t.name)); for (let i = 0; i < num(o.props) / 20 && covers.length; i++) { const p = pickIn(later[ri(0, later.length - 1)]); if (p) placeObject(covers[ri(0, covers.length - 1)], p[0], p[1]); } }
+  for (let i = 0, k = 0; i < num(o.boxes) && k < 40; k++) { const r = L.rooms[L.safeRoom >= 0 && k === 0 ? L.safeRoom : ri(1, L.rooms.length - 1)]; if (dressChest(L, cellsOf(r), fl, used, R)) i++; }
   // v.0409 (GM request): flooded rooms (knee-deep water everywhere) and deep-water rooms (a shallow rim you can wade, deep in the
   // middle). Painted like the Liquid brush, so the liquid rules (difficult terrain, swimming in deep water) apply as usual.
   const Fm = {}, paint = (x, y, kind) => { for (let j = 0; j < WSUB; j++) for (let k = 0; k < WSUB; k++) Fm[CK(x * WSUB + k, y * WSUB + j)] = kind; };

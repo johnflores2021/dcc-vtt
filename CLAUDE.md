@@ -222,7 +222,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   short red flash on a hit stays. The deck Health bar stays green until 2 or fewer slots, then red.
 - **GM toolbar:** collapsed to a single ✏️ Edit button; opening it starts Edit mode, Select always picked; closing goes live.
   Edit opens on the 🎲 generator (sliders: width, height, rooms, room size, longest hallway, widest hallway, extra hallways, doors,
-  treasure, traps, torches, darkness, monsters; biome, Mobs from; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
+  water, treasure chests, traps, props, torches, darkness, monsters; biome, Mobs from; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
   (walls, doors, lights, props, fog and brushes) sit behind 🛠 Advanced edit. No Ruler or Fit buttons.
   The Edit bar has 📢 Publish, ✅ Done: go live, ↩ Discard and 🗑️ Clear canvas (v.0449: same as Blank canvas; Mobs go, crawlers stay).
   **While the GM edits, players can't do anything (v.0472, GM):** every deck/online request waits with a note (only claiming or
@@ -429,11 +429,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   ⚰️ Coffins and sarcophagi (v.0539, GM art, "not too many faces"): Wooden / Open Coffin, Stone / Open Sarcophagus (Cover objects, one square, half cover;
   `1585-board-25d-coffins.js`): `tools/cut_coffin3d.py SHEET THEME NAME` packs a 4-piece sheet (lid, long side, short end, inside) into
   one texture, one draw call each; the open one is really hollow, its lid leaning on it. The knight on
-  the lid and the skeletons are raised shapes. The generator puts any of the four where it used to put a sarcophagus (`genGrave`,
-  from the place, so old seeds keep everything else).
+  the lid and the skeletons are raised shapes.
   🪑 Furniture (v.0540, GM art; `1586-board-25d-furniture.js`, `tools/cut_furniture3d.py`): Table, Desk, Chair, Stool, Bookshelf, Cabinet, one texture, one draw
-  call each; still the movable barricade objects. Shelves and desks stand flat against a wall beside them, chairs face their table. The generator
-  turns ~4 in 10 crates/barrels into furniture (`genFurniture`). Claude's call: furniture size 3+ is half cover, chairs and stools aren't.
+  call each; still the movable barricade objects. Shelves and desks stand flat against a wall beside them, chairs face their table. Claude's call: furniture size 3+ is half cover, chairs and stools aren't.
   **Nothing overlaps (v.0539, GM):** the generator moves Mobs off props, treasure, walls and each other (`genSpread`, only the ones that
   landed badly); a prop placed or dragged by hand onto another slides to the nearest free square (`objSettle`; Alt stacks it; traps may share).
   💡 Lighting pass (v.0497, GM: the 3D board didn't look convincing): figures and portrait cards are panels (`v25TokTurn`) coloured
@@ -655,6 +653,10 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - Round puddles are out (v.0461, GM): puddles 1-5 of the Stone sheet (near-perfect circles) are marked `"kind": "round"` in
   `assets/tiles/stone/manifest.json` and never used; only the irregular ones (6-15) make pools. Re-cutting the sheet with
   `cut_puddles.py` writes them back as pools, so mark them again.
+- **Rooms laid out by purpose (v.0541, GM: not just randomly placed):** `src/js/map/1587-room-dressing.js` gives each room a purpose (`DRESS`: pillars in
+  rows, crypt, stores piled in corners, study, mess hall) and lays its props out to match; the **Props** slider (replaces Cover) is the share of rooms
+  dressed. A new kind of room is one more `DRESS` entry using `put(name, x, y, turn)`. Ways in stay clear and connected; chests go last, against a
+  wall away from the ways in. `o.turn` (quarter turns) is how a prop faces in 3D; objects without it turn by their id.
 - **Stitched water (v.0540, GM: flat at the walls, any size):** all water on generated Stone maps is one sheet per pool for any set of
   quarter-squares, painted from the GM's seamless all-water picture (`genWaterSheet` + `genPoolPatches` in 1564, `genFillPic` in 1568; both boards use
   the same picture): flat against rock, ragged shore on open floor. The puddle sheet's pictures aren't drawn on new maps any more
