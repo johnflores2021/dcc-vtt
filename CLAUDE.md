@@ -434,6 +434,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   more column on a sheet, one more line in the tool and in its `DOLL_` list. No real brands: the sneaker's logo was painted out (public repo).
   Chosen on the GM's crawler sheet (Overview) for now. Cody is one of these now (with `wear: cape, cane` from body3d.json over his clothes); his first wrap, baked from the small sprite, had an extra eye.
   The party (Cody, Alyssa, Frank, David, Donny) stand as these by default (`DOLL_PARTY`, GM: "use the new models for his character … the same for the other crawlers"); Painted art on their sheet brings the painting back. Still missing for them: helmet, hats, eye patch, glasses, shield, club, guns, bow, bandolier.
+  v.0554 (GM: "you have floating ears"): run `tools/seat_ears3d.py` after building any body or head: ears grow out of the skull and the flat painted ear behind is
+  painted out. Faces stay on the four-heads sheet (front over side): a single wrap-around face painting looked smoother, but Gemini wouldn't repeat it (GM: stick with the old).
   Next: the crawler wizard, then armour from equipped gear.
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
