@@ -18,6 +18,9 @@ function v25LightFS(opt) {
     #include <uv_pars_fragment>
     #include <map_pars_fragment>
     #include <alphatest_pars_fragment>
+    #ifdef USE_COLOR
+      varying vec3 vColor;
+    #endif
     varying vec3 vV25, vN25; varying vec2 vC25; uniform vec3 diffuse; uniform float opacity;
     uniform sampler2D uVis, uLm; uniform vec2 uDims; uniform float uOn, uT; uniform vec3 uAmb, uSky, uGnd;
     ${V25_CUT_GLSL}
@@ -27,6 +30,9 @@ function v25LightFS(opt) {
       vec4 diffuseColor = vec4(diffuse, opacity);
       #include <map_fragment>
       #include <alphatest_fragment>
+      #ifdef USE_COLOR
+        diffuseColor.rgb *= vColor; // v.0548: shade deep in a wall
+      #endif
       vec3 N = normalize(vN25), E = texture2D(uLm, (vV25.xz + N.xz * 0.3) / uDims).rgb; // walls read the light on the floor in front of them
       float up = clamp(N.y, 0.0, 1.0), y = vV25.y;
       E *= mix(mix(1.25, 0.4, smoothstep(0.7, ${V25_H.toFixed(2)}, y)), 1.0, up) * (1.0 - step(0.5, up) * step(${(V25_H - 0.1).toFixed(2)}, y)); // torches hang below the wall tops, so roofs get none

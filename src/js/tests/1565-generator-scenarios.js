@@ -246,3 +246,10 @@ scenario('Maps', 'The GM picks the room themes', 'With only Crypt and Library pi
   const two = run(['crypt', 'study']); T.show(); await T.wait(700); T.check('only crypts and libraries', two.length > 0 && two.every(k => k === 'crypt' || k === 'study'), GEN_THEMED.names.join(', ')); const all = run([]); T.show(); await T.wait(700); T.check('a mix otherwise', new Set(all).size >= 4, GEN_THEMED.names.join(', '));
   T.check('players aren\u2019t told the themes', !JSON.stringify(playerState().map.gen || {}).match(/crypt|ritual|vault/i));
 });
+/* ---------- v.0548 (GM): walls in relief ---------- */
+scenario('Maps', 'Alcoves, bars and breaches are built into the walls', 'Every special wall panel makes real shapes: recesses go into the rock but never through it, and nothing sticks out far enough to bother a token.', async T => {
+  for (const [k, S] of Object.entries(V25_RELIEF)) if (S.hole) T.check(`${k}: the opening fits its picture, inside its surround`, [...S.hole, ...(S.frame || [])].every(([x, y]) => x >= 0 && x <= 457 && y >= 0 && y <= 489) && (!S.frame || S.hole.every(([x]) => x > Math.min(...S.frame.map(q => q[0])) && x < Math.max(...S.frame.map(q => q[0])))) && S.depth < 0.45);
+  try { if (!V25.T) await v25Load(); } catch (e) {} if (!V25.T) return; // no 3D here (the app opened as a plain file): the pictures' measurements are all there is to check
+  for (const k of ['alcove', 'bars', 'breach', 'rings']) { const out = {}; v25ReliefFace(k, { c: [0, 0], r: [1, 0], n: [0, 1] }, out); const P = out[k], z = [], x = [], y = []; for (let i = 0; i < P.p.length; i += 3) { x.push(P.p[i]); y.push(P.p[i + 1]); z.push(P.p[i + 2]); }
+    const lo = Math.min(...z), hi = Math.max(...z); T.check(`${k}: ${Math.round(-lo * 60)} inches deep, ${Math.round(hi * 60)} inches out`, lo >= -0.45 && hi <= 0.4 && (k === 'rings' || lo < -0.2) && Math.min(...x) >= -0.51 && Math.max(...x) <= 0.51 && Math.min(...y) >= -0.02 && Math.max(...y) <= 1.01 && !P.p.some(Number.isNaN)); }
+});

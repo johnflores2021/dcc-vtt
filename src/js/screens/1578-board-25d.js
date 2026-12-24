@@ -216,11 +216,15 @@ function v25RockCells() {
   const out = []; for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!seen[y * cols + x]) out.push([x, y]);
   return out.length && (gen || out.length < cols * rows * 0.9) ? out : null; // nothing walled off (or everything): no rock
 }
+function v25TorchFaces() { // v.0548: the wall faces that have a torch on them (kept for v25WallKind); returns a key
+  const F = V25.torchFaces = new Set(); for (const l of state.lights || []) { if (l.obj) continue; const x = num(l.x), y = num(l.y), fx = Math.floor(x), fy = Math.floor(y), D = [[x - fx, fx - 1, fy, 0], [fx + 1 - x, fx + 1, fy, 1], [y - fy, fx, fy - 1, 2], [fy + 1 - y, fx, fy + 1, 3]]; D.forEach(([d, rx, ry, k]) => { if (d < 0.45) F.add(rx + ',' + ry + ',' + k); }); }
+  return [...F].sort().join(';');
+}
 function v25Rock() {
-  const T = V25.T, key = v25WallsKey(true) + '|' + state.map.cols + 'x' + state.map.rows;
+  const T = V25.T, key = v25WallsKey(true) + '|' + state.map.cols + 'x' + state.map.rows + '|' + v25ReliefOn() + '|' + v25TorchFaces();
   if (key === V25.rockKey) return; V25.rockKey = key;
   if (V25.rock) { V25.scene.remove(V25.rock); V25.rock.geometry.dispose(); V25.rock = null; }
-  if (V25.wallFaces) { V25.scene.remove(V25.wallFaces); V25.wallFaces.children.forEach(m => m.geometry.dispose()); V25.wallFaces = null; }
+  if (V25.wallFaces) { V25.scene.remove(V25.wallFaces); V25.wallFaces.traverse(m => { if (m.geometry) m.geometry.dispose(); }); V25.wallFaces = null; }
   const cells = v25RockCells(); V25.hasRock = !!(cells && cells.length); V25.rockSet = new Set((cells || []).map(([x, y]) => y * num(state.map.cols) + x)); // v.0536: the light map reads it
   if (!V25.hasRock) return;
   // v.0497: no self-glow any more (it flattened every surface); the hemisphere light keeps the blocks readable in the dark
@@ -231,7 +235,8 @@ function v25Rock() {
   // v.0483: the block's top is left out (an invisible material on the box's top side); the GM's roof tiles go there instead
   if (!V25.noTop) V25.noTop = new T.MeshBasicMaterial({ visible: false });
   const inst = new T.InstancedMesh(geo, [mat, mat, V25.noTop, mat, mat, mat], cells.length), M = new T.Matrix4();
-  cells.forEach(([x, y], i) => { M.makeTranslation(x, 0, y); inst.setMatrixAt(i, M); });
+  const inRock = new Set(cells.map(c => c.join())), cut = (x, y, d) => { const [i, j] = V25_WALL_DIRS[d], a = x + i, b = y + j; return v25ReliefOn() && a >= 0 && b >= 0 && a < num(state.map.cols) && b < num(state.map.rows) && !inRock.has(a + ',' + b) && V25_RELIEF[v25WallKind(x, y, d)] && V25_RELIEF[v25WallKind(x, y, d)].depth ? 0.34 : 0; }; // v.0548: a block with a recess in it stops short of that side
+  cells.forEach(([x, y], i) => { const [e, w, s, n] = [0, 1, 2, 3].map(d => cut(x, y, d)); M.makeScale(1 - e - w, 1, 1 - s - n).setPosition(x + w, 0, y + n); inst.setMatrixAt(i, M); });
   inst.castShadow = true; inst.receiveShadow = true; V25.scene.add(inst); V25.rock = inst; V25.shadowsDirty = true;
   v25WallFaces(cells);
 }
@@ -244,19 +249,21 @@ function v25Rock() {
    Look only: bars and the breach are paint, not openings, and nothing about sight or movement changes. The rock tops keep
    the rock texture. Stone's set serves every map for now (the other biomes are shelved). */
 const V25_WALL_KINDS = [['stone', 78], ['bars', 5], ['breach', 5], ['alcove', 6], ['rings', 6]]; // name, share in %
+const V25_WALL_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function v25WallKind(x, z, d) {
+  if (V25.torchFaces && V25.torchFaces.has(x + ',' + z + ',' + d)) return 'stone'; // v.0548: a torch needs solid stone behind it, not a hole
   let h = Math.imul(x, 73856093) ^ Math.imul(z, 19349663) ^ Math.imul(d + 1, 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); h = ((h ^ (h >>> 16)) >>> 0) % 100;
   for (const [k, n] of V25_WALL_KINDS) { if (h < n) return k; h -= n; } return 'stone';
 }
 function v25WallFaces(cells) {
   const T = V25.T;
-  if (V25.wallFaces) { V25.scene.remove(V25.wallFaces); V25.wallFaces.children.forEach(m => m.geometry.dispose()); V25.wallFaces = null; }
+  if (V25.wallFaces) { V25.scene.remove(V25.wallFaces); V25.wallFaces.traverse(m => { if (m.geometry) m.geometry.dispose(); }); V25.wallFaces = null; }
   const cols = num(state.map.cols), rows = num(state.map.rows), rock = new Set(cells.map(([x, y]) => x + ',' + y));
   const parts = {}; // kind -> { p: positions, u: uvs, n: normals, i: indices }
-  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  for (const [x, z] of cells) DIRS.forEach(([nx, nz], d) => {
+  const relief = {}, built = v25ReliefOn();
+  for (const [x, z] of cells) V25_WALL_DIRS.forEach(([nx, nz], d) => {
     const ax = x + nx, az = z + nz; if (ax < 0 || az < 0 || ax >= cols || az >= rows || rock.has(ax + ',' + az)) return; // only faces that look onto floor
-    const k = v25WallKind(x, z, d), P = parts[k] || (parts[k] = { p: [], u: [], n: [], i: [] });
+    const k = v25WallKind(x, z, d), deep = built && V25_RELIEF[k], P = deep ? { p: [], u: [], n: [], i: [] } : parts[k] || (parts[k] = { p: [], u: [], n: [], i: [] }); if (deep) v25ReliefFace(k, { c: [x + 0.5 + nx * 0.5, z + 0.5 + nz * 0.5], r: [nz, -nx], n: [nx, nz] }, relief); // v.0548: the special panels are built (1592)
     const cx = x + 0.5 + nx * 0.503, cz = z + 0.5 + nz * 0.503, rx = nz * 0.5, rz = -nx * 0.5, b = P.p.length / 3; // right, seen from the floor
     P.p.push(cx - rx, 0, cz - rz, cx + rx, 0, cz + rz, cx + rx, 1, cz + rz, cx - rx, 1, cz - rz);
     P.u.push(0, 0, 1, 0, 1, 1, 0, 1); for (let q = 0; q < 4; q++) P.n.push(nx, 0, nz);
@@ -294,7 +301,7 @@ function v25WallFaces(cells) {
     const m = new T.Mesh(g, v25Bump(url, null, 1.1)(v25Vis(new T.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: 0.95 }), { cut: 'cell' }))); // v.0501: relief + cutaway
     m.receiveShadow = true; grp.add(m); // the rock block behind it already throws the shadow
   }
-  grp.add(v25WallAO(cells, rock, cols, rows));
+  grp.add(v25ReliefMesh(relief)); grp.add(v25WallAO(cells, rock, cols, rows));
   // v.0501: the cutaway's lid. Each rock square gets a roof tile that the graphics card drops onto the stub when that square is cut
   // (closing the block, so it reads as solid stone, not a hollow shell showing the floor painted under it) and hides at the wall top
   // otherwise. It takes no shadows: it sits where the full-height rock still throws them
@@ -439,18 +446,18 @@ const V25_HAZE_GLSL = `uniform vec3 uHzP[${V25_HZN}]; uniform vec3 uHzC[${V25_HZ
 function v25Vis(mat, opt) {
   opt = opt || {};
   V25L.mats.push(new WeakRef(mat)); // v.0536: 💡 Light 3D swaps the shader on these
-  mat.customProgramCacheKey = () => (V25L.on ? 'v25L|' : 'v25|') + (opt.plain ? 'p' : '') + (opt.cut || '') + (opt.cap || '') + (opt.lid ? 'l' : ''); // the variants differ in code, so they need their own programs
+  mat.customProgramCacheKey = () => (V25L.on ? 'v25L|' : 'v25|') + (opt.plain ? 'p' : '') + (opt.cut || '') + (opt.cap || '') + (opt.lid ? 'l' : '') + (opt.front ? 'f' : ''); // the variants differ in code, so they need their own programs
   mat.onBeforeCompile = sh => {
     if (opt.plain && !V25L.on) return; // v.0536: token bases: ordinary lighting on the full board, the painted light on Light 3D
     Object.assign(sh.uniforms, V25U, V25C, V25Z, V25L.u);
     const probe = opt.lid ? 'vC25 = (modelMatrix * instanceMatrix * vec4(0.5, 0.0, 0.5, 1.0)).xz;' : opt.cut === 'obj' ? 'vC25 = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz;'
       : opt.cut ? 'vC25 = floor(vV25.xz - normalize(mat3(modelMatrix) * objectNormal).xz * 0.05) + 0.5;' : 'vC25 = vec2(-99.0);';
-    sh.vertexShader = 'varying vec3 vV25;\nvarying vec2 vC25;\n' + (opt.lid ? V25_CUT_GLSL + '\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.vertexShader = (opt.front ? 'attribute vec2 aFront; // v.0548: parts deep in a wall take their fog and light from the floor in front of it\n' : '') + 'varying vec3 vV25;\nvarying vec2 vC25;\n' + (opt.lid ? V25_CUT_GLSL + '\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec4 v25w = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
         v25w = instanceMatrix * v25w;
       #endif
-      vV25 = (modelMatrix * v25w).xyz; ${probe}` + (opt.lid ? `
+      vV25 = (modelMatrix * v25w).xyz; ${opt.front ? 'vV25.xz += aFront;' : ''} ${probe}` + (opt.lid ? `
       transformed.y = v25Cut(vC25) ? ${V25_CUT_Y.toFixed(3)} : ${V25_H.toFixed(3)}; vV25.y = transformed.y; // v.0501: the lid lies on a cut square` : ''));
     if (V25L.on) { sh.vertexShader = 'varying vec3 vN25;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n      vN25 = mat3(modelMatrix) * objectNormal;'); sh.fragmentShader = v25LightFS(opt); return; } // v.0536
     const cap = opt.cap ? `if (!gl_FrontFacing) {

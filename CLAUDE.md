@@ -432,6 +432,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   the lid and the skeletons are raised shapes.
   🪑 Furniture (v.0540, GM art; `1586-board-25d-furniture.js`, `tools/cut_furniture3d.py`): Table, Desk, Chair, Stool, Bookshelf, Cabinet, one texture, one draw
   call each; still the movable barricade objects. Shelves and desks stand flat against a wall beside them, chairs face their table. Claude's call: furniture size 3+ is half cover, chairs and stools aren't.
+  🧱 Walls in relief (v.0548, GM: 3D effects on the alcoves and bars; `1592-walls-in-relief.js`): the four special panels are built from the same pictures
+  (`V25_RELIEF`, points in picture pixels): alcoves and barred cells are recesses about 0.3 deep behind raised stone surrounds, breaches have loose stones,
+  rings hang off their plates. A rock block with a recess stops short on that side. One mesh per picture for the whole map. Still look only. The 🔪 cutaway uses flat panels.
   ⚙️ Machines and alchemy (v.0547, GM art; `1591-machine-props.js`): Boiler, Gear Machine, Control Panel, Pipes, Cauldron, Alchemy Still, Brick Furnace, Alchemy Circle.
   New part sheets: `tools/cut_parts3d.py` packs any 3x2 sheets into one texture and prints where each piece is. Moving parts go in `V25PM.live` (stepped
   whenever the board draws, never forcing drawing). `flat: true` on a template = a floor drawing that shares its squares. `V25_BACKED` = stands back to its wall.

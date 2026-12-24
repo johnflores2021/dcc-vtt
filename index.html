@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0547</title>
+<title>DCC VTT — Combat Core v.0548</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -27532,6 +27532,13 @@ scenario('Maps', 'The GM picks the room themes', 'With only Crypt and Library pi
   const two = run(['crypt', 'study']); T.show(); await T.wait(700); T.check('only crypts and libraries', two.length > 0 && two.every(k => k === 'crypt' || k === 'study'), GEN_THEMED.names.join(', ')); const all = run([]); T.show(); await T.wait(700); T.check('a mix otherwise', new Set(all).size >= 4, GEN_THEMED.names.join(', '));
   T.check('players aren\u2019t told the themes', !JSON.stringify(playerState().map.gen || {}).match(/crypt|ritual|vault/i));
 });
+/* ---------- v.0548 (GM): walls in relief ---------- */
+scenario('Maps', 'Alcoves, bars and breaches are built into the walls', 'Every special wall panel makes real shapes: recesses go into the rock but never through it, and nothing sticks out far enough to bother a token.', async T => {
+  for (const [k, S] of Object.entries(V25_RELIEF)) if (S.hole) T.check(`${k}: the opening fits its picture, inside its surround`, [...S.hole, ...(S.frame || [])].every(([x, y]) => x >= 0 && x <= 457 && y >= 0 && y <= 489) && (!S.frame || S.hole.every(([x]) => x > Math.min(...S.frame.map(q => q[0])) && x < Math.max(...S.frame.map(q => q[0])))) && S.depth < 0.45);
+  try { if (!V25.T) await v25Load(); } catch (e) {} if (!V25.T) return; // no 3D here (the app opened as a plain file): the pictures' measurements are all there is to check
+  for (const k of ['alcove', 'bars', 'breach', 'rings']) { const out = {}; v25ReliefFace(k, { c: [0, 0], r: [1, 0], n: [0, 1] }, out); const P = out[k], z = [], x = [], y = []; for (let i = 0; i < P.p.length; i += 3) { x.push(P.p[i]); y.push(P.p[i + 1]); z.push(P.p[i + 2]); }
+    const lo = Math.min(...z), hi = Math.max(...z); T.check(`${k}: ${Math.round(-lo * 60)} inches deep, ${Math.round(hi * 60)} inches out`, lo >= -0.45 && hi <= 0.4 && (k === 'rings' || lo < -0.2) && Math.min(...x) >= -0.51 && Math.max(...x) <= 0.51 && Math.min(...y) >= -0.02 && Math.max(...y) <= 1.01 && !P.p.some(Number.isNaN)); }
+});
 /* ---------- v.0426 (GM request): live doors on 🎲 generated maps ----------
    The old doors were painted into the map picture, so an opened door still looked shut (only the little marker changed),
    and their angled art clashed with the flat top-down walls. Now the generator leaves doorways empty in the picture and
@@ -28431,11 +28438,15 @@ function v25RockCells() {
   const out = []; for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (!seen[y * cols + x]) out.push([x, y]);
   return out.length && (gen || out.length < cols * rows * 0.9) ? out : null; // nothing walled off (or everything): no rock
 }
+function v25TorchFaces() { // v.0548: the wall faces that have a torch on them (kept for v25WallKind); returns a key
+  const F = V25.torchFaces = new Set(); for (const l of state.lights || []) { if (l.obj) continue; const x = num(l.x), y = num(l.y), fx = Math.floor(x), fy = Math.floor(y), D = [[x - fx, fx - 1, fy, 0], [fx + 1 - x, fx + 1, fy, 1], [y - fy, fx, fy - 1, 2], [fy + 1 - y, fx, fy + 1, 3]]; D.forEach(([d, rx, ry, k]) => { if (d < 0.45) F.add(rx + ',' + ry + ',' + k); }); }
+  return [...F].sort().join(';');
+}
 function v25Rock() {
-  const T = V25.T, key = v25WallsKey(true) + '|' + state.map.cols + 'x' + state.map.rows;
+  const T = V25.T, key = v25WallsKey(true) + '|' + state.map.cols + 'x' + state.map.rows + '|' + v25ReliefOn() + '|' + v25TorchFaces();
   if (key === V25.rockKey) return; V25.rockKey = key;
   if (V25.rock) { V25.scene.remove(V25.rock); V25.rock.geometry.dispose(); V25.rock = null; }
-  if (V25.wallFaces) { V25.scene.remove(V25.wallFaces); V25.wallFaces.children.forEach(m => m.geometry.dispose()); V25.wallFaces = null; }
+  if (V25.wallFaces) { V25.scene.remove(V25.wallFaces); V25.wallFaces.traverse(m => { if (m.geometry) m.geometry.dispose(); }); V25.wallFaces = null; }
   const cells = v25RockCells(); V25.hasRock = !!(cells && cells.length); V25.rockSet = new Set((cells || []).map(([x, y]) => y * num(state.map.cols) + x)); // v.0536: the light map reads it
   if (!V25.hasRock) return;
   // v.0497: no self-glow any more (it flattened every surface); the hemisphere light keeps the blocks readable in the dark
@@ -28446,7 +28457,8 @@ function v25Rock() {
   // v.0483: the block's top is left out (an invisible material on the box's top side); the GM's roof tiles go there instead
   if (!V25.noTop) V25.noTop = new T.MeshBasicMaterial({ visible: false });
   const inst = new T.InstancedMesh(geo, [mat, mat, V25.noTop, mat, mat, mat], cells.length), M = new T.Matrix4();
-  cells.forEach(([x, y], i) => { M.makeTranslation(x, 0, y); inst.setMatrixAt(i, M); });
+  const inRock = new Set(cells.map(c => c.join())), cut = (x, y, d) => { const [i, j] = V25_WALL_DIRS[d], a = x + i, b = y + j; return v25ReliefOn() && a >= 0 && b >= 0 && a < num(state.map.cols) && b < num(state.map.rows) && !inRock.has(a + ',' + b) && V25_RELIEF[v25WallKind(x, y, d)] && V25_RELIEF[v25WallKind(x, y, d)].depth ? 0.34 : 0; }; // v.0548: a block with a recess in it stops short of that side
+  cells.forEach(([x, y], i) => { const [e, w, s, n] = [0, 1, 2, 3].map(d => cut(x, y, d)); M.makeScale(1 - e - w, 1, 1 - s - n).setPosition(x + w, 0, y + n); inst.setMatrixAt(i, M); });
   inst.castShadow = true; inst.receiveShadow = true; V25.scene.add(inst); V25.rock = inst; V25.shadowsDirty = true;
   v25WallFaces(cells);
 }
@@ -28459,19 +28471,21 @@ function v25Rock() {
    Look only: bars and the breach are paint, not openings, and nothing about sight or movement changes. The rock tops keep
    the rock texture. Stone's set serves every map for now (the other biomes are shelved). */
 const V25_WALL_KINDS = [['stone', 78], ['bars', 5], ['breach', 5], ['alcove', 6], ['rings', 6]]; // name, share in %
+const V25_WALL_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function v25WallKind(x, z, d) {
+  if (V25.torchFaces && V25.torchFaces.has(x + ',' + z + ',' + d)) return 'stone'; // v.0548: a torch needs solid stone behind it, not a hole
   let h = Math.imul(x, 73856093) ^ Math.imul(z, 19349663) ^ Math.imul(d + 1, 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); h = ((h ^ (h >>> 16)) >>> 0) % 100;
   for (const [k, n] of V25_WALL_KINDS) { if (h < n) return k; h -= n; } return 'stone';
 }
 function v25WallFaces(cells) {
   const T = V25.T;
-  if (V25.wallFaces) { V25.scene.remove(V25.wallFaces); V25.wallFaces.children.forEach(m => m.geometry.dispose()); V25.wallFaces = null; }
+  if (V25.wallFaces) { V25.scene.remove(V25.wallFaces); V25.wallFaces.traverse(m => { if (m.geometry) m.geometry.dispose(); }); V25.wallFaces = null; }
   const cols = num(state.map.cols), rows = num(state.map.rows), rock = new Set(cells.map(([x, y]) => x + ',' + y));
   const parts = {}; // kind -> { p: positions, u: uvs, n: normals, i: indices }
-  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-  for (const [x, z] of cells) DIRS.forEach(([nx, nz], d) => {
+  const relief = {}, built = v25ReliefOn();
+  for (const [x, z] of cells) V25_WALL_DIRS.forEach(([nx, nz], d) => {
     const ax = x + nx, az = z + nz; if (ax < 0 || az < 0 || ax >= cols || az >= rows || rock.has(ax + ',' + az)) return; // only faces that look onto floor
-    const k = v25WallKind(x, z, d), P = parts[k] || (parts[k] = { p: [], u: [], n: [], i: [] });
+    const k = v25WallKind(x, z, d), deep = built && V25_RELIEF[k], P = deep ? { p: [], u: [], n: [], i: [] } : parts[k] || (parts[k] = { p: [], u: [], n: [], i: [] }); if (deep) v25ReliefFace(k, { c: [x + 0.5 + nx * 0.5, z + 0.5 + nz * 0.5], r: [nz, -nx], n: [nx, nz] }, relief); // v.0548: the special panels are built (1592)
     const cx = x + 0.5 + nx * 0.503, cz = z + 0.5 + nz * 0.503, rx = nz * 0.5, rz = -nx * 0.5, b = P.p.length / 3; // right, seen from the floor
     P.p.push(cx - rx, 0, cz - rz, cx + rx, 0, cz + rz, cx + rx, 1, cz + rz, cx - rx, 1, cz - rz);
     P.u.push(0, 0, 1, 0, 1, 1, 0, 1); for (let q = 0; q < 4; q++) P.n.push(nx, 0, nz);
@@ -28509,7 +28523,7 @@ function v25WallFaces(cells) {
     const m = new T.Mesh(g, v25Bump(url, null, 1.1)(v25Vis(new T.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: 0.95 }), { cut: 'cell' }))); // v.0501: relief + cutaway
     m.receiveShadow = true; grp.add(m); // the rock block behind it already throws the shadow
   }
-  grp.add(v25WallAO(cells, rock, cols, rows));
+  grp.add(v25ReliefMesh(relief)); grp.add(v25WallAO(cells, rock, cols, rows));
   // v.0501: the cutaway's lid. Each rock square gets a roof tile that the graphics card drops onto the stub when that square is cut
   // (closing the block, so it reads as solid stone, not a hollow shell showing the floor painted under it) and hides at the wall top
   // otherwise. It takes no shadows: it sits where the full-height rock still throws them
@@ -28654,18 +28668,18 @@ const V25_HAZE_GLSL = `uniform vec3 uHzP[${V25_HZN}]; uniform vec3 uHzC[${V25_HZ
 function v25Vis(mat, opt) {
   opt = opt || {};
   V25L.mats.push(new WeakRef(mat)); // v.0536: 💡 Light 3D swaps the shader on these
-  mat.customProgramCacheKey = () => (V25L.on ? 'v25L|' : 'v25|') + (opt.plain ? 'p' : '') + (opt.cut || '') + (opt.cap || '') + (opt.lid ? 'l' : ''); // the variants differ in code, so they need their own programs
+  mat.customProgramCacheKey = () => (V25L.on ? 'v25L|' : 'v25|') + (opt.plain ? 'p' : '') + (opt.cut || '') + (opt.cap || '') + (opt.lid ? 'l' : '') + (opt.front ? 'f' : ''); // the variants differ in code, so they need their own programs
   mat.onBeforeCompile = sh => {
     if (opt.plain && !V25L.on) return; // v.0536: token bases: ordinary lighting on the full board, the painted light on Light 3D
     Object.assign(sh.uniforms, V25U, V25C, V25Z, V25L.u);
     const probe = opt.lid ? 'vC25 = (modelMatrix * instanceMatrix * vec4(0.5, 0.0, 0.5, 1.0)).xz;' : opt.cut === 'obj' ? 'vC25 = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz;'
       : opt.cut ? 'vC25 = floor(vV25.xz - normalize(mat3(modelMatrix) * objectNormal).xz * 0.05) + 0.5;' : 'vC25 = vec2(-99.0);';
-    sh.vertexShader = 'varying vec3 vV25;\nvarying vec2 vC25;\n' + (opt.lid ? V25_CUT_GLSL + '\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.vertexShader = (opt.front ? 'attribute vec2 aFront; // v.0548: parts deep in a wall take their fog and light from the floor in front of it\n' : '') + 'varying vec3 vV25;\nvarying vec2 vC25;\n' + (opt.lid ? V25_CUT_GLSL + '\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       vec4 v25w = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
         v25w = instanceMatrix * v25w;
       #endif
-      vV25 = (modelMatrix * v25w).xyz; ${probe}` + (opt.lid ? `
+      vV25 = (modelMatrix * v25w).xyz; ${opt.front ? 'vV25.xz += aFront;' : ''} ${probe}` + (opt.lid ? `
       transformed.y = v25Cut(vC25) ? ${V25_CUT_Y.toFixed(3)} : ${V25_H.toFixed(3)}; vV25.y = transformed.y; // v.0501: the lid lies on a cut square` : ''));
     if (V25L.on) { sh.vertexShader = 'varying vec3 vN25;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n      vN25 = mat3(modelMatrix) * objectNormal;'); sh.fragmentShader = v25LightFS(opt); return; } // v.0536
     const cap = opt.cap ? `if (!gl_FrontFacing) {
@@ -30584,6 +30598,9 @@ function v25LightFS(opt) {
     #include <uv_pars_fragment>
     #include <map_pars_fragment>
     #include <alphatest_pars_fragment>
+    #ifdef USE_COLOR
+      varying vec3 vColor;
+    #endif
     varying vec3 vV25, vN25; varying vec2 vC25; uniform vec3 diffuse; uniform float opacity;
     uniform sampler2D uVis, uLm; uniform vec2 uDims; uniform float uOn, uT; uniform vec3 uAmb, uSky, uGnd;
     ${V25_CUT_GLSL}
@@ -30593,6 +30610,9 @@ function v25LightFS(opt) {
       vec4 diffuseColor = vec4(diffuse, opacity);
       #include <map_fragment>
       #include <alphatest_fragment>
+      #ifdef USE_COLOR
+        diffuseColor.rgb *= vColor; // v.0548: shade deep in a wall
+      #endif
       vec3 N = normalize(vN25), E = texture2D(uLm, (vV25.xz + N.xz * 0.3) / uDims).rgb; // walls read the light on the floor in front of them
       float up = clamp(N.y, 0.0, 1.0), y = vV25.y;
       E *= mix(mix(1.25, 0.4, smoothstep(0.7, ${V25_H.toFixed(2)}, y)), 1.0, up) * (1.0 - step(0.5, up) * step(${(V25_H - 0.1).toFixed(2)}, y)); // torches hang below the wall tops, so roofs get none
@@ -31155,8 +31175,55 @@ v25PropModel = (orig => function (name, o) {
 })(v25PropModel);
 v25Objects = (orig => function () { const key = V25.objKey; const had = V25PM.live; V25PM.live = []; const r = orig.apply(this, arguments); if (V25.objKey === key) V25PM.live = had; else had.forEach(L => L.mats.forEach(m => m.dispose())); return r; })(v25Objects); // a new set of props: the old moving parts go
 v25PlayFrame = (orig => function () { orig.apply(this, arguments); const t = performance.now() / 1000; for (const L of V25PM.live) { const seen = v25ThingVis(L.g.position.x, L.g.position.z) === 2; for (const f of L.fns) f(t, seen); } })(v25PlayFrame);
+/* ---------- v.0548 (GM: "start to add some 3d effects to the walls themselves to like the alchoves and bars that we have") ----------
+   The four special wall panels are really built now, from the GM's own wall pictures (no new art):
+     alcove   a real recess: the arch stones stand out, the back wall sits deep in the rock
+     bars     iron bars you can look between, in front of a dark cell; the stone surround stands out
+     breach   a hole broken into the rock with fallen stones inside and on the floor in front
+     rings    iron straps and plates that stand off the wall, with rings hanging from them
+   Each panel's picture stays its front, with the opening cut out; what was painted inside it is pushed back, so nothing is redrawn.
+   Everything is merged into one mesh per picture for the whole map, so it costs next to nothing on the laptop, and works in Light 3D.
+   Look only, as before: nobody can walk or see through them. With the 🔪 cutaway switched on, walls are the flat panels again.
+   Points are in the pictures' own pixels (457 x 489), y down. */
+const V25_RELIEF = {
+  bars: { hole: [[110, 452], [110, 128], [150, 106], [190, 95], [228, 91], [270, 95], [310, 107], [347, 128], [347, 452]], frame: [[55, 489], [55, 124], [58, 78], [84, 58], [135, 36], [190, 20], [265, 20], [322, 38], [374, 70], [401, 122], [401, 489]], depth: 0.3, back: 0.04 },
+  alcove: { hole: [[118, 455], [118, 192], [126, 152], [146, 119], [178, 97], [214, 88], [250, 89], [286, 101], [315, 125], [333, 157], [340, 192], [340, 455]], frame: [[57, 489], [57, 186], [70, 128], [98, 78], [142, 38], [195, 14], [265, 14], [318, 40], [360, 82], [388, 132], [397, 186], [397, 489]], depth: 0.26, back: 0.62 },
+  breach: { hole: [[214, 86], [246, 92], [300, 100], [304, 150], [330, 196], [318, 244], [310, 300], [326, 352], [342, 404], [300, 432], [240, 440], [186, 424], [134, 404], [152, 346], [158, 300], [200, 246], [208, 196], [186, 150], [208, 132]], depth: 0.3, back: 0.8 },
+  rings: {}
+};
+const v25ReliefOn = () => !v25Opt('cut');
+function v25ReliefFace(kind, face, out) { // face: { c: middle of the wall at floor level, r: to the right, n: out of the wall }; adds to out[picture]
+  const S = V25_RELIEF[kind], T = V25.T, W = 457, H = 489, P = out[kind] || (out[kind] = { p: [], n: [], u: [], o: [], k: [], i: [] }), { c, r, n } = face;
+  // a point: picture place, how far out of the wall (minus = into it), picture place it wears, shade
+  const v = (x, y, d, N, ux = x, uy = y, shade = 1) => { const a = x / W - 0.5; P.p.push(c[0] + r[0] * a + n[0] * d, 1 - y / H, c[1] + r[1] * a + n[1] * d); P.n.push(r[0] * N[0] + n[0] * N[2], N[1], r[1] * N[0] + n[1] * N[2]); P.u.push(ux / W, 1 - uy / H); P.o.push(-n[0] * d, -n[1] * d); P.k.push(shade, shade, shade); return P.p.length / 3 - 1; };
+  const quad = (a, b, d, e) => P.i.push(a, b, d, a, d, e), F = [0, 0, 1];
+  const fill = (poly, holes, d, shade = 1) => { const V2 = q => q.map(([x, y]) => new T.Vector2(x, -y)), A = V2(poly), B = holes.map(V2); if (T.ShapeUtils.isClockWise(A)) A.reverse(); B.forEach(h => { if (!T.ShapeUtils.isClockWise(h)) h.reverse(); }); const all = [...A, ...B.flat()], id = all.map(q => v(q.x, -q.y, d, F, q.x, -q.y, shade)); T.ShapeUtils.triangulateShape(A, B).forEach(t => P.i.push(id[t[0]], id[t[1]], id[t[2]])); };
+  const mid = q => [q.reduce((a, p) => a + p[0], 0) / q.length, q.reduce((a, p) => a + p[1], 0) / q.length];
+  // the side of a cut or a raised edge between two depths, all round; it wears a strip of the stone beside it
+  const rim = (poly, d0, d1, inward, s0, s1, open) => { const [mx, my] = mid(poly), L = poly.length; for (let i = 0; i < (open ? L - 1 : L); i++) { const a = poly[i], b = poly[(i + 1) % L], ex = b[0] - a[0], ey = b[1] - a[1], l = Math.hypot(ex, ey) || 1; let nx = ey / l, ny = -ex / l; if ((nx * ((a[0] + b[0]) / 2 - mx) + ny * ((a[1] + b[1]) / 2 - my) > 0) === inward) { nx = -nx; ny = -ny; }
+    const w = inward ? -30 : -8, N = [nx, -ny, 0], q = p => [Math.min(W - 2, Math.max(2, p[0] + nx * w)), Math.min(H - 2, Math.max(2, p[1] + ny * w))], A = q(a), B = q(b), ids = [v(...a, d0, N, ...a, s0), v(...b, d0, N, ...b, s0), v(...b, d1, N, ...B, s1), v(...a, d1, N, ...A, s1)]; quad(...ids); } };
+  const slab = (x0, y0, x1, y1, d0, d1) => { fill([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], [], d1); rim([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], d1, d0, false, 0.9, 0.7); };
+  const bar = (x0, y0, x1, y1, rad, d, ux, uy) => { const up = x0 === x1, m = 6; for (let i = 0; i < m; i++) { const pt = k => { const a = k / m * 6.2832; return [Math.cos(a), Math.sin(a)]; }, [a0, b0] = pt(i), [a1, b1] = pt(i + 1), am = (i + 0.5) / m * 6.2832, N = up ? [Math.cos(am), 0, Math.sin(am)] : [0, Math.cos(am), Math.sin(am)], R = rad * W, off = (a, x, y) => up ? [x + a * R, y] : [x, y - a * R * H / W]; // round iron, wearing the painted bar
+    const p = [[a0, b0, x0, y0], [a0, b0, x1, y1], [a1, b1, x1, y1], [a1, b1, x0, y0]].map(([a, b, x, y]) => v(...off(a, x, y), d + b * rad, N, up ? ux + a * 4 : x, up ? y : uy + a * 4)); quad(...p); } };
+  const rock = (x, y, d, s, seed) => { const g = new T.IcosahedronGeometry(s, 0), q = g.attributes.position, R = genRng('wall' + seed), off = new Map(), A = []; for (let i = 0; i < q.count; i++) { const k = [q.getX(i), q.getY(i), q.getZ(i)].map(z => z.toFixed(3)).join(); if (!off.has(k)) off.set(k, 0.7 + R() * 0.55); const f = off.get(k); A.push([q.getX(i) * f, q.getY(i) * f * 0.8, q.getZ(i) * f]); } g.dispose(); const tx = 240 + R() * 40, ty = 310 + R() * 40; // a fallen stone, wearing the painted rubble
+    for (let i = 0; i < A.length; i += 3) { const [a, b, e] = [A[i], A[i + 1], A[i + 2]], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], w = [e[0] - a[0], e[1] - a[1], e[2] - a[2]], N = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...N) || 1; P.i.push(...[a, b, e].map((z, j) => v(x + z[0] * W, y - z[1] * H, d + z[2], N.map(t => t / l), tx + [0, 34, 17][j], ty + [30, 30, 0][j], 1.05))); } };
+  const whole = [[0, 0], [W, 0], [W, H], [0, H]];
+  if (kind === 'rings') { fill(whole, [], 0.003); for (const [x0, y0, x1, y1] of [[4, 72, 120, 105], [339, 72, 455, 105], [4, 391, 120, 424], [339, 391, 455, 424]]) slab(x0, y0, x1, y1, 0, 0.022); for (const x of [98, 301]) slab(x, 195, x + 64, 246, 0, 0.035);
+    for (const [k, cx] of [[0, 125], [1, 327]]) { const R = 0.078, rr = 0.011, cy = 222 + R * H * 0.92, n0 = 14, m = 5; for (let i = 0; i < n0; i++) for (let j = 0; j < m; j++) { const at = (a, b) => { const A = a / n0 * 6.2832, B = b / m * 6.2832, q = R + Math.cos(B) * rr; return [cx + Math.cos(A) * q * W, cy - Math.sin(A) * q * H, 0.052 + Math.sin(B) * rr - Math.sin(A) * 0.012, [Math.cos(A) * Math.cos(B), Math.sin(A) * Math.cos(B), Math.sin(B)]]; }; quad(...[[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([a, b]) => { const [x, y, d, N] = at(a, b); return v(x, y, d, N, 104 + k * 203 + (b / m) * 40, 212 + (a / n0) * 24); })); } } // the rings hang off their plates
+    return; }
+  fill(whole, [S.hole], 0.003); rim(S.hole, S.frame ? 0.05 : 0.02, -S.depth, true, 0.95, kind === 'bars' ? 0.12 : 0.5);
+  if (S.frame) { fill(S.frame, [S.hole.map(([x, y]) => [x, y])], 0.05); rim(S.frame, 0.05, 0, false, 0.95, 0.75, true); } else rim(S.hole, 0.003, 0.02, true, 1, 1);
+  fill(S.hole.map(([x, y]) => [x, y]), [], -S.depth, S.back); // the painted inside, deep in the wall
+  if (kind === 'bars') { for (const x of [139, 182, 228, 272, 317]) bar(x, 92, x, 454, 0.0135, -0.02, x, 0); for (const y of [186, 383]) bar(108, y, 349, y, 0.012, 0.004, 0, y); }
+  if (kind === 'breach') { const s = `${c[0]},${c[1]}`, R = genRng('breach' + s); for (let i = 0; i < 5; i++) rock(170 + R() * 130, 400 - R() * 20, -0.05 - R() * 0.17, 0.06 + R() * 0.04, s + 'a' + i); for (let i = 0; i < 6; i++) { const z = 0.03 + R() * 0.045; rock(120 + R() * 220, H - z * 0.6 * H, 0.07 + R() * 0.2, z, s + 'b' + i); } }
+}
+function v25ReliefMesh(out) { // one mesh per picture
+  const T = V25.T, grp = new T.Group(); for (const [k, P] of Object.entries(out)) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(P.n, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(P.u, 2)); g.setAttribute('aFront', new T.Float32BufferAttribute(P.o, 2)); g.setAttribute('color', new T.Float32BufferAttribute(P.k, 3)); g.setIndex(P.i);
+    const url = `assets/tiles/stone/wall3d_${k}.webp`, m = new T.Mesh(g, v25Bump(url, null, 1.1)(v25Vis(new T.MeshStandardMaterial({ map: v25Tex(url), vertexColors: true, roughness: 0.95, side: T.DoubleSide }), { front: true }))); m.receiveShadow = true; grp.add(m); }
+  return grp;
+}
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0547';
+const APP_VERSION = 'v.0548';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
