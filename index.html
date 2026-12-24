@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0545</title>
+<title>DCC VTT — Combat Core v.0546</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -27092,7 +27092,7 @@ function genFurnish(L, o) { // treasure chests, hidden traps and wall torches, f
   if (L.stairsAt) placeObject({ name: 'Stairwell down', icon: '🪜', color: '#93c5fd', light: 0, cat: 'Object', notes: 'Stairs down to the next floor.' }, L.stairsAt[0], L.stairsAt[1]);
   if (B.tiles === 'stone') dressRooms(L, o, cellsOf, fl, used); // v.0541: rooms laid out by purpose (1587); shelved biomes only scatter their few cover objects
   else { const covers = OBJECT_TEMPLATES.filter(t => t.cat === 'Cover' && B.cover.includes(t.name)); for (let i = 0; i < num(o.props) / 20 && covers.length; i++) { const p = pickIn(later[ri(0, later.length - 1)]); if (p) placeObject(covers[ri(0, covers.length - 1)], p[0], p[1]); } }
-  for (let i = 0, k = 0; i < num(o.boxes) && k < 40; k++) { const r = L.rooms[L.safeRoom >= 0 && k === 0 ? L.safeRoom : ri(1, L.rooms.length - 1)]; if (dressChest(L, cellsOf(r), fl, used, R)) i++; }
+  for (let i = 0, k = 0; i < num(o.boxes) && k < 40; k++) { const v = k === 0 ? Object.entries(L.dress || {}).find(e => e[1] === 'vault') : null, n = L.safeRoom >= 0 && k === 0 ? L.safeRoom : ri(1, L.rooms.length - 1), r = L.rooms[v && v[0] > 0 ? +v[0] : n]; if (dressChest(L, cellsOf(r), fl, used, R, !!v)) i++; } // v.0546: a vault gets the first one
   // v.0409 (GM request): flooded rooms (knee-deep water everywhere) and deep-water rooms (a shallow rim you can wade, deep in the
   // middle). Painted like the Liquid brush, so the liquid rules (difficult terrain, swimming in deep water) apply as usual.
   const Fm = {}, paint = (x, y, kind) => { for (let j = 0; j < WSUB; j++) for (let k = 0; k < WSUB; k++) Fm[CK(x * WSUB + k, y * WSUB + j)] = kind; };
@@ -27220,7 +27220,7 @@ function genSetDark(pct, local) {
 function genPanelHTML() {
   if (state.fog && state.fog.darkPct != null) genUI.dark = state.fog.darkPct; // the slider shows the map on the board
   if (state.mode === 'explore') return `<div class="mt-bar mt-sub gen-ins gen-panel"><b class="mt-note">🎲 Floor generator: Explore mode is under construction. Switch to the battle map to generate a battle space, or use 🛠 Advanced edit.</b></div>`;
-  if (genUI.min) return `<div class="mt-bar mt-sub gen-ins gen-panel gen-min"><b class="genHeadB">🎲 Generator</b><span class="mt-note">${esc((GEN_THEMES[genUI.theme] || {}).label || '')} · seed ${esc(genUI.seed || '–')} · ${genUI.w}×${genUI.h} · ${{ arena: 'arena', halls: 'two big rooms' }[genLay(genUI)] || genUI.rooms + ' rooms'}</span><span class="grow"></span>
+  if (genUI.min) return `<div class="mt-bar mt-sub gen-ins gen-panel gen-min"><b class="genHeadB">🎲 Generator</b><span class="mt-note">${esc((GEN_THEMES[genUI.theme] || {}).label || '')} · seed ${esc(genUI.seed || '–')} · ${genUI.w}×${genUI.h} · ${{ arena: 'arena', halls: 'two big rooms' }[genLay(genUI)] || genUI.rooms + ' rooms'}${GEN_THEMED.names.length && GEN_THEMED.seed === genUI.seed ? ' · 🎭 ' + esc(GEN_THEMED.names.join(', ')) : ''}</span><span class="grow"></span>
     <button class="mt-btn" data-act="genReroll" title="New seed, same settings, generate">🔀 Reroll</button><button class="mt-btn" data-act="genMin" title="Show the settings">▾ Settings</button></div>`;
   const off = GEN_UNUSED[genLay(genUI)] || []; // v.0535
   const sl = ([k, label, min, max, step, , unit]) => `<label class="genSl${off.includes(k) ? ' genOff' : ''}"${off.includes(k) ? ' title="This layout doesn\'t use this setting"' : k === 'hallLen' ? ' title="How far apart joined rooms can be. None: rooms sit side by side with just a door or an opening between them"' : ''}><span>${label}<b data-genval="${k}">${genShow(k, genUI[k], unit)}</b></span><input type="range" min="${min}" max="${max}" step="${step}" value="${genUI[k]}" data-gensl="${k}"></label>`;
@@ -27230,6 +27230,7 @@ function genPanelHTML() {
       <label class="genLbl" title="Where the Monsters slider draws its Mobs from (the bestiary's neighborhoods). You can still drop Mobs by hand.">Mobs from <select class="mt-sel" data-gensel="mobZone">${genMobZones().map(([k, l]) => `<option value="${esc(k)}" ${genMobZone() === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
       <label class="genLbl">Corners <select class="mt-sel" data-gensel="corner">${[['posts', 'Posts'], ['bevel', 'Bevelled'], ['towers', 'Towers'], ['chamfer', 'Angled'], ['mixed', 'Mixed']].map(([k, l]) => `<option value="${k}" ${genUI.corner === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk" title="Some Mobs start in the entrance room with the crawlers (normally it's always clear)"><input type="checkbox" data-genchk="ambush" ${genUI.ambush ? 'checked' : ''}> ⚔️ Ambush start</label></div>
+    <div class="genFoot"><span class="genLbl" title="What the furnished rooms can be. Props sets how many rooms are furnished">🎭 Room themes</span><button class="mt-btn ${(genUI.themes || []).length ? '' : 'on'}" data-act="genRooms" data-id="" title="Any theme, mixed">Mix of all</button>${Object.entries(DRESS).map(([k, d]) => `<button class="mt-btn ${(genUI.themes || []).includes(k) ? 'on' : ''}" data-act="genRooms" data-id="${k}">${d.name}</button>`).join('')}</div>
     <div class="genFoot">
       <input class="mt-sel" data-genseed="1" value="${esc(genUI.seed)}" placeholder="seed" size="9" title="Same seed + same settings = the same map"><button class="mt-btn" data-act="genReseed" title="New random seed">🔀 New seed</button>
       <button class="mt-btn" data-act="genReset" title="Back to the default settings">↺ Defaults</button><span class="grow"></span><button class="mt-btn edit-go gen-go" data-act="genGo">🎲 Generate</button></div></div>`;
@@ -27250,8 +27251,9 @@ if (!IS_PLAYER) {
     if (name === 'genAdv') { genUI.adv = !genUI.adv; boardMode = null; if (typeof wallAnchor !== 'undefined') wallAnchor = null; renderBoard(); return renderMapTools(); }
     if (name === 'genMin') { genUI.min = !genUI.min; return renderMapTools(); }
     if (name === 'genReroll') { genUI.seed = genNewSeed(); if ((state.walls.length || mapImage) && !confirm('Replace this battle board with a new generated one?')) return renderMapTools(); genUI.min = true; genApply({ ...genUI }).then(() => renderMapTools()); return; }
+    if (name === 'genRooms') { const t = genUI.themes || []; genUI.themes = !id ? [] : t.includes(id) ? t.filter(k => k !== id) : [...t, id]; return renderMapTools(); } // v.0546: pick one or more; none = all
     if (name === 'genReseed') { genUI.seed = genNewSeed(); return renderMapTools(); }
-    if (name === 'genReset') { GEN_SLIDERS.forEach(x => { genUI[x[0]] = x[5]; }); return renderMapTools(); }
+    if (name === 'genReset') { GEN_SLIDERS.forEach(x => { genUI[x[0]] = x[5]; }); genUI.themes = []; return renderMapTools(); }
     if (name === 'genGo') {
       const s = $('#maptools [data-genseed]'); if (s) genUI.seed = s.value.trim();
       if ((state.walls.length || mapImage) && !confirm("Replace this battle board with a generated one? Its picture, walls, props, traps, lights and loot are replaced. (↩ Discard in Edit mode puts it all back.)")) return;
@@ -27517,6 +27519,18 @@ scenario('Maps', 'Crate stacks, piles and heaps', 'All three sizes in a row. Eve
   for (const [n, w, d] of [['Crate Stack', 1, 1], ['Crate Pile', 2, 1], ['Crate Heap', 2, 2]]) for (let v = 0; v < V25_STACK_KINDS; v++) { const C = v25StackCrates(n, v); C.forEach(([x, y, z, s, a]) => { const r = s / 2 * (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)));
     if (Math.abs(x) + r > w / 2 + .001 || Math.abs(z) + r > d / 2 + .001) bad.push(`${n} ${v}: sticks out`); if (y + s > V25_H) bad.push(`${n} ${v}: too tall`); if (y > 0 && !C.some(q => Math.abs(q[1] + q[3] - y) < .001 && Math.abs(q[0] - x) < (q[3] + s) / 2 && Math.abs(q[2] - z) < (q[3] + s) / 2)) bad.push(`${n} ${v}: a crate floats`); }); }
   T.check('all twelve arrangements stand properly', !bad.length, bad.join('; ') || 'fine'); T.check('each is cover', state.objects.every(o => coverBoxes().some(b => b.x0 === o.x && b.y0 === o.y)));
+});
+/* ---------- v.0546 (GM): room themes ---------- */
+scenario('Maps', 'Seven more room themes', 'A kitchen, an alchemy lab, a gambling den, a war room, a vault, a ritual chamber and a ransacked room, one after another on the same floor. Each gets its own props, one per square, with the way in kept clear.', async T => {
+  const W = 13, H = 11, fl = (x, y) => (x >= 1 && y >= 1 && x <= W - 2 && y <= H - 2) || (x === 0 && y === 5), cells = []; for (let y = 1; y <= H - 2; y++) for (let x = 1; x <= W - 2; x++) cells.push([x, y]);
+  for (const [kind, ok] of [['kitchen', o => o.look === 'butcher' || o.look === 'pantry'], ['lab', o => o.look === 'alchemy'], ['den', o => o.look === 'cards'], ['war', o => o.look === 'map'], ['vault', o => /Crate/.test(o.name)], ['ritual', o => /Column|Pillar|Open Sarc/.test(o.name)], ['ruin', o => o.look === 'ruined' || /Broken/.test(o.name)]]) {
+    T.board({ cols: W, rows: H }); mutate(() => { state.objects = []; const R = genRng('show|' + kind); DRESS[kind].lay(dressRoom(cells, fl, new Set(), R), R); }); T.show(); await T.wait(700);
+    const O = state.objects, key = O.flatMap(o => objCells(o).map(c => c.join())); T.check(`${DRESS[kind].name}: looks the part`, O.filter(ok).length >= (kind === 'war' ? 1 : 2), [...new Set(O.map(o => o.name))].join(', ')); T.check(`${DRESS[kind].name}: one prop per square, way in clear`, new Set(key).size === key.length && !key.includes('1,5') && !key.includes('2,5')); }
+});
+scenario('Maps', 'The GM picks the room themes', 'With only Crypt and Library picked, no other kind of room is made. With nothing picked, one map shows several.', async T => {
+  const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed: 'themes', theme: 'stone', layout: 'dungeon', w: 40, h: 30, rooms: 12, props: 100, water: 0, traps: 0 }, run = themes => { const L = genLayout(o); T.board({ cols: L.cols, rows: L.rows }); mutate(() => { state.map.gen = { sig: 0 }; state.walls = genWalls(L); genFurnish(L, { ...o, themes }); }); return Object.values(L.dress); };
+  const two = run(['crypt', 'study']); T.show(); await T.wait(700); T.check('only crypts and libraries', two.length > 0 && two.every(k => k === 'crypt' || k === 'study'), GEN_THEMED.names.join(', ')); const all = run([]); T.show(); await T.wait(700); T.check('a mix otherwise', new Set(all).size >= 4, GEN_THEMED.names.join(', '));
+  T.check('players aren\u2019t told the themes', !JSON.stringify(playerState().map.gen || {}).match(/crypt|ritual|vault/i));
 });
 /* ---------- v.0426 (GM request): live doors on 🎲 generated maps ----------
    The old doors were painted into the map picture, so an opened door still looked shut (only the little marker changed),
@@ -30840,7 +30854,7 @@ function dressRoom(cells, fl, used, R) { // what a layout can ask about its room
   const open = () => { if (gates.length < 2) return true; const seen = new Set([K(...gates[0])]), q = [gates[0]]; while (q.length) { const [x, y] = q.pop(); for (const [i, j] of DRESS_D) { const k = K(x + i, y + j); if (own.has(k) && !put0.has(k) && !seen.has(k)) { seen.add(k); q.push([x + i, y + j]); } } } return gates.every(c => seen.has(K(...c))); };
   rm.put = (name, x, y, turn) => { const t = OBJECT_TEMPLATES.find(q => q.name === name && q.cat !== 'Furniture') || OBJECT_TEMPLATES.find(q => q.name === name), ks = t ? objCells({ fw: t.fw, fh: t.fh, turn }, x, y) : []; if (!t || !ks.every(c => rm.free(...c))) return null; ks.forEach(c => put0.add(K(...c))); if (!open()) { ks.forEach(c => put0.delete(K(...c))); return null; } ks.forEach(c => used.add(K(...c))); rm.n++; const o = placeObject(t, x, y); if (turn != null) o.turn = turn; return o; };
   rm.against = (name, x, y, s) => { const t = OBJECT_TEMPLATES.find(q => q.name === name), turn = dressTurn(s), [w, h] = objDims({ fw: t && t.fw, fh: t && t.fh, turn }); return rm.put(name, s === 1 ? x - w + 1 : x, s === 2 ? y - h + 1 : y, turn); }; // v.0543: a big prop with its back or head at the wall on side s of square x, y
-  rm.runs = () => { const out = []; for (const s of [0, 1, 2, 3]) { const [ax, ay] = s % 2 ? [0, 1] : [1, 0], ok = (x, y) => rm.wall(x, y, s) && rm.free(x, y); for (const [x, y] of cells) { if (!ok(x, y) || ok(x - ax, y - ay)) continue; const run = []; for (let k = 0; ok(x + ax * k, y + ay * k); k++) run.push([x + ax * k, y + ay * k]); out.push({ s, run }); } } return out.sort((a, b) => b.run.length - a.run.length); }; // free stretches of straight wall, longest first
+  rm.runs = () => { const out = []; for (const s of [0, 1, 2, 3]) { const [ax, ay] = s % 2 ? [0, 1] : [1, 0], ok = (x, y) => rm.wall(x, y, s) && rm.free(x, y); for (const [x, y] of cells) { if (!ok(x, y) || ok(x - ax, y - ay)) continue; const run = []; for (let k = 0; ok(x + ax * k, y + ay * k); k++) run.push([x + ax * k, y + ay * k]); out.push({ s, run }); } } const w = q => q.run.length * (q.s === 2 ? .4 : 1); return out.sort((a, b) => w(b) - w(a)); }; // free stretches of straight wall, longest first; the near (bottom) wall counts for less, since the 3D camera starts there and only sees the backs of shelves (v.0546)
   rm.pick = a => a[Math.floor(R() * a.length)]; return rm;
 }
 function dressShelf(rm, looks, R) { // v.0544: one bookshelf that says what the room is for, at a wall
@@ -30855,50 +30869,84 @@ function dressPile(rm, R, corners, most) { // barrels and crates heaped into cor
     for (const [x, y] of near) { if (n >= want) break; const k = rm.pick(kinds); if (rm.put(/Crate/.test(k) && R() < .4 ? 'Crate Stack' : k, x, y)) n++; } if (n) done++; }
   return done;
 }
+/* ---------- v.0546 (GM: "id love for rooms to have themes and props") ----------
+   Seven more themes from the props already in the game (kitchen, alchemy lab, gambling den, war room, vault, ritual chamber,
+   ransacked room), each entry with its name. 🎭 Room themes in the generator picks which ones a map may use (`o.themes`; none picked = all).
+   A theme a map has had already gets less likely each time, so a map shows more of them. A vault gets the first treasure chest,
+   in the middle of the room. What each room became is kept for the GM's generator bar only (GEN_THEMED), never sent to players. */
+const GEN_THEMED = { seed: null, names: [] };
+const dressMid = rm => { const x = (rm.x0 + rm.x1) / 2, y = (rm.y0 + rm.y1) / 2; return rm.cells.filter(c => rm.free(...c)).sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y)); }; // free squares, the middle of the room first
+function dressShelves(rm, R, most, looks, which = 0) { // a row of bookshelves in the middle of a wall; neighbours differ where they can
+  const seen = [], look = () => { let l; for (let k = 0; k < 5; k++) { l = rm.pick(looks); if (!seen.includes(l)) break; } seen.push(l); return l; }, dress = o => { if (o) { o.look = look(); if (o.fw > 1) o.look2 = look(); } return o; };
+  const q = rm.runs()[which]; if (!q) return null; const { s, run } = q, n = Math.min(run.length, 1 + Math.ceil(R() * (most - 1))), at = Math.floor((run.length - n) / 2);
+  for (let i = 0; i < n; i++) if (i + 1 < n && dress(rm.put('Long Bookshelf', ...run[at + i], dressTurn(s)))) i++; else dress(rm.put('Bookshelf', ...run[at + i], dressTurn(s))); return q;
+}
+function dressAlong(rm, R, names, most) { // a few of these side by side along the longest free wall
+  const q = rm.runs()[0]; if (!q) return; const n = Math.min(most, q.run.length), at = Math.floor(R() * (q.run.length - n + 1)); for (let i = 0; i < n; i++) rm.put(rm.pick(names), ...q.run[at + i], dressTurn(q.s));
+}
+function dressTables(rm, R, tops, seats, sides) { // small tables spaced evenly over the floor; seats: how likely each side has one
+  const across = R() < .5, four = sides === 4, sx = four || across ? 4 : 3, sy = four || !across ? 4 : 3, nx = Math.max(1, Math.floor((rm.w - 1) / sx)), ny = Math.max(1, Math.floor((rm.h - 1) / sy)), fx = rm.x0 + Math.floor((rm.w - 1 - (nx - 1) * sx) / 2), fy = rm.y0 + Math.floor((rm.h - 1 - (ny - 1) * sy) / 2);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = fx + i * sx, y = fy + j * sy, o = rm.put('Table', x, y, across ? 1 : 0); if (!o) continue; o.look = rm.pick(tops); for (const s of four ? [0, 1, 2, 3] : across ? [1, 3] : [0, 2]) if (R() < seats) rm.put(R() < .7 ? 'Chair' : 'Stool', x + DRESS_D[s][0], y + DRESS_D[s][1]); }
+}
+function dressLong(rm, R, tops, rows2) { // long tables end to end down the room, seats along both sides
+  const long = rm.w >= rm.h, L = long ? rm.w : rm.h, S = long ? rm.h : rm.w, a0 = long ? rm.x0 : rm.y0, b0 = long ? rm.y0 : rm.x0, len = L >= 7 ? 3 : 2, name = len === 3 ? 'Banquet Table' : 'Long Table', n = rows2 ? Math.max(1, Math.floor((L - 1) / (len + 1))) : 1, rows = rows2 && S >= 9 ? [Math.floor(S / 2) - 2, Math.floor(S / 2) + 2] : [Math.floor((S - 1) / 2)], first = Math.floor((L - (n * (len + 1) - 1)) / 2);
+  for (const b of rows) for (let i = 0; i < n; i++) { const a = a0 + first + i * (len + 1), c = b0 + b, o = rm.put(name, long ? a : c, long ? c : a, long ? 0 : 1); if (!o) continue; o.look = rm.pick(tops); o.look2 = R() < .6 ? o.look : rm.pick(tops); for (let k = 0; k < len; k++) for (const e of [-1, 1]) if (R() < .8) rm.put(R() < .75 ? 'Chair' : 'Stool', long ? a + k : c + e, long ? c + e : a + k); }
+  return rm.n;
+}
 const DRESS = {
-  pillars: { fits: r => Math.min(r.w, r.h) >= 5 && Math.max(r.w, r.h) >= 6, odds: 3, extra: .5, lay(rm, R) {
+  kitchen: { name: 'Kitchen', fits: r => Math.min(r.w, r.h) >= 4 && r.w * r.h >= 20, odds: 2, extra: 0, lay(rm, R) {
+    dressShelves(rm, R, 3, ['pantry']); dressTables(rm, R, ['butcher', 'butcher', '', 'feast'], .2); dressAlong(rm, R, ['Barrel', 'Barrel', 'Keg', 'Cabinet'], 3); if (Math.min(rm.w, rm.h) >= 6) dressPile(rm, R, 1, 4); } },
+  lab: { name: 'Alchemy lab', fits: r => Math.min(r.w, r.h) >= 4 && r.w * r.h >= 20, odds: 2, extra: 0, lay(rm, R) {
+    dressShelves(rm, R, 4, ['alchemy', 'alchemy', 'alchemy', 'scrolls']); if (Math.min(rm.w, rm.h) >= 6) { const c = rm.cells.find(([x, y]) => { const w = rm.walls(x, y); return rm.free(x, y) && w.some(a => w.includes((a + 1) % 4)); }); if (c) { const w = rm.walls(...c); rm.put('Vat', w.includes(1) ? c[0] - 1 : c[0], w.includes(2) ? c[1] - 1 : c[1], 0); } }
+    dressTables(rm, R, ['alchemy', 'alchemy', 'alchemy', 'ruined'], .35); dressAlong(rm, R, ['Cabinet', 'Barrel', 'Keg'], 2); } },
+  den: { name: 'Gambling den', fits: r => Math.min(r.w, r.h) >= 5, odds: 2, extra: .5, lay(rm, R) { dressTables(rm, R, ['cards', 'cards', 'cards', ''], .75, 4); dressAlong(rm, R, ['Keg', 'Keg', 'Barrel'], 4); } },
+  war: { name: 'War room', fits: r => Math.min(r.w, r.h) >= 5 && Math.max(r.w, r.h) >= 6, odds: 2, extra: .3, lay(rm, R) { dressLong(rm, R, ['map']); dressShelves(rm, R, 3, ['scrolls', 'scrolls', 'scholar']); dressAlong(rm, R, ['Cabinet', 'Iron-bound Crate'], 2); } },
+  vault: { name: 'Vault', fits: r => Math.min(r.w, r.h) >= 4, odds: 1.5, extra: 0, lay(rm, R) { // the middle stays clear for the chest
+    if (Math.min(rm.w, rm.h) >= 6) for (const x of [rm.x0 + 1, rm.x1 - 1]) for (const y of [rm.y0 + 1, rm.y1 - 1]) rm.put('Stone Pillar', x, y);
+    for (const { s, run } of rm.runs().slice(0, 2)) run.forEach((c, i) => { if (i % 3 < 2 && R() < .8) rm.put(R() < .35 ? 'Crate Stack' : 'Iron-bound Crate', ...c, dressTurn(s)); }); } },
+  ritual: { name: 'Ritual chamber', fits: r => Math.min(r.w, r.h) >= 7, odds: 2, extra: 0, lay(rm, R) { // a ring of columns round something that shouldn't have been opened
+    const cx = Math.floor((rm.x0 + rm.x1) / 2), cy = Math.floor((rm.y0 + rm.y1) / 2), r = Math.min(4, Math.min(rm.w, rm.h) / 2 - 1.2), n = r >= 3.2 ? 8 : 6, a0 = R() * 6.3, round = R() < .7 ? ['Round Column', 'Broken Column'] : ['Stone Pillar', 'Broken Pillar'];
+    rm.put('Open Sarcophagus', cx, cy, Math.floor(R() * 4)); for (let k = 0; k < n; k++) rm.put(round[R() < .3 ? 1 : 0], cx + Math.round(Math.cos(a0 + k / n * 6.283) * r), cy + Math.round(Math.sin(a0 + k / n * 6.283) * r)); dressShelves(rm, R, 3, ['necro', 'necro', 'scrolls']); } },
+  ruin: { name: 'Ransacked room', fits: () => true, odds: 1.5, extra: 0, lay(rm, R) { // somebody was here first
+    dressShelves(rm, R, 3, ['ruined', 'ruined', 'ruined', '']); const mid = dressMid(rm).slice(0, Math.max(4, Math.floor(rm.cells.length / 3))), some = () => mid.splice(Math.floor(R() * mid.length), 1)[0] || [-1, -1]; const t = rm.put('Table', ...some(), Math.floor(R() * 4)); if (t) t.look = 'ruined';
+    for (let i = 0; i < Math.min(6, 2 + rm.cells.length / 14); i++) rm.put(rm.pick(['Broken Column', 'Broken Pillar', 'Stool', 'Chair', 'Open Coffin', 'Crate Stack', 'Barrel']), ...some()); } },
+  pillars: { name: 'Pillared hall', fits: r => Math.min(r.w, r.h) >= 5 && Math.max(r.w, r.h) >= 6, odds: 3, extra: .5, lay(rm, R) {
     const long = rm.w >= rm.h, L = long ? rm.w : rm.h, S = long ? rm.h : rm.w, a0 = long ? rm.x0 : rm.y0, b0 = long ? rm.y0 : rm.x0, round = R() < .5;
     if (S >= 8 && L >= 9 && R() < .45) { const n = Math.floor((L - 4) / 4) + 1, first = Math.floor((L - 2 - (n - 1) * 4) / 2); for (let i = 0; i < n; i++) for (const b of [1, S - 3]) { const a = a0 + first + i * 4, c = b0 + b; rm.put(round ? 'Great Column' : 'Great Pillar', long ? a : c, long ? c : a, 0); } if (rm.n) return; } // v.0543: a hall big enough gets great pillars, two squares thick
     const step = L >= 9 && R() < .6 ? 3 : 2, inn = S >= 8 ? 2 : 1, n = Math.floor((L - 3) / step) + 1, first = Math.floor((L - 1 - (n - 1) * step) / 2);
     const lanes = [inn, S - 1 - inn]; if (S >= 13) lanes.push(inn + 4, S - 5 - inn);
     for (let i = 0; i < n; i++) for (const b of lanes) { const a = a0 + first + i * step, c = b0 + b; rm.put(`${R() < .2 ? 'Broken' : round ? 'Round' : 'Stone'} ${round ? 'Column' : 'Pillar'}`, long ? a : c, long ? c : a); } } },
-  crypt: { fits: r => Math.min(r.w, r.h) >= 4, odds: 3, extra: 0, lay(rm, R) {
+  crypt: { name: 'Crypt', fits: r => Math.min(r.w, r.h) >= 4, odds: 3, extra: 0, lay(rm, R) {
     const stone = R() < .5, long = rm.w >= rm.h, L = long ? rm.w : rm.h, S = long ? rm.h : rm.w, a0 = long ? rm.x0 : rm.y0, b0 = long ? rm.y0 : rm.x0, name = () => (R() < .25 ? 'Open ' : stone ? 'Stone ' : 'Wooden ') + (stone ? 'Sarcophagus' : 'Coffin');
     const rows = [[0, 0], [S - 1, 1]]; if (S >= 8) rows.push([Math.floor(S / 2) - 1, 1], [Math.floor(S / 2), 0]); // ranks across the room; the two in the middle lie head to head
     const end = R() < .5 ? 0 : L - 1, side = long ? (end ? 1 : 3) : (end ? 2 : 0), mid = Math.floor((S - 1) / 2), ex = long ? a0 + end : b0 + mid, ey = long ? b0 + mid : a0 + end; if (rm.wall(ex, ey, side) && !(L >= 6 && S >= 5 && rm.against('Great Sarcophagus', ex, ey, side))) rm.put('Stone Sarcophagus', ex, ey, dressTurn(side)); // the grand one, facing down the aisle
     for (let a = 1; a < L - 1; a += 2) for (const [b, far] of rows) { if (R() < .08) continue; const x = long ? a0 + a : b0 + b, y = long ? b0 + b : a0 + a, s = long ? (far ? 2 : 0) : (far ? 1 : 3), inner = b > 0 && b < S - 1; rm.put(name(), x, y, dressTurn(inner ? (s + 2) % 4 : s)); }
     if (R() < .3) dressShelf(rm, ['necro', 'necro', 'ruined'], R); } },
-  stores: { fits: () => true, odds: 3, extra: 0, lay(rm, R) { dressPile(rm, R, 1 + Math.floor(R() * 3), 6); if (R() < .35) dressShelf(rm, ['pantry', 'pantry', 'ruined'], R); } },
-  study: { fits: r => Math.min(r.w, r.h) >= 3 && r.w * r.h >= 12, odds: 2, extra: .3, lay(rm, R) {
-    const seen = [], look = () => { let l; for (let k = 0; k < 5; k++) { l = rm.pick(['', 'scholar', 'scholar', 'scrolls', 'scrolls', 'alchemy', 'alchemy', 'necro', 'ruined']); if (!seen.includes(l)) break; } seen.push(l); return l; }, dress = o => { if (o) { o.look = look(); if (o.fw > 1) o.look2 = look(); } return o; }; // v.0544: neighbours differ
-    const desk = o => { if (o) o.look = rm.pick(['map', 'map', 'alchemy', 'alchemy', '', 'ruined']); return o; }, runs = rm.runs(); if (runs[0]) { const { s, run } = runs[0], n = Math.min(run.length, 2 + Math.floor(R() * 4)), at = Math.floor((run.length - n) / 2); for (let i = 0; i < n; i++) if (i + 1 < n && dress(rm.put('Long Bookshelf', ...run[at + i], dressTurn(s)))) i++; else dress(rm.put('Bookshelf', ...run[at + i], dressTurn(s))); }
-    const other = rm.runs().find(q => !runs[0] || q.s !== runs[0].s); if (other) rm.put('Cabinet', ...rm.pick(other.run), dressTurn(other.s));
+  stores: { name: 'Storeroom', fits: () => true, odds: 3, extra: 0, lay(rm, R) { dressPile(rm, R, 1 + Math.floor(R() * 3), 6); if (R() < .35) dressShelf(rm, ['pantry', 'pantry', 'ruined'], R); } },
+  study: { name: 'Library', fits: r => Math.min(r.w, r.h) >= 3 && r.w * r.h >= 12, odds: 2, extra: .3, lay(rm, R) {
+    const desk = o => { if (o) o.look = rm.pick(['map', 'map', 'alchemy', 'alchemy', '', 'ruined']); return o; }, first = dressShelves(rm, R, 5, ['', 'scholar', 'scholar', 'scrolls', 'scrolls', 'alchemy', 'necro', 'ruined']);
+    const other = rm.runs().find(q => !first || q.s !== first.s); if (other) rm.put('Cabinet', ...rm.pick(other.run), dressTurn(other.s));
     const mid = rm.cells.filter(([x, y]) => rm.free(x, y) && !rm.walls(x, y).length && rm.free(x, y + 1)).sort((a, b) => Math.hypot(a[0] - (rm.x0 + rm.x1) / 2, a[1] - (rm.y0 + rm.y1) / 2) - Math.hypot(b[0] - (rm.x0 + rm.x1) / 2, b[1] - (rm.y0 + rm.y1) / 2))[0];
     if (mid && Math.min(rm.w, rm.h) >= 5) { if (desk(rm.put('Desk', ...mid, 2))) rm.put('Chair', mid[0], mid[1] - 1); if (R() < .6) rm.put('Stool', mid[0], mid[1] + 1); }
     else { const q = rm.runs()[0]; if (q) { const p = rm.pick(q.run), d = DRESS_D[q.s]; if (desk(rm.put('Desk', ...p, dressTurn(q.s)))) rm.put('Chair', p[0] - d[0], p[1] - d[1]); } } } },
-  mess: { fits: r => Math.min(r.w, r.h) >= 5, odds: 2, extra: .5, lay(rm, R) {
-    const tops = ['feast', 'feast', 'feast', 'cards', 'cards', '', '', 'map', 'butcher', 'ruined'], lay = o => { if (o) { o.look = rm.pick(tops); if (o.fw > 1) o.look2 = o.look === 'feast' || R() < .4 ? o.look : rm.pick(tops); } return o; }; // v.0544: what's on the tables
-    const kegs = () => { const q = rm.runs()[0]; if (q) { const n = Math.min(3, q.run.length), at = Math.floor(R() * (q.run.length - n + 1)); for (let i = 0; i < n; i++) rm.put(R() < .75 ? 'Keg' : 'Barrel', ...q.run[at + i], dressTurn(q.s)); } };
-    if (Math.max(rm.w, rm.h) >= 6 && R() < .6) { // v.0543: long tables end to end down the room, seats along both sides
-      const long = rm.w >= rm.h, L = long ? rm.w : rm.h, S = long ? rm.h : rm.w, a0 = long ? rm.x0 : rm.y0, b0 = long ? rm.y0 : rm.x0, len = L >= 7 ? 3 : 2, name = len === 3 ? 'Banquet Table' : 'Long Table', n = Math.max(1, Math.floor((L - 1) / (len + 1))), rows = S >= 9 ? [Math.floor(S / 2) - 2, Math.floor(S / 2) + 2] : [Math.floor((S - 1) / 2)], first = Math.floor((L - (n * (len + 1) - 1)) / 2);
-      for (const b of rows) for (let i = 0; i < n; i++) { const a = a0 + first + i * (len + 1), c = b0 + b; if (!lay(rm.put(name, long ? a : c, long ? c : a, long ? 0 : 1))) continue; for (let k = 0; k < len; k++) for (const e of [-1, 1]) if (R() < .8) rm.put(R() < .75 ? 'Chair' : 'Stool', long ? a + k : c + e, long ? c + e : a + k); }
-      if (rm.n) { kegs(); if (R() < .6) dressShelf(rm, ['pantry'], R); return; }
-    }
-    const across = R() < .5, sx = across ? 4 : 3, sy = across ? 3 : 4, nx = Math.max(1, Math.floor((rm.w - 2) / sx)), ny = Math.max(1, Math.floor((rm.h - 2) / sy)), fx = rm.x0 + Math.floor((rm.w - 1 - (nx - 1) * sx) / 2), fy = rm.y0 + Math.floor((rm.h - 1 - (ny - 1) * sy) / 2), sides = across ? [1, 3] : [0, 2];
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = fx + i * sx, y = fy + j * sy; if (!lay(rm.put('Table', x, y, across ? 1 : 0))) continue; for (const s of sides) if (R() < .85) rm.put(R() < .75 ? 'Chair' : 'Stool', x + DRESS_D[s][0], y + DRESS_D[s][1]); }
-    kegs(); if (R() < .6) dressShelf(rm, ['pantry'], R); } },
+  mess: { name: 'Dining hall', fits: r => Math.min(r.w, r.h) >= 5, odds: 2, extra: .5, lay(rm, R) {
+    const tops = ['feast', 'feast', 'feast', 'feast', '', 'ruined']; if (!(Math.max(rm.w, rm.h) >= 6 && R() < .6 && dressLong(rm, R, tops, true))) dressTables(rm, R, tops, .85);
+    dressAlong(rm, R, ['Keg', 'Keg', 'Keg', 'Barrel'], 3); if (R() < .6) dressShelf(rm, ['pantry'], R); } },
 };
 function dressRooms(L, o, cellsOf, fl, used) { // the Props slider: how many of the rooms (never the entrance) are dressed
-  const p = clamp(num(o.props), 0, 100) / 100; if (!p) return; const list = L.rooms.map((r, i) => [r, i]).slice(1).filter(([, i]) => i !== L.safeRoom), last = []; let any = 0;
-  const go = (r, i, kind, R) => { const cells = Array.isArray(r) ? r : cellsOf(r); if (cells.length < 6) return 0; const rm = dressRoom(cells, fl, used, R), cave = r.shape === 'area' && !L.big, ok = Object.entries(DRESS).filter(([k, d]) => d.fits(rm) && (!cave || k === 'stores' || k === 'crypt') && !last.includes(k)), sum = ok.reduce((a, [, d]) => a + d.odds, 0); let v = R() * sum; const [k, d] = kind ? [kind, DRESS[kind]] : ok.find(([, q]) => (v -= q.odds) < 0) || ['stores', DRESS.stores];
-    d.lay(rm, R); if (!rm.n && k !== 'stores') DRESS.stores.lay(rm, R); if (rm.n && R() < d.extra) dressPile(rm, R, 1, 3); if (rm.n) { last.push(k); if (last.length > 2) last.shift(); } return rm.n; };
-  if (L.big && genRng(`${L.seed}|dress|hall`)() < .55 && p >= .3) { // a big hall is often one pillared space first; its areas are then furnished around that
+  const p = clamp(num(o.props), 0, 100) / 100; if (!p) return; const list = L.rooms.map((r, i) => [r, i]).slice(1).filter(([, i]) => i !== L.safeRoom), count = {}, may = Array.isArray(o.themes) && o.themes.some(k => DRESS[k]) ? o.themes : Object.keys(DRESS); let any = 0, was = null; L.dress = {};
+  const go = (r, i, kind, R) => { const cells = Array.isArray(r) ? r : cellsOf(r); if (cells.length < 6) return 0; const rm = dressRoom(cells, fl, used, R), cave = r.shape === 'area' && !L.big; let ok = Object.entries(DRESS).filter(([k, d]) => may.includes(k) && d.fits(rm) && (!cave || ['stores', 'crypt', 'ritual', 'ruin'].includes(k))); if (!kind && !ok.length) return 0; if (ok.length > 1) ok = ok.filter(([k]) => k !== was);
+    const w = ([k, d]) => d.odds / (1 + 3 * (count[k] || 0)), sum = ok.reduce((a, e) => a + w(e), 0); let v = R() * sum, k = kind || (ok.find(e => (v -= w(e)) < 0) || ok[ok.length - 1])[0]; const d = DRESS[k];
+    d.lay(rm, R); if (!rm.n && may.includes('stores')) { k = 'stores'; DRESS.stores.lay(rm, R); } if (rm.n && R() < d.extra) dressPile(rm, R, 1, 3); if (rm.n) { was = k; count[k] = (count[k] || 0) + 1; L.dress[i] = k; } return rm.n; };
+  if (L.big && genRng(`${L.seed}|dress|hall`)() < .55 && p >= .3 && may.includes('pillars') && (may.length > 1)) { // a big hall is often one pillared space first; its areas are then furnished around that
     const S = L.rooms[0], cells = []; for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (fl(x, y) && !(x >= S.x && x < S.x + S.w && y >= S.y && y < S.y + S.h)) cells.push([x, y]); any += go(cells, -1, 'pillars', genRng(`${L.seed}|dress|pillars`)); }
   for (const [r, i] of list) { const R = genRng(`${L.seed}|dress|${i}`); if (R() < p) any += go(r, i, null, R); }
   if (!any) for (const [r, i] of list) if (go(r, i, null, genRng(`${L.seed}|dress|again|${i}`))) break; // above 0 always gives something
+  GEN_THEMED.seed = o.seed; GEN_THEMED.names = Object.entries(count).sort((a, b) => b[1] - a[1]).map(([k, n]) => DRESS[k].name + (n > 1 ? ' ×' + n : ''));
 }
-function dressChest(L, cells, fl, used, R) { // against a wall, as far from the ways in as the room allows
-  const rm = dressRoom(cells, fl, used, R), far = ([x, y]) => rm.gates.length ? Math.min(...rm.gates.map(g => Math.hypot(g[0] - x, g[1] - y))) : 0, best = rm.cells.filter(([x, y]) => rm.free(x, y) && rm.walls(x, y).length).sort((a, b) => far(b) - far(a)).slice(0, 4);
+function dressChest(L, cells, fl, used, R, vault) { // against a wall, as far from the ways in as the room allows; in a vault, in the middle
+  const rm = dressRoom(cells, fl, used, R); if (vault) for (const c of dressMid(rm).slice(0, 4)) if (rm.put('Treasure Chest', ...c, rm.h >= rm.w ? 2 : 1)) return true;
+  const far = ([x, y]) => rm.gates.length ? Math.min(...rm.gates.map(g => Math.hypot(g[0] - x, g[1] - y))) : 0, best = rm.cells.filter(([x, y]) => rm.free(x, y) && rm.walls(x, y).length).sort((a, b) => far(b) - far(a)).slice(0, 4);
   while (best.length) { const [c] = best.splice(Math.floor(R() * best.length), 1); if (rm.put('Treasure Chest', ...c, dressTurn(rm.walls(...c)[0]))) return true; }
   return false;
 }
@@ -31036,7 +31084,7 @@ v25PropModel = (orig => function (name, o) {
   const g = new T.Group(); for (const [k, geo] of S[key]) { const m = new T.Mesh(geo, S.mats[k]); m.castShadow = m.receiveShadow = true; g.add(m); } return g;
 })(v25PropModel);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0545';
+const APP_VERSION = 'v.0546';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

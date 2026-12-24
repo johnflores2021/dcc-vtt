@@ -668,6 +668,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   rows, crypt, stores piled in corners, study, mess hall) and lays its props out to match; the **Props** slider (replaces Cover) is the share of rooms
   dressed. A new kind of room is one more `DRESS` entry using `put(name, x, y, turn)`. Ways in stay clear and connected; chests go last, against a
   wall away from the ways in. `o.turn` (quarter turns) is how a prop faces in 3D; objects without it turn by their id.
+  v.0546 (GM: rooms with themes and props): twelve themes, each a named `DRESS` entry (pillared hall, crypt, storeroom, library, dining hall, kitchen, alchemy
+  lab, gambling den, war room, vault, ritual chamber, ransacked room). 🎭 Room themes in the generator picks which may appear (`o.themes`, none = all); a theme
+  gets less likely each time it's used on a map. The folded generator bar tells the GM what the rooms became (`GEN_THEMED`, never in the shared state).
 - **Stitched water (v.0540, GM: flat at the walls, any size):** all water on generated Stone maps is one sheet per pool for any set of
   quarter-squares, painted from the GM's seamless all-water picture (`genWaterSheet` + `genPoolPatches` in 1564, `genFillPic` in 1568; both boards use
   the same picture): flat against rock, ragged shore on open floor. The puddle sheet's pictures aren't drawn on new maps any more

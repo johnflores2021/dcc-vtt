@@ -234,3 +234,15 @@ scenario('Maps', 'Crate stacks, piles and heaps', 'All three sizes in a row. Eve
     if (Math.abs(x) + r > w / 2 + .001 || Math.abs(z) + r > d / 2 + .001) bad.push(`${n} ${v}: sticks out`); if (y + s > V25_H) bad.push(`${n} ${v}: too tall`); if (y > 0 && !C.some(q => Math.abs(q[1] + q[3] - y) < .001 && Math.abs(q[0] - x) < (q[3] + s) / 2 && Math.abs(q[2] - z) < (q[3] + s) / 2)) bad.push(`${n} ${v}: a crate floats`); }); }
   T.check('all twelve arrangements stand properly', !bad.length, bad.join('; ') || 'fine'); T.check('each is cover', state.objects.every(o => coverBoxes().some(b => b.x0 === o.x && b.y0 === o.y)));
 });
+/* ---------- v.0546 (GM): room themes ---------- */
+scenario('Maps', 'Seven more room themes', 'A kitchen, an alchemy lab, a gambling den, a war room, a vault, a ritual chamber and a ransacked room, one after another on the same floor. Each gets its own props, one per square, with the way in kept clear.', async T => {
+  const W = 13, H = 11, fl = (x, y) => (x >= 1 && y >= 1 && x <= W - 2 && y <= H - 2) || (x === 0 && y === 5), cells = []; for (let y = 1; y <= H - 2; y++) for (let x = 1; x <= W - 2; x++) cells.push([x, y]);
+  for (const [kind, ok] of [['kitchen', o => o.look === 'butcher' || o.look === 'pantry'], ['lab', o => o.look === 'alchemy'], ['den', o => o.look === 'cards'], ['war', o => o.look === 'map'], ['vault', o => /Crate/.test(o.name)], ['ritual', o => /Column|Pillar|Open Sarc/.test(o.name)], ['ruin', o => o.look === 'ruined' || /Broken/.test(o.name)]]) {
+    T.board({ cols: W, rows: H }); mutate(() => { state.objects = []; const R = genRng('show|' + kind); DRESS[kind].lay(dressRoom(cells, fl, new Set(), R), R); }); T.show(); await T.wait(700);
+    const O = state.objects, key = O.flatMap(o => objCells(o).map(c => c.join())); T.check(`${DRESS[kind].name}: looks the part`, O.filter(ok).length >= (kind === 'war' ? 1 : 2), [...new Set(O.map(o => o.name))].join(', ')); T.check(`${DRESS[kind].name}: one prop per square, way in clear`, new Set(key).size === key.length && !key.includes('1,5') && !key.includes('2,5')); }
+});
+scenario('Maps', 'The GM picks the room themes', 'With only Crypt and Library picked, no other kind of room is made. With nothing picked, one map shows several.', async T => {
+  const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed: 'themes', theme: 'stone', layout: 'dungeon', w: 40, h: 30, rooms: 12, props: 100, water: 0, traps: 0 }, run = themes => { const L = genLayout(o); T.board({ cols: L.cols, rows: L.rows }); mutate(() => { state.map.gen = { sig: 0 }; state.walls = genWalls(L); genFurnish(L, { ...o, themes }); }); return Object.values(L.dress); };
+  const two = run(['crypt', 'study']); T.show(); await T.wait(700); T.check('only crypts and libraries', two.length > 0 && two.every(k => k === 'crypt' || k === 'study'), GEN_THEMED.names.join(', ')); const all = run([]); T.show(); await T.wait(700); T.check('a mix otherwise', new Set(all).size >= 4, GEN_THEMED.names.join(', '));
+  T.check('players aren\u2019t told the themes', !JSON.stringify(playerState().map.gen || {}).match(/crypt|ritual|vault/i));
+});

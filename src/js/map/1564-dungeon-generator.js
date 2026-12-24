@@ -694,7 +694,7 @@ function genFurnish(L, o) { // treasure chests, hidden traps and wall torches, f
   if (L.stairsAt) placeObject({ name: 'Stairwell down', icon: '🪜', color: '#93c5fd', light: 0, cat: 'Object', notes: 'Stairs down to the next floor.' }, L.stairsAt[0], L.stairsAt[1]);
   if (B.tiles === 'stone') dressRooms(L, o, cellsOf, fl, used); // v.0541: rooms laid out by purpose (1587); shelved biomes only scatter their few cover objects
   else { const covers = OBJECT_TEMPLATES.filter(t => t.cat === 'Cover' && B.cover.includes(t.name)); for (let i = 0; i < num(o.props) / 20 && covers.length; i++) { const p = pickIn(later[ri(0, later.length - 1)]); if (p) placeObject(covers[ri(0, covers.length - 1)], p[0], p[1]); } }
-  for (let i = 0, k = 0; i < num(o.boxes) && k < 40; k++) { const r = L.rooms[L.safeRoom >= 0 && k === 0 ? L.safeRoom : ri(1, L.rooms.length - 1)]; if (dressChest(L, cellsOf(r), fl, used, R)) i++; }
+  for (let i = 0, k = 0; i < num(o.boxes) && k < 40; k++) { const v = k === 0 ? Object.entries(L.dress || {}).find(e => e[1] === 'vault') : null, n = L.safeRoom >= 0 && k === 0 ? L.safeRoom : ri(1, L.rooms.length - 1), r = L.rooms[v && v[0] > 0 ? +v[0] : n]; if (dressChest(L, cellsOf(r), fl, used, R, !!v)) i++; } // v.0546: a vault gets the first one
   // v.0409 (GM request): flooded rooms (knee-deep water everywhere) and deep-water rooms (a shallow rim you can wade, deep in the
   // middle). Painted like the Liquid brush, so the liquid rules (difficult terrain, swimming in deep water) apply as usual.
   const Fm = {}, paint = (x, y, kind) => { for (let j = 0; j < WSUB; j++) for (let k = 0; k < WSUB; k++) Fm[CK(x * WSUB + k, y * WSUB + j)] = kind; };
@@ -822,7 +822,7 @@ function genSetDark(pct, local) {
 function genPanelHTML() {
   if (state.fog && state.fog.darkPct != null) genUI.dark = state.fog.darkPct; // the slider shows the map on the board
   if (state.mode === 'explore') return `<div class="mt-bar mt-sub gen-ins gen-panel"><b class="mt-note">🎲 Floor generator: Explore mode is under construction. Switch to the battle map to generate a battle space, or use 🛠 Advanced edit.</b></div>`;
-  if (genUI.min) return `<div class="mt-bar mt-sub gen-ins gen-panel gen-min"><b class="genHeadB">🎲 Generator</b><span class="mt-note">${esc((GEN_THEMES[genUI.theme] || {}).label || '')} · seed ${esc(genUI.seed || '–')} · ${genUI.w}×${genUI.h} · ${{ arena: 'arena', halls: 'two big rooms' }[genLay(genUI)] || genUI.rooms + ' rooms'}</span><span class="grow"></span>
+  if (genUI.min) return `<div class="mt-bar mt-sub gen-ins gen-panel gen-min"><b class="genHeadB">🎲 Generator</b><span class="mt-note">${esc((GEN_THEMES[genUI.theme] || {}).label || '')} · seed ${esc(genUI.seed || '–')} · ${genUI.w}×${genUI.h} · ${{ arena: 'arena', halls: 'two big rooms' }[genLay(genUI)] || genUI.rooms + ' rooms'}${GEN_THEMED.names.length && GEN_THEMED.seed === genUI.seed ? ' · 🎭 ' + esc(GEN_THEMED.names.join(', ')) : ''}</span><span class="grow"></span>
     <button class="mt-btn" data-act="genReroll" title="New seed, same settings, generate">🔀 Reroll</button><button class="mt-btn" data-act="genMin" title="Show the settings">▾ Settings</button></div>`;
   const off = GEN_UNUSED[genLay(genUI)] || []; // v.0535
   const sl = ([k, label, min, max, step, , unit]) => `<label class="genSl${off.includes(k) ? ' genOff' : ''}"${off.includes(k) ? ' title="This layout doesn\'t use this setting"' : k === 'hallLen' ? ' title="How far apart joined rooms can be. None: rooms sit side by side with just a door or an opening between them"' : ''}><span>${label}<b data-genval="${k}">${genShow(k, genUI[k], unit)}</b></span><input type="range" min="${min}" max="${max}" step="${step}" value="${genUI[k]}" data-gensl="${k}"></label>`;
@@ -832,6 +832,7 @@ function genPanelHTML() {
       <label class="genLbl" title="Where the Monsters slider draws its Mobs from (the bestiary's neighborhoods). You can still drop Mobs by hand.">Mobs from <select class="mt-sel" data-gensel="mobZone">${genMobZones().map(([k, l]) => `<option value="${esc(k)}" ${genMobZone() === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
       <label class="genLbl">Corners <select class="mt-sel" data-gensel="corner">${[['posts', 'Posts'], ['bevel', 'Bevelled'], ['towers', 'Towers'], ['chamfer', 'Angled'], ['mixed', 'Mixed']].map(([k, l]) => `<option value="${k}" ${genUI.corner === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk" title="Some Mobs start in the entrance room with the crawlers (normally it's always clear)"><input type="checkbox" data-genchk="ambush" ${genUI.ambush ? 'checked' : ''}> ⚔️ Ambush start</label></div>
+    <div class="genFoot"><span class="genLbl" title="What the furnished rooms can be. Props sets how many rooms are furnished">🎭 Room themes</span><button class="mt-btn ${(genUI.themes || []).length ? '' : 'on'}" data-act="genRooms" data-id="" title="Any theme, mixed">Mix of all</button>${Object.entries(DRESS).map(([k, d]) => `<button class="mt-btn ${(genUI.themes || []).includes(k) ? 'on' : ''}" data-act="genRooms" data-id="${k}">${d.name}</button>`).join('')}</div>
     <div class="genFoot">
       <input class="mt-sel" data-genseed="1" value="${esc(genUI.seed)}" placeholder="seed" size="9" title="Same seed + same settings = the same map"><button class="mt-btn" data-act="genReseed" title="New random seed">🔀 New seed</button>
       <button class="mt-btn" data-act="genReset" title="Back to the default settings">↺ Defaults</button><span class="grow"></span><button class="mt-btn edit-go gen-go" data-act="genGo">🎲 Generate</button></div></div>`;
@@ -852,8 +853,9 @@ if (!IS_PLAYER) {
     if (name === 'genAdv') { genUI.adv = !genUI.adv; boardMode = null; if (typeof wallAnchor !== 'undefined') wallAnchor = null; renderBoard(); return renderMapTools(); }
     if (name === 'genMin') { genUI.min = !genUI.min; return renderMapTools(); }
     if (name === 'genReroll') { genUI.seed = genNewSeed(); if ((state.walls.length || mapImage) && !confirm('Replace this battle board with a new generated one?')) return renderMapTools(); genUI.min = true; genApply({ ...genUI }).then(() => renderMapTools()); return; }
+    if (name === 'genRooms') { const t = genUI.themes || []; genUI.themes = !id ? [] : t.includes(id) ? t.filter(k => k !== id) : [...t, id]; return renderMapTools(); } // v.0546: pick one or more; none = all
     if (name === 'genReseed') { genUI.seed = genNewSeed(); return renderMapTools(); }
-    if (name === 'genReset') { GEN_SLIDERS.forEach(x => { genUI[x[0]] = x[5]; }); return renderMapTools(); }
+    if (name === 'genReset') { GEN_SLIDERS.forEach(x => { genUI[x[0]] = x[5]; }); genUI.themes = []; return renderMapTools(); }
     if (name === 'genGo') {
       const s = $('#maptools [data-genseed]'); if (s) genUI.seed = s.value.trim();
       if ((state.walls.length || mapImage) && !confirm("Replace this battle board with a generated one? Its picture, walls, props, traps, lights and loot are replaced. (↩ Discard in Edit mode puts it all back.)")) return;
