@@ -17,10 +17,18 @@
 const GEN_PX = 56; // pixels per square in the generated picture (kept modest so the picture fits in the browser's storage)
 // v.0407 (GM request): every setting is a slider: [key, label, min, max, step, default, unit]
 // v.0407 (GM request): every setting is a slider: [key, label, min, max, step, default, unit]. v.0409 adds shapes, pools, loot boxes, cover.
-const GEN_SLIDERS = [['w', 'Width', 14, 60, 1, 32, 'sq'], ['h', 'Height', 10, 44, 1, 22, 'sq'], ['rooms', 'Rooms', 2, 24, 1, 8, ''], ['roomMax', 'Room size', 4, 16, 1, 7, 'sq'],
-  ['shapes', 'Odd room shapes', 0, 100, 5, 70, '%'], ['hallLen', 'Longest hallway', 1, 10, 1, 10, 'sq'], ['hallW', 'Widest hallway', 1, 3, 1, 3, 'sq'], ['loops', 'Extra hallways', 0, 100, 5, 30, '%'], ['doors', 'Doors', 0, 100, 5, 70, '%'],
-  ['water', 'Pools', 0, 100, 5, 20, '%'], ['flood', 'Flooded rooms', 0, 100, 5, 0, '%'], ['deep', 'Deep water', 0, 100, 5, 0, '%'], ['boxes', 'Treasure chests', 0, 6, 1, 1, ''],
-  ['traps', 'Traps', 0, 12, 1, 2, ''], ['props', 'Props', 0, 100, 5, 70, '%'], ['torches', 'Torches', 0, 20, 1, 6, ''], ['dark', 'Darkness', 0, 100, 5, 100, '%'], ['mobs', 'Monsters', 0, 100, 5, 40, '%']]; // v.0447: Monsters = how many rooms get a group of Mobs
+/* ---------- v.0549 (GM: "we need to lose some sliders", "rooms should be reasonably full of props in each space", "every room
+   should include a number of enemies equal to crawlers +- 1") ----------
+   Half the sliders are gone. Props and Monsters are rules now: every room is furnished (1587) and every room but the one the
+   crawlers start in holds a group of Mobs, as many as there are crawlers on the board, one more or one fewer (genPopulate). The
+   fine-tuning ones keep the value they started at (GEN_FIXED); torches follow the number of rooms; Pools, Flooded rooms and Deep water
+   are one Water slider (from the 30s on some rooms flood, past the middle some are deep). Rooms are at least 5 squares each way, so
+   furniture and a fight fit, which means older seeds give different maps now. genFull() fills in whatever isn't asked for. */
+const GEN_SLIDERS = [['w', 'Width', 14, 60, 1, 38, 'sq'], ['h', 'Height', 10, 44, 1, 26, 'sq'], ['rooms', 'Rooms', 2, 24, 1, 8, ''], ['roomMax', 'Room size', 5, 16, 1, 8, 'sq'],
+  ['hallLen', 'Longest hallway', 1, 10, 1, 10, 'sq'], ['water', 'Water', 0, 100, 5, 20, '%'], ['boxes', 'Treasure chests', 0, 6, 1, 1, ''], ['traps', 'Traps', 0, 12, 1, 2, ''], ['dark', 'Darkness', 0, 100, 5, 100, '%']];
+const GEN_FIXED = { shapes: 70, hallW: 3, loops: 30, doors: 70, props: 100 };
+const genFull = o => { const w = clamp(num(o.water), 0, 100), q = { ...GEN_FIXED, ...o }; if (q.flood == null) q.flood = Math.max(0, w - 30) / 2; if (q.deep == null) q.deep = Math.max(0, w - 50) / 2.5; return q; };
+const genCrew = () => state.tokens.filter(t => t.kind === 'crawler' && !t.dead && inScene(t)).length || 4; // nobody on the board yet: a party of four
 /* v.0409 (GM request): biomes. Each picks its tile art (assets/tiles/<tiles>/; until a biome has its own Gemini sheets it tints the
    stone set), its default layout, its liquid for pools, and the cover objects it scatters. */
 const GEN_THEMES = {
@@ -42,7 +50,7 @@ const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves'
    A big room is split into areas for the things that go by room (Mobs, treasure, cover, water, torches): the crawlers' end is
    the "entrance" and stays clear as always, and the rest starts a little way off, so nobody starts next to a Mob. */
 const GEN_BIG = ['arena', 'halls'], GEN_HALL_ANY = 10;
-const GEN_UNUSED = { arena: ['rooms', 'roomMax', 'hallLen', 'hallW', 'loops', 'doors'], halls: ['rooms', 'roomMax'], caves: ['shapes', 'hallLen', 'loops', 'doors'], maze: ['shapes', 'hallLen', 'hallW', 'doors'] }; // sliders a layout doesn't read (greyed out)
+const GEN_UNUSED = { arena: ['rooms', 'roomMax', 'hallLen'], halls: ['rooms', 'roomMax'], caves: ['hallLen'], maze: ['hallLen'] }; // sliders a layout doesn't read (greyed out)
 const genLay = o => o.layout && o.layout !== 'auto' ? o.layout : (GEN_THEMES[o.theme] || GEN_THEMES.stone).layout;
 const genShow = (k, v, unit) => k === 'hallLen' ? (v >= GEN_HALL_ANY ? 'any' : v <= 1 ? 'none' : v + ' sq') : v + (unit ? ' ' + unit : '');
 /* ---------- v.0481 (GM request): only the Stone dungeon for now ----------
@@ -59,7 +67,7 @@ const GEN_SHELVED = k => !GEN_OPEN_BIOMES.includes(k);
    still shows walls as rock against floor plus the wall-edge lines (1572); the 3D board raises them. Turn back on by setting
    GEN_PLAIN_GROUND to false. */
 const GEN_PLAIN_GROUND = true;
-let genUI = { adv: false, min: false, theme: 'stone', layout: 'auto', corner: 'posts', stairs: true, safe: true, seed: '', ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])) };
+let genUI = { adv: false, min: false, theme: 'stone', layout: 'auto', corner: 'posts', stairs: true, safe: true, seed: '', ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])) }; // the rest: genFull()
 function genRng(seed) { // seeded random numbers (mulberry32 on a hash of the seed text)
   let h = 1779033703 ^ String(seed).length; for (const ch of String(seed)) { h = Math.imul(h ^ ch.charCodeAt(0), 3432918353); h = h << 13 | h >>> 19; }
   let a = h >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -71,10 +79,11 @@ function genRoomSize(R, ri, big) {
   /* v.0445 (GM request: maps were mostly rectangles joined by 1-square hallways): rooms come in kinds now: small chambers,
      ordinary rooms, long galleries and the odd big hall, so sizes and proportions vary a lot more. */
   const kind = R(), long = R() < .5;
-  if (kind < .2) { const w = ri(3, 4); return [w, ri(3, 4)]; }                                                                     // a small chamber
-  if (kind < .38) { const L = ri(Math.max(6, big), big + 5), S = ri(3, 4); return long ? [L, S] : [S, L]; }                         // a long gallery
+  big = Math.max(6, big); // v.0549: nothing under 5 squares: every room holds furniture and a group of Mobs
+  if (kind < .2) { const w = ri(5, 6); return [w, ri(5, 6)]; }                                                                     // a small chamber
+  if (kind < .38) { const L = ri(Math.max(6, big), big + 5), S = ri(5, 6); return long ? [L, S] : [S, L]; }                         // a long gallery
   if (kind < .5) { const w = ri(big, big + 4); return [w, ri(big - 1, big + 3)]; }                                                  // a big hall
-  const w = ri(4, big); return [w, ri(4, big)];                                                                                    // an ordinary room
+  const w = ri(5, big); return [w, ri(5, big)];                                                                                    // an ordinary room
 }
 function genCarve(r, cell, cols) { // dig a room's shape out of the rock
   const mine = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (genInShape(r, x, y)) mine.push([x, y]);
@@ -113,7 +122,7 @@ function genPacked(o) { // v.0535: the dungeon with short hallways: every room g
   const cell = new Uint8Array(cols * rows), want = clamp(num(o.rooms, 8), 2, 40), big = clamp(num(o.roomMax, 7), 3, 16), oddP = clamp(num(o.shapes, 0), 0, 100) / 100, rooms = [], doors = [], links = new Set();
   const SHAPES = ['round', 'cross', 'L', 'oct', 'T', 'U', 'diamond', 'blob', 'notch', 'blob'], maxW = Math.max(4, Math.min(cols - 4, Math.floor(cols * .55))), maxH = Math.max(4, Math.min(rows - 4, Math.floor(rows * .55)));
   const size = () => { const [w, h] = genRoomSize(R, ri, big); return [clamp(w, 3, maxW), clamp(h, 3, maxH)]; };
-  const put = r => { r.shape = r.w >= 5 && r.h >= 5 && R() < oddP ? SHAPES[ri(0, SHAPES.length - 1)] : r.w >= 4 && r.h >= 4 && R() < oddP * .4 ? 'notch' : 'rect'; r.q = ri(0, 3); r.n = ri(1, 999); genCarve(r, cell, cols); rooms.push(r); return r; };
+  const put = r => { r.shape = r.w >= 6 && r.h >= 6 && R() < oddP ? SHAPES[ri(0, SHAPES.length - 1)] : r.w >= 5 && r.h >= 5 && R() < oddP * .4 ? 'notch' : 'rect'; r.q = ri(0, 3); r.n = ri(1, 999); genCarve(r, cell, cols); rooms.push(r); return r; };
   { const [w, h] = size(); put(genRoom(clamp(Math.floor(cols / 2 - w / 2) + ri(-3, 3), 1, cols - w - 1), clamp(Math.floor(rows / 2 - h / 2) + ri(-2, 2), 1, rows - h - 1), w, h)); }
   const facing = (a, b) => { // squares of rock between two rooms that face each other, else null
     const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return oy >= 2 && ox < 0 ? -ox : ox >= 2 && oy < 0 ? -oy : null; };
@@ -169,7 +178,7 @@ function genDungeon(o) {
   if (rooms.length < 2) { rooms.length = 0; rooms.push({ x: 1, y: 1, w: 3, h: 3, cx: 2, cy: 2 }, { x: cols - 4, y: rows - 4, w: 3, h: 3, cx: cols - 3, cy: rows - 3 }); }
   const oddP = clamp(num(o.shapes, 0), 0, 100) / 100;
   const SHAPES = ['round', 'cross', 'L', 'oct', 'T', 'U', 'diamond', 'blob', 'notch', 'blob']; // v.0445: more shapes (blobs twice as likely)
-  rooms.forEach(r => { r.shape = r.w >= 5 && r.h >= 5 && R() < oddP ? SHAPES[ri(0, SHAPES.length - 1)] : r.w >= 4 && r.h >= 4 && R() < oddP * .4 ? 'notch' : 'rect'; r.q = ri(0, 3); r.n = ri(1, 999); genCarve(r, cell, cols); });
+  rooms.forEach(r => { r.shape = r.w >= 6 && r.h >= 6 && R() < oddP ? SHAPES[ri(0, SHAPES.length - 1)] : r.w >= 5 && r.h >= 5 && R() < oddP * .4 ? 'notch' : 'rect'; r.q = ri(0, 3); r.n = ri(1, 999); genCarve(r, cell, cols); });
   const roomAt = (x, y) => rooms.findIndex(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h);
   const d2 = (a, b) => (a.cx - b.cx) ** 2 + (a.cy - b.cy) ** 2, linked = [0], links = [];
   while (linked.length < rooms.length) { let best = null; for (const i of linked) rooms.forEach((r, j) => { if (linked.includes(j)) return; const d = d2(rooms[i], r); if (!best || d < best.d) best = { i, j, d }; }); links.push([best.i, best.j]); linked.push(best.j); }
@@ -277,7 +286,7 @@ function genMaze(o) { // a maze of 1-wide passages, braided by "Extra hallways",
     if (!nb.length) { st.pop(); continue; } const [X, Y, dx, dy] = nb[ri(0, nb.length - 1)]; seen.add(X + ',' + Y); cell[(2 * y + 1 + dy) * cols + 2 * x + 1 + dx] = 1; cell[(2 * Y + 1) * cols + 2 * X + 1] = 1; st.push([X, Y]); }
   const braid = clamp(num(o.loops, 30), 0, 100) / 100; for (let y = 1; y < rows - 1; y++) for (let x = 1; x < cols - 1; x++) if (!cell[y * cols + x] && (x + y) % 2 === 1 && R() < braid * .25) { const h = cell[y * cols + x - 1] && cell[y * cols + x + 1], v = cell[(y - 1) * cols + x] && cell[(y + 1) * cols + x]; if (h || v) cell[y * cols + x] = 1; }
   const rooms = [], want = Math.max(2, Math.round(clamp(num(o.rooms, 8), 2, 24) / 2));
-  for (let t = 0; t < want * 30 && rooms.length < want; t++) { const w = ri(3, Math.min(6, num(o.roomMax, 7))), h = ri(3, Math.min(6, num(o.roomMax, 7))), x = ri(1, cols - w - 1), y = ri(1, rows - h - 1);
+  for (let t = 0; t < want * 30 && rooms.length < want; t++) { const w = ri(5, Math.max(6, Math.min(8, num(o.roomMax, 7)))), h = ri(5, Math.max(6, Math.min(8, num(o.roomMax, 7)))), x = ri(1, cols - w - 1), y = ri(1, rows - h - 1);
     if (rooms.some(r => x < r.x + r.w + 1 && x + w + 1 > r.x && y < r.y + r.h + 1 && y + h + 1 > r.y)) continue; rooms.push({ x, y, w, h, cx: x + (w >> 1), cy: y + (h >> 1), shape: 'rect' });
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) cell[j * cols + i] = 1; }
   return { cols, rows, cell, rooms, doors: [], rubble: new Set(), seed: o.seed };
@@ -293,6 +302,7 @@ function genSpecials(L, o) { // the stairwell (the far end) and the saferoom (a 
   return L;
 }
 function genLayout(o) { // v.0409: pick the layout (the biome's own unless the GM chose one)
+  o = genFull(o);
   const lay = genLay(o);
   const L = GEN_BIG.includes(lay) ? genBig(o, lay === 'halls') : lay === 'caves' ? genCaves(o) : lay === 'maze' ? genMaze(o) : lay === 'mixed' ? genCaves(o, genDungeon(o)) : genDungeon(o);
   L.layout = lay; return genSpecials(L, o);
@@ -625,7 +635,7 @@ function genRender(L, theme) {
    bestiary, defaulting to the neighborhood you're in. Monsters (%) is the share of rooms that get a group: 1 to 3 of one
    kind of Mob (more in bigger rooms), never Bosses or NPCs, never in the entrance or the saferoom. Mobs the generator made
    are marked (genMob) and replaced on the next Generate / Reroll; Mobs you dropped by hand are kept and moved to the far rooms
-   as before. Same seed + settings = the same Mobs in the same places. */
+   as before. Same seed + settings = the same Mobs in the same places. (v.0549: no more Monsters slider, see genPopulate.) */
 function genMobZones() {
   const z = new Map(); for (const e of (typeof BESTIARY !== 'undefined' ? BESTIARY : [])) { const k = String(e.zone || ''); if (k && e.tier !== 'NPC' && !/Boss/.test(e.tier)) z.set(k, (z.get(k) || 0) + 1); }
   return [['', '— none —'], ...[...z.keys()].sort((a, b) => (/^Neighborhood/.test(b) - /^Neighborhood/.test(a)) || a.localeCompare(b)).map(k => [k, `${k.replace(/^Neighborhood:\s*/, '')} (${z.get(k)})`])];
@@ -637,19 +647,31 @@ function genMobZone() {
 }
 function genPopulate(L, o, mobs) {
   state.tokens = state.tokens.filter(t => !(t.kind === 'mob' && t.genMob)); const keep = mobs.filter(m => !m.genMob);
-  const zone = o.mobZone != null ? o.mobZone : genMobZone(), dens = clamp(num(o.mobs, 0), 0, 100) / 100; if (!zone || !dens) return keep;
+  const zone = o.mobZone != null ? o.mobZone : genMobZone(); if (!zone || o.mobs === 0) return keep;
   const pool = BESTIARY.filter(e => String(e.zone) === zone && e.tier !== 'NPC' && !/Boss/.test(e.tier)); if (!pool.length) return keep;
-  const R = genRng(L.seed + '|mobs|' + zone + '|' + dens), taken = new Set(), fl = (x, y) => L.cell[y * L.cols + x] === 1;
-  const rolls = L.big ? L.rooms.map(() => R() < dens) : []; if (L.big && !rolls.some((v, i) => v && i)) rolls[L.rooms.length - 1] = true; // v.0535: an arena with Monsters above 0 always has a fight in it
-  L.rooms.forEach((r, i) => {
-    if (i === 0 || i === L.safeRoom || !(L.big ? rolls[i] : R() < dens)) return;
-    const free = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y) && !taken.has(x + ',' + y) && !(L.special && L.special.has(`${x},${y}`)) && (state.fog.water || {})[CK(x, y)] !== 'deep') free.push([x, y]);
-    if (!free.length) return;
-    const e = pool[Math.floor(R() * pool.length)], n = Math.max(1, Math.min(free.length, 1 + Math.floor(R() * Math.min(3, Math.max(1, free.length / 8)))));
-    for (let k = 0; k < n; k++) { const [x, y] = free.splice(Math.floor(R() * free.length), 1)[0]; taken.add(x + ',' + y);
-      const before = state.tokens.length; spawnFromBestiary(e, 1); const t = state.tokens[state.tokens.length - 1]; if (state.tokens.length === before || !t) continue;
-      t.x = x; t.y = y; t.genMob = true; t.unaware = true; }
-  });
+  /* v.0549 (GM: "every room should include a number of enemies equal to crawlers +- 1"): one kind of Mob per room, as many as there are
+     crawlers on the board, one more or one fewer. The room the crawlers start in stays clear (⚔️ Ambush start puts one or two extra
+     ones there); an Arena, or the second of Two big rooms, is one room and gets one group. Nobody is made on top of a prop, a chest or
+     another Mob, or in deep water, and a kind too big for what's left of the room makes way for a smaller one. */
+  const R = genRng(L.seed + '|mobs|' + zone), crew = genCrew(), K = (x, y) => x + ',' + y, taken = new Set(), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1, size = e => (e.sizeClass || 4) <= 4 ? 1 : e.sizeClass === 5 ? 2 : e.sizeClass === 6 ? 3 : 4;
+  (state.objects || []).forEach(q => { if (!q.trap && !q.flat) objCells(q).forEach(c => taken.add(K(...c))); }); state.tokens.filter(t => t.kind === 'crawler' && inScene(t)).forEach(t => taken.add(K(t.x, t.y)));
+  const cellsOf = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y)) out.push([x, y]); return out; }, foot = (x, y, n) => { const out = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) out.push([x + i, y + j]); return out; };
+  const S = state.tokens.filter(t => t.kind === 'crawler' && inScene(t)).map(t => [t.x + .5, t.y + .5]), W = sightWalls(), away = L.big ? null : (x, y) => S.some(([a, b]) => clearSight(a, b, x + .5, y + .5, W)); // squares in view of where the crawlers stand are used last, so a new map doesn't open with a fight through a doorway
+  const group = (cells, n, amb) => {
+    const own = new Set(cells.map(c => K(...c))), ok = c => own.has(K(...c)) && !taken.has(K(...c)) && !(L.special && L.special.has(K(...c))) && (state.fog.water || {})[CK(...c)] !== 'deep';
+    const parts = away ? [cells.filter(c => !away(...c)), cells.filter(c => away(...c))] : [cells];
+    const place = s => { const spots = [], mine = new Set(); for (const part of parts) { const left = part.slice(); while (left.length && spots.length < n) { const [x, y] = left.splice(Math.floor(R() * left.length), 1)[0], f = foot(x, y, s); if (f.every(c => ok(c) && !mine.has(K(...c)))) { f.forEach(c => mine.add(K(...c))); spots.push([x, y]); } } } return spots; };
+    let e = pool[Math.floor(R() * pool.length)], spots = place(size(e)); for (let k = 0; k < 8 && spots.length < n; k++) { const e2 = pool[Math.floor(R() * pool.length)], s2 = place(size(e2)); if (s2.length > spots.length) { e = e2; spots = s2; } }
+    if (spots.length < n) for (const e2 of pool.slice().sort((a, b) => size(a) - size(b))) { const s2 = place(size(e2)); if (s2.length > spots.length) { e = e2; spots = s2; } if (spots.length >= n) break; }
+    for (const [x, y] of spots) { foot(x, y, size(e)).forEach(c => taken.add(K(...c))); const before = state.tokens.length; spawnFromBestiary(e, 1); const t = state.tokens[state.tokens.length - 1]; if (state.tokens.length === before || !t) continue;
+      t.x = x; t.y = y; t.genMob = true; t.unaware = true; if (amb) t.genAmb = true; }
+  };
+  const count = () => Math.max(1, crew - 1 + Math.floor(R() * 3));
+  if (L.big) group(L.rooms.slice(1).flatMap(cellsOf), count()); else {
+    let list = L.rooms.map((r, i) => i).filter(i => i && i !== L.safeRoom); const most = Math.max(1, num(o.rooms, 8) - 1); // caves have no rooms, only 20-odd stretches of open cave: the Rooms slider says how many of those get a group
+    if (L.layout === 'caves' && list.length > most) list = list.filter((v, k) => Math.floor(k * most / list.length) !== Math.floor((k - 1) * most / list.length));
+    list.forEach(i => group(cellsOf(L.rooms[i]), count())); }
+  if (o.ambush) group(cellsOf(L.rooms[0]), crew > 3 ? 2 : 1, true);
   return keep;
 }
 /* v.0446 (GM request): proper start spots in the entrance room: open floor nearest the room's middle (never a set piece,
@@ -680,6 +702,7 @@ function genSpread(L) {
   }
 }
 function genFurnish(L, o) { // treasure chests, hidden traps and wall torches, from the same seed
+  o = genFull(o); const torches = o.torches == null ? clamp(Math.round(L.rooms.length * .75), 2, 14) : num(o.torches); // v.0549
   const R = genRng(L.seed + '|stuff'), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
   const used = new Set(L.special ? [...L.special.keys()] : []), pickIn = r => { for (let k = 0; k < 30; k++) { const x = ri(r.x, r.x + r.w - 1), y = ri(r.y, r.y + r.h - 1), key = x + ',' + y; if (fl(x, y) && !used.has(key)) { used.add(key); return [x, y]; } } return null; };
   const later = L.rooms.slice(1); if (!later.length) return;
@@ -758,7 +781,7 @@ function genFurnish(L, o) { // treasure chests, hidden traps and wall torches, f
       const half = Math.abs(ux) * (x1 - x0) / 2 + Math.abs(uy) * (y1 - y0) / 2, hx = fx0 - ux * half, hy = fy0 - uy * half; hd = rot(ax + (hx - ax) * S, ay + (hy - ay) * S, k).map((v, i) => +(v + (i ? y : x)).toFixed(3)); }
     state.lights.push({ id: 'gen' + uid(), x: x + px, y: y + py, r, color: '#ffb057', name: kind === 'stand' ? 'Brazier' : 'Torch', fx: 'flicker', ...(art ? { sprite: { dir: LA.dir, f: art.file, fl: art.flame || null, x, y, k, s: S, a: [ax, ay], ...(hd ? { h: hd } : {}) } } : {}) });
     used.add(x + ',' + y); };
-  for (let i = 0; i < num(o.torches); i++) {
+  for (let i = 0; i < torches; i++) {
     const roll = R();
     /* v.0443 (GM request): only the four wall torches from the GM's newest torch row are used (the fire basket's angle was
        wrong, and the older corner torches, braziers and candle/bowl pieces are retired): a corner spot gets a wall torch on
@@ -791,9 +814,9 @@ function genApply(o) {
         crew.forEach((t, i) => { const p = spots[i]; if (p) { t.x = p[0]; t.y = p[1]; } });
         // Mobs never start in the entrance room unless the ⚔️ Ambush start option is on (then one or two wait in its far corner)
         mobs.splice(0, mobs.length, ...genPopulate(L, o, mobs)); // v.0447: fresh Mobs from the chosen neighborhood (hand-placed ones stay)
-        const ambush = !!o.ambush, amb = [...mobs, ...state.tokens.filter(t => t.genMob && !t.dead)], inEntrance = ambush ? Math.min(amb.length, amb.length > 3 ? 2 : 1) : 0;
+        const ambush = !!o.ambush, made = state.tokens.filter(t => t.genAmb && !t.dead), amb = made.length ? made : mobs.slice(), inEntrance = ambush ? Math.min(amb.length, made.length || (amb.length > 3 ? 2 : 1)) : 0; // v.0549: extra Mobs for the ambush, so no room comes up short
         amb.slice(0, inEntrance).forEach((m, i) => { const all = genStartSpots(L, L.rooms[0], 99).filter(p => !spots.slice(0, crew.length).some(q => q[0] === p[0] && q[1] === p[1])); const p = all[all.length - 1 - i]; if (p) { m.x = p[0]; m.y = p[1]; } });
-        mobs.splice(0, Math.min(inEntrance, mobs.length));
+        if (!made.length) mobs.splice(0, Math.min(inEntrance, mobs.length));
         const far = L.rooms.slice(1).sort((a, b) => ((b.cx - L.rooms[0].cx) ** 2 + (b.cy - L.rooms[0].cy) ** 2) - ((a.cx - L.rooms[0].cx) ** 2 + (a.cy - L.rooms[0].cy) ** 2));
         mobs.forEach((m, i) => { if (!far.length) return; const r = far[i % far.length], spots = genFreeSpots(L, r, 1 + Math.floor(i / Math.max(1, far.length))), p = spots[spots.length - 1]; m.x = p[0]; m.y = p[1]; });
         genSpread(L); // v.0539
@@ -829,10 +852,9 @@ function genPanelHTML() {
   return `<div class="mt-bar mt-sub gen-ins gen-panel"><div class="genHead"><b>🎲 Generate a battle space</b><label class="genLbl">Layout <select class="mt-sel" data-gensel="layout">${GEN_LAYOUTS.map(([k, l]) => `<option value="${k}" ${genUI.layout === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><span class="mt-note">Same seed + same settings = the same map.</span><span class="grow"></span><button class="mt-btn" data-act="genMin" title="Fold the settings away">▴ Hide</button></div>
     <div class="genGrid">${GEN_SLIDERS.map(sl).join('')}</div>
     <div class="genFoot"><label class="genLbl">Biome <select class="mt-sel" data-gensel="theme">${Object.entries(GEN_THEMES).map(([k, t]) => `<option value="${k}" ${genUI.theme === k ? 'selected' : ''}${GEN_SHELVED(k) ? ' disabled' : ''}>${t.label}${GEN_SHELVED(k) ? ' (shelved)' : ''}</option>`).join('')}</select></label>
-      <label class="genLbl" title="Where the Monsters slider draws its Mobs from (the bestiary's neighborhoods). You can still drop Mobs by hand.">Mobs from <select class="mt-sel" data-gensel="mobZone">${genMobZones().map(([k, l]) => `<option value="${esc(k)}" ${genMobZone() === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-      <label class="genLbl">Corners <select class="mt-sel" data-gensel="corner">${[['posts', 'Posts'], ['bevel', 'Bevelled'], ['towers', 'Towers'], ['chamfer', 'Angled'], ['mixed', 'Mixed']].map(([k, l]) => `<option value="${k}" ${genUI.corner === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk" title="Some Mobs start in the entrance room with the crawlers (normally it's always clear)"><input type="checkbox" data-genchk="ambush" ${genUI.ambush ? 'checked' : ''}> ⚔️ Ambush start</label></div>
-    <div class="genFoot"><span class="genLbl" title="What the furnished rooms can be. Props sets how many rooms are furnished">🎭 Room themes</span><button class="mt-btn ${(genUI.themes || []).length ? '' : 'on'}" data-act="genRooms" data-id="" title="Any theme, mixed">Mix of all</button>${Object.entries(DRESS).map(([k, d]) => `<button class="mt-btn ${(genUI.themes || []).includes(k) ? 'on' : ''}" data-act="genRooms" data-id="${k}">${d.name}</button>`).join('')}</div>
+      <label class="genLbl" title="Every room but the first gets a group from this list: as many Mobs as there are crawlers, give or take one. Pick none for an empty map.">Mobs from <select class="mt-sel" data-gensel="mobZone">${genMobZones().map(([k, l]) => `<option value="${esc(k)}" ${genMobZone() === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
+      <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk" title="One or two extra Mobs start in the entrance room with the crawlers (normally it's always clear)"><input type="checkbox" data-genchk="ambush" ${genUI.ambush ? 'checked' : ''}> ⚔️ Ambush start</label></div>
+    <div class="genFoot"><span class="genLbl" title="What the rooms can be">🎭 Room themes</span><button class="mt-btn ${(genUI.themes || []).length ? '' : 'on'}" data-act="genRooms" data-id="" title="Any theme, mixed">Mix of all</button>${Object.entries(DRESS).map(([k, d]) => `<button class="mt-btn ${(genUI.themes || []).includes(k) ? 'on' : ''}" data-act="genRooms" data-id="${k}">${d.name}</button>`).join('')}</div>
     <div class="genFoot">
       <input class="mt-sel" data-genseed="1" value="${esc(genUI.seed)}" placeholder="seed" size="9" title="Same seed + same settings = the same map"><button class="mt-btn" data-act="genReseed" title="New random seed">🔀 New seed</button>
       <button class="mt-btn" data-act="genReset" title="Back to the default settings">↺ Defaults</button><span class="grow"></span><button class="mt-btn edit-go gen-go" data-act="genGo">🎲 Generate</button></div></div>`;

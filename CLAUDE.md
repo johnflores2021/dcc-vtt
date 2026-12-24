@@ -221,8 +221,8 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   (no HP/Mana rings) on the 2D board only: **3D figures and cards carry no Health tint (v.0538, GM: leave that for the side menus)**; the
   short red flash on a hit stays. The deck Health bar stays green until 2 or fewer slots, then red.
 - **GM toolbar:** collapsed to a single ✏️ Edit button; opening it starts Edit mode, Select always picked; closing goes live.
-  Edit opens on the 🎲 generator (sliders: width, height, rooms, room size, longest hallway, widest hallway, extra hallways, doors,
-  water, treasure chests, traps, props, torches, darkness, monsters; biome, Mobs from; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
+  Edit opens on the 🎲 generator (v.0549 sliders: width, height, rooms, room size, longest hallway,
+  water, treasure chests, traps, darkness; layout, biome, Mobs from, room themes; seed), which folds to a slim bar with 🔀 Reroll after generating. The hand-building tools
   (walls, doors, lights, props, fog and brushes) sit behind 🛠 Advanced edit. No Ruler or Fit buttons.
   The Edit bar has 📢 Publish, ✅ Done: go live, ↩ Discard and 🗑️ Clear canvas (v.0449: same as Blank canvas; Mobs go, crawlers stay).
   **While the GM edits, players can't do anything (v.0472, GM):** every deck/online request waits with a note (only claiming or
@@ -670,9 +670,18 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - Round puddles are out (v.0461, GM): puddles 1-5 of the Stone sheet (near-perfect circles) are marked `"kind": "round"` in
   `assets/tiles/stone/manifest.json` and never used; only the irregular ones (6-15) make pools. Re-cutting the sheet with
   `cut_puddles.py` writes them back as pools, so mark them again.
+- **Full rooms, a group in each (v.0549, GM: "lose some sliders", rooms "reasonably full of props in each space", "every room should include a number of
+  enemies equal to crawlers +- 1"):** the Props and Monsters sliders are gone, these are rules now. Every room is furnished to about 30% of its squares
+  (`dressFill`, each theme's `fill` list; never over 42%), the entrance too, with the start spots kept clear. Every room except the entrance (and a saferoom)
+  gets one kind of Mob, as many as there are crawlers on the board, one more or one fewer (`genPopulate`, `genCrew`; four if the board has no crawlers);
+  an Arena is one room, so one group. Mobs are put out of sight of the start spots where the room allows; ⚔️ Ambush start adds one or two extra in the
+  entrance. Caves: the Rooms slider is how many groups. Rooms are at least 5x5, so seeds from before v.0549 give different maps. Also gone: Odd room
+  shapes, Widest hallway, Extra hallways, Doors, Torches (now about 3 per 4 rooms), Corners (did nothing since v.0493), with their old defaults in
+  `GEN_FIXED`; Pools, Flooded rooms and Deep water are one Water slider (`genFull`). Notes elsewhere that name those sliders describe older versions.
+  3D: all props that don't move are joined into one shape per picture (`v25JoinProps`, `1593-props-one-shape.js`), so full rooms stay cheap to draw.
 - **Rooms laid out by purpose (v.0541, GM: not just randomly placed):** `src/js/map/1587-room-dressing.js` gives each room a purpose (`DRESS`: pillars in
-  rows, crypt, stores piled in corners, study, mess hall) and lays its props out to match; the **Props** slider (replaces Cover) is the share of rooms
-  dressed. A new kind of room is one more `DRESS` entry using `put(name, x, y, turn)`. Ways in stay clear and connected; chests go last, against a
+  rows, crypt, stores piled in corners, study, mess hall) and lays its props out to match; every room is
+  dressed (v.0549). A new kind of room is one more `DRESS` entry using `put(name, x, y, turn)`. Ways in stay clear and connected; chests go last, against a
   wall away from the ways in. `o.turn` (quarter turns) is how a prop faces in 3D; objects without it turn by their id.
   v.0546 (GM: rooms with themes and props): thirteen themes (machine room since v.0547), each a named `DRESS` entry (pillared hall, crypt, storeroom, library, dining hall, kitchen, alchemy
   lab, gambling den, war room, vault, ritual chamber, ransacked room). 🎭 Room themes in the generator picks which may appear (`o.themes`, none = all); a theme

@@ -14,7 +14,7 @@ scenario('Maps', 'Generated battle space: everything connects, walls fit, same s
   const a = T.crawler({ name: 'Carl', x: L.rooms[0].cx, y: L.rooms[0].cy }), far = L.rooms[L.rooms.length - 1], m = T.mob({ name: 'Goblin', x: far.cx, y: far.cy });
   let born = []; mutate(() => { genFurnish(L, o); born = state.objects.filter(x => x.trap).map(x => x.hidden); }); // looked at as they're made: the crawler may spot one right after
   const chests = state.objects.filter(x => x.name === 'Treasure Chest').length; T.check('4 treasure chests, nothing loose on the floor, 3 hidden traps, 5 torches', chests === 4 && !state.drops.length && born.length === 3 && born.every(Boolean) && state.lights.filter(l => l.name === 'Torch').length === 5, `${chests} chests, ${state.drops.length} loose, ${born.length} traps (${born.filter(Boolean).length} hidden), ${state.lights.filter(l => l.name === 'Torch').length} torches`);
-  T.check('nothing placed in the first room (where the party starts)', [...state.drops, ...state.objects].every(x => !(x.x >= L.rooms[0].x && x.x < L.rooms[0].x + L.rooms[0].w && x.y >= L.rooms[0].y && x.y < L.rooms[0].y + L.rooms[0].h)));
+  T.check('no trap or chest in the first room (where the party starts)', [...state.drops, ...state.objects.filter(x => x.trap || x.name === 'Treasure Chest')].every(x => !(x.x >= L.rooms[0].x && x.x < L.rooms[0].x + L.rooms[0].w && x.y >= L.rooms[0].y && x.y < L.rooms[0].y + L.rooms[0].h)));
   const W = genLayout({ ...o, w: 50, h: 36, rooms: 18, hallW: 2 }); T.check('a big map with wide hallways builds', W.cols === 50 && W.rooms.length >= 10, `${W.cols}×${W.rows}, ${W.rooms.length} rooms`);
   T.check("rooms apart can't see each other through the rock", !losOK(a, m) || Math.abs(a.x - m.x) + Math.abs(a.y - m.y) < 6);
 });
@@ -79,10 +79,10 @@ scenario('Maps', 'The crawlers start in a proper entrance room', 'Every generate
     T.check(`${seed}: 6 start spots on open floor in it, none on a set piece`, sp.length === 6 && sp.every(inR) && sp.every(([x, y]) => !(L.special && L.special.has(`${x},${y}`))), JSON.stringify(sp));
   }
 });
-/* ---------- v.0447 (GM request): Monsters slider and a neighborhood to draw Mobs from ---------- */
-scenario('Maps', 'Monsters: Mobs from a neighborhood fill the rooms', 'Monsters at 70% from the First Floor list: about that share of rooms get a group of 1-3 Mobs of one kind, never in the entrance or the saferoom, never Bosses. Generating again swaps the made Mobs; a Mob you dropped by hand stays.', async T => {
+/* ---------- v.0447 (GM request): a neighborhood to draw Mobs from (v.0549: every room) ---------- */
+scenario('Maps', 'Mobs from a neighborhood fill the rooms', 'From the First Floor list, every room gets a group of one kind of Mob, never in the entrance or the saferoom, never Bosses. Generating again swaps the made Mobs; a Mob you dropped by hand stays.', async T => {
   const zone = genMobZone(); T.check('the default list is the First Floor Mobs (or your neighborhood)', !!zone && !/Boss/i.test(zone), zone);
-  const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed: 'carl', theme: 'stone', layout: 'dungeon', safe: true, stairs: true, mobs: 70, mobZone: zone }, L = genLayout(o);
+  const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed: 'carl', theme: 'stone', layout: 'dungeon', safe: true, stairs: true, mobZone: zone }, L = genLayout(o);
   T.board({ cols: L.cols, rows: L.rows }); const mine = T.mob({ name: 'Hand-placed Goblin', x: 1, y: 1 });
   const inRoom = (t, r) => t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h;
   let kept; mutate(() => { state.walls = genWalls(L); genFurnish(L, o); kept = genPopulate(L, o, [mine]); }); T.show();
@@ -95,7 +95,7 @@ scenario('Maps', 'Monsters: Mobs from a neighborhood fill the rooms', 'Monsters 
   const first = made.map(t => t.x + ',' + t.y).join(' ');
   mutate(() => { kept = genPopulate(L, o, [mine]); });
   T.check('generating again swaps them (same seed, same places), and the hand-placed Mob stays', state.tokens.filter(t => t.genMob).map(t => t.x + ',' + t.y).join(' ') === first && state.tokens.includes(mine) && kept.includes(mine));
-  mutate(() => { genPopulate(L, { ...o, mobs: 0 }, [mine]); }); T.check('Monsters 0%: no made Mobs', !state.tokens.some(t => t.genMob));
+  mutate(() => { genPopulate(L, { ...o, mobs: 0 }, [mine]); }); T.check('switched off: no made Mobs', !state.tokens.some(t => t.genMob));
 });
 /* ---------- v.0448 (GM request): a blank canvas clears the Mobs too ---------- */
 scenario('Maps', 'Blank canvas clears the Mobs too', 'The GM wipes the battle map with 🗑️ Blank canvas: walls, lights and the Goblins go; Testy stays.', async T => {
@@ -115,7 +115,7 @@ scenario('Maps', 'A new map washes the blood away', 'There’s blood on the floo
 });
 scenario('Maps', 'A generated map is fogged when it goes live', 'Fog of war is off on a fresh board. Generating a map in ✏️ Edit and going live turns it on and resets it, so Testy only sees his own start room, not the torches and Mobs across the map.', async T => {
   T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); mutate(() => { state.fog.on = false; state.fog.explored = []; }); T.show();
-  editStart(); await genApply({ ...genUI, seed: 'foggy', mobs: 40, torches: 14, dark: 100 }); await T.wait(2500);
+  editStart(); await genApply({ ...genUI, seed: 'foggy', torches: 14, dark: 100 }); await T.wait(2500);
   mutate(() => editPublish(true)); await T.wait(300);
   const seen = litCells(), rooms = state.map.cols * state.map.rows;
   T.check('fog of war is on', !!state.fog.on);
@@ -135,7 +135,7 @@ scenario('Maps', 'Any water slider above 0 gives water', 'Pools, Flooded rooms a
 /* ---------- v.0535 (GM request): battle arenas and rooms that connect directly ---------- */
 scenario('Maps', 'Battle arena: one big room, crawlers at one end, Mobs at the other', 'Layout → Arena makes a single room as big as the board. The crawlers start together at one end, that end stays clear, and there is always at least one Mob further in.', async T => {
   T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); T.show();
-  await genApply({ ...genUI, layout: 'arena', seed: 'arena', w: 28, h: 18, shapes: 0, mobs: 10, traps: 0, mobZone: undefined }); await T.wait(2500);
+  await genApply({ ...genUI, layout: 'arena', seed: 'arena', w: 28, h: 18, shapes: 0, traps: 0, mobZone: undefined }); await T.wait(2500);
   const L = genLayout({ ...genUI, layout: 'arena', seed: 'arena', w: 28, h: 18, shapes: 0 }), floor = L.cell.reduce((a, v) => a + v, 0), S = L.rooms[0], inS = t => t.x >= S.x && t.x < S.x + S.w && t.y >= S.y && t.y < S.y + S.h;
   const c = state.tokens.find(t => t.name === 'Testy'), mobs = state.tokens.filter(t => t.kind === 'mob' && t.genMob && !t.dead);
   T.check('one open room fills the board', floor === 26 * 16, floor + ' floor squares');
@@ -169,7 +169,7 @@ scenario('Maps', '3D roofs stay on when a token stands in the rock', 'Mobs and c
 });
 /* ---------- v.0539 (GM): coffins, and nothing overlaps ---------- */
 scenario('Maps', 'Generated maps: no Mob stands on a prop, chest or another Mob', 'A small arena packed with crates, coffins, chests and Mobs. Every one of them gets its own square.', async T => {
-  T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); T.show(); await genApply({ ...genUI, layout: 'arena', seed: 'crowd', w: 20, h: 14, shapes: 0, mobs: 100, props: 100, boxes: 6, traps: 0 }); await T.wait(2500);
+  T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); T.show(); await genApply({ ...genUI, layout: 'arena', seed: 'crowd', w: 20, h: 14, shapes: 0, boxes: 6, traps: 0 }); await T.wait(2500);
   const at = {}; const add = (x, y, n) => { (at[x + ',' + y] = at[x + ',' + y] || []).push(n); }; state.objects.filter(o => !o.flat).forEach(o => objCells(o).forEach(c => add(...c, o.name)));
   state.tokens.filter(t => !t.dead && inScene(t)).forEach(t => { const n = Math.max(1, Math.ceil(num(t.size, 1))); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) add(t.x + i, t.y + j, t.name); });
   const bad = Object.values(at).filter(v => v.length > 1); T.check('plenty on the board', Object.keys(at).length > 30, Object.keys(at).length + ' squares used'); T.check('nothing shares a square', !bad.length, bad.map(v => v.join(' + ')).join('; ') || 'all clear');
@@ -252,4 +252,16 @@ scenario('Maps', 'Alcoves, bars and breaches are built into the walls', 'Every s
   try { if (!V25.T) await v25Load(); } catch (e) {} if (!V25.T) return; // no 3D here (the app opened as a plain file): the pictures' measurements are all there is to check
   for (const k of ['alcove', 'bars', 'breach', 'rings']) { const out = {}; v25ReliefFace(k, { c: [0, 0], r: [1, 0], n: [0, 1] }, out); const P = out[k], z = [], x = [], y = []; for (let i = 0; i < P.p.length; i += 3) { x.push(P.p[i]); y.push(P.p[i + 1]); z.push(P.p[i + 2]); }
     const lo = Math.min(...z), hi = Math.max(...z); T.check(`${k}: ${Math.round(-lo * 60)} inches deep, ${Math.round(hi * 60)} inches out`, lo >= -0.45 && hi <= 0.4 && (k === 'rings' || lo < -0.2) && Math.min(...x) >= -0.51 && Math.max(...x) <= 0.51 && Math.min(...y) >= -0.02 && Math.max(...y) <= 1.01 && !P.p.some(Number.isNaN)); }
+});
+
+/* ---------- v.0549 (GM): full rooms, and as many Mobs as crawlers ---------- */
+scenario('Maps', 'Every room is furnished and holds as many Mobs as crawlers, give or take one', 'Three crawlers on a new map. Every room has props over about a third of its floor, and two to four Mobs of one kind. The room the crawlers start in is furnished too, but has no Mobs and nothing on the start spots.', async T => {
+  const zone = genMobZone(), n = 3; let show = null;
+  for (const [layout, seed, x] of [['dungeon', 'full1', {}], ['dungeon', 'full2', { hallLen: 1, rooms: 12 }], ['dungeon', 'full3', { roomMax: 5 }], ['arena', 'full4', { w: 24, h: 16 }], ['halls', 'full5', {}]]) {
+    const o = { ...Object.fromEntries(GEN_SLIDERS.map(q => [q[0], q[5]])), seed, theme: 'stone', layout, stairs: true, mobZone: zone, ...x }, L = genLayout(o), S = L.rooms[0], fl = (a, b) => L.cell[b * L.cols + a] === 1, spots = genStartSpots(L, S, 6);
+    T.board({ cols: L.cols, rows: L.rows }); for (let i = 0; i < n; i++) T.crawler({ name: 'Testy ' + (i + 1), x: spots[i][0], y: spots[i][1] }); mutate(() => { state.map.gen = { sig: 0 }; state.walls = genWalls(L); genFurnish(L, o); genPopulate(L, o, []); }); T.show(); await T.wait(600);
+    const inR = r => (a, b) => a >= r.x && a < r.x + r.w && b >= r.y && b < r.y + r.h, size = t => Math.max(1, num(t.size, 1)), made = state.tokens.filter(t => t.genMob), props = state.objects.filter(q => !q.flat && !q.trap), at = new Set(props.flatMap(q => objCells(q).map(c => c.join())));
+    const groups = L.big ? [L.rooms.slice(1)] : L.rooms.slice(1).map(r => [r]), has = groups.map(g => made.filter(m => g.some(r => inR(r)(m.x, m.y)))); T.check(`${layout} ${seed}: ${groups.length} room(s), ${n - 1} to ${n + 1} Mobs in each`, has.every(g => g.length >= n - 1 && g.length <= n + 1), has.map(g => g.length).join(', ')); T.check(`${seed}: one kind to a room`, has.every(g => new Set(g.map(m => m.type + m.src.page + m.size + m.hbSlots)).size === 1));
+    const cover = L.rooms.map(r => { let f = 0, u = 0; for (let b = r.y; b < r.y + r.h; b++) for (let a = r.x; a < r.x + r.w; a++) if (fl(a, b)) { f++; if (at.has(a + ',' + b)) u++; } return Math.round(u / f * 100); }); T.check(`${seed}: every room is furnished, none is crammed`, cover.every(c => c >= 15 && c <= 45), cover.join('%, ') + '%');
+    T.check(`${seed}: start room has no Mobs, start spots are clear`, !made.some(m => inR(S)(m.x, m.y)) && !spots.some(c => at.has(c.join()))); T.check(`${seed}: no Mob on a prop`, !made.some(m => { for (let j = 0; j < size(m); j++) for (let i = 0; i < size(m); i++) if (at.has((m.x + i) + ',' + (m.y + j))) return true; return false; })); }
 });
