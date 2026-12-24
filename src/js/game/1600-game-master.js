@@ -1,0 +1,140 @@
+/* ---------- v.0564 (GM: "a fully playable experience that could be done by 1 person"; "scale the game to the number of players"): 🎮 the hidden game master ----------
+   Runs only in the game's unseen frame (#engine-ID). It is the GM screen with nobody at it: the same state, rules, Mob AI and 🤖 Auto. What a person did is done here:
+   • lays out each area of the run (GAME_RUN), puts the exit, chests and people in it, and moves the party on when they take the exit
+   • skips fight Setup, ends a fight once no Mob is left in it (then the crawlers walk freely again), and hands out the loot
+   • roguelite (GM: "i'd like to make this a roguelite game"): new maps every run, and when everybody is dead the run is over for good. What stays is Fame, spent between runs on GAME_PERKS
+   • saves as you go, so Continue picks up a run that was only closed
+   Every room's group of Mobs already follows the number of crawlers (genPopulate, one more or one fewer), and so do a Boss's Actions; `threat` adds Mobs on later laps.
+   Table rules used as they are: +1 Level for a Neighborhood Boss and for a quest (p. 169), Skill Advancement when resting in a saferoom, loot boxes open only in a saferoom. */
+const GAME_ZONE = 'Neighborhood: Bogbricks'; // the first neighborhood: every Mob in it has the GM's own art
+const GAME_RUN = [
+  { k: 'dungeon', name: 'The Bogbricks', sub: 'Alleys of damp brick', goal: 'Find a saferoom', exit: ['Saferoom door', 'Go in'], gen: { w: 30, h: 24, rooms: 5, roomMax: 8, hallLen: 3, water: 20, boxes: 1, traps: 0 } },
+  { k: 'safe', name: 'The Leaky Mug', sub: 'Saferoom', goal: 'Rest, trade, open your boxes', exit: ['Back door', 'Head deeper'], gen: { w: 16, h: 12, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', themes: ['mess'] } },
+  { k: 'dungeon', name: 'The Lower Bogbricks', sub: 'It smells worse down here', goal: 'Find the Boss', exit: ['Rusted gate', 'Face the Boss'], gen: { w: 36, h: 28, rooms: 7, roomMax: 9, hallLen: 3, water: 35, boxes: 2, traps: 2 } },
+  { k: 'boss', name: 'The Drum Pit', sub: 'Neighborhood Boss', goal: 'Beat the Boss', exit: ['Stairs down', 'Take the stairs'], gen: { w: 20, h: 18, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena' } } ];
+const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and where in the room (share of its width and height)
+  { npc: 'guide', name: 'Marlo', at: [0.28, 0.3], figure: { sex: 'male', head: 4, skin: 2, hair: 0, beard: 5, hc: 7, top: 4, tc: 0, bottom: 3, bc: 0, shoes: 2 } },
+  { npc: 'shop', name: 'Pinch', at: [0.72, 0.3], figure: { sex: 'female', head: 3, skin: 3, hair: 4, beard: 0, hc: 0, top: 3, tc: 0, bottom: 2, bc: 0, shoes: 3 } },
+  { npc: 'quest', name: 'Old Greta', at: [0.5, 0.72], figure: { sex: 'female', head: 4, skin: 1, hair: 3, beard: 0, hc: 6, top: 2, tc: 8, bottom: 1, bc: 0, shoes: 1 } } ];
+/* v.0564 (GM: roguelite): what a run leaves behind. Fame is paid when a run ends (5 a Mob, 20 an area, 100 a Boss) and buys these for every crawler after it. Claude's first list and numbers. */
+const GAME_PERKS = { health: ['❤️', 'Tougher', '+2 Health Bar slots', 60, 5], potion: ['🧪', 'Well stocked', '+1 Healing Potion to start', 40, 3], gold: ['🪙', 'Savings', '+20 gold to start', 30, 5], box: ['🎁', 'Welcome gift', 'Start with a loot box', 80, 2] }; // [icon, name, what it does, cost (times the next level), most levels]
+const gameMeta = () => { let m = null; try { m = JSON.parse(localStorage.getItem('meta') || 'null'); } catch (e) {} return { fame: 0, runs: 0, best: 0, perks: {}, ...(m || {}) }; }, gamePerk = k => clamp(num(gameMeta().perks[k]), 0, GAME_PERKS[k][4]), gamePerkCost = k => gamePerk(k) >= GAME_PERKS[k][4] ? 0 : GAME_PERKS[k][3] * (gamePerk(k) + 1);
+const gameDeep = g => num(g.lap) * 3 + num(g.area), gameFame = g => num(g.kills) * 5 + gameDeep(g) * 20 + num(g.bosses) * 100;
+const GM = { busy: false, L: null, cp: null, quiet: 0 };
+const gameCrew = () => state.tokens.filter(t => t.kind === 'crawler');
+if (GAME === 'engine') {
+  { const i = BESTIARY.findIndex(e => e.zone === GAME_ZONE && e.name === 'Gnawtria'); if (i >= 0) BESTIARY.splice(i, 1); } // no art of its own yet, so it stays out of the game
+  window.confirm = () => true; window.alert = () => {}; // nobody is here to answer
+  openModal = function () {}; v25Follow = function () {}; v25Set = async function () {}; // never drawn in 3D: the player's screen does that
+  editFreeze = function () {}; setupEditEnter = function () {}; // Setup is skipped, so the player's screen is never held back for it
+  swapScene = (orig => function (to) { if (to === 'combat') return orig.apply(this, arguments); })(swapScene); // ending a fight used to go back to the Explore map: the game stays where it is
+  noticedFight = (orig => function () { return GM.busy ? false : orig.apply(this, arguments); })(noticedFight);
+  tidy = (orig => function () { // a quest kill counts when the Mob goes down
+    const r = orig.apply(this, arguments), g = state.game; if (!g) return r;
+    for (const m of state.tokens) if (m.kind === 'mob' && m.dead && !m.gameCounted) { m.gameCounted = 1; g.kills = num(g.kills) + 1; (g.pot = g.pot || []).push({ id: m.id, x: Math.round(m.x), y: Math.round(m.y) }); const q = g.quest; if (q && q.on && !q.done && m.name === q.mob) { q.have++; if (q.have >= q.need) { q.done = true; log(`📜 Quest done: ${q.name}. Go back to a saferoom to collect.`); } } }
+    return r;
+  })(tidy);
+}
+const gameTorch = t => { if (!t.dead && !(t.buffs || []).some(b => b.light)) (t.buffs = t.buffs || []).push({ name: 'Lit torch', mods: {}, light: 20 }); }; // the dungeon is dark and this is a game to look at: everybody always carries a light (bright 20 ft, dim 20 more)
+/* v.0564, Claude's numbers: the table's fights are built for a party of four. Alone you take every hit, so a small party gets more Health Bar slots (1 crawler 20, 2 have 15, 3 have 13, 4 or more the
+   usual 10) and everybody catches their breath after a fight (half of what's missing comes back). */
+const gameSlotsFor = n => 10 + Math.round(10 / Math.max(1, n)) * (n < 4 ? 1 : 0);
+const gameWait = ms => new Promise(r => setTimeout(r, ms));
+function gameSpot(x, y) { // the nearest open floor to a place: no wall, prop, person or Mob on it
+  const L = GM.L, bad = new Set(); (state.objects || []).forEach(o => { if (!o.flat) objCells(o).forEach(c => bad.add(c.join())); }); state.tokens.forEach(t => { if (!t.dead) for (let j = 0; j < num(t.size, 1); j++) for (let i = 0; i < num(t.size, 1); i++) bad.add((t.x + i) + ',' + (t.y + j)); }); state.game.things.forEach(t => bad.add(t.x + ',' + t.y));
+  let best = null; for (let j = 0; j < L.rows; j++) for (let i = 0; i < L.cols; i++) { if (L.cell[j * L.cols + i] !== 1 || bad.has(i + ',' + j) || (state.fog.water || {})[CK(i, j)]) continue; const d = (i - x) ** 2 + (j - y) ** 2; if (!best || d < best.d) best = { x: i, y: j, d }; }
+  return best || { x: Math.round(x), y: Math.round(y) };
+}
+const gameThing = (k, x, y, o = {}) => { const p = gameSpot(x, y), t = { id: uid(), k, x: p.x, y: p.y, ...o }; state.game.things.push(t); return t; };
+async function gameArea(i) { // lay out area i of the run and put everybody in it
+  if (GM.busy) return; GM.busy = true; const A = GAME_RUN[i], g = state.game;
+  mutate(() => { g.status = 'loading'; g.area = i; g.name = A.name; g.sub = A.sub; g.kind = A.k; g.goal = A.goal; g.things = []; g.pot = []; if (state.combat.active) { state.combat.active = false; } delete state.combat.quiet; state.roll = null; state.rollQueue = []; state.decls = []; state.pending = []; state.drops = []; state.shops = [];
+    state.tokens = gameCrew(); gameCrew().forEach(t => { t.scene = 'combat'; delete t.sneak; delete t.walking; if (t.dying != null) { delete t.dying; t.hb = Math.max(1, t.hb); } }); });
+  const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: A.k === 'dungeon' ? GAME_ZONE : '', ...(A.k === 'dungeon' ? {} : { mobs: 0 }), ...A.gen };
+  GM.L = await genApply(o); for (let k = 0; k < 200 && (state.map.gen || {}).seed !== seed; k++) await gameWait(50); await gameWait(60);
+  mutate(() => {
+    genSetDark(A.k === 'safe' ? 0 : 100); const L = GM.L, c = num(L.cols), r = num(L.rows), crew = gameCrew(); state.objects = state.objects.filter(x => x.name !== 'Stairwell down');
+    for (const ch of state.objects.filter(x => x.name === 'Treasure Chest')) { const p = gameThing('chest', num(ch.x), num(ch.y), { name: 'Treasure Chest', obj: ch.id }); p.x = Math.floor(num(ch.x)); p.y = Math.floor(num(ch.y)); }
+    if (A.k === 'dungeon') { const s = L.stairsAt || [c - 3, r - 3]; gameThing('exit', s[0], s[1], { name: A.exit[0], label: A.exit[1] }); for (let n = 0; n < num(g.lap) * 2; n++) gameReinforce(L); }
+    if (A.k === 'safe') {
+      state.safe = []; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) if (L.cell[y * c + x] === 1) state.safe.push(CK(x, y));
+      for (const p of GAME_PEOPLE) gameThing('npc', c * p.at[0], r * p.at[1], { npc: p.npc, name: p.name, figure: p.figure }); gameThing('exit', c * 0.93, r * 0.5, { name: A.exit[0], label: A.exit[1] });
+      crew.forEach((t, n) => { const p = gameSpot(c * 0.12, r * 0.5 + n); t.x = p.x; t.y = p.y; }); gameShop();
+    }
+    if (A.k === 'boss') {
+      crew.forEach((t, n) => { const p = gameSpot(c * 0.12, r * 0.5 + n); t.x = p.x; t.y = p.y; }); const e = BESTIARY.find(x => x.zone === GAME_ZONE && /Boss/.test(x.tier)); spawnFromBestiary(e, 1); const b = state.tokens[state.tokens.length - 1], p = gameSpot(c * 0.8, r * 0.5); b.x = p.x; b.y = p.y; b.scene = 'combat'; g.boss = b.id;
+    }
+    state.fog.on = A.k !== 'safe'; state.fog.explored = []; crew.forEach(t => { t.actions = actionsMax(t); gameTorch(t); }); g.status = 'play'; g.at = Date.now(); state.autoPhases = true;
+  });
+  broadcast({ t: 'map', img: mapImage }); GM.cp = JSON.stringify(state); try { localStorage.setItem('checkpoint', GM.cp); } catch (e) {} saveMap(); GM.busy = false;
+}
+function gameReinforce(L) { // later laps: one more Mob beside a group that's already there
+  const ms = state.tokens.filter(t => t.kind === 'mob' && !t.dead); if (!ms.length) return; const m = ms[Math.floor(Math.random() * ms.length)], e = BESTIARY.find(x => x.zone === GAME_ZONE && x.name === m.name); if (!e) return; spawnFromBestiary(e, 1); const t = state.tokens[state.tokens.length - 1], p = gameSpot(m.x, m.y); Object.assign(t, { x: p.x, y: p.y, scene: 'combat', genMob: true, unaware: true });
+}
+function gameShop() {
+  const f = potion('Healing Potion', 'Heals 5 Health Bar slots.'), m = potion('Mana Potion', 'Full Mana restore.'), S = [], add = (x, price, qty = 1) => S.push({ id: uid(), name: x.name, notes: x.notes || '', price, qty, consumable: !!x.consumable, slot: x.slot || 'none', mods: x.mods, ...(x.armor ? { armor: x.armor, dye: x.dye } : {}) });
+  add(f, 12, 4); add(m, 12, 2); for (let k = 0; k < 4; k++) add(gameArmor(), 30 + Math.floor(Math.random() * 4) * 5); state.shops = [{ id: uid(), name: 'Pinch’s Odds & Ends', open: true, stock: S }];
+}
+/* v.0564: the random armor of v.0563 in real loot: any piece, material and colour, +1 DR as the book's "piece of armor" from a Bronze box (p. 216), whatever it's made of */
+function gameArmor() { const pk = a => a[Math.floor(Math.random() * a.length)], k = pk(Object.keys(ARMOR_NAMES)), s = Math.floor(Math.random() * 6), c = Math.floor(Math.random() * ARMOR_DYES.length); return { name: (c ? ARMOR_DYES[c][0] + ' ' : '') + RANDOM_ARMOR[k][s], slot: ARMOR_SLOTS[s], armor: k, dye: String(c), mods: { dr: 1 }, notes: '+1 Damage Resistance.' }; }
+function gameBox(t, tier, o = {}) { // a sealed box in the pack, opened in a saferoom
+  const b = rollLootBox(tier, t, o); b.items = b.items.map(i => /^(Random|Cheap) (Helmet|Chest Plate|Arm Guards|Shin Guards|Boots)$/.test(i.name) ? gameArmor() : i).filter(i => !/GM decides|Bicycle|Hang glider|Canoe/.test(`${i.name} ${i.notes || ''}`)); if (o.armor || !b.items.length) b.items.push(gameArmor());
+  t.inventory.push(normItem({ id: uid(), name: b.name, slot: 'none', notes: 'Open it in a saferoom.', lootBox: b })); log(`🎁 ${t.name} earns a ${b.name}.`); return b;
+}
+function gameLoot() { // the fight is over: gold and junk shared out, and a box for the work
+  const g = state.game, dead = g.pot || [], crew = gameCrew().filter(t => !t.dead); // counted as they fall: bodies are cleared away before the fight is over if (!dead.length || !crew.length) return;
+  const got = { gold: 0, junk: 0, boxes: 0 }; for (const m of dead) { const to = crew[Math.floor(Math.random() * crew.length)], gold = dN(1, 6) + 1, junk = dN(1, 4); to.gold = num(to.gold) + gold; to.junk = num(to.junk) + junk; got.gold += gold; got.junk += junk; if (m.id === g.boss) g.bosses = num(g.bosses) + 1; if (m.id === g.boss) for (const c of crew) { gameBox(c, 'bronze', { boss: true, armor: true }); gainLevels(c, 1, 'Neighborhood Boss killed'); got.boxes++; } }
+  if (!dead.some(m => m.id === g.boss)) for (const c of crew) if (Math.random() < 0.5) { gameBox(c, 'bronze', { armor: Math.random() < 0.6 }); got.boxes++; }
+  g.pot = []; g.won = { id: uid(), at: Date.now(), ...got, mobs: dead.length };
+  if (g.kind === 'boss' && dead.some(m => m.id === g.boss)) { const b = dead.find(m => m.id === g.boss); g.goal = 'Take the stairs'; const A = GAME_RUN[g.area]; gameThing('exit', b.x + 1, b.y, { name: A.exit[0], label: A.exit[1] }); }
+}
+function gameTick() { // what a person at the GM screen would keep an eye on
+  const g = state.game, c = state.combat; if (!g || GM.busy || g.status !== 'play') return; if (!state.autoPhases && gameCrew().some(t => !t.dead)) state.autoPhases = true;
+  const crew = gameCrew(); if (crew.length && crew.every(t => t.dead)) { mutate(() => { g.status = 'dead'; g.fame = gameFame(g); state.autoPhases = false; }); const m = gameMeta(); m.fame += g.fame; m.runs++; m.best = Math.max(m.best, gameDeep(g) + 1); try { localStorage.setItem('meta', JSON.stringify(m)); localStorage.removeItem('checkpoint'); } catch (e) {} GM.cp = null; sendAll(); return; }
+  if (c.active && c.setup) { act('nextStep'); return; }
+  if (c.active && c.step === 1 && !state.roll) for (const t of crew) if (!t.dead && t.dying == null && !isLocked(t) && !incomingFor(t).length) { act('lockToggle', t.id); break; } // nothing is coming at them, so there's nothing to react to
+  if (c.active && !fightingMobs().length && !state.roll && !(typeof dmgHolding === 'function' && dmgHolding()) && !state.tokens.some(t => t.walking)) { // nobody left in the fight: back to walking about
+    if (!GM.quiet) { GM.quiet = Date.now(); return; } if (Date.now() - GM.quiet < 900) return; GM.quiet = 0;
+    act('endCombat'); mutate(() => { crew.forEach(t => { t.actions = actionsMax(t); if (!t.dead && t.dying == null) t.hb += Math.ceil((t.hbSlots - t.hb) / 2); }); gameLoot(); }); return;
+  }
+  GM.quiet = 0;
+  if (!c.active && crew.some(t => t.dying != null && !t.dead) && Date.now() - num(GM.dieAt) > 6000) { GM.dieAt = Date.now(); mutate(() => { for (const t of crew) if (t.dying != null && !t.dead) { t.dying--; if (t.dying <= 0) { t.dead = true; log(`${t.name} has died.`); } } }); } // still Dying after the fight (p. 94): the countdown runs on
+}
+function gameNew(crew, m) { // a fresh run with these crawlers
+  GM.busy = false; mutate(() => {
+    state = normalize({ mode: 'combat' }); state.mode = 'combat'; state.floor = 1; state.tokens = []; state.game = { status: 'loading', run: uid(), lap: 0, area: 0, things: [], kills: 0, began: Date.now(), quest: null };
+    for (const w of crew) { const t = makeRandom(1, w.focus || 'melee'); t.name = String(w.name || '').trim().slice(0, 24) || t.name; t.figure = w.figure && dollName(w.figure) ? w.figure : dollNew('male'); t.art = 'none'; t.scene = 'combat'; t.gold = 25 + 20 * gamePerk('gold'); t.inventory.push(normItem({ id: uid(), name: 'Healing Potion', slot: 'none', consumable: true, qty: 2 + gamePerk('potion'), notes: 'Heals 5 Health Bar slots.' })); t.hbSlots = t.hb = gameSlotsFor(crew.length) + 2 * gamePerk('health'); for (let n = 0; n < gamePerk('box'); n++) gameBox(t, 'bronze', { armor: true }); gameSlots(t); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
+  });
+  return gameArea(0);
+}
+function gameSlots(t) { // what it can hold or use goes in hand and on the Hotlist, so a new player can just start
+  for (const i of t.inventory) if (i.slot && i.slot !== 'none' && !equippedIds(t).includes(i.id)) try { equipItem(t, i.id); } catch (e) {}
+  const p = t.inventory.find(i => /healing potion/i.test(i.name)); if (p && !t.hotbar.some(x => x && x.ref === p.id)) { const k = t.hotbar.findIndex(x => !x); if (k >= 0) t.hotbar[k] = { type: 'item', ref: p.id }; else if (t.hotbar.length < 10) t.hotbar.push({ type: 'item', ref: p.id }); }
+}
+function gameTalk(t, how) { // what an NPC does for you; what they say is on the player's screen (1610)
+  const g = state.game, q = g.quest;
+  if (how === 'rest') { if (g.rested === g.area + '|' + g.lap) return; g.rested = g.area + '|' + g.lap; for (const c of gameCrew()) if (!c.dead) { c.hb = c.hbSlots; c.mp = mpMax(c); c.debuffs = []; delete c.dying; } g.adv = advChecks('two').filter(x => /🎉/.test(x)); log('⛺ The party rests: full Health and Mana.'); }
+  if (how === 'quest' && !q) g.quest = { on: true, name: 'Pest Control', mob: 'Scat Thug', need: 2 + gameCrew().length, have: 0 };
+  if (how === 'claim' && q && q.done && !q.paid) { q.paid = true; for (const c of gameCrew()) if (!c.dead) { gameBox(c, 'silver', { theme: 'quest', armor: true }); gainLevels(c, 1, 'Quest complete'); } }
+}
+handleRequest = (orig => function (m) {
+  if (GAME !== 'engine' || !m || !/^game/.test(m.kind || '')) return orig.apply(this, arguments);
+  if (m.kind === 'gameNew') { gameNew((m.crew || []).slice(0, 6), m); return; }
+  if (m.kind === 'gamePerk') { const k = String(m.k), c = Object.hasOwn(GAME_PERKS, k) ? gamePerkCost(k) : 0, M = gameMeta(); if (c && M.fame >= c) { M.fame -= c; M.perks[k] = gamePerk(k) + 1; try { localStorage.setItem('meta', JSON.stringify(M)); } catch (e) {} } sendAll(); return; }
+  if (m.kind === 'gameLoad') { gameContinue(m); return; }
+  const g = state.game, t = deckClaimOK(m); if (!g || !t || GM.busy) return;
+  if (g.status !== 'play' || state.combat.active || t.dead) return;
+  if (m.kind === 'gameUse') {
+    const x = g.things.find(q => q.id === m.id); if (!x || distFt(t, { x: x.x, y: x.y, size: 1 }) > 10) return;
+    if (x.k === 'chest' && !x.open) mutate(() => { x.open = true; state.objects = state.objects.filter(q => q.id !== x.obj); gameBox(t, 'bronze', { theme: 'adventurer', armor: true }); g.won = { id: uid(), at: Date.now(), chest: 1, boxes: 1 }; });
+    if (x.k === 'exit') { if (g.area + 1 < GAME_RUN.length) gameArea(g.area + 1); else { mutate(() => { g.lap = num(g.lap) + 1; }); gameArea(1); } }
+    return;
+  }
+  if (m.kind === 'gameTalk') { if (!g.things.some(q => q.k === 'npc' && distFt(t, { x: q.x, y: q.y, size: 1 }) <= 10)) return; mutate(() => gameTalk(t, m.how)); }
+})(handleRequest);
+function gameClaim(m) { const t = gameCrew()[0]; if (t && m && m.dev) for (const c of gameCrew()) (state.claims = state.claims || {})[c.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
+function gameContinue(m) { // back into the saved run: where it was left, or the start of the area if it stopped halfway through a map
+  const s = localStorage.getItem('checkpoint'); if (!s) return; GM.cp = s; if (!state.game || state.game.status !== 'play') state = normalize(JSON.parse(s)); GM.busy = false; mapImage = loadMapFor('combat'); mutate(() => { gameClaim(m); state.game.status = 'play'; state.autoPhases = true; }); GM.L = { cols: num(state.map.cols), rows: num(state.map.rows), cell: gameFloorCells() }; sendAll(); }
+function gameFloorCells() { const c = num(state.map.cols), r = num(state.map.rows), out = new Array(c * r).fill(0), S = gameCrew()[0]; if (!S) return out; const q = [[S.x, S.y]], W = sightWalls().concat((state.walls || []).filter(w => w[4] === 'door')); out[S.y * c + S.x] = 1; const shut = (state.walls || []).filter(w => w[4] !== 'door' && w[4] !== 'open'); // a saved area: floor is what the crawlers can reach, doors or not
+  while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy; if (a < 0 || b < 0 || a >= c || b >= r || out[b * c + a] || !clearSight(x + .5, y + .5, a + .5, b + .5, shut)) continue; out[b * c + a] = 1; q.push([a, b]); } } return out; }
+if (GAME === 'engine') setInterval(() => { try { gameTick(); } catch (e) { console.warn('game master', e); } }, 350);

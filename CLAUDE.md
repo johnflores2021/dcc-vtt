@@ -770,6 +770,21 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   (47 layers; the Edit-mode gate question is settled: v.0472 moved it to `requestIn()`, so every request waits while editing). No file regrouping (GM: not now).
 - Possibly offering the app to other groups later (each downloads or imports their own maps).
 
+## 8b. 🎮 The game (v.0564, GM: "a huge pivot … a fully playable experience that could be done by 1 person")
+
+**The game is the main focus now.** The table app stays online and working as it is (tag `vtt-v0563`); a separate simple combat map for play sessions comes
+before the mid-January 2027 session. This replaces the older "GM-less play" and Explore-mode plans in section 8.
+- `play/` opens `index.html#play`: a player deck (`IS_DECK`) with `src/js/game/1610-game-screen.js` on top. It makes an unseen frame of the same app,
+  `#engine-ID`, where `1600-game-master.js` is the GM with nobody at it. `GAME` is 'play', 'engine' or '' (the table app). Same rules, same requests, same
+  `playerState()` limits. Game saves start with `dccgame.` and use their own channel: the game must never touch a table's saves.
+- **GM's decisions:** free walking with turn-based fights (Baldur's Gate 3 style); player crawlers only (bots later); scaled to the number of players;
+  **a roguelite**. How it works in detail is to be tweaked later.
+- `GAME_RUN` is the run (dungeon, saferoom, deeper dungeon, Boss, then round again a little harder), `GAME_PEOPLE` / `GAME_TALK` the people in it.
+- **Claude's calls, open to change:** death ends the run and pays Fame, which buys permanent perks (`GAME_PERKS`); 20 Health Bar slots alone (15 for two, 13 for three); half the
+  missing Health back after a fight; everybody carries a light; loot-box armor is any material and colour, always +1 DR; Gnawtria left out until it has art; "Dungeon Run"
+  and the people's names are placeholders.
+- Test it with `python tests/run_game.py` as well as the scenarios.
+
 ## 9. Desktop app (v.0478, GM: an installed .exe that doesn't need GitHub)
 
 - `desktop/` is the Windows app (Electron). The GM presses **Host a game**: the app serves the game from its own copy of the files

@@ -1,0 +1,51 @@
+"""Plays the start of the game (play/) in headless Chrome and checks the parts the scenarios can't: two copies of the app talking to each other.
+Run after build.py:  python tests/run_game.py"""
+import asyncio, json, os, subprocess, sys
+from playwright.async_api import async_playwright
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = '8791'; bad = []
+def check(name, ok, got=''):
+    print(('ok   ' if ok else 'FAIL ') + name + ('' if ok else f'  got {got}')); ok or bad.append(name)
+async def main():
+    srv = subprocess.Popen([sys.executable, '-m', 'http.server', PORT], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        async with async_playwright() as p:
+            b = await p.chromium.launch(channel='chrome', args=['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+            g = await b.new_page(viewport={'width': 1280, 'height': 760}); g.set_default_timeout(120000); errs = []; g.on('pageerror', lambda e: errs.append(str(e)[:200]))
+            await g.goto(f'http://localhost:{PORT}/index.html'); await g.evaluate("localStorage.setItem('dccvtt.core.v2.state-mark', 'table')"); before = json.loads(await g.evaluate("JSON.stringify(Object.entries(localStorage).filter(([k]) => !k.startsWith('dccgame.')))"))
+            async def start(cont):
+                await g.goto(f'http://localhost:{PORT}/play/'); await g.wait_for_selector('[data-game=make]:not([disabled])')
+                if cont: await g.click('[data-game=continue]')
+                else: await g.click('[data-game=make]'); await g.fill('#gameName', 'Tess'); await g.click('[data-game=start]')
+                await g.wait_for_function("GP.view === 'play' && state.game.status === 'play'"); await g.evaluate("window.E = s => document.querySelector('#gameMaster').contentWindow.eval(s)"); await g.wait_for_timeout(3000)
+            await start(False)
+            check('the crawler is there, with 20 slots when alone and a light', await g.evaluate("dkMe().name === 'Tess' && dkMe().hbSlots === 20 && dkMe().buffs.some(q => q.light)"))
+            check('the player is not told where the exit is', await g.evaluate("!state.game.things.some(t => t.k === 'exit')"))
+            check('Mobs out of sight stay unknown', await g.evaluate("E('state.tokens.filter(t => t.kind === \"mob\").length') > state.tokens.filter(t => t.kind === 'mob').length"))
+            await g.evaluate("E(\"mutate(() => { state.tokens = gameCrew(); })\")")
+            was = await g.evaluate("[dkMe().x, dkMe().y]")
+            for k in 'sadw':
+                await g.keyboard.down(k); await g.wait_for_timeout(1500); await g.keyboard.up(k)
+                if await g.evaluate("[dkMe().x, dkMe().y].join()") != ','.join(map(str, was)): break
+            check('the keys walk', await g.evaluate("[dkMe().x, dkMe().y].join()") != ','.join(map(str, was)))
+            await g.evaluate("E('gameArea(1)')"); await g.wait_for_function("state.game.area === 1 && state.game.status === 'play'"); await g.wait_for_timeout(3000)
+            check('three people in the saferoom, and everybody is safe', await g.evaluate("state.game.things.filter(t => t.k === 'npc').length === 3 && inSaferoom(dkMe())"))
+            await g.evaluate("E(\"mutate(() => { gameBox(gameCrew()[0], 'bronze', { armor: true }); gameCrew()[0].hb = 3; gameCrew()[0].gold = 99; })\")"); await g.wait_for_timeout(800)
+            await g.evaluate("(() => { const t = state.game.things.find(q => q.npc === 'guide'); gameGoUse(t); })()"); await g.wait_for_selector('.gmTalk'); await g.click('[data-v=rest]'); await g.wait_for_timeout(1500); await g.click('[data-game=bye]')
+            check('resting fills the Health Bar', await g.evaluate("dkMe().hb === dkMe().hbSlots"))
+            await g.click('[data-deck=tab][data-id=inv]'); await g.click('[data-deck=openBox]:not([disabled])'); await g.wait_for_timeout(2500)
+            check('the box opens and holds armor', await g.evaluate("!dkMe().inventory.some(i => i.lootBox) && dkMe().inventory.some(i => i.armor)"), await g.evaluate("JSON.stringify(dkMe().inventory.map(i => i.name))"))
+            await g.screenshot(path=os.environ.get('SHOT', '/tmp/game.png'))
+            n = await g.evaluate("dkMe().inventory.length"); await g.click('[data-deck=tab][data-id=shop]'); await g.click('[data-inv=buy]:not([disabled]) >> nth=2'); await g.wait_for_timeout(1200)
+            check('buying works', await g.evaluate("dkMe().gold") < 99 and await g.evaluate("dkMe().inventory.length") >= n)
+            await start(True)
+            check('Continue comes back to the same crawler and area', await g.evaluate("dkMe().name === 'Tess' && state.game.area === 1"))
+            await g.evaluate("E(\"mutate(() => { state.game.kills = 20; gameCrew()[0].dead = true; })\")"); await g.wait_for_selector('.gmFame'); await g.wait_for_timeout(500)
+            check('death ends the run and pays Fame (20 Mobs, 1 area = 120)', await g.evaluate("gameMeta().fame === 120 && !localStorage.getItem('checkpoint')"), await g.evaluate("JSON.stringify(gameMeta())"))
+            await g.click('[data-game=title]'); await g.click('[data-v=health]'); await g.wait_for_timeout(900); check('Fame buys a perk', await g.evaluate("gamePerk('health') === 1 && gameMeta().fame === 60")); await g.screenshot(path=os.environ.get('SHOT', '/tmp/game.png').replace('.png', '2.png'))
+            await start(False); check('the next crawler starts tougher', await g.evaluate("dkMe().hbSlots") == 22)
+            await g.goto(f'http://localhost:{PORT}/index.html?x'); after = json.loads(await g.evaluate("JSON.stringify(Object.entries(localStorage).filter(([k]) => !k.startsWith('dccgame.')))")); A = dict(after)
+            check("the table's own saves are untouched", all(A.get(k) == v for k, v in before), [k for k, v in before if A.get(k) != v])
+            check('no page errors', not errs, errs); await b.close()
+    finally: srv.kill()
+    sys.exit(1 if bad else 0)
+asyncio.run(main())

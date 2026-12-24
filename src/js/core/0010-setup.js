@@ -5,7 +5,16 @@
    ===================================================================== */
 'use strict';
 
-const IS_DECK = location.hash === '#deck';
+/* ---------- v.0564 (GM: "a huge pivot … a fully playable experience that could be done by 1 person"): 🎮 the game ----------
+   play/ (index.html#play) is the game: a player's screen with a hidden game master behind it, a second copy of this app in an
+   unseen frame (#engine-ID) that holds the real state, enforces the rules and runs the Mobs, exactly as the GM screen does for a
+   deck. So everything that works at the table works in the game, and players still only ever get playerState().
+   The game keeps its own saves (every key starts with "dccgame.") and its own channel, so it can never touch a table's campaign. */
+const GAME_AT = /^#(play|engine)(?:-(\w+))?$/.exec(location.hash), GAME = GAME_AT ? GAME_AT[1] : ''; // '' = the tabletop app, 'play' = the player's screen, 'engine' = the hidden game master
+const GAME_ID = !GAME ? '' : GAME_AT[2] || (() => { let i = ''; try { i = sessionStorage.getItem('dccgame.id') || ''; if (!i) sessionStorage.setItem('dccgame.id', i = Math.random().toString(36).slice(2, 10)); } catch (e) { i = 'solo'; } return i; })();
+const localStorage = !GAME ? window.localStorage : { getItem: k => window.localStorage.getItem('dccgame.' + k), setItem: (k, v) => window.localStorage.setItem('dccgame.' + k, v), removeItem: k => window.localStorage.removeItem('dccgame.' + k), key: i => { const k = Object.keys(window.localStorage).filter(x => x.startsWith('dccgame.'))[i]; return k ? k.slice(8) : null; }, get length() { return Object.keys(window.localStorage).filter(x => x.startsWith('dccgame.')).length; } };
+if (GAME) try { localStorage.setItem('dccTourSeen_deck', '1'); localStorage.setItem('dccTourSeen_gm', '1'); } catch (e) {} // no tabletop tours in the game
+const IS_DECK = location.hash === '#deck' || GAME === 'play';
 const IS_PLAYER = location.hash === '#player' || IS_DECK; // the TV window and player decks only ever see what players may see
 const $ = s => document.querySelector(s);
 const uid = () => Math.random().toString(36).slice(2, 9);

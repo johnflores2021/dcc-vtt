@@ -1,6 +1,6 @@
 /* ---------- Sync ---------- */
 let chan = null, playerWin = null;
-try { chan = new BroadcastChannel('dcc-vtt-core-v2'); chan.onmessage = e => handleMsg(e.data); } catch (e) {}
+try { chan = new BroadcastChannel(GAME ? 'dcc-game-' + GAME_ID : 'dcc-vtt-core-v2'); chan.onmessage = e => handleMsg(e.data); } catch (e) {}
 window.addEventListener('message', e => handleMsg(e.data));
 function broadcast(msg) {
   if (IS_PLAYER) return;
@@ -62,6 +62,8 @@ function playerState() {
   try { s.lockedIds = state.tokens.filter(c => c.kind === 'crawler' && isLocked(c)).map(c => c.id); } catch (e) {}
   // GM-only bookkeeping never leaves this screen: crawler wizard requests (1050), the edit snapshot (1210), the resolve queue (1245),
   // the GM inbox (1411), door listening (1422), start spots (1431), hidden rolls (1435), bug reports (1468)
+  // 1600: the game's exits, chests and people only once a crawler has seen their square; what's still to come stays with the game master
+  if (s.game && state.fog.on) { const seen = new Set(state.fog.explored || []); try { litCells().forEach(k => seen.add(k)); } catch (e) {} s.game.things = (s.game.things || []).filter(t => seen.has(CK(t.x, t.y))); delete s.game.next; }
   delete s.crawlerReqs; delete s.edit; delete s.resolveQ; delete s.gmInbox; delete s.gmInboxRead; delete s.listenHeard;
   delete s.startSpots; delete s.startMeta; delete s.gmTrapRolls; delete s.gmTrapRead; delete s.gmHidden; delete s.gmHiddenRead; delete s.bugInbox;
   // 1215: the TV cover screen shows no map details at all

@@ -42,6 +42,7 @@ function dkEvpHTML(t) {
 function renderDeckEvadePop() {
   if (!IS_DECK) return; let el = document.getElementById('dkEvadePop');
   const t = tok(deckClaim()), c = state.combat;
+  if (!c.active) dkEvp.round = null; // v.0564: two fights in a row that both start at Round 1 (the first ended in Round 1) left the second without its banner
   if (t && c.active && dkEvp.round !== c.round) dkEvp = { round: c.round, done: false, taunt: false }; // a new React step opens it again
   const show = t && t.kind === 'crawler' && !t.dead && t.dying == null && c.active && c.round > 0 && c.step === 1 && !c.setup && !dkEvp.done && !isLocked(t);
   if (!show) { if (el) el.remove(); return; }
