@@ -283,6 +283,13 @@ scenario('Crawlers', 'The Cape slot: 9 accessories and one cape', 'Testy wears n
   const old = normalize({ exploreScale: 2, tokens: [{ kind: 'crawler', name: 'Old save', inventory: [{ id: 'a', name: 'Cloak of the Str', slot: 'accessory', accType: 'cape', mods: { str: 3 } }, { id: 'b', name: 'Ring', slot: 'accessory', accType: 'ring' }], equip: { acc: ['a', 'b'] } }] }).tokens[0]; T.check('an old save\u2019s cloak moves to the Cape slot, still worn', old.equip.cape === 'a' && old.equip.acc.join() === 'b' && gearMod(old, 'str') === 3);
 });
 
+/* ---------- v.0561 (GM: "its showing thru a bit of the scalp"): hair lies on the scalp of every face ---------- */
+scenario('Crawlers', 'Long hair covers the scalp on every face', 'Every man\u2019s and woman\u2019s face tries on the long hair. From the hairline back, the hair always sits just outside the head, with no hole at the crown.', async T => {
+  T.board({ cols: 10, rows: 8 }); T.show(); if (!V25.bodySpec) { T.check('no 3D figures on this screen: nothing to look at', true); return; } const hair = await dollJSON('hair/long.json'), bad = [], C = 41; for (const w of ['male-0', 'male-1', 'male-2', 'male-3', 'male-4', 'male-5', 'female-0', 'female-1', 'female-2', 'female-3', 'female-4']) {
+    const { grid } = await dollJSON(`heads/${w}.json`), m = dollGrow(hair, grid), cap = new Set(); let inside = 0; for (let i = 0; i < hair.v.length / 6; i++) { const k = hair.v[i * 6], p = [0, 1, 2].map(j => m.v[i * 8 + j]), q = [0, 1, 2].map(j => grid[k * 3 + j]), far = a => Math.hypot(a[0], a[1] - 0.893, a[2]); if (p[1] > 0.9) { cap.add(k); if (far(p) < far(q)) inside++; } }
+    let gaps = cap.has(20) ? 0 : 1; for (let j = 1; j < 14; j++) for (let i = 0; i < C; i++) { const k = j * C + i, a = Math.abs(Math.atan2(grid[k * 3], grid[k * 3 + 2])); if ((a > 1.1 || grid[k * 3 + 1] > 0.965) && !cap.has(k) && grid[k * 3 + 1] > 0.91) gaps++; } if (inside || gaps) bad.push(`${w}: ${inside} inside, ${gaps} bare`); }
+  T.check('no scalp shows on any of the 11 faces', !bad.length, bad.join('; ') || 'all covered');
+});
 /* ---------- v.0552 (GM): made-up 3D figures ---------- */
 scenario('Crawlers', 'A made-up 3D figure: body, face and skin', 'The GM gives Testy a 3D figure on her sheet: a woman, the third face, brown skin, a ponytail, a red hoodie, jeans and boots. The players\u2019 screens are told the same, and Painted art takes it away again.', async T => {
   T.board({ cols: 10, rows: 8 }); const c = T.crawler({ name: 'Testy', x: 4, y: 4 }); T.show(); const set = (k, v) => act('dollSet', c.id, { dataset: { k, v: String(v) } }); set('sex', 'female'); set('head', 3); set('skin', 3); set('hair', 4); set('top', 2); set('tc', 3); set('shoes', 3); await T.wait(1500);

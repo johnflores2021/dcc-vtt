@@ -128,20 +128,39 @@ for k in ('beard', 'stubble', 'goatee', 'moustache', 'longbeard', 'chops', 'shor
             for s in range(SEG): a = b0 + q * (SEG + 1) + s; c_ = a + SEG + 1; idx += [a, c_, a + 1, a + 1, c_, c_ + 1]
         yy, xx = np.mgrid[0:640, 0:256]; ac, al = xx / 256 * 14, yy / 640 * 3; s1 = .45 * vn(ac, al, 3.) + .35 * vn(ac * 2.4, al * 1.3, 6.) + .2 * vn(ac * 5, al * 1.6, 9.); picture((60 + 150 * smooth(.22, .8, s1)) * (1 - .35 * smooth(.12, 0, yy / 640)), smooth(1.0, .82, yy / 640 + .25 * (vn(ac * 2, 1., 1.) - .5)), (128, 320), HAIR + 'tail.webp')
     save(k, vs, idx, coverOf(inn > (1.5 if hair else .8)))
-# long hair: parted in the middle, down over the ears to the shoulders and back
-TH = np.arctan2(bp[..., 0], bp[..., 2]); NA, NS = 30, 15; G = grid.reshape(-1, 3); vs, idx = [], []
-def skull(th, yy):  # how far out the skull is that way at that height
-    k_ = np.abs(((TH - th + np.pi) % (2 * np.pi)) - np.pi) < .09; q = bp[k_]; q = q[np.argsort(q[:, 1])]; return float(np.interp(yy, q[:, 1], np.hypot(q[:, 0], q[:, 2])))
-for i in range(NA + 1):
-    a = i / NA
-    for j in range(NS + 1):
-        s = j / NS; bot = .775 - .075 * np.clip(np.sin(np.pi * a) * 1.5 - .4, 0, 1); yy_ = 1.0 - .055 * (s / .22) ** 2 if s < .22 else np.interp(s, [.22, .45, 1], [.945, .895, bot]); op = np.interp(yy_, [.77, .84, .895, .935, .955, .985, 1.0], [.78, .90, .98, .74, .42, .06, .02]); th = op + a * (2 * np.pi - 2 * op); wv = .004 * np.sin(a * 40 + s * 5) * smooth(.3, .8, s)
-        if s < .22: rr = skull(th, min(.996, max(yy_, .945))) * np.interp(s, [0, .05, .12, .22], [.10, .48, .82, 1.0]); yy_ = np.interp(s, [0, .05, .12, .22], [1.0075, 1.006, .990, .950]); rr = max(rr, 0) + .009
-        else: rr = max(skull(th, max(yy_, .875)), .062) + .013 + wv - .004 * smooth(.85, .78, yy_)
-        p_ = np.array([np.sin(th) * rr, yy_, np.cos(th) * rr]); 
-        if yy_ < .80 and p_[2] < 0: p_[2] -= .008 * smooth(.80, .76, yy_)
-        nd = int(np.argmin(((G - [np.sin(th) * rr * .93, max(yy_, .865), np.cos(th) * rr * .93]) ** 2).sum(1))); vs.append([nd, *(round(float(c), 4) for c in p_ - G[nd]), round(2 + a * 636, 1), round(1024 + 2 + s * 316, 1)])
-for i in range(NA):
-    for j in range(NS): a = i * (NS + 1) + j; c_ = a + NS + 1; idx += [a, a + 1, c_, c_, a + 1, c_ + 1]
-yy, xx = np.mgrid[0:640, 0:1280]; a, s = xx / 1280, yy / 640; ac, al = a * 46 + .8 * np.sin(s * 5 + a * 9), s * 2.6; f1, f2, f3 = vn(ac * .8, al, 4.), vn(ac * 2.1, al * 1.4, 8.), vn(ac * 4.8, al * 1.9, 12.); st = .42 * f1 + .34 * f2 + .24 * f3; lum = (58 + 155 * smooth(.22, .8, st)) * (1 + .22 * (f3 - .5)) * (.72 + .38 * np.exp(-((s - .20) / .13) ** 2)) * (.80 + .2 * smooth(0, .05, s)); al8 = smooth(1.0, .93, s + .16 * (f2 - .5) + .10 * (f3 - .5)) * smooth(0, .012, np.minimum(a, 1 - a) + .02 * (f2 - .35)); picture(lum, al8, (640, 320), HAIR + 'long.webp')
-inn = hairIn('short'); save('long', vs, idx, coverOf((inn > 1.6) & (y > -1)), ears=0)
+# long hair, parted in the middle (v.0561, GM: "its showing thru a bit of the scalp"): it grows from the same grid as the other styles, so on every head it lies on that head's own scalp; from ear
+# height (row J) each column hangs down over the ears, out over the back of whatever shirt is worn, and stops where it meets the shoulders
+J, NR = 14, 8; AZ = np.abs(az); jr = int(GV[J] * H); azJ = np.interp(np.arange(W), GU * W, np.abs(np.arctan2(grid[J, :, 0], grid[J, :, 2]))); OPY, OP = [.80, .895, .922, .938, .948, .954], [.88, .98, .86, .60, .30, 0]
+rows = np.arange(H)[:, None] * np.ones((1, W)); hang = rows >= jr; s_ = np.clip((rows - jr) / (H * .996 - jr), 0, 1)  # s_: how far down the hanging part
+opn = np.where(hang, .98 - .14 * s_, np.interp(bp[..., 1], OPY, OP)); an = np.where(hang, azJ[None], AZ); inn = np.where(bp[..., 1] > .954, 9, (an - opn) * 9); inn = np.where(~hang & (bp[..., 1] <= .954), np.maximum(inn, (bp[..., 1] - .954) / .004 + 0), inn)
+k_ = np.where(hang, 1, smooth(.0, .075, np.abs(bp[..., 0]) + np.clip(.955 - bp[..., 1], 0, 1) * 1.2 + np.clip(-.035 - bp[..., 2], 0, 1) * 1.6)); part = np.clip((np.arctan2(bp[..., 2], bp[..., 1] - .90) - 1.0) / (-1.9 - 1.0), 0, 1) * 2.2 + .93; cs = (1 - k_) * part + k_ * an; side = np.sign(bp[..., 0] + 1e-9)  # strands leave the parting sideways and bend to fall straight
+ac, al = cs * 17 + 60 * (side > 0) * (1 - smooth(2.9, 3.14, cs)), rows / H * 2.0; f1, f2, f3 = vn(ac * .9, al, 4.), vn(ac * 2.3, al * 1.3, 8.), vn(ac * 5, al * 1.7, 12.); st = .42 * f1 + .34 * f2 + .24 * f3
+lum = (88 + 104 * smooth(.2, .82, st)) * (1 + .24 * (f3 - .5)) * np.where(hang, .84 - .12 * s_, .84 + (.60 + .50 * up - .84) * smooth(0, 60, jr - rows)); lum = lum * (1 - .45 * np.exp(-(np.abs(bp[..., 0]) / .0035) ** 2) * (~hang) * (bp[..., 1] > .945)) * (.72 + .28 * smooth(-.2, 1.6, inn)) + 22 * np.exp(-((bn[..., 1] - .55) / .2) ** 2) * smooth(0, 60, jr - rows)
+al8 = smooth(-.12, .3, inn + (f2 - .5) * .8 + (f3 - .5) * .6) * smooth(1.0, .92, s_ + .16 * (f2 - .5) + .12 * (f3 - .5)); picture(lum, al8, (640, 320), HAIR + 'long.webp')
+th = smooth(-.3, 2.6, inn) * un * (1.25 + .35 * (f1 - .5)) * (1 - .35 * np.exp(-(np.abs(bp[..., 0]) / .008) ** 2) * (bp[..., 1] > .95)); th = th + .013 * smooth(.965, .905, bp[..., 1]) * smooth(.95, 1.6, AZ) * smooth(2.9, 2.0, AZ); d = cv2.GaussianBlur(th.astype(np.float32), (0, 0), 5)[..., None] * bn + bn * .0008
+CL = np.vstack([np.array(q['v']).reshape(-1, 8)[:, :3] for x_ in ('male', 'female') for n_ in ('tshirt', 'shirt', 'jacket') for q in json.load(open(f'assets/bodies/clothes/{x_}-{n_}.json')).values()]); ca, cr = np.arctan2(CL[:, 0], CL[:, 2]), np.hypot(CL[:, 0], CL[:, 2])
+def shirt(a, y_): q = (np.abs((ca - a + np.pi) % (2 * np.pi) - np.pi) < .16) & (np.abs(CL[:, 1] - y_) < .018); return cr[q].max() if q.any() else 0
+vs, idx, at = [], [], {}; lines = cv2.dilate((al8 > .06).astype(np.uint8), np.ones((3, 3)))
+def pt(i, j):
+    if (i, j) not in at: a, b = min(W - 1, int(GU[i] * W)), min(H - 1, int(GV[j] * H)); q = d[b, a] if 0 < i < COLS else (d[b, int(PAD * W)] + d[b, int((1 - PAD) * W)]) / 2; nd = node(i, j) if j else node(COLS // 2, 0); q = q if j else np.array([-grid[0, COLS // 2, 0], .0072, -grid[0, COLS // 2, 2]]); at[i, j] = len(vs); vs.append([nd, *(round(float(c), 4) for c in q), round(GU[i] * 640, 1), round(1024 + GV[j] * 320, 1)])
+    return at[i, j]
+def cell_(i, a, b): return lines[int(a * H):int(b * H) + 1, int(GU[i] * W):int(GU[i + 1] * W) + 1].any()
+for j in range(J):
+    for i in range(COLS):
+        if cell_(i, GV[j], GV[j + 1]):
+            a, b, c_, e = pt(i, j), pt(i + 1, j), pt(i, j + 1), pt(i + 1, j + 1); idx += ([a, c_, b] if j else []) + [b, c_, e]
+top_ = {i: grid[J, i] + np.array(vs[pt(i, J)][1:4]) for i in range(COLS + 1) if cell_(min(i, COLS - 1), GV[J], .99) or cell_(max(i - 1, 0), GV[J], .99)}; low = {}
+for i, p0 in top_.items():
+    a, r0 = np.arctan2(p0[0], p0[2]), np.hypot(p0[0], p0[2]); y_ = p0[1]
+    while y_ > .735 + .05 * smooth(2.6, 1.6, abs(a)) and shirt(a, y_ - .004) < r0 + .002 + .022 * float(smooth(1.9, 2.7, abs(a))): y_ -= .003
+    low[i] = y_
+for _ in range(2): low = {i: (low.get(i - 1, low.get(COLS - 1, q) if i == 0 else q) + 2 * q + low.get(i + 1, low.get(1, q) if i == COLS else q)) / 4 for i, q in low.items()}
+for i, p0 in top_.items():
+    a, r0 = np.arctan2(p0[0], p0[2]), np.hypot(p0[0], p0[2]); back = float(smooth(1.9, 2.8, abs(a)))
+    for j in range(1, NR + 1):
+        t = j / NR; y_ = p0[1] + (low[i] - p0[1]) * t; r = r0 - (.004 + .012 * back) * np.sin(np.pi * min(1, t * 1.1)) ** 2 + .002 * np.sin(i * 2.4) * t; r = max(r, min(shirt(a, y_) + .008, r0 + .006 + .030 * back)) if y_ < .83 else r; q = np.array([np.sin(a) * r, y_, np.cos(a) * r]) - grid[J, i]
+        at[i, J + j] = len(vs); vs.append([node(i, J), *(round(float(c), 4) for c in q), round(GU[i] * 640, 1), round(1024 + (GV[J] + (.996 - GV[J]) * t) * 320, 1)])
+for i in range(COLS):
+    for j in range(NR):
+        if i in top_ and i + 1 in top_ and cell_(i, GV[J] + (.996 - GV[J]) * j / NR, GV[J] + (.996 - GV[J]) * (j + 1) / NR): a, b, c_, e = at[i, J + j], at[i + 1, J + j], at[i, J + j + 1], at[i + 1, J + j + 1]; idx += [a, c_, b, b, c_, e]
+save('long', vs, idx, coverOf(np.where(hang, (AZ > 1.32) & (bp[..., 1] > .845), inn > 2.2)))

@@ -439,6 +439,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   v.0557 (GM: "is there a better source … than gemini"): heads became real 3D shapes instead of stitched drawings. Armour candidate: Quaternius' modular outfits (CC0; the GM has to download them).
   v.0558 (GM: "a bit of a caveman forehead"): keep MakeHuman's brow pulled back (`eyebrows-trans-backward`) and the forehead a little forward (`forehead-trans-forward` ~.5); its plain young man slopes back over a heavy brow. `forehead-nubian-incr` stretches the skull: don't.
   v.0559: figure files load through `dollURL` (the version is in the address), so a rebuilt head or body shows at once instead of the browser's saved copy. Any art rebuilt under the same name needs this.
+  v.0561 (GM: scalp showing through the long hair): long hair is on the head grid like every other style, hanging from ear height to the shoulders; a new long style must do the same, never a free-standing shell.
   Next: the crawler wizard, then armour from equipped gear.
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
