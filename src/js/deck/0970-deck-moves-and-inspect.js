@@ -223,7 +223,7 @@ function dkInspCrawler(me, t) {
   let h = `<div class="sec">${dkHead(t, `${t.pet ? 'Pet' : 'Crawler'} · Level ${t.level}${t.race ? ' · ' + esc(t.race) : ''}${t.cls ? ' ' + esc(t.cls) : ''}${mine ? '' : ` · ${distFt(me, t)} ft from you`}`)}
     <div class="row small"><b>HB ${t.hb}/${t.hbSlots}</b>${mpMax(t) ? `<b class="mp" style="margin-left:10px">MP ${t.mp}/${mpMax(t)}</b>` : ''}</div>${dkHBBar(t.hb, Math.max(1, t.hbSlots))}
     ${c.active ? `<div class="kv small" style="margin:4px 0 8px"><span>Actions</span><b>${t.actions} ${actionDots(t)}</b></div>` : ''}
-    <div class="tiles">${tile('Evade', `+${statMod(st(t, 'dex')) + gearMod(t, 'evade')}`, 'roll vs DC')}${tile('Move', t.move + ' ft', '+10 ft Step')}${tile('DR', drOf(t))}${tile('AI Favor', '★ ' + t.favor)}</div>
+    <div class="tiles">${tile('Evade', `${(e => (e < 0 ? '−' + -e : '+' + e))(statMod(st(t, 'dex')) + gearMod(t, 'evade'))}`, 'roll vs DC')}${tile('Move', t.move + ' ft', '+10 ft Step')}${tile('DR', drOf(t))}${tile('AI Favor', '★ ' + t.favor)}</div>
     ${adv.length ? `<div class="row"><span class="chip" style="background:#163a22;border-color:#3fbf5f;padding-right:8px">Advantage ready vs ${adv.map(id => esc(tok(id).name)).join(', ')}</span></div>` : ''}
     ${inspStats(t)}<div class="subhead">Buffs and Debuffs</div>${dkChips(t)}</div>`;
   if (!mine) return h;

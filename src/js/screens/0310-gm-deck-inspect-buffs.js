@@ -32,7 +32,7 @@ function inspTiles(t) { // the stat tiles and size picker at the top of Inspect
   const isMob = t.kind === 'mob', tile = (k, v, sub = '') => `<div class="tile"><span>${k}</span><b>${v}</b>${sub ? `<i>${sub}</i>` : ''}</div>`;
   const tiles = isMob
     ? [tile('Evade', evadeOf(t), `${evadeOf(t) - F()}+F`), tile('Surprise', surpriseOf(t), `${surpriseOf(t) - F()}+F`), tile('Move', t.moveText ? esc(t.moveText) : t.move + ' ft'), tile('DR', drOf(t))]
-    : [tile('Evade', `+${statMod(st(t, 'dex')) + gearMod(t, 'evade')}`, 'roll vs DC'), tile('Move', t.move + ' ft', '+10 ft Step'), tile('DR', drOf(t)), tile('AI Favor', '★ ' + t.favor)];
+    : [tile('Evade', `${(e => (e < 0 ? '−' + -e : '+' + e))(statMod(st(t, 'dex')) + gearMod(t, 'evade'))}`, 'roll vs DC'), tile('Move', t.move + ' ft', '+10 ft Step'), tile('DR', drOf(t)), tile('AI Favor', '★ ' + t.favor)];
   return `<div class="tiles">${tiles.join('')}</div>
     <div class="row sizeRow"><span class="muted small">Map size</span>${[1, 2, 3, 4].map(n => `<button class="sm ${t.size === n ? 'pri' : ''}" data-act="tokSize" data-id="${t.id}" data-k="${n}">${n}×${n}</button>`).join('')}
       <span class="grow"></span>${isMob ? `<button class="sm ${t.hidden ? 'warn' : ''}" data-act="tokHide" data-id="${t.id}" title="Hidden mobs don't show on the TV">${t.hidden ? '🙈 Hidden' : '👁 Visible'}</button>` : ''}</div>

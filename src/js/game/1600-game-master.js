@@ -17,7 +17,7 @@ const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and wher
   { npc: 'shop', name: 'Pinch', at: [0.72, 0.3], figure: { sex: 'female', head: 3, skin: 3, hair: 4, beard: 0, hc: 0, top: 3, tc: 0, bottom: 2, bc: 0, shoes: 3 } },
   { npc: 'quest', name: 'Old Greta', at: [0.5, 0.72], figure: { sex: 'female', head: 4, skin: 1, hair: 3, beard: 0, hc: 6, top: 2, tc: 8, bottom: 1, bc: 0, shoes: 1 } } ];
 /* v.0564 (GM: roguelite): what a run leaves behind. Fame is paid when a run ends (5 a Mob, 20 an area, 100 a Boss) and buys these for every crawler after it. Claude's first list and numbers. */
-const GAME_PERKS = { health: ['❤️', 'Tougher', '+2 Health Bar slots', 60, 5], potion: ['🧪', 'Well stocked', '+1 Healing Potion to start', 40, 3], gold: ['🪙', 'Savings', '+20 gold to start', 30, 5], box: ['🎁', 'Welcome gift', 'Start with a loot box', 80, 2], armor: ['🛡️', 'Armored', '+1 piece of armor to start (+1 DR)', 80, 3] }; // [icon, name, what it does, cost (times the next level), most levels]
+const GAME_PERKS = { health: ['❤️', 'Tougher', '+2 Health Bar slots', 60, 5], potion: ['🧪', 'Well stocked', '+1 Healing Potion to start', 40, 3], gold: ['🪙', 'Savings', '+20 gold to start', 30, 5], box: ['🎁', 'Welcome gift', 'Start with a loot box', 80, 2], armor: ['🛡️', 'Armored', '+1 piece of armor that suits your build', 80, 3] }; // [icon, name, what it does, cost (times the next level), most levels]
 const gameMeta = () => { let m = null; try { m = JSON.parse(localStorage.getItem('meta') || 'null'); } catch (e) {} return { fame: 0, runs: 0, best: 0, perks: {}, ...(m || {}) }; }, gamePerk = k => clamp(num(gameMeta().perks[k]), 0, GAME_PERKS[k][4]), gamePerkCost = k => gamePerk(k) >= GAME_PERKS[k][4] ? 0 : GAME_PERKS[k][3] * (gamePerk(k) + 1);
 const gameDeep = g => num(g.lap) * 3 + num(g.area), gameFame = g => num(g.kills) * 5 + gameDeep(g) * 20 + num(g.bosses) * 100;
 const GM = { busy: false, L: null, cp: null, quiet: 0 };
@@ -38,8 +38,14 @@ if (GAME === 'engine') {
     if (beside && m.aiBacked !== r - 1) { const s = orig.call(this, m, c, a, spots.filter(q => q.cost <= 10), reserved, true); if (s && s.cost) m.aiBacked = r; if (s) return s; }
     return here || orig.call(this, m, c, a, spots, reserved, false);
   })(aiBestSpot);
+  revealRoll = (orig => function () { // v.0568: leather: a hit may turn out to be a Critical Hit
+    const r = state.roll, c = r && tok(r.crawlerId), p = c && r.kind === 'attack' && !r.revealed ? gearMod(c, 'crit') : 0; GM.crit = p > 0 && Math.random() * 100 < p;
+    try { const x = orig.apply(this, arguments); if (GM.crit === 'used') log(`🥾 ${c.name}'s leather armor pays off: that hit is a Critical Hit.`); return x; } finally { GM.crit = false; }
+  })(revealRoll);
+  tierOf = (orig => function () { const t = orig.apply(this, arguments); if (GM.crit === true && /^(Amazing|Standard) Success$/.test(t)) { GM.crit = 'used'; return 'Critical Hit'; } return t; })(tierOf);
   tidy = (orig => function () { // a quest kill counts when the Mob goes down
     const r = orig.apply(this, arguments), g = state.game; if (!g) return r;
+    gameCrew().forEach(gameWorn);
     for (const m of state.tokens) if (m.kind === 'mob' && m.dead && !m.gameCounted) { m.gameCounted = 1; g.kills = num(g.kills) + 1; (g.pot = g.pot || []).push({ id: m.id, x: Math.round(m.x), y: Math.round(m.y) }); const q = g.quest; if (q && q.on && !q.done && m.name === q.mob) { q.have++; if (q.have >= q.need) { q.done = true; log(`📜 Quest done: ${q.name}. Go back to a saferoom to collect.`); } } }
     return r;
   })(tidy);
@@ -84,8 +90,19 @@ function gameShop() {
   const f = potion('Healing Potion', 'Heals 5 Health Bar slots.'), m = potion('Mana Potion', 'Full Mana restore.'), S = [], add = (x, price, qty = 1) => S.push({ id: uid(), name: x.name, notes: x.notes || '', price, qty, consumable: !!x.consumable, slot: x.slot || 'none', mods: x.mods, ...(x.armor ? { armor: x.armor, dye: x.dye } : {}) });
   add(f, 12, 4); add(m, 12, 2); for (let k = 0; k < 4; k++) add(gameArmor(), 30 + Math.floor(Math.random() * 4) * 5); state.shops = [{ id: uid(), name: 'Pinch’s Odds & Ends', open: true, stock: S }];
 }
-/* v.0564: the random armor of v.0563 in real loot: any piece, material and colour, +1 DR as the book's "piece of armor" from a Bronze box (p. 216), whatever it's made of */
-function gameArmor() { const pk = a => a[Math.floor(Math.random() * a.length)], k = pk(Object.keys(ARMOR_NAMES)), s = Math.floor(Math.random() * 6), c = Math.floor(Math.random() * ARMOR_DYES.length); return { name: (c ? ARMOR_DYES[c][0] + ' ' : '') + RANDOM_ARMOR[k][s], slot: ARMOR_SLOTS[s], armor: k, dye: String(c), mods: { dr: 1 }, notes: '+1 Damage Resistance.' }; }
+/* ---------- v.0568 (GM: "all the different types of armor have small bonuses and setbacks maybe like leather gives a small chance to crit and plate comes with DR standard. Cloth armor could give additional mana") ----------
+   In the game only (at the table armor's look still changes no rule). Per piece worn, and they add up, so sets can be mixed:
+   • 🧵 Cloth: +1 Mana; stops nothing.   • 🥾 Leather: +4% chance that an Attack that hits is a Critical Hit; stops nothing.
+   • ⛓️ Mail: +2 Health Bar slots; the heavy pieces (chest, legs) cost 1 Evade each.   • 🛡️ Plate: +1 DR; every piece costs 1 Evade.
+   Cloth, leather and plate's bonuses are the GM's, mail and all the numbers Claude's. Before this every piece of loot was +1 DR. */
+const GAME_MATS = { cloth: { mods: () => ({ mp: 1 }), note: 'Cloth: +1 Mana. Stops no damage.' }, leather: { mods: () => ({ crit: 4 }), note: 'Leather: 4% more of your hits are Critical Hits. Stops no damage.' },
+  mail: { mods: k => ({ hbs: 2, ...(/torso|legs/.test(k) ? { evade: -1 } : {}) }), note: 'Mail: +2 Health Bar slots. Chest and leg pieces cost 1 Evade.' }, plate: { mods: () => ({ dr: 1, evade: -1 }), note: 'Plate: +1 Damage Resistance, but costs 1 Evade.' } };
+if (GAME) MOD_KEYS.push(['crit', '% Crit'], ['hbs', 'Health slots']);
+function gameArmorPiece(mat, slot, c = 0) { return { name: (c ? ARMOR_DYES[c][0] + ' ' : '') + RANDOM_ARMOR[mat][ARMOR_SLOTS.indexOf(slot)], slot, armor: mat, ...(c ? { dye: String(c) } : {}), mods: GAME_MATS[mat].mods(slot), notes: GAME_MATS[mat].note }; }
+function gameArmor() { const pk = a => a[Math.floor(Math.random() * a.length)]; return gameArmorPiece(pk(Object.keys(ARMOR_NAMES)), pk(ARMOR_SLOTS), Math.floor(Math.random() * ARMOR_DYES.length)); }
+function gameWorn(t) { // mail's Health Bar slots come and go with the mail (new ones start empty, so swapping armor never heals); Mana never tops its new maximum
+  const n = gearMod(t, 'hbs'), d = n - num(t.hbGear); if (d) { t.hbGear = n; t.hbSlots += d; t.hb = Math.min(t.hb, t.hbSlots); } t.mp = Math.min(num(t.mp), mpMax(t));
+}
 function gameBox(t, tier, o = {}) { // a sealed box in the pack, opened in a saferoom
   const b = rollLootBox(tier, t, o); b.items = b.items.map(i => /^(Random|Cheap) (Helmet|Chest Plate|Arm Guards|Shin Guards|Boots)$/.test(i.name) ? gameArmor() : i).filter(i => !/GM decides|Bicycle|Hang glider|Canoe/.test(`${i.name} ${i.notes || ''}`)); if (o.armor || !b.items.length) b.items.push(gameArmor());
   t.inventory.push(normItem({ id: uid(), name: b.name, slot: 'none', notes: 'Open it in a saferoom.', lootBox: b })); log(`🎁 ${t.name} earns a ${b.name}.`); return b;
@@ -115,21 +132,21 @@ function gameTick() { // what a person at the GM screen would keep an eye on
    starts with a staff and a cape (looks only), and knows the Quarterstaff at Rank 1, for when the Mana runs out. */
 const GAME_STARTS = { melee: ['Weapon', () => START_WEAPONS.filter(n => !RANGED_WEAPONS.includes(n) && n !== 'Improvised Weapons')], brawler: ['Style', () => START_H2H.map(x => x[0])], ranged: ['Weapon', () => RANGED_WEAPONS.filter(n => !/shuriken|slingshot/i.test(n))], caster: ['Spell', () => START_SPELLS] };
 const GAME_KIT = { caster: [{ name: 'Quarterstaff', slot: 'hand', skill: 'Quarterstaff', hands: 2 }, { name: 'Traveler’s Cape', slot: 'cape' }] };
-/* v.0567 (GM: "no need to include armor right off the rip for a new character … have that be a fame upgrade"): nobody starts in armor. The 🛡️ perk adds one piece a level, in this order, each a real +1 DR like the loot. */
-const GAME_ARMOR = { melee: ['leather', 'arms', 'torso', 'legs'], brawler: ['cloth', 'gloves', 'arms', 'torso'], ranged: ['leather', 'gloves', 'head', 'torso'], caster: ['cloth', 'head', 'torso', 'feet'] }; // [material, then the slots]
+/* v.0567 (GM: "no need to include armor right off the rip for a new character … have that be a fame upgrade"): nobody starts in armor. The 🛡️ perk adds one piece a level, in this order, each as good as the loot. */
+const GAME_ARMOR = { melee: ['plate', 'arms', 'torso', 'legs'], brawler: ['mail', 'gloves', 'arms', 'torso'], ranged: ['leather', 'gloves', 'head', 'torso'], caster: ['cloth', 'head', 'torso', 'feet'] }; // [material (v.0568: one that suits the build), then the slots]
 let gameWant = ''; // the starting weapon, style or Spell that was picked
 randomChoicesFor = (orig => function () { let c = orig.apply(this, arguments); for (let n = 0; gameWant && c.combat.choice !== gameWant && n < 2000; n++) c = orig.apply(this, arguments); return c; })(randomChoicesFor); // roll the rest until it goes with it (a background can already know that Skill)
 function gameCrawler(w) { // a Level 1 crawler from what was picked: { name, focus, start, figure }
   const f = GAME_STARTS[w.focus] ? w.focus : 'melee', L = GAME_STARTS[f][1](); let t; gameWant = L.includes(w.start) ? w.start : L[Math.floor(Math.random() * L.length)]; try { t = makeRandom(1, f); } finally { gameWant = ''; }
   t.name = String(w.name || '').trim().slice(0, 24) || t.name; t.figure = w.figure && dollName(w.figure) ? { ...w.figure, wear: [] } : dollNew('male'); t.art = 'none'; t.scene = 'combat';
-  const [mat, ...sl] = GAME_ARMOR[f], worn = sl.slice(0, gamePerk('armor')).map(k => ({ name: RANDOM_ARMOR[mat][ARMOR_SLOTS.indexOf(k)], slot: k, armor: mat, mods: { dr: 1 }, notes: '+1 Damage Resistance.' }));
+  const [mat, ...sl] = GAME_ARMOR[f], worn = sl.slice(0, gamePerk('armor')).map(k => gameArmorPiece(mat, k));
   for (const k of [...(GAME_KIT[f] || []), ...worn]) t.inventory.push(normItem({ id: uid(), mods: {}, notes: k.slot === 'hand' ? '' : 'Starting gear. Looks only.', ...k })); if (f === 'caster' && !t.skills.some(s => s.name === 'Quarterstaff')) t.skills.push({ name: 'Quarterstaff', rank: 1 });
   gameSlots(t); return t;
 }
 function gameNew(crew, m) { // a fresh run with these crawlers
   GM.busy = false; mutate(() => {
     state = normalize({ mode: 'combat' }); state.mode = 'combat'; state.floor = 1; state.tokens = []; state.game = { status: 'loading', run: uid(), lap: 0, area: 0, things: [], kills: 0, began: Date.now(), quest: null };
-    for (const w of crew) { const t = gameCrawler(w); t.gold = 25 + 20 * gamePerk('gold'); t.inventory.push(normItem({ id: uid(), name: 'Healing Potion', slot: 'none', consumable: true, qty: 2 + gamePerk('potion'), notes: 'Heals 5 Health Bar slots.' })); t.hbSlots = t.hb = gameSlotsFor(crew.length) + 2 * gamePerk('health'); for (let n = 0; n < gamePerk('box'); n++) gameBox(t, 'bronze', { armor: true }); gameSlots(t); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
+    for (const w of crew) { const t = gameCrawler(w); t.gold = 25 + 20 * gamePerk('gold'); t.inventory.push(normItem({ id: uid(), name: 'Healing Potion', slot: 'none', consumable: true, qty: 2 + gamePerk('potion'), notes: 'Heals 5 Health Bar slots.' })); t.hbSlots = gameSlotsFor(crew.length) + 2 * gamePerk('health'); t.mp = 99; gameWorn(t); t.hb = t.hbSlots; for (let n = 0; n < gamePerk('box'); n++) gameBox(t, 'bronze', { armor: true }); gameSlots(t); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
   });
   return gameArea(0);
 }
