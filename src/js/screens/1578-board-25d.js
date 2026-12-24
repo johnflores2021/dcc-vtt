@@ -985,14 +985,14 @@ function v25PropModel(name) {
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }
-const V25_PROPS = ['Wooden Crate', 'Iron-bound Crate', 'Barrel', 'Keg', 'Stone Pillar', 'Round Column', 'Broken Pillar', 'Broken Column'];
+const V25_PROPS = ['Wooden Crate', 'Iron-bound Crate', 'Barrel', 'Keg', 'Stone Pillar', 'Round Column', 'Broken Pillar', 'Broken Column', 'Wooden Coffin', 'Open Coffin', 'Stone Sarcophagus', 'Open Sarcophagus'];
 function v25Objects() {
   const T = V25.T, list = (state.objects || []).filter(o => o && (o.name === 'Dungeon Loot Box' || V25_PROPS.includes(o.name)) && !o.hidden && (typeof inScene !== 'function' || inScene(o)));
   const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y).join(';') + '|' + (V25.elevKey || ''); if (key === V25.objKey) return; V25.objKey = key;
   if (V25.objs) { V25.scene.remove(V25.objs); V25.objs.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
   const grp = new T.Group();
   for (const o of list) {
-    const m = o.name === 'Dungeon Loot Box' ? v25ChestModel() : v25PropModel(o.name), id = String(o.id || ''); let hsh = 0; for (const ch of id) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
+    const m = o.name === 'Dungeon Loot Box' ? v25ChestModel() : V25_COFFIN_OBJ[o.name] ? v25CoffinModel(o.name) : v25PropModel(o.name), id = String(o.id || ''); let hsh = 0; for (const ch of id) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
     m.add(o.name === 'Dungeon Loot Box' ? v25Blob(0.95, 0.7) : v25Blob(0.95, 0.95)); // v.0497: a soft contact shadow so it sits on the floor
     m.position.set(num(o.x) + 0.5, v25LiftAt(num(o.x) + 0.5, num(o.y) + 0.5), num(o.y) + 0.5); m.rotation.y = (((hsh % 4) + 4) % 4) * Math.PI / 2; grp.add(m);
   }

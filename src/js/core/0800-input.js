@@ -79,7 +79,7 @@ wrap.addEventListener('pointermove', e => {
 });
 function endPointer(e) {
   if (propsPointerUp()) return;
-  if (objPointerUp()) return;
+  if (objPointerUp(e)) return;
   if (painting) { painting = false; pushUndo(paintSnap); commit(); return; }
   if (drag && drag.partyTok) {
     const { cols, rows } = gridDims(), wasSafe = (() => { const st = new Set(state.safe); return st.has(CK(drag.start.x, drag.start.y)); })();

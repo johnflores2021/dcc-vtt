@@ -41,6 +41,12 @@ const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves'
      with a door or an opening through it (a wall here is the edge of solid rock, so rooms always have a square of rock between).
    A big room is split into areas for the things that go by room (Mobs, treasure, cover, water, torches): the crawlers' end is
    the "entrance" and stays clear as always, and the rest starts a little way off, so nobody starts next to a Mob. */
+// v.0539 (GM: real coffins): where a sarcophagus would go, a coffin or an open sarcophagus often stands instead. Picked from
+// the place, not the map's own dice, so everything else on an old seed stays exactly where it was
+function genGrave(t, x, y, seed) {
+  if (t.name !== 'Stone Sarcophagus') return t; const v = genRng(`${seed}|grave|${x},${y}`)(), n = v < 0.28 ? 'Wooden Coffin' : v < 0.5 ? 'Open Coffin' : v < 0.72 ? 'Open Sarcophagus' : t.name;
+  return OBJECT_TEMPLATES.find(q => q.name === n) || t;
+}
 const GEN_BIG = ['arena', 'halls'], GEN_HALL_ANY = 10;
 const GEN_UNUSED = { arena: ['rooms', 'roomMax', 'hallLen', 'hallW', 'loops', 'doors'], halls: ['rooms', 'roomMax'], caves: ['shapes', 'hallLen', 'loops', 'doors'], maze: ['shapes', 'hallLen', 'hallW', 'doors'] }; // sliders a layout doesn't read (greyed out)
 const genLay = o => o.layout && o.layout !== 'auto' ? o.layout : (GEN_THEMES[o.theme] || GEN_THEMES.stone).layout;
@@ -624,6 +630,23 @@ function genStartSpots(L, room, n) {
   return out.slice(0, n).length ? out.slice(0, n) : genFreeSpots(L, room, n);
 }
 function genFreeSpots(L, room, n) { const out = []; for (let y = room.y; y < room.y + room.h && out.length < n; y++) for (let x = room.x; x < room.x + room.w && out.length < n; x++) if (L.cell[y * L.cols + x] === 1) out.push([x, y]); return out.length || !n ? out : [[room.cx, room.cy]]; }
+/* v.0539 (GM: props overlapping, "probably be nice to avoid that"): props never shared a square, but Mobs could be made on top of a
+   crate, chest or treasure, or (big ones) half inside a wall or each other. Any Mob that landed badly steps to the nearest
+   spot where all of its squares are clear; everyone else, and every prop, stays put, so old seeds look the same otherwise. */
+function genSpread(L) {
+  const S = L.rooms[0], K = (x, y) => x + ',' + y, stuff = new Set(), taken = new Set(), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
+  (state.objects || []).forEach(o => { if (!o.trap) stuff.add(K(o.x, o.y)); }); (state.drops || []).forEach(d => stuff.add(K(Math.floor(d.x), Math.floor(d.y))));
+  const cells = (x, y, n) => { const out = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) out.push([x + i, y + j]); return out; }, size = t => Math.max(1, Math.ceil(num(t.size, 1)));
+  const live = state.tokens.filter(t => !t.dead && inScene(t)); live.filter(t => t.kind !== 'mob').forEach(t => cells(t.x, t.y, size(t)).forEach(c => taken.add(K(...c))));
+  const start = (x, y) => x >= S.x && x < S.x + S.w && y >= S.y && y < S.y + S.h, deep = (x, y) => (state.fog.water || {})[CK(x, y)] === 'deep';
+  for (const m of live.filter(t => t.kind === 'mob')) {
+    const n = size(m), ok = (x, y) => cells(x, y, n).every(c => fl(...c) && !stuff.has(K(...c)) && !taken.has(K(...c)));
+    if (!ok(m.x, m.y)) { let best = null; const inS = start(m.x, m.y);
+      for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) { const d = (x - m.x) ** 2 + (y - m.y) ** 2; if ((!best || d < best.d) && ok(x, y) && (inS || !cells(x, y, n).some(c => start(...c))) && !deep(x, y)) best = { x, y, d }; }
+      if (best) { m.x = best.x; m.y = best.y; } }
+    cells(m.x, m.y, n).forEach(c => taken.add(K(...c)));
+  }
+}
 function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, from the same seed
   const R = genRng(L.seed + '|stuff'), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
   const used = new Set(L.special ? [...L.special.keys()] : []), pickIn = r => { for (let k = 0; k < 30; k++) { const x = ri(r.x, r.x + r.w - 1), y = ri(r.y, r.y + r.h - 1), key = x + ',' + y; if (fl(x, y) && !used.has(key)) { used.add(key); return [x, y]; } } return null; };
@@ -640,7 +663,7 @@ function genFurnish(L, o) { // treasure piles, hidden traps and wall torches, fr
   if (L.safeRoom >= 0) { state.safe = cellsOf(L.rooms[L.safeRoom]).map(([x, y]) => CK(x, y)); }
   if (L.stairsAt) placeObject({ name: 'Stairwell down', icon: '🪜', color: '#93c5fd', light: 0, cat: 'Object', notes: 'Stairs down to the next floor.' }, L.stairsAt[0], L.stairsAt[1]);
   const box = OBJECT_TEMPLATES.find(t => t.name === 'Dungeon Loot Box'); for (let i = 0; i < num(o.boxes) && box; i++) { const r = L.rooms[L.safeRoom >= 0 && i === 0 ? L.safeRoom : ri(1, L.rooms.length - 1)], p = pickIn(r); if (p) placeObject(box, p[0], p[1]); }
-  const covers = OBJECT_TEMPLATES.filter(t => t.cat === 'Cover' && (!B.cover.length || B.cover.includes(t.name))); for (let i = 0; i < num(o.cover) && covers.length; i++) { const p = pickIn(later[ri(0, later.length - 1)]); if (p) placeObject(covers[ri(0, covers.length - 1)], p[0], p[1]); }
+  const covers = OBJECT_TEMPLATES.filter(t => t.cat === 'Cover' && (!B.cover.length || B.cover.includes(t.name))); for (let i = 0; i < num(o.cover) && covers.length; i++) { const p = pickIn(later[ri(0, later.length - 1)]); if (p) placeObject(genGrave(covers[ri(0, covers.length - 1)], p[0], p[1], o.seed), p[0], p[1]); }
   // v.0409 (GM request): flooded rooms (knee-deep water everywhere) and deep-water rooms (a shallow rim you can wade, deep in the
   // middle). Painted like the Liquid brush, so the liquid rules (difficult terrain, swimming in deep water) apply as usual.
   const Fm = {}, paint = (x, y, kind) => { for (let j = 0; j < WSUB; j++) for (let k = 0; k < WSUB; k++) Fm[CK(x * WSUB + k, y * WSUB + j)] = kind; };
@@ -770,6 +793,7 @@ function genApply(o) {
         mobs.splice(0, Math.min(inEntrance, mobs.length));
         const far = L.rooms.slice(1).sort((a, b) => ((b.cx - L.rooms[0].cx) ** 2 + (b.cy - L.rooms[0].cy) ** 2) - ((a.cx - L.rooms[0].cx) ** 2 + (a.cy - L.rooms[0].cy) ** 2));
         mobs.forEach((m, i) => { if (!far.length) return; const r = far[i % far.length], spots = genFreeSpots(L, r, 1 + Math.floor(i / Math.max(1, far.length))), p = spots[spots.length - 1]; m.x = p[0]; m.y = p[1]; });
+        genSpread(L); // v.0539
         log(`🎲 Generated a ${L.cols}×${L.rows} ${GEN_THEMES[o.theme].label.toLowerCase()} battle space (${L.layout}) (seed ${o.seed}): ${L.count || L.rooms.length} room${(L.count || L.rooms.length) === 1 ? '' : 's'}, ${L.doors.length} doors, ${state.drops.length} treasure, ${state.objects.filter(x => x.trap).length} traps, ${state.lights.filter(x => x.name === 'Torch').length} torches${L.stairsAt ? ', a stairwell' : ''}${L.safeRoom >= 0 ? ', a saferoom' : ''}.`);
       });
       /* v.0454 (GM report: after generating, a crawler could see light all over the new map): once the crawlers stand on their

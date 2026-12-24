@@ -426,6 +426,13 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   `cut_props3d.py SHEET THEME --pillars`): full ones wall-high with their cap, broken ones ~0.6 high with a see-through jagged
   break and a rubble core inside. Objects don't block movement or sight in the rules (only half cover): making pillars, crates
   and barrels block would be a GM ruling.
+  ⚰️ Coffins and sarcophagi (v.0539, GM art, "not too many faces"): Wooden / Open Coffin, Stone / Open Sarcophagus (Cover objects, one square, half cover;
+  `1585-board-25d-coffins.js`): `tools/cut_coffin3d.py SHEET THEME NAME` packs a 4-piece sheet (lid, long side, short end, inside) into
+  one texture, one draw call each; the open one is really hollow, its lid leaning on it. The knight on
+  the lid and the skeletons are raised shapes. The generator puts any of the four where it used to put a sarcophagus (`genGrave`,
+  from the place, so old seeds keep everything else).
+  **Nothing overlaps (v.0539, GM):** the generator moves Mobs off props, treasure, walls and each other (`genSpread`, only the ones that
+  landed badly); a prop placed or dragged by hand onto another slides to the nearest free square (`objSettle`; Alt stacks it; traps may share).
   💡 Lighting pass (v.0497, GM: the 3D board didn't look convincing): figures and portrait cards are panels (`v25TokTurn`) coloured
   by the light where they stand (`v25TokLight`: map light + every light that reaches them through `clearSight`, torch-coloured,
   following the flicker; never below ~40% on players' screens, ~55% on the GM's, so pieces stay readable). Nothing glows on its

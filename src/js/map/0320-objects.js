@@ -5,6 +5,10 @@ const OBJECT_TEMPLATES = [
   { name: 'Cinder Rune Trap', icon: '🔥', color: '#f97316', light: 10, cat: 'Trap', trap: { detect: 14, disarm: 15, hit: 14, dmg: '2d6+F', type: 'Fire', debuff: 'Burned', aoe: 10, trig: 0 }, notes: 'A glowing rune that bursts into flame when crossed.' },
   { name: 'Collapsed Grave Pit', icon: '⚰️', color: '#a16207', light: 0, cat: 'Trap', trap: { detect: 11, disarm: 12, hit: 11, dmg: '1d6+F', type: 'Bludgeoning', debuff: '', aoe: 5 }, notes: 'Loose earth over an old grave gives way.' },
   { name: 'Stone Sarcophagus', icon: '🪦', color: '#94a3b8', light: 0, cat: 'Cover', notes: 'Half cover. Heavy lid (Str check to open).' },
+  /* v.0539 (GM request, GM art): coffins and an open sarcophagus, as 3D models (1585). Half cover like the sarcophagus. */
+  { name: 'Open Sarcophagus', icon: '🪦', color: '#94a3b8', light: 0, cat: 'Cover', notes: 'Half cover. The lid leans against its side; an armored skeleton lies inside.' },
+  { name: 'Wooden Coffin', icon: '⚰️', color: '#854d0e', light: 0, cat: 'Cover', notes: 'Half cover. The lid is nailed shut (Str check to pry it open).' },
+  { name: 'Open Coffin', icon: '⚰️', color: '#a16207', light: 0, cat: 'Cover', notes: 'Half cover. The lid is off; whoever is in there has been dead a long time.' },
   { name: 'Industrial Cable Reel', icon: '🧵', color: '#64748b', light: 0, cat: 'Cover', notes: 'Waist-high cover; can be rolled with a Str check.' },
   { name: 'Phosphorescent Stone', icon: '💎', color: '#2dd4bf', light: 15, cat: 'Light', notes: 'Glows a soft blue-green.' },
   /* v.0495 (GM request: crates, barrel and keg from the GM's Gemini sheet, shown as 3D props on the 2.5D board). Plain Cover
@@ -33,6 +37,15 @@ function placeObject(tpl, x, y) {
     hidden: !!tpl.hidden || !!tpl.trap, trap: tpl.trap ? { ...tpl.trap, armed: true, detected: false } : null };
   state.objects.push(o); syncObjLight(o); return o;
 }
+/* v.0539 (GM: props overlapping): a prop put down or dragged by hand onto another one slides to the nearest free square it can
+   see (within 3). Traps and encounter markers may share a square, and Alt places it exactly there anyway. */
+const objSolid = o => !o.trap && !o.enc;
+function objFree(o, x, y) { // where this prop can stand, nearest to x, y
+  const full = new Set((state.objects || []).filter(q => q !== o && objSolid(q)).map(q => CK(q.x, q.y))); if (!objSolid(o) || !full.has(CK(x, y))) return [x, y];
+  let best = null; const W = sightWalls(), m = state.map; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const a = x + i, b = y + j, d = i * i + j * j; if (a < 0 || b < 0 || a >= num(m.cols) || b >= num(m.rows) || full.has(CK(a, b)) || (best && d >= best[2]) || !clearSight(x + .5, y + .5, a + .5, b + .5, W)) continue; best = [a, b, d]; }
+  return best || [x, y];
+}
+function objSettle(o, anyway) { if (anyway) return; const [x, y] = objFree(o, o.x, o.y); if (x !== o.x || y !== o.y) { o.x = x; o.y = y; syncObjLight(o); toast(`${o.name} moved to the next free square (hold Alt to stack it)`); } }
 function objectsHTML() { // map layer, under the fog
   const m = state.map, c = m.cell;
   return (state.objects || []).filter(o => !IS_PLAYER || (!o.hidden && (!o.trap || o.trap.detected))).map(o => {
@@ -112,7 +125,7 @@ function objPointerDown(e) {
   if (boardMode && boardMode.kind === 'object') {
     if (e.button === 2) { boardMode = null; setBanner(); renderBoard(); renderSide(); return true; }
     if (e.button !== 0) return false;
-    let o; mutate(() => { o = placeObject(boardMode.def, cx, cy); log(`Placed ${o.name}.`); }); selObj = o.id; renderBoard(); renderSide(); return true;
+    let o; mutate(() => { o = placeObject(boardMode.def, cx, cy); objSettle(o, e.altKey); log(`Placed ${o.name}.`); }); selObj = o.id; renderBoard(); renderSide(); return true;
   }
   const el = e.target.closest('.obj'); if (!el || boardMode) return false;
   const o = objById(el.dataset.obj); if (!o) return false;
@@ -127,5 +140,5 @@ function objPointerMove(e) {
   if (nx !== o.x || ny !== o.y) { o.x = nx; o.y = ny; objDrag.moved = true; syncObjLight(o); renderBoard(); }
   return true;
 }
-function objPointerUp() { if (!objDrag) return false; const d = objDrag; objDrag = null; if (d.moved) pushUndo(d.snap); commit(); return true; }
+function objPointerUp(e) { if (!objDrag) return false; const d = objDrag; objDrag = null; if (d.moved) { pushUndo(d.snap); const o = objById(d.id); if (o) objSettle(o, e && e.altKey); } commit(); return true; }
 

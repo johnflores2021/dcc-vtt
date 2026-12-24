@@ -167,3 +167,14 @@ scenario('Maps', '3D roofs stay on when a token stands in the rock', 'Mobs and c
   await T.wait(500); T.mob({ name: 'Lost Mob', x: 0, y: 0 }); T.check('a token in the rock opens only its own square', roofs() === all - 1, roofs() + ' of ' + all);
   const keep = state.startSpots[state.mode]; state.startSpots[state.mode] = []; T.check('the same on players’ screens, which don’t get the start spots', roofs() === all - 1, roofs() + ' of ' + all); state.startSpots[state.mode] = keep;
 });
+/* ---------- v.0539 (GM): coffins, and nothing overlaps ---------- */
+scenario('Maps', 'Generated maps: no Mob stands on a prop, treasure or another Mob', 'A small arena packed with crates, coffins, treasure and Mobs. Every one of them gets its own square.', async T => {
+  T.board({ cols: 20, rows: 14 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); T.show(); await genApply({ ...genUI, layout: 'arena', seed: 'crowd', w: 20, h: 14, shapes: 0, mobs: 100, cover: 24, treasure: 10, boxes: 3, traps: 0 }); await T.wait(2500);
+  const at = {}; const add = (x, y, n) => { (at[x + ',' + y] = at[x + ',' + y] || []).push(n); }; state.objects.forEach(o => add(o.x, o.y, o.name)); state.drops.forEach(d => add(Math.floor(d.x), Math.floor(d.y), 'Treasure'));
+  state.tokens.filter(t => !t.dead && inScene(t)).forEach(t => { const n = Math.max(1, Math.ceil(num(t.size, 1))); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) add(t.x + i, t.y + j, t.name); });
+  const bad = Object.values(at).filter(v => v.length > 1); T.check('plenty on the board', Object.keys(at).length > 30, Object.keys(at).length + ' squares used'); T.check('nothing shares a square', !bad.length, bad.map(v => v.join(' + ')).join('; ') || 'all clear');
+});
+scenario('Maps', 'A coffin dropped on another prop slides to a free square', 'The GM puts a coffin where a barrel already stands: it lands on the nearest free square instead. Both give half cover.', async T => {
+  T.board({ cols: 10, rows: 8 }); T.crawler({ name: 'Testy', x: 2, y: 2 }); const tp = n => OBJECT_TEMPLATES.find(t => t.name === n); let a, b; mutate(() => { a = placeObject(tp('Barrel'), 5, 4); b = placeObject(tp('Open Coffin'), 5, 4); objSettle(b); }); T.show();
+  T.check('the barrel stays', a.x === 5 && a.y === 4); T.check('the coffin is right beside it', Math.max(Math.abs(b.x - 5), Math.abs(b.y - 4)) === 1, b.x + ',' + b.y); T.check('it counts as cover', b.cat === 'Cover');
+});
