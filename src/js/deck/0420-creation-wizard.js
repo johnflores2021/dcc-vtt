@@ -40,7 +40,7 @@ function buildCrawler(t, ch) {
   t.skills = skills;
   add({ name: ch.item, weight: 1 }); if (ch.weird) add({ name: ch.weird });
   t.inventory = inv; t.hotbar = Array.from({ length: 10 }, (_, i) => hot[i] || null);
-  t.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, acc: [] };
+  t.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, cape: null, acc: [] };
   if (t._equip) { equipItem(t, t._equip); delete t._equip; }
   Object.assign(t, { level: 1, race: 'Human', cls: '', hbSlots: 10, hb: 10, slotOverride: 0, mpExtra: 0, move: 20, sizeClass: 4, favor: 1, favorUsed: false, xp: 0, dead: false, dying: null });
   t.mp = mpMax(t);

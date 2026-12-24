@@ -31,7 +31,7 @@ CAMPAIGN_ITEMS.push(
     power: { fx: [{ k: 'drNext', amt: 5 }], max: 1, per: 'cooldown', cdHours: 30, left: 1 } },
   { name: 'Sneakers of the Swolbard', slot: 'feet', mods: { con: 2, cha: 1 }, notes: '' },
   { name: 'Baseball Helmet', slot: 'head', mods: { dr: 1 }, notes: '' },
-  { name: 'Cloak of the Str', slot: 'accessory', accType: 'cape', mods: { str: 3 }, notes: '' },
+  { name: 'Cloak of the Str', slot: 'cape', mods: { str: 3 }, notes: '' },
   { name: 'Silver Ring of Con', slot: 'accessory', accType: 'ring', mods: { con: 2 }, notes: '' },
   { name: 'Good Healing Potion', slot: 'none', consumable: true, qty: 2, mods: {}, notes: 'Heals 6 Health Bar slots.' },
   { name: 'Crawler Biscuits', slot: 'none', consumable: true, qty: 9, mods: {}, notes: 'Food.' },

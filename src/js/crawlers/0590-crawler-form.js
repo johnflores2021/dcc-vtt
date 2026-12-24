@@ -40,7 +40,7 @@ function entryHTML() {
 function entrySave() {
   const E = toolUI.entry; if (!String(E.name || '').trim()) { toast('Give the crawler a name.'); return false; }
   let t = E.id && tok(E.id), isNew = !t;
-  if (isNew) { t = tokenDefaults('crawler'); const p = viewCenterCell(); Object.assign(t, { x: p.x, y: p.y }); t.hotbar = Array.from({ length: 10 }, () => null); t.inventory = []; t.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, acc: [] }; t.attacks = []; }
+  if (isNew) { t = tokenDefaults('crawler'); const p = viewCenterCell(); Object.assign(t, { x: p.x, y: p.y }); t.hotbar = Array.from({ length: 10 }, () => null); t.inventory = []; t.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, cape: null, acc: [] }; t.attacks = []; }
   Object.assign(t, { name: E.name.trim(), race: E.race || 'Human', cls: E.cls || '', level: Math.max(1, num(E.level, 1)), favor: Math.max(0, num(E.favor)), gold: Math.max(0, num(E.gold)), statPts: Math.max(0, num(E.statPts)), notes: E.notes, color: E.color });
   if (E.art) t.art = E.art; else if (t.art !== 'none') delete t.art;
   STATS_.forEach(k => t[k] = Math.max(1, num(E[k], 1)));

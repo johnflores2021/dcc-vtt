@@ -267,10 +267,19 @@ scenario('Maps', 'Every room is furnished and holds as many Mobs as crawlers, gi
 });
 
 /* ---------- v.0550 (GM): a first real 3D crawler ---------- */
-scenario('Crawlers', 'Cody as a real 3D figure', 'Cody stands on the 3D board as a jointed 3D body with his cloak and cane on. He walks across the room, turning the way he goes. The painted figure comes back with the switch off.', async T => {
+scenario('Crawlers', 'Cody as a real 3D figure', 'Cody stands on the 3D board as a jointed 3D body with his cape and cane on. He walks across the room, turning the way he goes. The painted figure comes back with the switch off.', async T => {
   T.board({ cols: 12, rows: 8 }); const c = T.crawler({ name: 'Cody', x: 2, y: 3 }); T.show(); await T.wait(2500); if (!V25.on || !V25.bodySpec) return T.check('no 3D board in this browser: nothing to look at here', true); // the app opened as a plain file
   const tok = () => V25.toks.get(c.id), until = async f => { for (let i = 0; i < 80 && !f(); i++) await T.wait(150); }; await until(() => tok() && tok().body); /* a slow PC needs longer to load and to draw the walk */ T.check('he has a 3D body', !!(tok() && tok().body)); if (!tok() || !tok().body) return;
-  T.check('with his cloak and cane on', v25BodyDef(tok().bodyName).wear.join() === 'cape,cane'); const tris = v25BodyGeo(tok().bodyName).index.count / 3; T.check('light enough for a crowd', tris < 14000, tris + ' triangles'); const from = tok().g.position.x; mutate(() => { c.x = 8; }); await until(() => tok().g.position.x > from + 5.9 && Math.abs(Math.sin(tok().body.turn) - 1) < 0.05); T.check('he walked over', tok().g.position.x > from + 5); T.check('and turned to face that way', Math.abs(Math.sin(tok().body.turn) - 1) < 0.1, tok().body.turn.toFixed(2));
+  T.check('with his cape and cane on', v25BodyDef(tok().bodyName).wear.join() === 'cape,cane'); const tris = v25BodyGeo(tok().bodyName).index.count / 3; T.check('light enough for a crowd', tris < 14000, tris + ' triangles'); const from = tok().g.position.x; mutate(() => { c.x = 8; }); await until(() => tok().g.position.x > from + 5.9 && Math.abs(Math.sin(tok().body.turn) - 1) < 0.05); T.check('he walked over', tok().g.position.x > from + 5); T.check('and turned to face that way', Math.abs(Math.sin(tok().body.turn) - 1) < 0.1, tok().body.turn.toFixed(2));
+});
+
+/* ---------- v.0555 (GM ruling): a Cape slot ---------- */
+scenario('Crawlers', 'The Cape slot: 9 accessories and one cape', 'Testy wears nine rings: a tenth won\u2019t go on. Her cape has a slot of its own, so it still does, and a second cape takes the first one\u2019s place. A crawler saved before the ruling has the cloak moved over.', async T => {
+  T.board({ cols: 8, rows: 6 }); const c = T.crawler({ name: 'Testy', x: 3, y: 3 }); T.show();
+  mutate(() => { for (let i = 0; i < 10; i++) { c.inventory.push(normItem({ id: 'rg' + i, name: 'Ring ' + i, slot: 'accessory' })); log(equipItem(c, 'rg' + i)); } }); T.check('nine accessories fit, not ten', c.equip.acc.length === 9);
+  mutate(() => { for (const [id, dex] of [['cp1', 1], ['cp2', 2]]) c.inventory.push(normItem({ id, name: 'Cape ' + id, slot: 'cape', mods: { dex } })); }); const dex = st(c, 'dex'); mutate(() => { log(equipItem(c, 'cp1')); }); T.check('the cape goes in its own slot and counts', c.equip.cape === 'cp1' && c.equip.acc.length === 9 && st(c, 'dex') === dex + 1);
+  T.check('and shows on a 3D figure', dollName(dollOf({ ...c, figure: dollNew('male') })).includes('cape')); mutate(() => { log(equipItem(c, 'cp2')); }); T.check('a second cape takes its place', c.equip.cape === 'cp2' && st(c, 'dex') === dex + 2); mutate(() => { unequip(c, 'cp2'); }); T.check('off again: no cape on the figure', !c.equip.cape && !dollName(dollOf({ ...c, figure: dollNew('male') })).includes('cape'));
+  const old = normalize({ exploreScale: 2, tokens: [{ kind: 'crawler', name: 'Old save', inventory: [{ id: 'a', name: 'Cloak of the Str', slot: 'accessory', accType: 'cape', mods: { str: 3 } }, { id: 'b', name: 'Ring', slot: 'accessory', accType: 'ring' }], equip: { acc: ['a', 'b'] } }] }).tokens[0]; T.check('an old save\u2019s cloak moves to the Cape slot, still worn', old.equip.cape === 'a' && old.equip.acc.join() === 'b' && gearMod(old, 'str') === 3);
 });
 
 /* ---------- v.0552 (GM): made-up 3D figures ---------- */

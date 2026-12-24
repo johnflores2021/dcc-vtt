@@ -135,7 +135,7 @@ function act(name, id, el) {
       const hands = $('#niHands').value, slot = $('#niSlot').value;
       const nid = uid();
       return mutate(() => { t.inventory.push(normItem({ id: nid, name, slot, skill: $('#niSkill').value, qty: Math.max(1, num($('#niQty').value, 1)), weight: w,
-        hands: hands === '2' ? 2 : 1, shield: hands === 'shield', accType: slot === 'accessory' && (hands === 'belt' || hands === 'cape') ? hands : '',
+        hands: hands === '2' ? 2 : 1, shield: hands === 'shield', accType: slot === 'accessory' && hands === 'belt' ? hands : '',
         consumable: $('#niCons').checked, notes: $('#niNotes').value.trim() })); sUI.open = 'I' + nid; log(`${t.name} adds ${name} to Inventory.`); });
     }
     case 'declAdd': return mutate(() => newDecl(id));

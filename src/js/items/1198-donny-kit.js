@@ -74,7 +74,7 @@ sheetInv = (orig => function (t) { let h = orig(t); for (const it of t.inventory
 CAMPAIGN_ITEMS.push(
   { name: 'Plain Ole Bow of Dex and Casual Arson', slot: 'hand', skill: 'Bow', hands: 2, mods: { dex: 2, int: 1 },
     notes: 'Modifier — Payload Rigging: can fire modified arrows rigged with explosives, or any object, without taking any negative modifiers.' },
-  { name: 'Enchanted Cloak of the Freeman', slot: 'accessory', accType: 'cape', mods: {}, notes: 'Every 30 hours: Misty Step to a party member and add 2d6 to a roll.',
+  { name: 'Enchanted Cloak of the Freeman', slot: 'cape', mods: {}, notes: 'Every 30 hours: Misty Step to a party member and add 2d6 to a roll.',
     power: { fx: [{ k: 'note', text: 'Misty Step to a party member (move the token next to them) and add 2d6 to a roll', dice: '2d6' }], max: 1, per: 'cooldown', cdHours: 30, left: 1 } },
   { name: 'Chest Armor', slot: 'torso', mods: { dr: 1 }, notes: '' },
   { name: 'Dried Fruit', slot: 'none', consumable: true, qty: 1, mods: {}, notes: 'Food.' },

@@ -203,12 +203,12 @@
       "grantSpells": []
      },
      {
-      "slot": "accessory",
+      "slot": "cape",
       "qty": 1,
       "weight": 0,
       "hands": 1,
       "shield": false,
-      "accType": "cape",
+      "accType": "",
       "consumable": false,
       "notes": "",
       "skill": "",
@@ -397,8 +397,8 @@
      "handL": "lo1gbac",
      "handR": "x0f6dsy",
      "gloves": null,
+     "cape": "21c76cp",
      "acc": [
-      "21c76cp",
       "j05p0vk"
      ]
     },
@@ -631,7 +631,7 @@
       }
      },
      {
-      "slot": "torso",
+      "slot": "cape",
       "qty": 1,
       "weight": 0,
       "hands": 1,
@@ -841,13 +841,14 @@
     ],
     "equip": {
      "head": null,
-     "torso": "js8trpp",
+     "torso": null,
      "arms": null,
      "legs": null,
      "feet": null,
      "handL": null,
      "handR": "dtfybla",
      "gloves": null,
+     "cape": "js8trpp",
      "acc": [
       "tip3k7v",
       "yn95x7u"
@@ -1161,6 +1162,7 @@
      "handL": null,
      "handR": null,
      "gloves": null,
+     "cape": null,
      "acc": []
     },
     "metMobs": [
@@ -1368,12 +1370,12 @@
       "grantSpells": []
      },
      {
-      "slot": "accessory",
+      "slot": "cape",
       "qty": 1,
       "weight": 0,
       "hands": 1,
       "shield": false,
-      "accType": "cape",
+      "accType": "",
       "consumable": false,
       "notes": "Every 30 hours: Misty Step to a party member and add 2d6 to a roll.",
       "skill": "",
@@ -1740,8 +1742,8 @@
      "handL": "2H",
      "handR": "1l6icjk",
      "gloves": "au1vm9i",
+     "cape": "5fhkyi6",
      "acc": [
-      "5fhkyi6",
       "rsc62kl"
      ]
     },
@@ -2220,6 +2222,7 @@
      "handL": "ncvvn6a",
      "handR": "6ifyk4j",
      "gloves": null,
+     "cape": null,
      "acc": [
       "7f4dkuj",
       "1ljltyb"

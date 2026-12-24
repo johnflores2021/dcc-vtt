@@ -68,7 +68,7 @@ function untrainedAttack(t, name) { // Rank 0: no Ranks, no Rank die, rolled wit
 }
 // Gear (p. 98): only equipped items count
 const itemOf = (t, id) => t.inventory.find(i => i.id === id);
-function equippedIds(t) { const e = t.equip; return [e.head, e.torso, e.arms, e.legs, e.feet, e.handL, e.handR, e.gloves, ...e.acc].filter(x => x && x !== '2H'); }
+function equippedIds(t) { const e = t.equip; return [e.head, e.torso, e.arms, e.legs, e.feet, e.handL, e.handR, e.gloves, e.cape, ...e.acc].filter(x => x && x !== '2H'); }
 function gearDR(t) { return gearMod(t, 'dr'); }
 // Items: 0 stats by default. A weapon unlocks its Attack Skill while held; equipped items add modifiers and can grant Skills / Spells.
 const MOD_KEYS = [['str', 'Str'], ['int', 'Int'], ['con', 'Con'], ['dex', 'Dex'], ['cha', 'Cha'], ['dr', 'DR'], ['evade', 'Evade'], ['hit', 'To hit'], ['dmg', 'Damage'], ['mp', 'Max Mana']];
@@ -108,6 +108,7 @@ function normItem(i) {
   o.mods = { ...(i.mods || {}) }; if (num(i.dr) && !num(o.mods.dr)) o.mods.dr = num(i.dr); delete o.dr;
   o.grantSkills = Array.isArray(o.grantSkills) ? o.grantSkills : []; o.grantSpells = Array.isArray(o.grantSpells) ? o.grantSpells : [];
   if (!o.skill && o.slot === 'hand') o.skill = guessWeaponSkill(o.name);
+  if (o.slot === 'accessory' && /^(cape|cloak)$/i.test(o.accType) || (o.slot === 'accessory' && !o.accType || o.slot === 'torso' && !num(o.mods.dr)) && /\b(cape|cloak)\b/i.test(o.name)) { o.slot = 'cape'; o.accType = ''; } // v.0555: capes have a slot of their own (a torso cloak too, unless it's armour)
   return o;
 }
 function itemSummary(i) {
@@ -120,10 +121,14 @@ function itemSummary(i) {
 const DROP_ICON = n => /bow|crossbow|slingshot/i.test(n) ? '🏹' : /gun|shotgun/i.test(n) ? '🔫' : /club|hammer|improvised/i.test(n) ? '🔨' : /lance|polearm|javelin|herding|quarterstaff|staff/i.test(n) ? '🔱' : /shield/i.test(n) ? '🛡️' : '🗡️';
 const dropIcon = it => it && it.pile ? '💰' : DROP_ICON((it && (it.skill || it.name)) || '');
 const liftLimit = t => st(t, 'str') * 15; // lbs (p. 98)
-const SLOT_LABEL = { head: 'Head', torso: 'Torso', arms: 'Arms', legs: 'Legs', feet: 'Feet', handL: 'Left hand', handR: 'Right hand', gloves: 'Gloves', acc: 'Accessories' };
+/* v.0555 (GM ruling: "remove 1 accessory slot and add 1 cape slot"): 9 accessories (a belt is still one of them, one at most) and one Cape slot of its own
+   for capes and cloaks. Crawlers saved before this have theirs moved over when they load; one already wearing ten other accessories keeps them. */
+const ACC_MAX = 9;
+function capeToSlot(t) { const e = t.equip, c = [...e.acc, e.torso].filter(id => id && (itemOf(t, id) || {}).slot === 'cape'); if (!c.length) return; e.acc = e.acc.filter(id => !c.includes(id)); if (c.includes(e.torso)) e.torso = null; if (!e.cape) e.cape = c[0]; }
+const SLOT_LABEL = { head: 'Head', torso: 'Torso', arms: 'Arms', legs: 'Legs', feet: 'Feet', handL: 'Left hand', handR: 'Right hand', gloves: 'Gloves', cape: 'Cape', acc: 'Accessories' };
 function unequip(t, id) {
   const e = t.equip;
-  for (const k of ['head', 'torso', 'arms', 'legs', 'feet', 'gloves']) if (e[k] === id) e[k] = null;
+  for (const k of ['head', 'torso', 'arms', 'legs', 'feet', 'gloves', 'cape']) if (e[k] === id) e[k] = null;
   if (e.handR === id || e.handL === id) { if (e.handR === id) e.handR = null; if (e.handL === id) e.handL = null; if (e.handL === '2H') e.handL = null; if (e.handR === '2H') e.handR = null; }
   e.acc = e.acc.filter(x => x !== id);
 }
@@ -137,7 +142,7 @@ function equipItem(t, id) {
     return `${t.name} holds ${it.name}.`;
   }
   if (it.slot === 'accessory') {
-    if (e.acc.length >= 10) return 'Accessories are full (10 max).';
+    if (e.acc.length >= ACC_MAX) return `Accessories are full (${ACC_MAX} max).`;
     if (it.accType && e.acc.some(x => (itemOf(t, x) || {}).accType === it.accType)) return `Only one ${it.accType} can be worn.`;
     e.acc.push(id); return `${t.name} equips ${it.name}.`;
   }

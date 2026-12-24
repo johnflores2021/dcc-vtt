@@ -1,6 +1,6 @@
 /* ---------- Sheet tab ---------- */
 const sUI = { id: null, tab: 'overview', q: '', open: null, showAll: false, pick: null };
-const SLOT_TYPES = [['none', 'Not wearable'], ['hand', 'Hand (weapon/shield/tool)'], ['head', 'Head'], ['torso', 'Torso'], ['arms', 'Arms'], ['legs', 'Legs'], ['feet', 'Feet'], ['gloves', 'Gloves'], ['accessory', 'Accessory']];
+const SLOT_TYPES = [['none', 'Not wearable'], ['hand', 'Hand (weapon/shield/tool)'], ['head', 'Head'], ['torso', 'Torso'], ['arms', 'Arms'], ['legs', 'Legs'], ['feet', 'Feet'], ['gloves', 'Gloves'], ['cape', 'Cape'], ['accessory', 'Accessory']];
 function sheetTab() {
   const t = tok(state.sel.attacker);
   if (!t) return `<div class="muted" style="margin:8px 0">Click a token on the map to see its sheet.</div>` +
@@ -97,8 +97,8 @@ function sheetGear(t) {
   };
   const acc = e.acc.map(id => itemOf(t, id)).filter(Boolean);
   const accOpts = t.inventory.filter(i => i.slot === 'accessory' && !e.acc.includes(i.id));
-  return `<div class="doll">${slot('head')}${slot('torso')}${slot('arms')}${slot('handL')}${slot('gloves')}${slot('handR')}${slot('legs')}${slot('feet')}<div></div></div>
-    <div class="gslot" style="margin-top:6px"><div class="k">Accessories (${acc.length}/10 · max 1 belt, 1 cape)</div>
+  return `<div class="doll">${slot('head')}${slot('torso')}${slot('arms')}${slot('handL')}${slot('gloves')}${slot('handR')}${slot('legs')}${slot('feet')}${slot('cape')}</div>
+    <div class="gslot" style="margin-top:6px"><div class="k">Accessories (${acc.length}/${ACC_MAX} · max 1 belt)</div>
       ${acc.map(i => `<span class="chip">${esc(i.name)}${i.accType ? ` (${i.accType})` : ''}<button data-act="unequip" data-id="${i.id}">✕</button></span>`).join('')}
       ${accOpts.length ? `<select data-equip="acc"><option value="">— equip —</option>${accOpts.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select>` : ''}</div>
     <div class="muted small" style="margin-top:6px">Only equipped items give bonuses. Weapons in hand unlock their Attack Skill. A two-handed weapon fills both hands; a shield takes one.</div>`;
@@ -149,7 +149,7 @@ function sheetInv(t) {
     ${rows || '<div class="muted small">Empty.</div>'}
     <div class="sec" style="margin-top:8px"><h3>Add item</h3>
       <div class="grid2" style="margin-top:0"><div><label>Name</label><input id="niName"></div><div><label>Slot</label><select id="niSlot">${SLOT_TYPES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></div>
-        <div><label>Unlocks Attack Skill</label><select id="niSkill"><option value="">— none / auto from name —</option>${atkSkills.map(d => `<option>${esc(d.n)}</option>`).join('')}</select></div><div><label>Hands / accessory type</label><select id="niHands"><option value="1">1 hand</option><option value="2">2 hands</option><option value="shield">Shield</option><option value="belt">Belt</option><option value="cape">Cape</option></select></div>
+        <div><label>Unlocks Attack Skill</label><select id="niSkill"><option value="">— none / auto from name —</option>${atkSkills.map(d => `<option>${esc(d.n)}</option>`).join('')}</select></div><div><label>Hands / accessory type</label><select id="niHands"><option value="1">1 hand</option><option value="2">2 hands</option><option value="shield">Shield</option><option value="belt">Belt</option></select></div>
         <div><label>Qty</label><input type="number" id="niQty" min="1" value="1"></div><div><label>Weight (lb)</label><input type="number" id="niW" min="0" value="0"></div>
         <div><label><input type="checkbox" id="niCons"> Consumable</label></div><div><label><input type="checkbox" id="niLiving"> Living creature</label></div></div>
       <div class="row" style="margin-top:6px"><input class="grow" id="niNotes" placeholder="Notes"><button class="pri" data-act="invAdd">Add</button></div>

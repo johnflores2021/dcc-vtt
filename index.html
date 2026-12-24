@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0554</title>
+<title>DCC VTT — Combat Core v.0555</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1445,7 +1445,7 @@ function tokenDefaults(kind) {
     race: '', cls: '', xp: 0, gold: 0, junk: 0, statPts: 0, grindLvl: 0, grind: {},
     skills: crawler ? [{ name: 'Unarmed Combat', rank: 1 }] : [], spells: [],
     hotbar: Array(10).fill(null), inventory: [],
-    equip: { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, acc: [] }
+    equip: { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, cape: null, acc: [] }
   };
 }
 function normalize(s) {
@@ -1464,9 +1464,9 @@ function normalize(s) {
       if (!Array.isArray(n.attacks)) n.attacks = []; if (!Array.isArray(n.debuffs)) n.debuffs = []; if (!Array.isArray(n.buffs)) n.buffs = [];
       ['skills', 'spells', 'inventory', 'advVs'].forEach(k => { if (!Array.isArray(n[k])) n[k] = []; });
       if (!Array.isArray(n.hotbar) || n.hotbar.length !== 10) n.hotbar = Array.from({ length: 10 }, (_, i) => (n.hotbar || [])[i] || null);
-      n.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, acc: [], ...(n.equip || {}) };
+      n.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, cape: null, acc: [], ...(n.equip || {}) };
       if (!Array.isArray(n.equip.acc)) n.equip.acc = [];
-      n.inventory = n.inventory.map(normItem); if (!n.cd || typeof n.cd !== 'object') n.cd = {};
+      n.inventory = n.inventory.map(normItem); capeToSlot(n); if (!n.cd || typeof n.cd !== 'object') n.cd = {};
       return n;
     }) };
   if (oldScale) { if (!s.map) out.map = { ...COMBAT_MAP }; densifyExplore(out); }
@@ -2550,7 +2550,7 @@ function untrainedAttack(t, name) { // Rank 0: no Ranks, no Rank die, rolled wit
 }
 // Gear (p. 98): only equipped items count
 const itemOf = (t, id) => t.inventory.find(i => i.id === id);
-function equippedIds(t) { const e = t.equip; return [e.head, e.torso, e.arms, e.legs, e.feet, e.handL, e.handR, e.gloves, ...e.acc].filter(x => x && x !== '2H'); }
+function equippedIds(t) { const e = t.equip; return [e.head, e.torso, e.arms, e.legs, e.feet, e.handL, e.handR, e.gloves, e.cape, ...e.acc].filter(x => x && x !== '2H'); }
 function gearDR(t) { return gearMod(t, 'dr'); }
 // Items: 0 stats by default. A weapon unlocks its Attack Skill while held; equipped items add modifiers and can grant Skills / Spells.
 const MOD_KEYS = [['str', 'Str'], ['int', 'Int'], ['con', 'Con'], ['dex', 'Dex'], ['cha', 'Cha'], ['dr', 'DR'], ['evade', 'Evade'], ['hit', 'To hit'], ['dmg', 'Damage'], ['mp', 'Max Mana']];
@@ -2590,6 +2590,7 @@ function normItem(i) {
   o.mods = { ...(i.mods || {}) }; if (num(i.dr) && !num(o.mods.dr)) o.mods.dr = num(i.dr); delete o.dr;
   o.grantSkills = Array.isArray(o.grantSkills) ? o.grantSkills : []; o.grantSpells = Array.isArray(o.grantSpells) ? o.grantSpells : [];
   if (!o.skill && o.slot === 'hand') o.skill = guessWeaponSkill(o.name);
+  if (o.slot === 'accessory' && /^(cape|cloak)$/i.test(o.accType) || (o.slot === 'accessory' && !o.accType || o.slot === 'torso' && !num(o.mods.dr)) && /\b(cape|cloak)\b/i.test(o.name)) { o.slot = 'cape'; o.accType = ''; } // v.0555: capes have a slot of their own (a torso cloak too, unless it's armour)
   return o;
 }
 function itemSummary(i) {
@@ -2602,10 +2603,14 @@ function itemSummary(i) {
 const DROP_ICON = n => /bow|crossbow|slingshot/i.test(n) ? '🏹' : /gun|shotgun/i.test(n) ? '🔫' : /club|hammer|improvised/i.test(n) ? '🔨' : /lance|polearm|javelin|herding|quarterstaff|staff/i.test(n) ? '🔱' : /shield/i.test(n) ? '🛡️' : '🗡️';
 const dropIcon = it => it && it.pile ? '💰' : DROP_ICON((it && (it.skill || it.name)) || '');
 const liftLimit = t => st(t, 'str') * 15; // lbs (p. 98)
-const SLOT_LABEL = { head: 'Head', torso: 'Torso', arms: 'Arms', legs: 'Legs', feet: 'Feet', handL: 'Left hand', handR: 'Right hand', gloves: 'Gloves', acc: 'Accessories' };
+/* v.0555 (GM ruling: "remove 1 accessory slot and add 1 cape slot"): 9 accessories (a belt is still one of them, one at most) and one Cape slot of its own
+   for capes and cloaks. Crawlers saved before this have theirs moved over when they load; one already wearing ten other accessories keeps them. */
+const ACC_MAX = 9;
+function capeToSlot(t) { const e = t.equip, c = [...e.acc, e.torso].filter(id => id && (itemOf(t, id) || {}).slot === 'cape'); if (!c.length) return; e.acc = e.acc.filter(id => !c.includes(id)); if (c.includes(e.torso)) e.torso = null; if (!e.cape) e.cape = c[0]; }
+const SLOT_LABEL = { head: 'Head', torso: 'Torso', arms: 'Arms', legs: 'Legs', feet: 'Feet', handL: 'Left hand', handR: 'Right hand', gloves: 'Gloves', cape: 'Cape', acc: 'Accessories' };
 function unequip(t, id) {
   const e = t.equip;
-  for (const k of ['head', 'torso', 'arms', 'legs', 'feet', 'gloves']) if (e[k] === id) e[k] = null;
+  for (const k of ['head', 'torso', 'arms', 'legs', 'feet', 'gloves', 'cape']) if (e[k] === id) e[k] = null;
   if (e.handR === id || e.handL === id) { if (e.handR === id) e.handR = null; if (e.handL === id) e.handL = null; if (e.handL === '2H') e.handL = null; if (e.handR === '2H') e.handR = null; }
   e.acc = e.acc.filter(x => x !== id);
 }
@@ -2619,7 +2624,7 @@ function equipItem(t, id) {
     return `${t.name} holds ${it.name}.`;
   }
   if (it.slot === 'accessory') {
-    if (e.acc.length >= 10) return 'Accessories are full (10 max).';
+    if (e.acc.length >= ACC_MAX) return `Accessories are full (${ACC_MAX} max).`;
     if (it.accType && e.acc.some(x => (itemOf(t, x) || {}).accType === it.accType)) return `Only one ${it.accType} can be worn.`;
     e.acc.push(id); return `${t.name} equips ${it.name}.`;
   }
@@ -3751,7 +3756,7 @@ function addArtFiles(files) {
 
 /* ---------- Sheet tab ---------- */
 const sUI = { id: null, tab: 'overview', q: '', open: null, showAll: false, pick: null };
-const SLOT_TYPES = [['none', 'Not wearable'], ['hand', 'Hand (weapon/shield/tool)'], ['head', 'Head'], ['torso', 'Torso'], ['arms', 'Arms'], ['legs', 'Legs'], ['feet', 'Feet'], ['gloves', 'Gloves'], ['accessory', 'Accessory']];
+const SLOT_TYPES = [['none', 'Not wearable'], ['hand', 'Hand (weapon/shield/tool)'], ['head', 'Head'], ['torso', 'Torso'], ['arms', 'Arms'], ['legs', 'Legs'], ['feet', 'Feet'], ['gloves', 'Gloves'], ['cape', 'Cape'], ['accessory', 'Accessory']];
 function sheetTab() {
   const t = tok(state.sel.attacker);
   if (!t) return `<div class="muted" style="margin:8px 0">Click a token on the map to see its sheet.</div>` +
@@ -3848,8 +3853,8 @@ function sheetGear(t) {
   };
   const acc = e.acc.map(id => itemOf(t, id)).filter(Boolean);
   const accOpts = t.inventory.filter(i => i.slot === 'accessory' && !e.acc.includes(i.id));
-  return `<div class="doll">${slot('head')}${slot('torso')}${slot('arms')}${slot('handL')}${slot('gloves')}${slot('handR')}${slot('legs')}${slot('feet')}<div></div></div>
-    <div class="gslot" style="margin-top:6px"><div class="k">Accessories (${acc.length}/10 · max 1 belt, 1 cape)</div>
+  return `<div class="doll">${slot('head')}${slot('torso')}${slot('arms')}${slot('handL')}${slot('gloves')}${slot('handR')}${slot('legs')}${slot('feet')}${slot('cape')}</div>
+    <div class="gslot" style="margin-top:6px"><div class="k">Accessories (${acc.length}/${ACC_MAX} · max 1 belt)</div>
       ${acc.map(i => `<span class="chip">${esc(i.name)}${i.accType ? ` (${i.accType})` : ''}<button data-act="unequip" data-id="${i.id}">✕</button></span>`).join('')}
       ${accOpts.length ? `<select data-equip="acc"><option value="">— equip —</option>${accOpts.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join('')}</select>` : ''}</div>
     <div class="muted small" style="margin-top:6px">Only equipped items give bonuses. Weapons in hand unlock their Attack Skill. A two-handed weapon fills both hands; a shield takes one.</div>`;
@@ -3900,7 +3905,7 @@ function sheetInv(t) {
     ${rows || '<div class="muted small">Empty.</div>'}
     <div class="sec" style="margin-top:8px"><h3>Add item</h3>
       <div class="grid2" style="margin-top:0"><div><label>Name</label><input id="niName"></div><div><label>Slot</label><select id="niSlot">${SLOT_TYPES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></div>
-        <div><label>Unlocks Attack Skill</label><select id="niSkill"><option value="">— none / auto from name —</option>${atkSkills.map(d => `<option>${esc(d.n)}</option>`).join('')}</select></div><div><label>Hands / accessory type</label><select id="niHands"><option value="1">1 hand</option><option value="2">2 hands</option><option value="shield">Shield</option><option value="belt">Belt</option><option value="cape">Cape</option></select></div>
+        <div><label>Unlocks Attack Skill</label><select id="niSkill"><option value="">— none / auto from name —</option>${atkSkills.map(d => `<option>${esc(d.n)}</option>`).join('')}</select></div><div><label>Hands / accessory type</label><select id="niHands"><option value="1">1 hand</option><option value="2">2 hands</option><option value="shield">Shield</option><option value="belt">Belt</option></select></div>
         <div><label>Qty</label><input type="number" id="niQty" min="1" value="1"></div><div><label>Weight (lb)</label><input type="number" id="niW" min="0" value="0"></div>
         <div><label><input type="checkbox" id="niCons"> Consumable</label></div><div><label><input type="checkbox" id="niLiving"> Living creature</label></div></div>
       <div class="row" style="margin-top:6px"><input class="grow" id="niNotes" placeholder="Notes"><button class="pri" data-act="invAdd">Add</button></div>
@@ -4176,7 +4181,7 @@ function act(name, id, el) {
       const hands = $('#niHands').value, slot = $('#niSlot').value;
       const nid = uid();
       return mutate(() => { t.inventory.push(normItem({ id: nid, name, slot, skill: $('#niSkill').value, qty: Math.max(1, num($('#niQty').value, 1)), weight: w,
-        hands: hands === '2' ? 2 : 1, shield: hands === 'shield', accType: slot === 'accessory' && (hands === 'belt' || hands === 'cape') ? hands : '',
+        hands: hands === '2' ? 2 : 1, shield: hands === 'shield', accType: slot === 'accessory' && hands === 'belt' ? hands : '',
         consumable: $('#niCons').checked, notes: $('#niNotes').value.trim() })); sUI.open = 'I' + nid; log(`${t.name} adds ${name} to Inventory.`); });
     }
     case 'declAdd': return mutate(() => newDecl(id));
@@ -5928,7 +5933,7 @@ function buildCrawler(t, ch) {
   t.skills = skills;
   add({ name: ch.item, weight: 1 }); if (ch.weird) add({ name: ch.weird });
   t.inventory = inv; t.hotbar = Array.from({ length: 10 }, (_, i) => hot[i] || null);
-  t.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, acc: [] };
+  t.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, cape: null, acc: [] };
   if (t._equip) { equipItem(t, t._equip); delete t._equip; }
   Object.assign(t, { level: 1, race: 'Human', cls: '', hbSlots: 10, hb: 10, slotOverride: 0, mpExtra: 0, move: 20, sizeClass: 4, favor: 1, favorUsed: false, xp: 0, dead: false, dying: null });
   t.mp = mpMax(t);
@@ -8009,7 +8014,7 @@ function entryHTML() {
 function entrySave() {
   const E = toolUI.entry; if (!String(E.name || '').trim()) { toast('Give the crawler a name.'); return false; }
   let t = E.id && tok(E.id), isNew = !t;
-  if (isNew) { t = tokenDefaults('crawler'); const p = viewCenterCell(); Object.assign(t, { x: p.x, y: p.y }); t.hotbar = Array.from({ length: 10 }, () => null); t.inventory = []; t.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, acc: [] }; t.attacks = []; }
+  if (isNew) { t = tokenDefaults('crawler'); const p = viewCenterCell(); Object.assign(t, { x: p.x, y: p.y }); t.hotbar = Array.from({ length: 10 }, () => null); t.inventory = []; t.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, cape: null, acc: [] }; t.attacks = []; }
   Object.assign(t, { name: E.name.trim(), race: E.race || 'Human', cls: E.cls || '', level: Math.max(1, num(E.level, 1)), favor: Math.max(0, num(E.favor)), gold: Math.max(0, num(E.gold)), statPts: Math.max(0, num(E.statPts)), notes: E.notes, color: E.color });
   if (E.art) t.art = E.art; else if (t.art !== 'none') delete t.art;
   STATS_.forEach(k => t[k] = Math.max(1, num(E[k], 1)));
@@ -11026,7 +11031,7 @@ function itemCat(i) {
   if (!i) return 'other'; if (i.lootBox) return 'box';
   if (/\bscroll\b|spellbook|magic tome/i.test(i.name) && !/magic paper/i.test(i.name)) return 'magic';
   if (i.slot === 'hand') return 'weapon';
-  if (['head', 'torso', 'arms', 'legs', 'feet', 'gloves'].includes(i.slot)) return 'armor';
+  if (['head', 'torso', 'arms', 'legs', 'feet', 'gloves', 'cape'].includes(i.slot)) return 'armor';
   if (i.slot === 'accessory') return 'acc';
   if (i.consumable || /potion|antidote|bandage|dynamite|grenade|torch/i.test(`${i.name} ${i.notes || ''}`)) return 'use';
   return 'other';
@@ -13555,7 +13560,7 @@ function imHTML() {
       <div><label>Slot</label><select data-im="slot">${SLOT_TYPES.map(([v, n]) => `<option value="${v}" ${u.slot === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       ${hand ? `<div><label>Hands</label><select data-im="hands"><option value="1" ${u.hands === '1' ? 'selected' : ''}>1 hand</option><option value="2" ${u.hands === '2' ? 'selected' : ''}>2 hands</option><option value="shield" ${u.hands === 'shield' ? 'selected' : ''}>Shield</option></select></div>
         ${u.hands !== 'shield' ? `<div><label>Attack Skill it unlocks</label><select data-im="skill"><option value="">${guess ? `Auto: ${esc(guess)}` : '— none (a tool) —'}</option>${atk.map(d => `<option ${low(d.n) === low(u.skill) ? 'selected' : ''}>${esc(d.n)}</option>`).join('')}</select></div>` : '<div></div>'}` : ''}
-      ${u.slot === 'accessory' ? `<div><label>Accessory type</label><select data-im="accType"><option value="" ${!u.accType ? 'selected' : ''}>Other</option><option value="belt" ${u.accType === 'belt' ? 'selected' : ''}>Belt</option><option value="cape" ${u.accType === 'cape' ? 'selected' : ''}>Cape</option></select></div><div></div>` : ''}
+      ${u.slot === 'accessory' ? `<div><label>Accessory type</label><select data-im="accType"><option value="" ${!u.accType ? 'selected' : ''}>Other</option><option value="belt" ${u.accType === 'belt' ? 'selected' : ''}>Belt</option></select></div><div></div>` : ''}
       <div><label>Qty</label><input type="number" min="1" data-im="qty" value="${num(u.qty, 1)}"></div>
       <div><label>Weight (lb)</label><input type="number" min="0" data-im="weight" value="${num(u.weight)}"></div></div>
     <label style="margin-top:8px">${wear ? 'Bonuses while equipped' : 'Bonuses (only count when an item is equipped)'} <span class="muted small">(0 = none)</span></label>
@@ -13838,7 +13843,7 @@ document.addEventListener('change', e => {
 // ----- items made for this campaign (add more here as we go) -----
 const CAMPAIGN_ITEMS = [
   { name: 'Nipple Ring of Protection', slot: 'accessory', notes: 'Once per floor: cast Shield at Rank 5 (no Mana).', mods: {}, power: { fx: [{ k: 'spell', spell: 'Shield', rank: 5 }], max: 1, per: 'floor', left: 1 } },
-  { name: 'Wizard Cloak of Int', slot: 'accessory', accType: 'cape', notes: '', mods: { int: 2, str: 1 } },
+  { name: 'Wizard Cloak of Int', slot: 'cape', notes: '', mods: { int: 2, str: 1 } },
   { name: 'Mana Potion', slot: 'none', consumable: true, qty: 5, notes: 'Fully restores Mana.', mods: {} },
   { name: 'Healing Potion', slot: 'none', consumable: true, qty: 2, notes: 'Heals 5 Health Bar slots.', mods: {} },
   { name: 'Mana Taco', slot: 'none', consumable: true, qty: 1, notes: '+5 Max Mana for 30 hours.', mods: {}, use: { kind: 'fx', fx: [{ k: 'buff', name: 'Mana Taco', mods: { mp: 5 }, hours: 30 }] } },
@@ -14338,7 +14343,7 @@ sheetInv = (orig => function (t) { let h = orig(t); for (const it of t.inventory
 CAMPAIGN_ITEMS.push(
   { name: 'Plain Ole Bow of Dex and Casual Arson', slot: 'hand', skill: 'Bow', hands: 2, mods: { dex: 2, int: 1 },
     notes: 'Modifier — Payload Rigging: can fire modified arrows rigged with explosives, or any object, without taking any negative modifiers.' },
-  { name: 'Enchanted Cloak of the Freeman', slot: 'accessory', accType: 'cape', mods: {}, notes: 'Every 30 hours: Misty Step to a party member and add 2d6 to a roll.',
+  { name: 'Enchanted Cloak of the Freeman', slot: 'cape', mods: {}, notes: 'Every 30 hours: Misty Step to a party member and add 2d6 to a roll.',
     power: { fx: [{ k: 'note', text: 'Misty Step to a party member (move the token next to them) and add 2d6 to a roll', dice: '2d6' }], max: 1, per: 'cooldown', cdHours: 30, left: 1 } },
   { name: 'Chest Armor', slot: 'torso', mods: { dr: 1 }, notes: '' },
   { name: 'Dried Fruit', slot: 'none', consumable: true, qty: 1, mods: {}, notes: 'Food.' },
@@ -14440,7 +14445,7 @@ CAMPAIGN_ITEMS.push(
     power: { fx: [{ k: 'drNext', amt: 5 }], max: 1, per: 'cooldown', cdHours: 30, left: 1 } },
   { name: 'Sneakers of the Swolbard', slot: 'feet', mods: { con: 2, cha: 1 }, notes: '' },
   { name: 'Baseball Helmet', slot: 'head', mods: { dr: 1 }, notes: '' },
-  { name: 'Cloak of the Str', slot: 'accessory', accType: 'cape', mods: { str: 3 }, notes: '' },
+  { name: 'Cloak of the Str', slot: 'cape', mods: { str: 3 }, notes: '' },
   { name: 'Silver Ring of Con', slot: 'accessory', accType: 'ring', mods: { con: 2 }, notes: '' },
   { name: 'Good Healing Potion', slot: 'none', consumable: true, qty: 2, mods: {}, notes: 'Heals 6 Health Bar slots.' },
   { name: 'Crawler Biscuits', slot: 'none', consumable: true, qty: 9, mods: {}, notes: 'Food.' },
@@ -15612,7 +15617,7 @@ function pgCrawler(T, x, y, spells) {
   t.inventory = [...(T.gear || []).map(([n, s]) => pgItem(n, s)), ...(T.ammo || []).map(([n, q]) => pgItem(n, null, q)), ...(T.extra || []).map(([n, q]) => pgItem(n, null, q)),
     pgItem('Healing Potion', null, 5), pgItem('Mana Potion', null, 5)];
   t.inventory.forEach(i => { if (/Arrows|Bolts|rounds|shells|Explosive Material/.test(i.name)) delete i.consumable; });
-  t.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, acc: [] };
+  t.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, cape: null, acc: [] };
   t.hotbar = Array(10).fill(null);
   const hands = t.inventory.filter(i => i.slot === 'hand');
   if (hands[0]) equipItem(t, hands[0].id);
@@ -27589,10 +27594,19 @@ scenario('Maps', 'Every room is furnished and holds as many Mobs as crawlers, gi
 });
 
 /* ---------- v.0550 (GM): a first real 3D crawler ---------- */
-scenario('Crawlers', 'Cody as a real 3D figure', 'Cody stands on the 3D board as a jointed 3D body with his cloak and cane on. He walks across the room, turning the way he goes. The painted figure comes back with the switch off.', async T => {
+scenario('Crawlers', 'Cody as a real 3D figure', 'Cody stands on the 3D board as a jointed 3D body with his cape and cane on. He walks across the room, turning the way he goes. The painted figure comes back with the switch off.', async T => {
   T.board({ cols: 12, rows: 8 }); const c = T.crawler({ name: 'Cody', x: 2, y: 3 }); T.show(); await T.wait(2500); if (!V25.on || !V25.bodySpec) return T.check('no 3D board in this browser: nothing to look at here', true); // the app opened as a plain file
   const tok = () => V25.toks.get(c.id), until = async f => { for (let i = 0; i < 80 && !f(); i++) await T.wait(150); }; await until(() => tok() && tok().body); /* a slow PC needs longer to load and to draw the walk */ T.check('he has a 3D body', !!(tok() && tok().body)); if (!tok() || !tok().body) return;
-  T.check('with his cloak and cane on', v25BodyDef(tok().bodyName).wear.join() === 'cape,cane'); const tris = v25BodyGeo(tok().bodyName).index.count / 3; T.check('light enough for a crowd', tris < 14000, tris + ' triangles'); const from = tok().g.position.x; mutate(() => { c.x = 8; }); await until(() => tok().g.position.x > from + 5.9 && Math.abs(Math.sin(tok().body.turn) - 1) < 0.05); T.check('he walked over', tok().g.position.x > from + 5); T.check('and turned to face that way', Math.abs(Math.sin(tok().body.turn) - 1) < 0.1, tok().body.turn.toFixed(2));
+  T.check('with his cape and cane on', v25BodyDef(tok().bodyName).wear.join() === 'cape,cane'); const tris = v25BodyGeo(tok().bodyName).index.count / 3; T.check('light enough for a crowd', tris < 14000, tris + ' triangles'); const from = tok().g.position.x; mutate(() => { c.x = 8; }); await until(() => tok().g.position.x > from + 5.9 && Math.abs(Math.sin(tok().body.turn) - 1) < 0.05); T.check('he walked over', tok().g.position.x > from + 5); T.check('and turned to face that way', Math.abs(Math.sin(tok().body.turn) - 1) < 0.1, tok().body.turn.toFixed(2));
+});
+
+/* ---------- v.0555 (GM ruling): a Cape slot ---------- */
+scenario('Crawlers', 'The Cape slot: 9 accessories and one cape', 'Testy wears nine rings: a tenth won\u2019t go on. Her cape has a slot of its own, so it still does, and a second cape takes the first one\u2019s place. A crawler saved before the ruling has the cloak moved over.', async T => {
+  T.board({ cols: 8, rows: 6 }); const c = T.crawler({ name: 'Testy', x: 3, y: 3 }); T.show();
+  mutate(() => { for (let i = 0; i < 10; i++) { c.inventory.push(normItem({ id: 'rg' + i, name: 'Ring ' + i, slot: 'accessory' })); log(equipItem(c, 'rg' + i)); } }); T.check('nine accessories fit, not ten', c.equip.acc.length === 9);
+  mutate(() => { for (const [id, dex] of [['cp1', 1], ['cp2', 2]]) c.inventory.push(normItem({ id, name: 'Cape ' + id, slot: 'cape', mods: { dex } })); }); const dex = st(c, 'dex'); mutate(() => { log(equipItem(c, 'cp1')); }); T.check('the cape goes in its own slot and counts', c.equip.cape === 'cp1' && c.equip.acc.length === 9 && st(c, 'dex') === dex + 1);
+  T.check('and shows on a 3D figure', dollName(dollOf({ ...c, figure: dollNew('male') })).includes('cape')); mutate(() => { log(equipItem(c, 'cp2')); }); T.check('a second cape takes its place', c.equip.cape === 'cp2' && st(c, 'dex') === dex + 2); mutate(() => { unequip(c, 'cp2'); }); T.check('off again: no cape on the figure', !c.equip.cape && !dollName(dollOf({ ...c, figure: dollNew('male') })).includes('cape'));
+  const old = normalize({ exploreScale: 2, tokens: [{ kind: 'crawler', name: 'Old save', inventory: [{ id: 'a', name: 'Cloak of the Str', slot: 'accessory', accType: 'cape', mods: { str: 3 } }, { id: 'b', name: 'Ring', slot: 'accessory', accType: 'ring' }], equip: { acc: ['a', 'b'] } }] }).tokens[0]; T.check('an old save\u2019s cloak moves to the Cape slot, still worn', old.equip.cape === 'a' && old.equip.acc.join() === 'b' && gearMod(old, 'str') === 3);
 });
 
 /* ---------- v.0552 (GM): made-up 3D figures ---------- */
@@ -31359,7 +31373,7 @@ v25Objects = (orig => function () { const key = V25.objKey, r = orig.apply(this,
      skeleton: about 3,000 triangles, drawn in one go. Joints: hips, chest, head, shoulders, elbows, hands, legs, knees.
    • The art is one picture per crawler (assets/figures/NAME/body.webp): each tube unrolled in its own patch, painted from the
      crawler's sheet (tools/bake_body3d_cody.py).
-   • What a crawler wears is more parts in the same list, moved by the same skeleton (`wear`: Cody's cloak and cane). Armour made once
+   • What a crawler wears is more parts in the same list, moved by the same skeleton (`wear`: Cody's cape and cane). Armour made once
      fits every crawler, since they all share the body. To come: picking the parts from the crawler's equipped gear.
    • It really turns, walks when it moves and breathes when it stands; that is only a few joints a frame, on the graphics card.
    Light: the same as the painted figures (v25TokLight: the light where they stand), plus shading by which way the surface looks towards
@@ -31392,7 +31406,10 @@ const DOLL_PARTY = {
   frank: { sex: 'male', head: 2, skin: 2, hair: 1, beard: 0, hc: 0, top: 4, tc: 0, bottom: 4, bc: 0, shoes: 2 },
   david: { sex: 'male', head: 3, skin: 1, hair: 1, beard: 1, hc: 2, top: 4, tc: 0, bottom: 3, bc: 0, shoes: 4 },
   donny: { sex: 'male', head: 1, skin: 1, hair: 1, beard: 1, hc: 5, top: 3, tc: 0, bottom: 2, bc: 0, shoes: 2, wear: ['greencape'] } };
-const dollOf = t => { if (!t || t.kind !== 'crawler') return null; const f = t.figure || DOLL_PARTY[v25FigOf(t)]; return f && /^(male|female)$/.test(f.sex) ? f : null; };
+/* v.0555 (GM: a cape slot): the Cape slot decides whether a figure wears a cape. The party keep their own colours; anyone else's goes by the item. A bare token
+   with no gear at all stands as drawn. */
+const dollCape = (t, f) => { const own = (f.wear || []).find(w => /cape/.test(w)), it = t.equip && t.equip.cape && itemOf(t, t.equip.cape); if (!(t.inventory || []).length) return own; if (!it || it.broken) return null; return own || ((DOLL_PARTY[v25FigOf(t)] || {}).wear || []).find(w => /cape/.test(w)) || ['cape', 'redcape', 'greencape'][[...String(it.name)].reduce((n, c) => n + c.charCodeAt(0), 0) % 3]; };
+const dollOf = t => { if (!t || t.kind !== 'crawler') return null; const f = t.figure || DOLL_PARTY[v25FigOf(t)]; if (!f || !/^(male|female)$/.test(f.sex)) return null; const c = dollCape(t, f); return { ...f, wear: [...(f.wear || []).filter(w => !/cape/.test(w)), ...(c ? [c] : [])] }; };
 const dollName = f => f && /^(male|female)$/.test(f.sex) ? `@${f.sex}-` + DOLL_KEYS.map(([k, n, d]) => Math.min(n - 1, Math.max(0, Math.floor(num(f[k], d))))).join('-') + DOLL_WEAR.filter(w => (f.wear || []).includes(w)).map(w => '+' + w).join('') : null;
 const dollNew = sex => Object.assign({ sex }, Object.fromEntries(DOLL_KEYS.map(([k, , d]) => [k, d])), sex === 'female' ? { hair: 3 } : {});
 const dollFiles = {}, dollJSON = u => dollFiles[u] || (dollFiles[u] = fetch('assets/bodies/' + u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })), dollPic = u => dollFiles[u] || (dollFiles[u] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(u)); i.src = 'assets/bodies/' + u; }));
@@ -31524,7 +31541,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .dollDot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; flex: none } .dollDot.on { border-color: #22d3ee; box-shadow: 0 0 6px #22d3ee }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0554';
+const APP_VERSION = 'v.0555';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

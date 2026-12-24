@@ -65,7 +65,7 @@ function tokenDefaults(kind) {
     race: '', cls: '', xp: 0, gold: 0, junk: 0, statPts: 0, grindLvl: 0, grind: {},
     skills: crawler ? [{ name: 'Unarmed Combat', rank: 1 }] : [], spells: [],
     hotbar: Array(10).fill(null), inventory: [],
-    equip: { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, acc: [] }
+    equip: { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, cape: null, acc: [] }
   };
 }
 function normalize(s) {
@@ -84,9 +84,9 @@ function normalize(s) {
       if (!Array.isArray(n.attacks)) n.attacks = []; if (!Array.isArray(n.debuffs)) n.debuffs = []; if (!Array.isArray(n.buffs)) n.buffs = [];
       ['skills', 'spells', 'inventory', 'advVs'].forEach(k => { if (!Array.isArray(n[k])) n[k] = []; });
       if (!Array.isArray(n.hotbar) || n.hotbar.length !== 10) n.hotbar = Array.from({ length: 10 }, (_, i) => (n.hotbar || [])[i] || null);
-      n.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, acc: [], ...(n.equip || {}) };
+      n.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, cape: null, acc: [], ...(n.equip || {}) };
       if (!Array.isArray(n.equip.acc)) n.equip.acc = [];
-      n.inventory = n.inventory.map(normItem); if (!n.cd || typeof n.cd !== 'object') n.cd = {};
+      n.inventory = n.inventory.map(normItem); capeToSlot(n); if (!n.cd || typeof n.cd !== 'object') n.cd = {};
       return n;
     }) };
   if (oldScale) { if (!s.map) out.map = { ...COMBAT_MAP }; densifyExplore(out); }

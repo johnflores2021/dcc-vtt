@@ -44,7 +44,7 @@ function pgCrawler(T, x, y, spells) {
   t.inventory = [...(T.gear || []).map(([n, s]) => pgItem(n, s)), ...(T.ammo || []).map(([n, q]) => pgItem(n, null, q)), ...(T.extra || []).map(([n, q]) => pgItem(n, null, q)),
     pgItem('Healing Potion', null, 5), pgItem('Mana Potion', null, 5)];
   t.inventory.forEach(i => { if (/Arrows|Bolts|rounds|shells|Explosive Material/.test(i.name)) delete i.consumable; });
-  t.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, acc: [] };
+  t.equip = { head: null, torso: null, arms: null, legs: null, feet: null, handL: null, handR: null, gloves: null, cape: null, acc: [] };
   t.hotbar = Array(10).fill(null);
   const hands = t.inventory.filter(i => i.slot === 'hand');
   if (hands[0]) equipItem(t, hands[0].id);

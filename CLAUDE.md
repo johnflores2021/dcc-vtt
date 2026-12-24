@@ -171,6 +171,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 - Any non-fundamental Skill or ability (utility Skills too) can go on the Hotlist.
 - Worn gear (armour, clothes, rings, cloaks: anything equipped outside the hands) never goes on the Hotlist; the Spells and
   Skills it grants can (v.0459). A slot whose item no longer exists empties itself (no "(gone)" slots).
+- **Cape slot (v.0555, GM):** 9 accessories (still max 1 belt) plus one Cape slot for capes and cloaks (`slot: 'cape'`, `equip.cape`); a cape no longer uses an accessory slot. Old saves convert on load (`capeToSlot`), and a cloak in the Torso slot moves too unless it gives DR.
 - **No packs (v.0457, GM):** the 🧪 Potion Satchel, 🏹 Quiver and 💣 Bomb Belt are gone; the Hotlist is the one action bar.
   Potions, bombs and special arrows must be on the Hotlist to be used normally in a fight (from the bag: +1 Action, a
   Retrieve). Nocking a special arrow from the Hotlist is free; a potion on it can also be drunk in React as an Interrupt.
@@ -436,6 +437,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   The party (Cody, Alyssa, Frank, David, Donny) stand as these by default (`DOLL_PARTY`, GM: "use the new models for his character … the same for the other crawlers"); Painted art on their sheet brings the painting back. Still missing for them: helmet, hats, eye patch, glasses, shield, club, guns, bow, bandolier.
   v.0554 (GM: "you have floating ears"): run `tools/seat_ears3d.py` after building any body or head: ears grow out of the skull and the flat painted ear behind is
   painted out. Faces stay on the four-heads sheet (front over side): a single wrap-around face painting looked smoother, but Gemini wouldn't repeat it (GM: stick with the old).
+  v.0555 (GM: "more like a cape than a cloak so its easier to do other armor pieces with it"): the cape hangs from the shoulders down the back, clear of the chest and arms, and shows only while the Cape slot is filled (`dollCape`).
   Next: the crawler wizard, then armour from equipped gear.
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object

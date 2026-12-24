@@ -74,7 +74,7 @@ document.addEventListener('change', e => {
 // ----- items made for this campaign (add more here as we go) -----
 const CAMPAIGN_ITEMS = [
   { name: 'Nipple Ring of Protection', slot: 'accessory', notes: 'Once per floor: cast Shield at Rank 5 (no Mana).', mods: {}, power: { fx: [{ k: 'spell', spell: 'Shield', rank: 5 }], max: 1, per: 'floor', left: 1 } },
-  { name: 'Wizard Cloak of Int', slot: 'accessory', accType: 'cape', notes: '', mods: { int: 2, str: 1 } },
+  { name: 'Wizard Cloak of Int', slot: 'cape', notes: '', mods: { int: 2, str: 1 } },
   { name: 'Mana Potion', slot: 'none', consumable: true, qty: 5, notes: 'Fully restores Mana.', mods: {} },
   { name: 'Healing Potion', slot: 'none', consumable: true, qty: 2, notes: 'Heals 5 Health Bar slots.', mods: {} },
   { name: 'Mana Taco', slot: 'none', consumable: true, qty: 1, notes: '+5 Max Mana for 30 hours.', mods: {}, use: { kind: 'fx', fx: [{ k: 'buff', name: 'Mana Taco', mods: { mp: 5 }, hours: 30 }] } },

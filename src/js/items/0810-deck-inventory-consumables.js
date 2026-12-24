@@ -5,7 +5,7 @@ function itemCat(i) {
   if (!i) return 'other'; if (i.lootBox) return 'box';
   if (/\bscroll\b|spellbook|magic tome/i.test(i.name) && !/magic paper/i.test(i.name)) return 'magic';
   if (i.slot === 'hand') return 'weapon';
-  if (['head', 'torso', 'arms', 'legs', 'feet', 'gloves'].includes(i.slot)) return 'armor';
+  if (['head', 'torso', 'arms', 'legs', 'feet', 'gloves', 'cape'].includes(i.slot)) return 'armor';
   if (i.slot === 'accessory') return 'acc';
   if (i.consumable || /potion|antidote|bandage|dynamite|grenade|torch/i.test(`${i.name} ${i.notes || ''}`)) return 'use';
   return 'other';

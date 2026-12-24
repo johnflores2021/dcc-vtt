@@ -5,7 +5,7 @@
      skeleton: about 3,000 triangles, drawn in one go. Joints: hips, chest, head, shoulders, elbows, hands, legs, knees.
    • The art is one picture per crawler (assets/figures/NAME/body.webp): each tube unrolled in its own patch, painted from the
      crawler's sheet (tools/bake_body3d_cody.py).
-   • What a crawler wears is more parts in the same list, moved by the same skeleton (`wear`: Cody's cloak and cane). Armour made once
+   • What a crawler wears is more parts in the same list, moved by the same skeleton (`wear`: Cody's cape and cane). Armour made once
      fits every crawler, since they all share the body. To come: picking the parts from the crawler's equipped gear.
    • It really turns, walks when it moves and breathes when it stands; that is only a few joints a frame, on the graphics card.
    Light: the same as the painted figures (v25TokLight: the light where they stand), plus shading by which way the surface looks towards
@@ -38,7 +38,10 @@ const DOLL_PARTY = {
   frank: { sex: 'male', head: 2, skin: 2, hair: 1, beard: 0, hc: 0, top: 4, tc: 0, bottom: 4, bc: 0, shoes: 2 },
   david: { sex: 'male', head: 3, skin: 1, hair: 1, beard: 1, hc: 2, top: 4, tc: 0, bottom: 3, bc: 0, shoes: 4 },
   donny: { sex: 'male', head: 1, skin: 1, hair: 1, beard: 1, hc: 5, top: 3, tc: 0, bottom: 2, bc: 0, shoes: 2, wear: ['greencape'] } };
-const dollOf = t => { if (!t || t.kind !== 'crawler') return null; const f = t.figure || DOLL_PARTY[v25FigOf(t)]; return f && /^(male|female)$/.test(f.sex) ? f : null; };
+/* v.0555 (GM: a cape slot): the Cape slot decides whether a figure wears a cape. The party keep their own colours; anyone else's goes by the item. A bare token
+   with no gear at all stands as drawn. */
+const dollCape = (t, f) => { const own = (f.wear || []).find(w => /cape/.test(w)), it = t.equip && t.equip.cape && itemOf(t, t.equip.cape); if (!(t.inventory || []).length) return own; if (!it || it.broken) return null; return own || ((DOLL_PARTY[v25FigOf(t)] || {}).wear || []).find(w => /cape/.test(w)) || ['cape', 'redcape', 'greencape'][[...String(it.name)].reduce((n, c) => n + c.charCodeAt(0), 0) % 3]; };
+const dollOf = t => { if (!t || t.kind !== 'crawler') return null; const f = t.figure || DOLL_PARTY[v25FigOf(t)]; if (!f || !/^(male|female)$/.test(f.sex)) return null; const c = dollCape(t, f); return { ...f, wear: [...(f.wear || []).filter(w => !/cape/.test(w)), ...(c ? [c] : [])] }; };
 const dollName = f => f && /^(male|female)$/.test(f.sex) ? `@${f.sex}-` + DOLL_KEYS.map(([k, n, d]) => Math.min(n - 1, Math.max(0, Math.floor(num(f[k], d))))).join('-') + DOLL_WEAR.filter(w => (f.wear || []).includes(w)).map(w => '+' + w).join('') : null;
 const dollNew = sex => Object.assign({ sex }, Object.fromEntries(DOLL_KEYS.map(([k, , d]) => [k, d])), sex === 'female' ? { hair: 3 } : {});
 const dollFiles = {}, dollJSON = u => dollFiles[u] || (dollFiles[u] = fetch('assets/bodies/' + u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })), dollPic = u => dollFiles[u] || (dollFiles[u] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(u)); i.src = 'assets/bodies/' + u; }));
