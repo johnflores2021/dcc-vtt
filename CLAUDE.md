@@ -423,6 +423,18 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   Cody's cloak and cane), so armour made once fits everyone; choosing parts from equipped gear isn't built yet. Turns, walks when moving,
   breathes. Coloured by `v25TokLight` like the figures, plus cheap shading towards the strongest light, the same on Light 3D. ⚙️ Toggles → 🧍 3D
   crawler (on by default); 👥 puts the test body on everybody as a speed test (off by default: it hides who's who).
+  🧍 **Made-up 3D figures (v.0552, GM: a "paper doll", players' "custom crawlers", male and female, faces, hair, facial hair, clothes)**: `t.figure = { sex, head, skin,
+  hair, beard, hc, top, tc, bottom, bc, shoes }` (numbers; order and counts in `DOLL_KEYS`, 1594), on Cody's skeleton, all from the GM's sheets (`assets/skin/source/gemini-*`):
+  `tools/build_body3d.py SHEET NAME` (three views, arms out, on magenta → a body shaped by the drawing's outlines), `build_heads3d.py SHEET SEX` (four heads, front
+  over side; each its own shape), `build_hair3d.py` (hair and beards: neutral grey on a flat green head; see-through shells the app keeps just outside any head and
+  colours), `build_clothes3d.py` (clothes on a flat green mannequin, front and back; shoes from the side; the app makes the loose tubes from the body's own rings, so
+  one drawing fits both bodies; plain grey ones can be dyed). All in `assets/bodies/`. One look = one picture and one draw call.
+  **What clothes cover isn't built (GM: "hide the hidden parts … to reduce the load on the pc")**: the `cut` list in `dollLoad` leaves out covered rings, 9,500-12,500 triangles dressed; armour must do the same.
+  In the head's picture the front view reaches past the eyes (`joinAt`): the side view's own eye showed up as a second one (GM). A new hairstyle or garment = one
+  more column on a sheet, one more line in the tool and in its `DOLL_` list. No real brands: the sneaker's logo was painted out (public repo).
+  Chosen on the GM's crawler sheet (Overview) for now. Cody is one of these now (with `wear: cape, cane` from body3d.json over his clothes); his first wrap, baked from the small sprite, had an extra eye.
+  The party (Cody, Alyssa, Frank, David, Donny) stand as these by default (`DOLL_PARTY`, GM: "use the new models for his character … the same for the other crawlers"); Painted art on their sheet brings the painting back. Still missing for them: helmet, hats, eye patch, glasses, shield, club, guns, bow, bandolier.
+  Next: the crawler wizard, then armour from equipped gear.
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,

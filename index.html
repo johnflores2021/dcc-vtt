@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0551</title>
+<title>DCC VTT — Combat Core v.0552</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -3768,7 +3768,7 @@ function sheetOverview(t) {
   const f = k => `data-f="tok:${t.id}:${k}"`;
   const slots = t.hotbar.map((x, i) => hotSlotHTML(t, x, i)).join('');
   return `<div class="row"><label style="width:44px">Name</label><input class="grow" ${f('name')} value="${esc(t.name)}"><button class="sm" data-act="enOpen" data-id="${t.id}" title="Edit Level, stats, Skills, Spells and inventory in one form">✍️ Edit in form</button><button class="sm" data-act="rerollName" data-id="${t.id}" title="New random name">🎲</button><button class="sm" data-act="rerollCrawler" data-id="${t.id}" title="Reroll stats, Skills and gear by the book">🎲 Reroll crawler</button></div>
-    <div class="grid2" style="margin-top:0"><div><label>Race</label><input ${f('race')} value="${esc(t.race)}"></div><div><label>Class</label><input ${f('cls')} value="${esc(t.cls)}"></div><div style="grid-column:1/-1">${rcSheetHTML(t)}</div>
+    <div class="grid2" style="margin-top:0"><div><label>Race</label><input ${f('race')} value="${esc(t.race)}"></div><div><label>Class</label><input ${f('cls')} value="${esc(t.cls)}"></div><div style="grid-column:1/-1">${rcSheetHTML(t)}</div>${dollPickHTML(t)}
       <div><label>Level</label><input type="number" min="1" ${f('level')} value="${t.level}"></div><div><label>AI Favor</label><input type="number" min="0" ${f('favor')} value="${t.favor}"></div></div>
     <div class="grid5">${['str', 'int', 'con', 'dex', 'cha'].map(k => `<div><label>${k[0].toUpperCase() + k.slice(1)} (+${statMod(st(t, k))})${gearMod(t, k) ? ` <span style="color:#9fe3ff">${gearMod(t, k) > 0 ? '+' : ''}${gearMod(t, k)} gear</span>` : ''}</label><input type="number" min="1" ${f(k)} value="${t[k]}"></div>`).join('')}</div>
     <div class="kv small" style="margin:8px 0"><span>Health Bar</span><b>${t.hb}/${t.hbSlots} slots × ${slotValue(t)} (Con Mod)</b><span>Mana</span><b>${t.mp}/${mpMax(t)} (= Int)</b>
@@ -27590,9 +27590,17 @@ scenario('Maps', 'Every room is furnished and holds as many Mobs as crawlers, gi
 
 /* ---------- v.0550 (GM): a first real 3D crawler ---------- */
 scenario('Crawlers', 'Cody as a real 3D figure', 'Cody stands on the 3D board as a jointed 3D body with his cloak and cane on. He walks across the room, turning the way he goes. The painted figure comes back with the switch off.', async T => {
-  T.board({ cols: 12, rows: 8 }); const c = T.crawler({ name: 'Cody', x: 2, y: 3 }); T.show(); await T.wait(900); if (!V25.on || !V25.bodySpec) return T.check('no 3D board in this browser: nothing to look at here', true); // the app opened as a plain file
+  T.board({ cols: 12, rows: 8 }); const c = T.crawler({ name: 'Cody', x: 2, y: 3 }); T.show(); await T.wait(2500); if (!V25.on || !V25.bodySpec) return T.check('no 3D board in this browser: nothing to look at here', true); // the app opened as a plain file
   const tok = () => V25.toks.get(c.id); await T.wait(600); T.check('he has a 3D body', !!(tok() && tok().body)); if (!tok() || !tok().body) return;
-  const tris = v25BodyGeo('cody').index.count / 3; T.check('light enough for a crowd', tris < 5000, tris + ' triangles'); const from = tok().g.position.x; mutate(() => { c.x = 8; }); await T.wait(1800); T.check('he walked over', tok().g.position.x > from + 5); T.check('and turned to face that way', Math.abs(Math.sin(tok().body.turn) - 1) < 0.1, tok().body.turn.toFixed(2));
+  T.check('with his cloak and cane on', v25BodyDef(tok().bodyName).wear.join() === 'cape,cane'); const tris = v25BodyGeo(tok().bodyName).index.count / 3; T.check('light enough for a crowd', tris < 14000, tris + ' triangles'); const from = tok().g.position.x; mutate(() => { c.x = 8; }); await T.wait(1800); T.check('he walked over', tok().g.position.x > from + 5); T.check('and turned to face that way', Math.abs(Math.sin(tok().body.turn) - 1) < 0.1, tok().body.turn.toFixed(2));
+});
+
+/* ---------- v.0552 (GM): made-up 3D figures ---------- */
+scenario('Crawlers', 'A made-up 3D figure: body, face and skin', 'The GM gives Testy a 3D figure on her sheet: a woman, the third face, brown skin, a ponytail, a red hoodie, jeans and boots. The players\u2019 screens are told the same, and Painted art takes it away again.', async T => {
+  T.board({ cols: 10, rows: 8 }); const c = T.crawler({ name: 'Testy', x: 4, y: 4 }); T.show(); const set = (k, v) => act('dollSet', c.id, { dataset: { k, v: String(v) } }); set('sex', 'female'); set('head', 3); set('skin', 3); set('hair', 4); set('top', 2); set('tc', 3); set('shoes', 3); await T.wait(1500);
+  T.check('her look is saved', dollName(c.figure) === '@female-3-3-4-0-2-2-3-1-0-3', dollName(c.figure)); T.check('players get the same look', dollName(playerState().tokens.find(t => t.id === c.id).figure) === '@female-3-3-4-0-2-2-3-1-0-3'); T.check('a made-up look can\u2019t be nonsense', dollName({ sex: '../x' }) === null && dollName({ sex: 'male', head: 99, skin: -4 }).startsWith('@male-4-0-'));
+  if (V25.on && V25.bodySpec) { const o = V25.toks.get(c.id); T.check('she stands on the 3D board as that figure', !!o && o.bodyName === '@female-3-3-4-0-2-2-3-1-0-3'); T.check('light enough for a crowd', v25BodyGeo('@female-3-3-4-0-2-2-3-1-0-3').index.count / 3 < 14000, v25BodyGeo('@female-3-3-4-0-2-2-3-1-0-3').index.count / 3 + ' triangles'); }
+  set('sex', ''); T.check('Painted art: back to normal', !c.figure);
 });
 /* ---------- v.0426 (GM request): live doors on 🎲 generated maps ----------
    The old doors were painted into the map picture, so an opened door still looked shut (only the little marker changed),
@@ -31346,7 +31354,7 @@ function v25JoinProps(grp, live) {
 v25Objects = (orig => function () { const key = V25.objKey, r = orig.apply(this, arguments); if (V25.objKey !== key && V25.objs) v25JoinProps(V25.objs, new Set(V25PM.live.map(L => L.g))); return r; })(v25Objects);
 /* ---------- v.0550 (GM: "can we test out a 3d crawler ... use art to wrap it like we have the other objects ... we may use these to
    be able to add armor and stuff to them later") ----------
-   One 3D body shared by every crawler, wrapped in that crawler's own art. Cody is the test; everybody else keeps their painted sheet.
+   One 3D body shared by every crawler, wrapped in that crawler's own art. Tried first on Cody (v.0550); since v.0552 the party are made-up figures (below).
    • The body (assets/figures/body3d.json) is a set of tubes (head, torso, arms, legs, shoes), each a list of rings, on a small
      skeleton: about 3,000 triangles, drawn in one go. Joints: hips, chest, head, shoulders, elbows, hands, legs, knees.
    • The art is one picture per crawler (assets/figures/NAME/body.webp): each tube unrolled in its own patch, painted from the
@@ -31358,27 +31366,107 @@ v25Objects = (orig => function () { const key = V25.objKey, r = orig.apply(this,
    the strongest of those lights. No light or shadow of its own to pay for, and the same on Light 3D.
    Look only: moves, hits and rules don't know about it. ⚙️ Toggles → 🧍 3D crawler (test) goes back to the painted figure; 👥 puts the
    test body on everybody, to see how a crowd of them runs on the laptop. */
-Object.assign(V25_OPT, { body: ['dccvtt.body3d', '🧍 3D crawler (test: Cody)'], crowd: ['dccvtt.body3dAll', '👥 Everybody as the 3D test crawler (speed test)'] }); V25_OPT_OFF.crowd = true;
+Object.assign(V25_OPT, { body: ['dccvtt.body3d', '🧍 3D crawlers'], crowd: ['dccvtt.body3dAll', '👥 Everybody as the 3D test crawler (speed test)'] }); V25_OPT_OFF.crowd = true;
 fetch('assets/figures/body3d.json').then(r => r.ok ? r.json() : null).catch(() => null).then(m => { V25.bodySpec = m; V25.dirty = true; });
+/* ---------- v.0552 (GM: a "paper doll", "custom crawlers they can make", male and female, faces, hair, facial hair, clothes) ----------
+   A crawler can stand as a made-up 3D figure instead of painted art: t.figure = { sex, head, skin, hair, beard, hc, top, tc, bottom, bc,
+   shoes }. Everything comes from the GM's sheets (tools/build_body3d, build_heads3d, build_hair3d, build_clothes3d → assets/bodies/):
+     bodies and heads   shaped from the drawings' outlines; a head brings its own shape and its own piece of the skin picture
+     hair and beards    a see-through shell kept just outside whichever head wears it; drawn grey, coloured here
+     clothes            loose tubes made here from the body's own rings, so one drawing fits both bodies; the plain grey ones can be dyed
+   One look = one picture and one shape on the shared skeleton, drawn in one go, and shared by everybody who looks the same. A look's name
+   is "@male-" and its numbers in the order of DOLL_KEYS (0 = none / the first), which is also all the players' screens need to be told. */
+const DOLL_TONES = [['Light', 1.05, 1.09, 1.13], ['Light-medium', 1, 1, 1], ['Tan', 0.87, 0.78, 0.69], ['Brown', 0.68, 0.56, 0.47], ['Dark brown', 0.49, 0.385, 0.325], ['Deep', 0.4, 0.31, 0.27]];
+const DOLL_HAIR = [['', 'Bald'], ['short', 'Short'], ['buzz', 'Buzz cut'], ['long', 'Long'], ['ponytail', 'Ponytail']], DOLL_BEARD = [['', 'None'], ['stubble', 'Stubble'], ['moustache', 'Moustache'], ['goatee', 'Goatee'], ['beard', 'Beard'], ['longbeard', 'Long beard'], ['chops', 'Mutton chops']];
+const DOLL_TOP = [['', 'Vest'], ['tshirt', 'T-shirt'], ['hoodie', 'Hoodie'], ['jacket', 'Leather jacket'], ['shirt', 'Plaid shirt']], DOLL_BOTTOM = [['', 'Underwear'], ['jeans', 'Jeans'], ['cargos', 'Cargo pants'], ['sweats', 'Sweatpants'], ['shorts', 'Cargo shorts']], DOLL_SHOES = [['', 'Barefoot'], ['sneakers', 'Sneakers'], ['hikers', 'Hiking boots'], ['boots', 'Combat boots'], ['dress', 'Dress shoes']];
+const DOLL_HC = [['Black', 38, 34, 36], ['Dark brown', 78, 52, 36], ['Brown', 122, 82, 52], ['Auburn', 132, 58, 34], ['Ginger', 196, 98, 42], ['Blond', 224, 184, 112], ['Grey', 160, 160, 162], ['White', 236, 234, 230], ['Blue', 52, 104, 214], ['Green', 58, 158, 82], ['Pink', 232, 98, 168], ['Purple', 132, 72, 198]];
+const DOLL_DYE = [['Grey', 190, 190, 190], ['Black', 52, 52, 56], ['White', 240, 240, 238], ['Red', 176, 44, 44], ['Orange', 216, 116, 40], ['Olive', 104, 110, 62], ['Green', 48, 124, 76], ['Blue', 50, 92, 172], ['Purple', 112, 66, 156]];
+const DOLL_KEYS = [['head', 5, 0], ['skin', DOLL_TONES.length, 1], ['hair', 5, 1], ['beard', 7, 0], ['hc', DOLL_HC.length, 2], ['top', 5, 1], ['tc', DOLL_DYE.length, 0], ['bottom', 5, 1], ['bc', DOLL_DYE.length, 0], ['shoes', 5, 1]], DOLL = {}; // [field, how many, what a new figure starts with]
+const DOLL_WEAR = ['cape', 'redcape', 'greencape', 'cane'], DOLL_CAPE = { redcape: ['', 150, 30, 38], greencape: ['', 58, 98, 52] }; // worn or held over the clothes
+/* v.0552 (GM: "lets just lose the cody model and use the new models for his character, we will do the same for the other crawlers"): the party in the new
+   parts, as near to each one's painted figure as the wardrobe gets so far (no hats, guns, bow or shield yet). A look chosen on their sheet goes first, and
+   Painted art there brings the painting back. */
+const DOLL_PARTY = {
+  cody: { sex: 'male', head: 1, skin: 1, hair: 1, beard: 4, hc: 2, top: 1, tc: 1, bottom: 1, bc: 0, shoes: 1, wear: ['cape', 'cane'] },
+  alyssa: { sex: 'female', head: 1, skin: 1, hair: 3, beard: 0, hc: 3, top: 1, tc: 5, bottom: 3, bc: 1, shoes: 1, wear: ['redcape'] },
+  frank: { sex: 'male', head: 2, skin: 2, hair: 1, beard: 0, hc: 0, top: 4, tc: 0, bottom: 4, bc: 0, shoes: 2 },
+  david: { sex: 'male', head: 3, skin: 1, hair: 1, beard: 1, hc: 2, top: 4, tc: 0, bottom: 3, bc: 0, shoes: 4 },
+  donny: { sex: 'male', head: 1, skin: 1, hair: 1, beard: 1, hc: 5, top: 3, tc: 0, bottom: 2, bc: 0, shoes: 2, wear: ['greencape'] } };
+const dollOf = t => { if (!t || t.kind !== 'crawler') return null; const f = t.figure || DOLL_PARTY[v25FigOf(t)]; return f && /^(male|female)$/.test(f.sex) ? f : null; };
+const dollName = f => f && /^(male|female)$/.test(f.sex) ? `@${f.sex}-` + DOLL_KEYS.map(([k, n, d]) => Math.min(n - 1, Math.max(0, Math.floor(num(f[k], d))))).join('-') + DOLL_WEAR.filter(w => (f.wear || []).includes(w)).map(w => '+' + w).join('') : null;
+const dollNew = sex => Object.assign({ sex }, Object.fromEntries(DOLL_KEYS.map(([k, , d]) => [k, d])), sex === 'female' ? { hair: 3 } : {});
+const dollFiles = {}, dollJSON = u => dollFiles[u] || (dollFiles[u] = fetch('assets/bodies/' + u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })), dollPic = u => dollFiles[u] || (dollFiles[u] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(u)); i.src = 'assets/bodies/' + u; }));
+function dollLoad(n) { // fetches the pieces once, then puts the picture and the parts together
+  if (DOLL[n]) return DOLL[n].parts ? DOLL[n] : null;
+  const old = Object.keys(DOLL); if (old.length > 16) { const used = new Set([...V25.toks.values()].map(o => o.bodyName)); for (const k of old) if (!used.has(k) && DOLL[k].tex) { DOLL[k].tex.dispose(); if (V25.bodyGeo && V25.bodyGeo[k]) { V25.bodyGeo[k].dispose(); delete V25.bodyGeo[k]; } delete DOLL[k]; } } // trying things on leaves old looks behind
+  const D = DOLL[n] = {}, [look, ...wear] = n.slice(1).split('+'), [sex, ...v] = look.split('-'), F = Object.fromEntries(DOLL_KEYS.map(([k], i) => [k, +v[i]])), it = (u, dir) => u && Promise.all([dir ? dollJSON(`${dir}/${u}.json`) : null, dollPic(`${dir || 'clothes'}/${u}.webp`)]), name = (L, k) => L[F[k]][0];
+  Promise.all([dollJSON(sex + '/body.json'), dollPic(sex + '/body.webp'), it(F.head ? `${sex}-${F.head}` : '', 'heads'), it(name(DOLL_HAIR, 'hair'), 'hair'), it(name(DOLL_BEARD, 'beard'), 'hair'), it(name(DOLL_TOP, 'top')), it(name(DOLL_BOTTOM, 'bottom')), it(name(DOLL_SHOES, 'shoes')), dollJSON('clothes/clothes.json'), wear.length ? dollPic('../figures/cody/body.webp') : null]).then(([b, bi, head, hair, beard, top, bottom, shoes, C, extra]) => {
+    const T = V25.T, c = document.createElement('canvas'); c.width = 1024; c.height = 2048; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(bi, 0, 0); if (head) { g.drawImage(head[1], 0, 0, 640, 320, 0, 0, 640, 320); g.drawImage(head[1], 640, 0, 128, 64, 640, 0, 128, 64); } // the head and its ears; the rest of that corner is the vest's
+    const [, tr, tg, tb] = DOLL_TONES[F.skin]; if (tr !== 1) { const px = g.getImageData(0, 0, 1024, 1024), d = px.data; for (let i = 0; i < d.length; i += 4) { const k = Math.min(1, Math.max(0, (d[i] - d[i + 2] - 14) / 22)); if (k) { d[i] *= 1 + (tr - 1) * k; d[i + 1] *= 1 + (tg - 1) * k; d[i + 2] *= 1 + (tb - 1) * k; } } g.putImageData(px, 0, 0); } // skin is warm, the vest and shorts are grey
+    const lay = (im, x, y, col, mid) => { if (!col) return g.drawImage(im, x, y); g.drawImage(im, x, y); const px = g.getImageData(x, y, im.width, im.height), d = px.data; for (let i = 0; i < d.length; i += 4) { const l = d[i] / mid; for (let q = 0; q < 3; q++) { const w = col[q + 1] * l; d[i + q] = l > 1 ? w + (255 - w) * Math.min(1, (l - 1) * 0.35) : w; } } g.putImageData(px, x, y); };
+    if (hair) lay(hair[1], 0, 1024, DOLL_HC[F.hc], 165); if (beard) lay(beard[1], 0, 1344, DOLL_HC[F.hc], 160);
+    const tn = name(DOLL_TOP, 'top'), bn = name(DOLL_BOTTOM, 'bottom'), sn = name(DOLL_SHOES, 'shoes'); if (top) lay(top[1], 0, 1600, C[tn].tint && F.tc ? DOLL_DYE[F.tc] : null, 185); if (bottom) lay(bottom[1], 0, 1856, C[bn].tint && F.bc ? DOLL_DYE[F.bc] : null, 195); if (shoes) g.drawImage(shoes[1], 768, 1024);
+    const parts = Object.fromEntries(Object.entries({ ...b.parts, ...(head ? head[0].parts : {}) }).map(([k, p]) => [k, { ...p, rings: p.rings.map((r, i, R) => { const q = r.slice(); q[10] = i / (R.length - 1); return q; }) }])); /* each ring keeps its place in the picture, so covered ones can be left out */ if (bottom) for (const k of ['pelvis', 'shortsL', 'shortsR']) delete parts[k]; if (shoes) for (const k of ['footL', 'footR']) delete parts[k];
+    if (bottom) dollPants(parts, b.parts, C[bn]); if (shoes) dollShoes(parts, b.parts, C[sn], bottom && C[bn].hem < 0.06); if (name(DOLL_HAIR, 'hair') === 'long') { delete parts.earL; delete parts.earR; } /* tucked away: they poked through */ if (top) dollTop(parts, b.parts, C[tn]); if (beard) dollShell(parts, 'beard', beard[0].rings, [0, 1344, 640, 256], 0.003); if (hair) dollShell(parts, 'hair', hair[0].rings, [0, 1024, 640, 320], 0.0045); if (hair && hair[0].tail) dollShell(parts, 'tail', hair[0].tail, [640, 1024, 128, 320], -1);
+    /* v.0552 (GM: "hide the hidden parts of the model when it's covered with a shirt or armor to reduce the load on the pc"): what clothes cover isn't built at
+       all, so it costs nothing and can't poke through. Under a top only the neckline is left of the chest, and the arms start just inside the
+       sleeve; legs start just inside the trouser leg, or go if there are shoes too; hair takes the top of the scalp. Armour should do the same. */
+    const cut = (k, keep) => { const p = parts[k]; if (!p) return; const R = p.rings.filter(keep); if (R.length > 1) p.rings = R; else delete parts[k]; };
+    if (top) cut('torso', r => r[1] > 0.69); if (hair) cut('head', r => r[1] < 0.975); if (bottom) for (const s of ['L', 'R']) if (shoes && C[bn].hem < 0.06) delete parts['leg' + s]; else cut('leg' + s, r => r[1] < C[bn].hem + 0.045);
+    if (extra) { const own = V25.bodySpec.parts, put = (k, x, y, w, h) => { const [a, q, cw, ch] = own[k].cell; g.drawImage(extra, a, q, cw, ch, x, y, w, h); parts[k] = { ...own[k], cell: [x, y, w, h] }; }; const cp = wear.find(w => /cape/.test(w)); if (cp) { put('cape', 640, 1344, 384, 256); if (DOLL_CAPE[cp]) { const px = g.getImageData(640, 1344, 384, 256), d = px.data, q = DOLL_CAPE[cp]; for (let i = 0; i < d.length; i += 4) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3 / 72; for (let k = 0; k < 3; k++) d[i + k] = q[k + 1] * l; } g.putImageData(px, 640, 1344); } } if (wear.includes('cane')) { put('cane', 896, 1600, 64, 208); put('fist', 960, 1600, 64, 64); } }
+    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = v25Aniso(); D.tex = tex; D.size = 1024; D.high = 2048; D.wear = wear; D.parts = parts; V25.dirty = true;
+  }).catch(e => console.warn('3D figure', n, e)); return null;
+}
+// A ring: [x, y, z, half width, half depth, bone, bone, share of the 2nd, –, nose, how far down its picture]
+const dollAt = (R, y) => { let i = 0; const up = R[R.length - 1][1] > R[0][1]; while (i < R.length - 2 && (up ? R[i + 1][1] < y : R[i + 1][1] > y)) i++; const a = R[i], b = R[i + 1], t = Math.min(1, Math.max(0, (y - a[1]) / (b[1] - a[1] || 1))), m = k => num(a[k]) + (num(b[k]) - num(a[k])) * t; return { x: m(0), z: m(2), rx: m(3), rz: m(4), nose: m(9) }; };
+const dollMix = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t));
+function dollShell(P, name, R, cell, gap) { // hair, a beard or a ponytail: R = [height, half width, back, front, nose] from the top down
+  const H = P.head.rings, n = R.length; P[name] = { kind: 'up', cell, seg: gap < 0 ? 10 : 26, rings: R.map(([y, rx, z0, z1], i) => {
+    let nose = 0; if (gap >= 0) { const h = dollAt(H, Math.min(y, 1)), cap = y > 0.9995 ? 0 : 1; rx = Math.max(rx, cap && h.rx + gap); if (cap) { z0 = Math.min(z0, h.z - h.rz - gap); z1 = Math.max(z1, h.z + h.rz + gap); nose = h.nose; } if (name === 'beard' && y < 0.805) z0 = Math.max(z0, -0.03); }
+    return [0, y, (z0 + z1) / 2, rx, (z1 - z0) / 2, 'spine', 'head', dollMix(0.45, 1, (y - 0.74) / 0.06), 0, nose, i / (n - 1)]; }).reverse() };
+}
+function dollTop(P, B, c) { // the body of it, from the hem up to the collar, and the sleeves
+  const [y0, y1] = c.y, e0 = c.ease, rings = []; for (let i = 0; i <= 26; i++) {
+    const y = y1 + (y0 - y1) * i / 26, e = e0 + 0.008 * Math.min(1, Math.max(0, (0.5 - y) / 0.06)) /* hangs clear of the waistband */, b = dollAt(B.torso.rings, Math.min(Math.max(y, 0.43), 0.778)), k = dollAt(B.head.rings, Math.max(0.79, y)), neck = Math.min(1, Math.max(0, (y - 0.772) / 0.012)), hood = c.hood ? Math.max(0, Math.sin((y - 0.655) / 0.16 * Math.PI)) * (y > 0.655 && y < 0.815 ? 1 : 0) : 0;
+    const rx = dollMix(b.rx + e, 0.05 + e, neck), rz = dollMix(b.rz + e, 0.046 + e, neck) + hood * 0.02; rings.push([0, y, dollMix(b.z, -0.012, neck) - hood * 0.022, rx + hood * 0.012, rz, 'hips', 'spine', Math.min(1, Math.max(0, (y - 0.44) / 0.16)), 0, 0, (y0 - y) / (y0 - y1)]);
+  }
+  const e = e0; P.top = { kind: 'up', cell: [0, 1600, 512, 256], seg: 28, rings };
+  for (const s of ['L', 'R']) { const A = B['arm' + s].rings, st = 2; let end = st; while (Math.abs(A[end][0]) < 0.252) end++; const len = [0]; for (let i = st + 1; i <= end; i++) len.push(len[len.length - 1] + Math.hypot(A[i][0] - A[i - 1][0], A[i][1] - A[i - 1][1])); const all = len[len.length - 1], out = A.slice(0, st).map(r => [r[0], r[1], r[2], r[3] + e, r[4] + e, r[5], r[6], r[7], 0, 0, 0]);
+    for (let i = 0; i <= 15; i++) { const f = c.f * i / 15, d = f * all; let k = 0; while (k < len.length - 2 && len[k + 1] < d) k++; const a = A[st + k], b = A[st + k + 1], t = (d - len[k]) / (len[k + 1] - len[k] || 1), m = q => dollMix(a[q], b[q], t), loose = e + 0.003 + (i === 15 ? 0.002 : 0), q = t < 0.5 ? a : b; out.push([m(0), m(1), m(2), m(3) + loose, m(4) + loose, q[5], q[6], q[5] === a[5] && a[5] === b[5] ? m(7) : q[7], 0, 0, i / 15]); }
+    P['arm' + s].rings = P['arm' + s].rings.filter((r, i) => i > end || (i >= st && len[i - st] > (c.f - 0.14) * all)).map((r, i) => i ? r : [r[0], r[1], r[2], r[3] * 0.8, r[4] * 0.8, ...r.slice(5)]); // no arm inside the sleeve
+    const q = out[out.length - 1]; out.push([q[0], q[1], q[2], q[3] * 0.72, q[4] * 0.72, q[5], q[6], q[7], 0, 0, 1]); P['sleeve' + s] = { kind: 'path', cell: [s === 'L' ? 512 : 704, 1600, 192, 256], seg: 14, rings: out }; }
+}
+function dollPants(P, B, c) { // hips and two legs
+  const e = c.ease, [h0, h1] = c.hips, hip = []; for (let i = 0; i <= 12; i++) { const y = h1 + (h0 - h1) * i / 12, b = dollAt(B.pelvis.rings, y); hip.push([0, y, b.z, b.rx + e * Math.min(1, b.rx / 0.09), b.rz + e, 'hips', 'hips', 0, 0, 0, (h0 - y) / (h0 - h1)]); }
+  P.hips = { kind: 'up', cell: [512, 1856, 512, 192], seg: 26, rings: hip };
+  for (const s of ['L', 'R']) { const S = B['shorts' + s].rings, L = B['leg' + s].rings, out = []; for (let i = 0; i <= 20; i++) {
+      const y = c.hem + (0.4 - c.hem) * i / 20, a = dollAt(S, Math.max(y, 0.325)), b = dollAt(L, Math.max(0.056, Math.min(y, 0.27))), t = (y - 0.2) / 0.125, w = y > 0.325 ? ['hips', 'leg' + s, dollMix(1, 0.2, (y - 0.33) / 0.06)] : ['leg' + s, 'shin' + s, Math.min(1, Math.max(0, (0.262 - y) / 0.05))];
+      out.push([dollMix(b.x, a.x, t), y, dollMix(b.z, a.z, t), dollMix(Math.max(b.rx, 0.034) + e + 0.004, a.rx * 0.97 + e * 0.5, t), dollMix(Math.max(b.rz, 0.037) + e + 0.004, a.rz * 0.97 + e * 0.5, t), ...w, 0, 0, (0.4 - y) / (0.4 - c.hem)]); }
+    const q = out[0]; out.unshift([q[0], q[1] + 0.002, q[2], q[3] * 0.7, q[4] * 0.7, q[5], q[6], q[7], 0, 0, 1]); P['pant' + s] = { kind: 'up', cell: [s === 'L' ? 0 : 256, 1856, 256, 192], seg: 18, rings: out }; }
+}
+function dollShoes(P, B, c, under) { // a shoe takes the foot's place, as long and as high as it was drawn (under long trousers a boot's top stays inside)
+  const W = [[0, 0.008], [0.05, 0.024], [0.2, 0.034], [0.45, 0.037], [0.75, 0.044], [0.9, 0.039], [1, 0.012]], w = t => { let i = 0; while (i < W.length - 2 && W[i + 1][0] < t) i++; return dollMix(W[i][1], W[i + 1][1], (t - W[i][0]) / (W[i + 1][0] - W[i][0])); };
+  for (const s of ['L', 'R']) { const f = B['foot' + s].rings, x0 = f[0][0], sg = Math.sign(x0), z0 = f[0][2] - 0.012; P['shoe' + s] = { kind: 'fwd', box: 1, bone: 'shin' + s, cell: [768, 1024, 256, 128], seg: 16, rings: c.rings.map(([t, lo, h1]) => [t, lo, under ? Math.min(h1, 0.07) : h1]).map(([t, lo, hi]) => [x0 + sg * 0.02 * Math.max(0, t - 0.3) / 0.7, (lo + hi) / 2, z0 + t * c.len, w(t), (hi - lo) / 2, 'shin' + s, 'shin' + s, 0, 0, 0, t]) }; }
+}
+const v25BodyDef = n => ({ ...DOLL[n], alpha: 0.12 });
 function v25BodyOf(t) { // whose wrap this token stands in, or null for its painted figure or card
-  const S = V25.bodySpec; if (!S || !(num(t.swarm, 1) <= 1)) return null; if (v25Opt('crowd')) return Object.keys(S.bodies)[0];
-  if (!v25Opt('body') || t.kind !== 'crawler') return null; const n = v25FigOf(t); return n && S.bodies[n] ? n : null;
+    if (!V25.bodySpec || !(num(t.swarm, 1) <= 1)) return null; const f = v25Opt('crowd') ? DOLL_PARTY.cody : v25Opt('body') ? dollOf(t) : null, n = f && dollName(f); return n && dollLoad(n) ? n : null;
 }
 function v25BodyGeo(name) { // the body and what it wears as one shape, shared by everyone who looks like this
-  const T = V25.T, S = V25.bodySpec, K = V25.bodyGeo || (V25.bodyGeo = {}); if (K[name]) return K[name];
-  const B = Object.keys(S.bones), P = [], U = [], I = [], SI = [], SW = [], seams = [], hand = S.bones.handR[1], wear = S.bodies[name].wear || [], up = new T.Vector3(0, 1, 0);
-  for (const [pn, q] of Object.entries(S.parts)) {
-    if (pn === 'cape' && !wear.includes(pn) || /^(cane|fist)$/.test(pn) && !wear.includes('cane') || pn === 'thumbR' && wear.includes('cane')) continue; // a hand round something is a fist
-    const R = q.rings, n = R.length, cape = q.kind === 'cape', seg = /cane|thumb/.test(pn) ? 8 : cape ? 28 : pn === 'head' || pn === 'torso' ? 20 : 12, [cx, cy, cw, ch] = q.cell, off = q.bone === 'handR' ? hand : [0, 0, 0], start = P.length / 3;
+  const T = V25.T, S = V25.bodySpec, W = v25BodyDef(name), K = V25.bodyGeo || (V25.bodyGeo = {}); if (K[name]) return K[name];
+  const B = Object.keys(S.bones), P = [], U = [], I = [], SI = [], SW = [], seams = [], hand = S.bones.handR[1], wear = W.wear, up = new T.Vector3(0, 1, 0);
+  for (const [pn, q] of Object.entries(W.parts)) {
+    if (pn === 'thumbR' && wear.includes('cane')) continue; // a hand round something is a fist
+    const R = q.rings, n = R.length, cape = q.kind === 'cape', seg = q.seg ? q.seg : /cane|thumb/.test(pn) ? 8 : cape ? 28 : pn === 'head' || pn === 'torso' ? 20 : 12, [cx, cy, cw, ch] = q.cell, off = q.bone === 'handR' ? hand : [0, 0, 0], start = P.length / 3;
     R.forEach((r, i) => {
       const [x, y, z, rx, rz] = r, a = r[5] || q.bone, b = r[6] || a, w = r[6] ? r[7] ?? 0.5 : 0, prev = R[Math.max(0, i - 1)], next = R[Math.min(n - 1, i + 1)];
       let X = new T.Vector3(1, 0, 0); if (q.kind === 'path') { const d = new T.Vector3(next[0] - prev[0], next[1] - prev[1], 0).normalize(); X.set(-d.y, d.x, 0); } // across the limb, always towards the figure's left
       for (let k = 0; k <= seg; k++) {
         const u = k / seg, th = cape ? Math.PI + (u - 0.5) * 2 * r[8] * Math.PI / 180 * -1 : (u * 2 - 1) * Math.PI, sn = Math.sin(th), cs = Math.cos(th); let px, py, pz;
         if (cape) { const t = i / (n - 1), f = 1 + 0.045 * t * Math.cos((u - 0.5) * 34); px = x + sn * rx * f; pz = z + cs * rz * f; py = y - 0.04 * t * t * Math.cos((u - 0.5) * Math.PI) * (i === n - 1 ? 1 : 0.6) - (i < 3 ? 0.028 * Math.max(0, cs) : 0); }
-        else if (q.kind === 'fwd') { px = x + sn * rx; pz = z; py = y + cs * rz; if (py < 0.004) py = 0.004; }
-        else { px = x + X.x * sn * rx; py = y + X.y * sn * rx; pz = z + cs * rz; if (pn === 'head') pz += 0.016 * Math.exp(-(((y - 0.878) / 0.018) ** 2) - (th / 0.17) ** 2); } // a nose
-        P.push(px + off[0], py + off[1], pz + off[2]); U.push((cx + 1 + (cw - 2) * u) / S.size, 1 - (cy + 1 + (ch - 2) * i / (n - 1)) / S.size); SI.push(B.indexOf(a), B.indexOf(b), 0, 0); SW.push(1 - w, w, 0, 0);
+        else if (q.kind === 'fwd') { px = x + (q.box ? Math.sign(sn) * Math.abs(sn) ** 0.6 : sn) * rx; pz = z; py = y + cs * rz; if (py < 0.004) py = 0.004; }
+        else { px = x + X.x * sn * rx; py = y + X.y * sn * rx; pz = z + cs * rz; if (r[9]) pz += r[9] * Math.exp(-((th / 0.2) ** 2)); else if (pn === 'head' && r[9] == null) pz += 0.016 * Math.exp(-(((y - 0.878) / 0.018) ** 2) - (th / 0.17) ** 2); } // a nose
+        P.push(px + off[0], py + off[1], pz + off[2]); U.push((cx + 1 + (cw - 2) * u) / W.size, 1 - (cy + 1 + (ch - 2) * (r[10] ?? i / (n - 1))) / (W.high || W.size)); SI.push(B.indexOf(a), B.indexOf(b), 0, 0); SW.push(1 - w, w, 0, 0);
       }
       if (!cape) seams.push([start + i * (seg + 1), start + i * (seg + 1) + seg]);
     });
@@ -31391,7 +31479,7 @@ function v25BodyGeo(name) { // the body and what it wears as one shape, shared b
 function v25BodyMake(name, sz) {
   const T = V25.T, S = V25.bodySpec, uKey = { value: new T.Vector3(0.3, 0.8, 0.5) }, bones = {}, list = [];
   for (const [n, [par, at]] of Object.entries(S.bones)) { const b = bones[n] = new T.Bone(); b.name = n; const o = par ? S.bones[par][1] : [0, 0, 0]; b.position.set(at[0] - o[0], at[1] - o[1], at[2] - o[2]); b.userData.y = b.position.y; if (par) bones[par].add(b); list.push(b); }
-  const mat = new T.MeshBasicMaterial({ map: v25Tex(`assets/figures/${name}/body.webp`), transparent: true, side: T.DoubleSide });
+  const mat = new T.MeshBasicMaterial({ map: DOLL[name].tex, transparent: true, side: T.DoubleSide, alphaTest: v25BodyDef(name).alpha || 0 });
   mat.customProgramCacheKey = () => 'v25body'; mat.onBeforeCompile = sh => { sh.uniforms.uKey = uKey;
     sh.vertexShader = 'varying vec3 vBN;\n' + sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  vBN = mat3(modelMatrix) * objectNormal;');
     sh.fragmentShader = 'varying vec3 vBN;\nuniform vec3 uKey;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
@@ -31405,7 +31493,7 @@ function v25BodyPose(o, p, dt) { // facing, walking, breathing
   const b = o.body, J = b.bones, now = performance.now() / 1000, want = Math.PI / 2 - (o.face == null ? Math.PI / 2 : o.face);
   if (b.turn == null) b.turn = want; const d = Math.atan2(Math.sin(want - b.turn), Math.cos(want - b.turn)); if (Math.abs(d) > 0.004) { b.turn += d * Math.min(1, dt * 12); V25.dirty = true; } b.m.rotation.y = b.turn;
   const went = b.x == null ? 0 : Math.hypot(p.x - b.x, p.z - b.z); b.x = p.x; b.z = p.z; b.step += Math.min(went, 0.3) * 5.2; const on = went > 0.0005 ? 1 : 0; if (Math.abs(on - b.walk) > 0.01) { b.walk += (on - b.walk) * Math.min(1, dt * 9); V25.dirty = true; } else b.walk = on;
-  const w = b.walk, s = Math.sin(b.step), t = now + b.seed, br = Math.sin(t * 1.7), i = 1 - w, holds = (V25.bodySpec.bodies[o.bodyName].wear || []).includes('cane');
+  const w = b.walk, s = Math.sin(b.step), t = now + b.seed, br = Math.sin(t * 1.7), i = 1 - w, holds = v25BodyDef(o.bodyName).wear.includes('cane');
   J.legL.rotation.x = -s * 0.55 * w; J.legR.rotation.x = s * 0.55 * w; J.shinL.rotation.x = Math.max(0, Math.sin(b.step + 2.2)) * 0.8 * w; J.shinR.rotation.x = Math.max(0, Math.sin(b.step + 2.2 + Math.PI)) * 0.8 * w;
   J.armL.rotation.set(s * 0.5 * w - 0.05, 0, -0.17 + br * 0.012 * i); J.foreL.rotation.set(-0.22 - 0.25 * w, 0, -0.1);
   J.armR.rotation.set((holds ? -0.18 : -0.05) - s * 0.42 * w, 0, 0.17 - br * 0.012 * i); J.foreR.rotation.set((holds ? -0.75 : -0.22) - 0.15 * w, 0, 0.1);
@@ -31415,8 +31503,28 @@ function v25BodyPose(o, p, dt) { // facing, walking, breathing
   J.hips.position.y = J.hips.userData.y + Math.abs(Math.cos(b.step)) * 0.012 * w - 0.008 * w + br * 0.0015 * i;
   let kx = 0.25, ky = 0.9, kz = 0.45; for (const [e, f] of o.lit || []) { const q = f * e.l.intensity / 3.2 * 1.6, L = Math.hypot(num(e.src.x) - p.x, num(e.src.y) - p.z) || 1; kx += (num(e.src.x) - p.x) / L * q; kz += (num(e.src.y) - p.z) / L * q; ky += 0.35 * q; } b.uKey.value.set(kx, ky, kz);
 }
+
+/* ---------- v.0552: choosing a made-up figure ----------
+   On the GM's crawler sheet (Overview) for now; the crawler wizard, for players, is next. */
+function dollPickHTML(t) {
+  if (t.kind !== 'crawler') return ''; const f = dollOf(t) || {}, on = !!f.sex, at = (k, v) => `data-act="dollSet" data-id="${t.id}" data-k="${k}" data-v="${v}"`, val = k => num(f[k], DOLL_KEYS.find(q => q[0] === k)[2]);
+  const b = (k, v, lab, cur, tip = '') => `<button class="sm ${cur ? 'on' : ''}" ${at(k, v)} title="${tip}">${lab}</button>`, line = (lab, h) => `<div class="row dollRow"><span class="muted small">${lab}</span>${h}</div>`, list = (k, L) => L.map(([, lab], i) => b(k, i, lab, val(k) === i)).join('');
+  const dots = (k, L, col) => L.map((q, i) => `<span class="dollDot ${val(k) === i ? 'on' : ''}" role="button" tabindex="0" ${at(k, i)} title="${q[0]}" style="background:rgb(${col(q)})"></span>`).join(''), rgb = q => q.slice(1).join(','), dye = (L, k) => /^(tshirt|hoodie|sweats)$/.test(L[val(k)][0]);
+  return `<div style="grid-column:1/-1" class="dollPick"><label>🧍 3D figure</label><div class="row dollRow">${b('sex', '', 'Painted art', !on, 'Their painted figure or portrait')}${b('sex', 'male', 'Man', f.sex === 'male')}${b('sex', 'female', 'Woman', f.sex === 'female')}${on ? b('dice', 1, '🎲 Surprise me', false, 'A random look') : ''}</div>${on ? line('Face', [0, 1, 2, 3, 4].map(i => b('head', i, i + 1, val('head') === i)).join('')) + line('Skin', dots('skin', DOLL_TONES, q => [214 * q[1], 160 * q[2], 126 * q[3]].map(v => Math.min(255, Math.round(v))).join(','))) + line('Hair', list('hair', DOLL_HAIR)) + line('Beard', list('beard', DOLL_BEARD)) + line('Hair color', dots('hc', DOLL_HC, rgb))
+    + line('Top', list('top', DOLL_TOP)) + (dye(DOLL_TOP, 'top') ? line('Top color', dots('tc', DOLL_DYE, rgb)) : '') + line('Pants', list('bottom', DOLL_BOTTOM)) + (dye(DOLL_BOTTOM, 'bottom') ? line('Pants color', dots('bc', DOLL_DYE, rgb)) : '') + line('Shoes', list('shoes', DOLL_SHOES)) : ''}</div>`;
+}
+act = (orig => function (name, id, el) {
+  if (name !== 'dollSet') return orig.apply(this, arguments); const t = tok(id), k = el && el.dataset.k, v = el && el.dataset.v, K = DOLL_KEYS.find(q => q[0] === k); if (IS_PLAYER || !t || t.kind !== 'crawler' || !(K || k === 'sex' || k === 'dice')) return;
+  const f = dollOf(t); mutate(() => { if (k === 'sex') { if (/^(male|female)$/.test(v)) t.figure = f ? { ...f, sex: v } : dollNew(v); else if (DOLL_PARTY[v25FigOf(t)]) t.figure = { sex: 'painted' }; else delete t.figure; return; }
+    if (!f) return; if (k === 'dice') { const r = n => Math.floor(Math.random() * n), m = f.sex === 'male'; t.figure = { sex: f.sex, ...(f.wear ? { wear: f.wear } : {}), head: r(5), skin: r(DOLL_TONES.length), hair: m ? r(5) : [1, 3, 3, 4, 4, 2][r(6)], beard: m && r(2) ? 1 + r(6) : 0, hc: r(10) ? r(8) : 8 + r(4), top: 1 + r(4), tc: r(DOLL_DYE.length), bottom: 1 + r(4), bc: r(DOLL_DYE.length), shoes: 1 + r(4) }; return; }
+    t.figure = { ...f, [k]: Math.min(K[1] - 1, Math.max(0, Math.floor(num(v)))) }; });
+})(act);
+document.head.insertAdjacentHTML('beforeend', `<style>
+  .dollRow { gap: 4px; flex-wrap: wrap; margin-top: 4px; align-items: center } .dollRow > .muted { flex: 0 0 72px }
+  .dollDot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; flex: none } .dollDot.on { border-color: #22d3ee; box-shadow: 0 0 6px #22d3ee }
+</style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0551';
+const APP_VERSION = 'v.0552';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

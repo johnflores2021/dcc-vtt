@@ -268,7 +268,15 @@ scenario('Maps', 'Every room is furnished and holds as many Mobs as crawlers, gi
 
 /* ---------- v.0550 (GM): a first real 3D crawler ---------- */
 scenario('Crawlers', 'Cody as a real 3D figure', 'Cody stands on the 3D board as a jointed 3D body with his cloak and cane on. He walks across the room, turning the way he goes. The painted figure comes back with the switch off.', async T => {
-  T.board({ cols: 12, rows: 8 }); const c = T.crawler({ name: 'Cody', x: 2, y: 3 }); T.show(); await T.wait(900); if (!V25.on || !V25.bodySpec) return T.check('no 3D board in this browser: nothing to look at here', true); // the app opened as a plain file
+  T.board({ cols: 12, rows: 8 }); const c = T.crawler({ name: 'Cody', x: 2, y: 3 }); T.show(); await T.wait(2500); if (!V25.on || !V25.bodySpec) return T.check('no 3D board in this browser: nothing to look at here', true); // the app opened as a plain file
   const tok = () => V25.toks.get(c.id); await T.wait(600); T.check('he has a 3D body', !!(tok() && tok().body)); if (!tok() || !tok().body) return;
-  const tris = v25BodyGeo('cody').index.count / 3; T.check('light enough for a crowd', tris < 5000, tris + ' triangles'); const from = tok().g.position.x; mutate(() => { c.x = 8; }); await T.wait(1800); T.check('he walked over', tok().g.position.x > from + 5); T.check('and turned to face that way', Math.abs(Math.sin(tok().body.turn) - 1) < 0.1, tok().body.turn.toFixed(2));
+  T.check('with his cloak and cane on', v25BodyDef(tok().bodyName).wear.join() === 'cape,cane'); const tris = v25BodyGeo(tok().bodyName).index.count / 3; T.check('light enough for a crowd', tris < 14000, tris + ' triangles'); const from = tok().g.position.x; mutate(() => { c.x = 8; }); await T.wait(1800); T.check('he walked over', tok().g.position.x > from + 5); T.check('and turned to face that way', Math.abs(Math.sin(tok().body.turn) - 1) < 0.1, tok().body.turn.toFixed(2));
+});
+
+/* ---------- v.0552 (GM): made-up 3D figures ---------- */
+scenario('Crawlers', 'A made-up 3D figure: body, face and skin', 'The GM gives Testy a 3D figure on her sheet: a woman, the third face, brown skin, a ponytail, a red hoodie, jeans and boots. The players\u2019 screens are told the same, and Painted art takes it away again.', async T => {
+  T.board({ cols: 10, rows: 8 }); const c = T.crawler({ name: 'Testy', x: 4, y: 4 }); T.show(); const set = (k, v) => act('dollSet', c.id, { dataset: { k, v: String(v) } }); set('sex', 'female'); set('head', 3); set('skin', 3); set('hair', 4); set('top', 2); set('tc', 3); set('shoes', 3); await T.wait(1500);
+  T.check('her look is saved', dollName(c.figure) === '@female-3-3-4-0-2-2-3-1-0-3', dollName(c.figure)); T.check('players get the same look', dollName(playerState().tokens.find(t => t.id === c.id).figure) === '@female-3-3-4-0-2-2-3-1-0-3'); T.check('a made-up look can\u2019t be nonsense', dollName({ sex: '../x' }) === null && dollName({ sex: 'male', head: 99, skin: -4 }).startsWith('@male-4-0-'));
+  if (V25.on && V25.bodySpec) { const o = V25.toks.get(c.id); T.check('she stands on the 3D board as that figure', !!o && o.bodyName === '@female-3-3-4-0-2-2-3-1-0-3'); T.check('light enough for a crowd', v25BodyGeo('@female-3-3-4-0-2-2-3-1-0-3').index.count / 3 < 14000, v25BodyGeo('@female-3-3-4-0-2-2-3-1-0-3').index.count / 3 + ' triangles'); }
+  set('sex', ''); T.check('Painted art: back to normal', !c.figure);
 });
