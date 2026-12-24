@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0555</title>
+<title>DCC VTT — Combat Core v.0556</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -27595,9 +27595,10 @@ scenario('Maps', 'Every room is furnished and holds as many Mobs as crawlers, gi
 
 /* ---------- v.0550 (GM): a first real 3D crawler ---------- */
 scenario('Crawlers', 'Cody as a real 3D figure', 'Cody stands on the 3D board as a jointed 3D body with his cape and cane on. He walks across the room, turning the way he goes. The painted figure comes back with the switch off.', async T => {
-  T.board({ cols: 12, rows: 8 }); const c = T.crawler({ name: 'Cody', x: 2, y: 3 }); T.show(); await T.wait(2500); if (!V25.on || !V25.bodySpec) return T.check('no 3D board in this browser: nothing to look at here', true); // the app opened as a plain file
+  T.board({ cols: 12, rows: 8 }); const c = T.crawler({ name: 'Cody', x: 2, y: 3 }); mutate(() => { c.inventory.push(normItem({ id: 'wcl', name: 'Wizard Cloak of Int', slot: 'cape' })); equipItem(c, 'wcl'); }); T.show(); await T.wait(2500); if (!V25.on || !V25.bodySpec) return T.check('no 3D board in this browser: nothing to look at here', true); // the app opened as a plain file
   const tok = () => V25.toks.get(c.id), until = async f => { for (let i = 0; i < 80 && !f(); i++) await T.wait(150); }; await until(() => tok() && tok().body); /* a slow PC needs longer to load and to draw the walk */ T.check('he has a 3D body', !!(tok() && tok().body)); if (!tok() || !tok().body) return;
   T.check('with his cape and cane on', v25BodyDef(tok().bodyName).wear.join() === 'cape,cane'); const tris = v25BodyGeo(tok().bodyName).index.count / 3; T.check('light enough for a crowd', tris < 14000, tris + ' triangles'); const from = tok().g.position.x; mutate(() => { c.x = 8; }); await until(() => tok().g.position.x > from + 5.9 && Math.abs(Math.sin(tok().body.turn) - 1) < 0.05); T.check('he walked over', tok().g.position.x > from + 5); T.check('and turned to face that way', Math.abs(Math.sin(tok().body.turn) - 1) < 0.1, tok().body.turn.toFixed(2));
+  mutate(() => { unequip(c, 'wcl'); c.inventory = []; }); await until(() => tok() && !/cape/.test(tok().bodyName || '')); T.check('cape off: it leaves the figure', v25BodyDef(tok().bodyName).wear.join() === 'cane');
 });
 
 /* ---------- v.0555 (GM ruling): a Cape slot ---------- */
@@ -31406,9 +31407,9 @@ const DOLL_PARTY = {
   frank: { sex: 'male', head: 2, skin: 2, hair: 1, beard: 0, hc: 0, top: 4, tc: 0, bottom: 4, bc: 0, shoes: 2 },
   david: { sex: 'male', head: 3, skin: 1, hair: 1, beard: 1, hc: 2, top: 4, tc: 0, bottom: 3, bc: 0, shoes: 4 },
   donny: { sex: 'male', head: 1, skin: 1, hair: 1, beard: 1, hc: 5, top: 3, tc: 0, bottom: 2, bc: 0, shoes: 2, wear: ['greencape'] } };
-/* v.0555 (GM: a cape slot): the Cape slot decides whether a figure wears a cape. The party keep their own colours; anyone else's goes by the item. A bare token
-   with no gear at all stands as drawn. */
-const dollCape = (t, f) => { const own = (f.wear || []).find(w => /cape/.test(w)), it = t.equip && t.equip.cape && itemOf(t, t.equip.cape); if (!(t.inventory || []).length) return own; if (!it || it.broken) return null; return own || ((DOLL_PARTY[v25FigOf(t)] || {}).wear || []).find(w => /cape/.test(w)) || ['cape', 'redcape', 'greencape'][[...String(it.name)].reduce((n, c) => n + c.charCodeAt(0), 0) % 3]; };
+/* v.0555 (GM: a cape slot): the Cape slot decides whether a figure wears a cape. The party keep their own colours; anyone else's goes by the item. v.0556 (GM: "if you
+   remove them they remove from the model"): no exceptions, an empty bag means no cape too. */
+const dollCape = (t, f) => { const own = (f.wear || []).find(w => /cape/.test(w)), it = t.equip && t.equip.cape && itemOf(t, t.equip.cape); if (!it || it.broken) return null; return own || ((DOLL_PARTY[v25FigOf(t)] || {}).wear || []).find(w => /cape/.test(w)) || ['cape', 'redcape', 'greencape'][[...String(it.name)].reduce((n, c) => n + c.charCodeAt(0), 0) % 3]; };
 const dollOf = t => { if (!t || t.kind !== 'crawler') return null; const f = t.figure || DOLL_PARTY[v25FigOf(t)]; if (!f || !/^(male|female)$/.test(f.sex)) return null; const c = dollCape(t, f); return { ...f, wear: [...(f.wear || []).filter(w => !/cape/.test(w)), ...(c ? [c] : [])] }; };
 const dollName = f => f && /^(male|female)$/.test(f.sex) ? `@${f.sex}-` + DOLL_KEYS.map(([k, n, d]) => Math.min(n - 1, Math.max(0, Math.floor(num(f[k], d))))).join('-') + DOLL_WEAR.filter(w => (f.wear || []).includes(w)).map(w => '+' + w).join('') : null;
 const dollNew = sex => Object.assign({ sex }, Object.fromEntries(DOLL_KEYS.map(([k, , d]) => [k, d])), sex === 'female' ? { hair: 3 } : {});
@@ -31541,7 +31542,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
   .dollDot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.25); cursor: pointer; flex: none } .dollDot.on { border-color: #22d3ee; box-shadow: 0 0 6px #22d3ee }
 </style>`);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0555';
+const APP_VERSION = 'v.0556';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

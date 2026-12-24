@@ -268,9 +268,10 @@ scenario('Maps', 'Every room is furnished and holds as many Mobs as crawlers, gi
 
 /* ---------- v.0550 (GM): a first real 3D crawler ---------- */
 scenario('Crawlers', 'Cody as a real 3D figure', 'Cody stands on the 3D board as a jointed 3D body with his cape and cane on. He walks across the room, turning the way he goes. The painted figure comes back with the switch off.', async T => {
-  T.board({ cols: 12, rows: 8 }); const c = T.crawler({ name: 'Cody', x: 2, y: 3 }); T.show(); await T.wait(2500); if (!V25.on || !V25.bodySpec) return T.check('no 3D board in this browser: nothing to look at here', true); // the app opened as a plain file
+  T.board({ cols: 12, rows: 8 }); const c = T.crawler({ name: 'Cody', x: 2, y: 3 }); mutate(() => { c.inventory.push(normItem({ id: 'wcl', name: 'Wizard Cloak of Int', slot: 'cape' })); equipItem(c, 'wcl'); }); T.show(); await T.wait(2500); if (!V25.on || !V25.bodySpec) return T.check('no 3D board in this browser: nothing to look at here', true); // the app opened as a plain file
   const tok = () => V25.toks.get(c.id), until = async f => { for (let i = 0; i < 80 && !f(); i++) await T.wait(150); }; await until(() => tok() && tok().body); /* a slow PC needs longer to load and to draw the walk */ T.check('he has a 3D body', !!(tok() && tok().body)); if (!tok() || !tok().body) return;
   T.check('with his cape and cane on', v25BodyDef(tok().bodyName).wear.join() === 'cape,cane'); const tris = v25BodyGeo(tok().bodyName).index.count / 3; T.check('light enough for a crowd', tris < 14000, tris + ' triangles'); const from = tok().g.position.x; mutate(() => { c.x = 8; }); await until(() => tok().g.position.x > from + 5.9 && Math.abs(Math.sin(tok().body.turn) - 1) < 0.05); T.check('he walked over', tok().g.position.x > from + 5); T.check('and turned to face that way', Math.abs(Math.sin(tok().body.turn) - 1) < 0.1, tok().body.turn.toFixed(2));
+  mutate(() => { unequip(c, 'wcl'); c.inventory = []; }); await until(() => tok() && !/cape/.test(tok().bodyName || '')); T.check('cape off: it leaves the figure', v25BodyDef(tok().bodyName).wear.join() === 'cane');
 });
 
 /* ---------- v.0555 (GM ruling): a Cape slot ---------- */
