@@ -445,7 +445,13 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   `python tools/build_mh_body3d.py MPFB2 NODE_FOLDER armor`: the body pushed outward like the clothes, plus shaped helms, shoulder caps, skirts, boots, cuffs; one helm fits every face; all pictures painted in code. Each slot has a fixed place
   in the picture (`CELL` / `ARMOR_CELLS`, keep the two the same).
   **Test Dummy (v.0562, GM: "a test crawler that is saved that you add each new item to")**: in `crawlers/roster.json`, carries one of every wearable piece the figures can show. **Every new wearable or held 3D piece gets added to it in the same change.**
-  Next: the party's own pieces (baseball helmet, hats, shield, club, guns, bow), the crawler wizard.
+  ⚔️ **Held and worn gear (v.0563, GM: "use existing gear and art to make the gear the characters already have look correct and function"; `1596-gear-3d.js`, `tools/build_gear3d.py`)**: what's in the hands shows (a plain
+  one of its kind for every weapon, by its Attack Skill, else its name), plus eye patch, bandolier and a quiver with a bow. The party's own pieces look like their painted sheets; the hand shield is the GM's drawing itself. Shields go on the
+  left arm and bows in the left hand whichever slot they're in. `armor` on a hand item overrides its look. Held things are made once, upright round the right fist, and mirrored for the left; a new one is one more `Thing` there plus a
+  `GEAR_NAMES` entry. Hats are head-only armor looks (5 ball, 6 bush).
+  🎨 **Armor colors (v.0563, GM: "a large amount of random armor other than maybe color changing")**: an item's `dye` (a number in `ARMOR_DYES`), else a colour word in its name, else a magic item ("… of …", "Enchanted …") gets its own from
+  its name; plain names keep the stock look. 🎲 Random armor in the Item Maker rolls piece, material and colour (no stats).
+  Next: the crawler wizard's figure chooser, sword and shield variety.
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,

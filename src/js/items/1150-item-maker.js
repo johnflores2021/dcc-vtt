@@ -1,7 +1,7 @@
 /* ---------- v.0082: 🧰 Item Maker (GM Tools, next to the Loot Box Generator) — any gear: weapons, armor, shields, accessories,
    consumables, items that grant Skills or Spells. Give it to a crawler (and equip it), and keep it in "My items" to hand out again.
    It replaces the v.0078 Weapon Maker; weapons saved there move into My items. ---------- */
-const IM_BLANK = () => ({ name: '', slot: 'hand', hands: '1', accType: '', skill: '', mods: {}, consumable: false, qty: 1, weight: 0, notes: '', armor: '', grantSkills: [], grantSpells: [], to: '', equip: true, keep: true });
+const IM_BLANK = () => ({ name: '', slot: 'hand', hands: '1', accType: '', skill: '', mods: {}, consumable: false, qty: 1, weight: 0, notes: '', armor: '', dye: '', grantSkills: [], grantSpells: [], to: '', equip: true, keep: true });
 let imUI = IM_BLANK();
 const IM_PRESETS = [['weapon', '⚔️ Weapon', { slot: 'hand', hands: '1', consumable: false }], ['armor', '🛡️ Armor', { slot: 'torso', consumable: false }], ['shield', '🔰 Shield', { slot: 'hand', hands: 'shield', consumable: false }],
   ['acc', '💍 Accessory', { slot: 'accessory', consumable: false }], ['cons', '🧪 Consumable', { slot: 'none', consumable: true }], ['misc', '📦 Other', { slot: 'none', consumable: false }]];
@@ -15,7 +15,7 @@ function imSpec(u) { // the form → an item (without an id)
   const hand = u.slot === 'hand', guess = hand && !u.skill && u.hands !== 'shield' ? guessWeaponSkill(u.name) : '';
   const mods = {}; for (const [k] of MOD_KEYS) if (num(u.mods[k])) mods[k] = num(u.mods[k]);
   return { name: String(u.name).trim().slice(0, 60), slot: u.slot, skill: hand && u.hands !== 'shield' ? (u.skill || guess) : '', hands: hand && u.hands === '2' ? 2 : 1, shield: hand && u.hands === 'shield',
-    accType: u.slot === 'accessory' ? u.accType : '', consumable: !!u.consumable, qty: Math.max(1, num(u.qty, 1)), weight: Math.max(0, num(u.weight)), notes: String(u.notes || '').trim(), mods, ...(u.armor && ARMOR_SLOTS.includes(u.slot) ? { armor: u.armor } : {}),
+    accType: u.slot === 'accessory' ? u.accType : '', consumable: !!u.consumable, qty: Math.max(1, num(u.qty, 1)), weight: Math.max(0, num(u.weight)), notes: String(u.notes || '').trim(), mods, ...(u.armor && lookable(u.slot) ? { armor: u.armor } : {}), ...(u.dye !== '' && u.dye != null && ARMOR_SLOTS.includes(u.slot) ? { dye: u.dye } : {}),
     grantSkills: u.grantSkills.map(g => ({ ...g })), grantSpells: u.grantSpells.map(g => ({ ...g })) };
 }
 function imDesc(i) {
@@ -31,14 +31,14 @@ function imHTML() {
   const atk = CATALOG.skills.filter(d => d.kind === 'attack' && !d.passive), guess = hand && u.hands !== 'shield' && !u.skill && u.name.trim() ? guessWeaponSkill(u.name) : '';
   const can = u.name.trim() && (u.to || u.keep);
   return `<h3 style="margin-top:0">🧰 Item Maker</h3>
-    <div class="row chips" style="margin-bottom:6px">${IM_PRESETS.map(([k, n]) => `<button class="sm" data-act="imPreset" data-id="${k}">${n}</button>`).join('')}</div>
+    <div class="row chips" style="margin-bottom:6px">${IM_PRESETS.map(([k, n]) => `<button class="sm" data-act="imPreset" data-id="${k}">${n}</button>`).join('')}<button class="sm" data-act="imRandomArmor" title="A random piece, material and color. Looks only: add DR and bonuses below">🎲 Random armor</button></div>
     <div class="grid2" style="margin-top:0">
       <div><label>Name</label><input data-im="name" value="${esc(u.name)}" placeholder="e.g. Rebar Club, Hazmat Vest, Ring of Snacking"></div>
       <div><label>Slot</label><select data-im="slot">${SLOT_TYPES.map(([v, n]) => `<option value="${v}" ${u.slot === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       ${hand ? `<div><label>Hands</label><select data-im="hands"><option value="1" ${u.hands === '1' ? 'selected' : ''}>1 hand</option><option value="2" ${u.hands === '2' ? 'selected' : ''}>2 hands</option><option value="shield" ${u.hands === 'shield' ? 'selected' : ''}>Shield</option></select></div>
         ${u.hands !== 'shield' ? `<div><label>Attack Skill it unlocks</label><select data-im="skill"><option value="">${guess ? `Auto: ${esc(guess)}` : '— none (a tool) —'}</option>${atk.map(d => `<option ${low(d.n) === low(u.skill) ? 'selected' : ''}>${esc(d.n)}</option>`).join('')}</select></div>` : '<div></div>'}` : ''}
       ${u.slot === 'accessory' ? `<div><label>Accessory type</label><select data-im="accType"><option value="" ${!u.accType ? 'selected' : ''}>Other</option><option value="belt" ${u.accType === 'belt' ? 'selected' : ''}>Belt</option></select></div><div></div>` : ''}
-      ${ARMOR_SLOTS.includes(u.slot) ? `<div><label>Look on the 3D figure</label>${armorSelect('data-im="armor"', u)}</div><div></div>` : ''}
+      ${lookable(u.slot) ? `<div><label>Look on the 3D figure</label>${armorSelect('data-im="armor"', { ...u, shield: u.hands === 'shield' })}</div>${ARMOR_NAMES[armorType(u)] ? `<div><label>Color</label>${dyeSelect('data-im="dye"', u)}</div>` : '<div></div>'}` : ''}
       <div><label>Qty</label><input type="number" min="1" data-im="qty" value="${num(u.qty, 1)}"></div>
       <div><label>Weight (lb)</label><input type="number" min="0" data-im="weight" value="${num(u.weight)}"></div></div>
     <label style="margin-top:8px">${wear ? 'Bonuses while equipped' : 'Bonuses (only count when an item is equipped)'} <span class="muted small">(0 = none)</span></label>
@@ -78,7 +78,7 @@ act = (orig => function (name, id, el) {
     imUI = { ...IM_BLANK(), slot: imUI.slot, hands: imUI.hands, consumable: imUI.consumable, to: imUI.to }; imOpen(); return;
   }
   if (name === 'imEdit') { const w = (state.itemLib || [])[num(id)]; if (!w) return; imUI = { ...IM_BLANK(), name: w.name, slot: w.slot, hands: w.shield ? 'shield' : num(w.hands) === 2 ? '2' : '1', accType: w.accType || '', skill: w.skill || '',
-    mods: { ...(w.mods || {}) }, consumable: !!w.consumable, qty: num(w.qty, 1), weight: num(w.weight), notes: w.notes || '', armor: w.armor || '', grantSkills: (w.grantSkills || []).map(g => ({ ...g })), grantSpells: (w.grantSpells || []).map(g => ({ ...g })), keep: false }; imOpen(); return; }
+    mods: { ...(w.mods || {}) }, consumable: !!w.consumable, qty: num(w.qty, 1), weight: num(w.weight), notes: w.notes || '', armor: w.armor || '', dye: w.dye ?? '', grantSkills: (w.grantSkills || []).map(g => ({ ...g })), grantSpells: (w.grantSpells || []).map(g => ({ ...g })), keep: false }; imOpen(); return; }
   if (name === 'imDrop') { mutate(() => { (state.itemLib || []).splice(num(id), 1); }); imOpen(); return; }
   return orig(name, id, el);
 })(act);
