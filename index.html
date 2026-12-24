@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0544</title>
+<title>DCC VTT — Combat Core v.0545</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -27511,6 +27511,13 @@ scenario('Maps', 'Bookshelves and table tops come in seven looks', 'One shelf of
   T.check('each look has a picture', L.every(l => V25_FURN_BOX[v25ShelfPic(l)]) && PROP_LOOKS.table.every(l => V25_FURN_BOX[v25TopPic(l[0])]), `${L.length} shelves, ${PROP_LOOKS.table.length} table tops`); T.check('players get the same looks', playerState().objects.map(o => propLook(o)).join() === L.join());
   const o = state.objects[0]; mutate(() => propLookNext(o)); T.check('🎨 steps to the next one', o.look === L[1], PROP_LOOKS.shelf[1][1]);
 });
+/* ---------- v.0545 (GM): crate stacks ---------- */
+scenario('Maps', 'Crate stacks, piles and heaps', 'All three sizes in a row. Every crate rests on something, stays inside its squares and under the top of the walls, and each stack gives half cover.', async T => {
+  T.board({ cols: 12, rows: 7 }); T.crawler({ name: 'Testy', x: 1, y: 5 }); const tp = n => OBJECT_TEMPLATES.find(t => t.name === n); mutate(() => { placeObject(tp('Crate Stack'), 2, 2); placeObject(tp('Crate Pile'), 4, 2); placeObject(tp('Crate Heap'), 7, 2); }); T.show(); await T.wait(700); const bad = [];
+  for (const [n, w, d] of [['Crate Stack', 1, 1], ['Crate Pile', 2, 1], ['Crate Heap', 2, 2]]) for (let v = 0; v < V25_STACK_KINDS; v++) { const C = v25StackCrates(n, v); C.forEach(([x, y, z, s, a]) => { const r = s / 2 * (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)));
+    if (Math.abs(x) + r > w / 2 + .001 || Math.abs(z) + r > d / 2 + .001) bad.push(`${n} ${v}: sticks out`); if (y + s > V25_H) bad.push(`${n} ${v}: too tall`); if (y > 0 && !C.some(q => Math.abs(q[1] + q[3] - y) < .001 && Math.abs(q[0] - x) < (q[3] + s) / 2 && Math.abs(q[2] - z) < (q[3] + s) / 2)) bad.push(`${n} ${v}: a crate floats`); }); }
+  T.check('all twelve arrangements stand properly', !bad.length, bad.join('; ') || 'fine'); T.check('each is cover', state.objects.every(o => coverBoxes().some(b => b.x0 === o.x && b.y0 === o.y)));
+});
 /* ---------- v.0426 (GM request): live doors on 🎲 generated maps ----------
    The old doors were painted into the map picture, so an opened door still looked shut (only the little marker changed),
    and their angled art clashed with the flat top-down walls. Now the generator leaves doorways empty in the picture and
@@ -30843,8 +30850,9 @@ function dressPile(rm, R, corners, most) { // barrels and crates heaped into cor
   const spots = rm.cells.filter(([x, y]) => { const w = rm.walls(x, y); return rm.free(x, y) && w.some(a => w.includes((a + 1) % 4)); }).sort(() => R() - .5); let done = 0;
   for (const [cx, cy] of spots) { if (done >= corners) break; const kinds = rm.pick([['Barrel', 'Barrel', 'Keg'], ['Wooden Crate', 'Wooden Crate', 'Barrel'], ['Wooden Crate', 'Iron-bound Crate', 'Wooden Crate'], ['Keg', 'Barrel', 'Wooden Crate']]), want = 2 + Math.floor(R() * (most - 1));
     const near = rm.cells.filter(([x, y]) => Math.hypot(x - cx, y - cy) < 2.3 && (rm.walls(x, y).length || Math.hypot(x - cx, y - cy) < 1.5)).sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) + R() * .5 - Math.hypot(b[0] - cx, b[1] - cy) - R() * .5); let n = 0;
-    if (Math.min(rm.w, rm.h) >= 6 && most > 3 && R() < .4) { const w = rm.walls(cx, cy); if (rm.put(kinds[0] === 'Barrel' ? 'Vat' : 'Big Crate', w.includes(1) ? cx - 1 : cx, w.includes(2) ? cy - 1 : cy, 0)) n++; } // v.0543
-    for (const [x, y] of near) { if (n >= want) break; if (rm.put(rm.pick(kinds), x, y)) n++; } if (n) done++; }
+    if (Math.min(rm.w, rm.h) >= 6 && most > 3 && R() < .4) { const w = rm.walls(cx, cy); if (rm.put(kinds[0] === 'Barrel' ? 'Vat' : R() < .7 ? 'Crate Heap' : 'Big Crate', w.includes(1) ? cx - 1 : cx, w.includes(2) ? cy - 1 : cy, 0)) n++; } // v.0543
+    if (!n && kinds[0] !== 'Barrel' && most > 3 && Math.min(rm.w, rm.h) >= 4 && R() < .45) { const w = rm.walls(cx, cy); if (rm.put('Crate Pile', w.includes(1) ? cx - 1 : cx, cy, 0)) n++; } // v.0545
+    for (const [x, y] of near) { if (n >= want) break; const k = rm.pick(kinds); if (rm.put(/Crate/.test(k) && R() < .4 ? 'Crate Stack' : k, x, y)) n++; } if (n) done++; }
   return done;
 }
 const DRESS = {
@@ -31001,8 +31009,34 @@ v25PropModel = (orig => function (name, o) {
   else { const side = ms[0].material, cap = ms[1].material; for (const a of [0, Math.PI]) add(new T.CylinderGeometry(0.84, 0.88, H, 24, 1, true, a, Math.PI), side, H / 2); const c = add(new T.CircleGeometry(0.85, 40), cap, H + 0.002); c.rotation.x = -Math.PI / 2; }
   return g;
 })(v25PropModel);
+/* ---------- v.0545 (GM: "can you add a prop that is stacks of crates using existing assets") ----------
+   Crate Stack (one square, two or three high), Crate Pile (2x1) and Crate Heap (2x2), built from the GM's wooden and iron-bound
+   crate pictures. Four arrangements of each, picked from the prop's id, every crate a little askew. However many crates, a stack
+   is three meshes at most (one per picture), so it stays cheap on the laptop. Half cover like the other crates. Rooms: 1587. */
+[['Crate Stack', 1, 1, 'Two or three crates high.'], ['Crate Pile', 2, 1, 'Crates piled side by side.'], ['Crate Heap', 2, 2, 'A whole shipment of crates.']]
+  .forEach(([name, fw, fh, notes]) => { OBJECT_TEMPLATES.push({ name, icon: '📦', color: '#a16207', light: 0, cat: 'Cover', fw, fh, notes: `${fw > 1 ? `Covers ${fw} by ${fh} squares. ` : ''}Half cover. ${notes}` }); V25_PROPS.push(name); });
+const V25_STACK_KINDS = 4, v25StackOf = o => { let h = 5; for (const ch of String(o && o.id || '')) h = (h * 33 + ch.charCodeAt(0)) >>> 0; return (h >>> 4) % V25_STACK_KINDS; };
+function v25StackCrates(name, v) { // [x, height it stands at, z, size, turned by, iron-bound?], lowest first
+  const R = genRng(`stack|${name}|${v}`), out = [], put = (x, y, z, s, sway = 0.14) => { out.push([x, y, z, s, (R() - 0.5) * 2 * sway, R() < 0.3]); return y + s; }, near = d => (R() - 0.5) * d;
+  if (name === 'Crate Stack') { const a = put(near(0.04), 0, near(0.04), 0.62), b = put(near(0.1), a, near(0.1), v % 2 ? 0.5 : 0.56, 0.45); if (v > 1) put(near(0.12), b, near(0.12), 0.26, 0.7); }
+  else if (name === 'Crate Pile') { const a = put(-0.47, 0, near(0.08), 0.74, 0.07), b = put(0.45, 0, near(0.08), v % 2 ? 0.6 : 0.74, 0.1);
+    if (v % 2) { put(-0.45 + near(0.08), a, near(0.08), 0.54, 0.35); if (v > 1) put(0.45, b, near(0.1), 0.32, 0.6); } else put(v ? -0.3 : 0.06, Math.min(a, b), near(0.06), v ? 0.5 : 0.56, 0.25); }
+  else { const S = 0.74, gone = v === 3 ? 3 : -1; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([i, j], n) => put(i * 0.46, 0, j * 0.46, n === gone ? 0.48 : S, n === gone ? 0.5 : 0.05)); // three or four at the bottom
+    const top = [[-0.44, -0.44], [0.42, -0.42], [-0.42, 0.42]].slice(0, 1 + v % 3); top.forEach(([x, z]) => put(x + near(0.08), S, z + near(0.08), 0.54, 0.3)); if (top.length < 3) put(-0.4 + near(0.1), S, 0.45, 0.34, 0.6); }
+  return out;
+}
+v25PropModel = (orig => function (name, o) {
+  if (!/^Crate (Stack|Pile|Heap)$/.test(name)) return orig.apply(this, arguments);
+  const T = V25.T, S = V25.stacks || (V25.stacks = {}), key = name + v25StackOf(o);
+  if (!S.mats) { const wood = [], iron = []; orig('Wooden Crate').traverse(m => { if (m.isMesh) wood.push(m); }); orig('Iron-bound Crate').traverse(m => { if (m.isMesh) iron.push(m); }); S.mats = { side: wood[0].material[0], top: wood[0].material[2], iron: iron[0].material[0] }; for (const m of Object.values(S.mats)) m.color.setScalar(1.45); } // their own copies, a little brighter: stacked up they shade each other
+  if (!S[key]) { const kits = {}, B = { all: [0, 0, 1, 1], W: 1, H: 1 };
+    for (const [x, y, z, s, yaw, iron] of v25StackCrates(name, v25StackOf(o))) { const M = new T.Matrix4().makeTranslation(x, y + s / 2, z).multiply(new T.Matrix4().makeRotationY(yaw)), h = s / 2;
+      for (const [r, ax, pic] of [[0, 'Y', 'side'], [1, 'Y', 'side'], [2, 'Y', 'side'], [3, 'Y', 'side'], [-1, 'X', 'top']]) { const k = iron ? 'iron' : pic, K = kits[k] || (kits[k] = v25Kit(B)); K.put(M.clone().multiply(new T.Matrix4()['makeRotation' + ax](r * Math.PI / 2)), [K.V(-h, -h, h), K.V(h, -h, h), K.V(h, h, h), K.V(-h, h, h)], K.V(0, 0, 1), ['all']); } }
+    S[key] = Object.entries(kits).map(([k, K]) => [k, K.geo()]); }
+  const g = new T.Group(); for (const [k, geo] of S[key]) { const m = new T.Mesh(geo, S.mats[k]); m.castShadow = m.receiveShadow = true; g.add(m); } return g;
+})(v25PropModel);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0544';
+const APP_VERSION = 'v.0545';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

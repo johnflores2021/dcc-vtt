@@ -31,8 +31,9 @@ function dressPile(rm, R, corners, most) { // barrels and crates heaped into cor
   const spots = rm.cells.filter(([x, y]) => { const w = rm.walls(x, y); return rm.free(x, y) && w.some(a => w.includes((a + 1) % 4)); }).sort(() => R() - .5); let done = 0;
   for (const [cx, cy] of spots) { if (done >= corners) break; const kinds = rm.pick([['Barrel', 'Barrel', 'Keg'], ['Wooden Crate', 'Wooden Crate', 'Barrel'], ['Wooden Crate', 'Iron-bound Crate', 'Wooden Crate'], ['Keg', 'Barrel', 'Wooden Crate']]), want = 2 + Math.floor(R() * (most - 1));
     const near = rm.cells.filter(([x, y]) => Math.hypot(x - cx, y - cy) < 2.3 && (rm.walls(x, y).length || Math.hypot(x - cx, y - cy) < 1.5)).sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) + R() * .5 - Math.hypot(b[0] - cx, b[1] - cy) - R() * .5); let n = 0;
-    if (Math.min(rm.w, rm.h) >= 6 && most > 3 && R() < .4) { const w = rm.walls(cx, cy); if (rm.put(kinds[0] === 'Barrel' ? 'Vat' : 'Big Crate', w.includes(1) ? cx - 1 : cx, w.includes(2) ? cy - 1 : cy, 0)) n++; } // v.0543
-    for (const [x, y] of near) { if (n >= want) break; if (rm.put(rm.pick(kinds), x, y)) n++; } if (n) done++; }
+    if (Math.min(rm.w, rm.h) >= 6 && most > 3 && R() < .4) { const w = rm.walls(cx, cy); if (rm.put(kinds[0] === 'Barrel' ? 'Vat' : R() < .7 ? 'Crate Heap' : 'Big Crate', w.includes(1) ? cx - 1 : cx, w.includes(2) ? cy - 1 : cy, 0)) n++; } // v.0543
+    if (!n && kinds[0] !== 'Barrel' && most > 3 && Math.min(rm.w, rm.h) >= 4 && R() < .45) { const w = rm.walls(cx, cy); if (rm.put('Crate Pile', w.includes(1) ? cx - 1 : cx, cy, 0)) n++; } // v.0545
+    for (const [x, y] of near) { if (n >= want) break; const k = rm.pick(kinds); if (rm.put(/Crate/.test(k) && R() < .4 ? 'Crate Stack' : k, x, y)) n++; } if (n) done++; }
   return done;
 }
 const DRESS = {

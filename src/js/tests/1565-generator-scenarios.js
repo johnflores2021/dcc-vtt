@@ -227,3 +227,10 @@ scenario('Maps', 'Bookshelves and table tops come in seven looks', 'One shelf of
   T.check('each look has a picture', L.every(l => V25_FURN_BOX[v25ShelfPic(l)]) && PROP_LOOKS.table.every(l => V25_FURN_BOX[v25TopPic(l[0])]), `${L.length} shelves, ${PROP_LOOKS.table.length} table tops`); T.check('players get the same looks', playerState().objects.map(o => propLook(o)).join() === L.join());
   const o = state.objects[0]; mutate(() => propLookNext(o)); T.check('🎨 steps to the next one', o.look === L[1], PROP_LOOKS.shelf[1][1]);
 });
+/* ---------- v.0545 (GM): crate stacks ---------- */
+scenario('Maps', 'Crate stacks, piles and heaps', 'All three sizes in a row. Every crate rests on something, stays inside its squares and under the top of the walls, and each stack gives half cover.', async T => {
+  T.board({ cols: 12, rows: 7 }); T.crawler({ name: 'Testy', x: 1, y: 5 }); const tp = n => OBJECT_TEMPLATES.find(t => t.name === n); mutate(() => { placeObject(tp('Crate Stack'), 2, 2); placeObject(tp('Crate Pile'), 4, 2); placeObject(tp('Crate Heap'), 7, 2); }); T.show(); await T.wait(700); const bad = [];
+  for (const [n, w, d] of [['Crate Stack', 1, 1], ['Crate Pile', 2, 1], ['Crate Heap', 2, 2]]) for (let v = 0; v < V25_STACK_KINDS; v++) { const C = v25StackCrates(n, v); C.forEach(([x, y, z, s, a]) => { const r = s / 2 * (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a)));
+    if (Math.abs(x) + r > w / 2 + .001 || Math.abs(z) + r > d / 2 + .001) bad.push(`${n} ${v}: sticks out`); if (y + s > V25_H) bad.push(`${n} ${v}: too tall`); if (y > 0 && !C.some(q => Math.abs(q[1] + q[3] - y) < .001 && Math.abs(q[0] - x) < (q[3] + s) / 2 && Math.abs(q[2] - z) < (q[3] + s) / 2)) bad.push(`${n} ${v}: a crate floats`); }); }
+  T.check('all twelve arrangements stand properly', !bad.length, bad.join('; ') || 'fine'); T.check('each is cover', state.objects.every(o => coverBoxes().some(b => b.x0 === o.x && b.y0 === o.y)));
+});
