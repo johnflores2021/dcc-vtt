@@ -29,6 +29,15 @@ if (GAME === 'engine') {
   editFreeze = function () {}; setupEditEnter = function () {}; // Setup is skipped, so the player's screen is never held back for it
   swapScene = (orig => function (to) { if (to === 'combat') return orig.apply(this, arguments); })(swapScene); // ending a fight used to go back to the Explore map: the game stays where it is
   noticedFight = (orig => function () { return GM.busy ? false : orig.apply(this, arguments); })(noticedFight);
+  /* v.0565 (GM: "tone down the range mobs from just running to max distance it feels brutal on melee characters"): a ranged Mob used to spend its whole Move every round getting as far away as
+     it could still shoot from. In the game it now holds its ground and shoots, moving only as far as it must for a shot. With a crawler right next to it, it may back off one 10 ft Step (a
+     crawler's own free Step catches it), and the round after that it stands and fights. Bosses and swarms as before; the table app keeps the old way. */
+  aiBestSpot = (orig => function (m, c, a, spots, reserved, prefFar) {
+    if (!prefFar || isBoss(m) || num(m.swarm, 1) > 1) return orig.apply(this, arguments);
+    const r = num(state.combat.round), beside = state.tokens.some(o => o.kind === 'crawler' && !o.dead && inScene(o) && distFt(m, o) <= 5), here = orig.call(this, m, c, a, spots.filter(s => !s.cost), reserved, false);
+    if (beside && m.aiBacked !== r - 1) { const s = orig.call(this, m, c, a, spots.filter(q => q.cost <= 10), reserved, true); if (s && s.cost) m.aiBacked = r; if (s) return s; }
+    return here || orig.call(this, m, c, a, spots, reserved, false);
+  })(aiBestSpot);
   tidy = (orig => function () { // a quest kill counts when the Mob goes down
     const r = orig.apply(this, arguments), g = state.game; if (!g) return r;
     for (const m of state.tokens) if (m.kind === 'mob' && m.dead && !m.gameCounted) { m.gameCounted = 1; g.kills = num(g.kills) + 1; (g.pot = g.pot || []).push({ id: m.id, x: Math.round(m.x), y: Math.round(m.y) }); const q = g.quest; if (q && q.on && !q.done && m.name === q.mob) { q.have++; if (q.have >= q.need) { q.done = true; log(`📜 Quest done: ${q.name}. Go back to a saferoom to collect.`); } } }

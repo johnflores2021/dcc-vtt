@@ -20,7 +20,7 @@ if (GAME === 'play') {
     if (state.game && was !== state.game.area + '|' + state.game.lap + '|' + state.game.run) { GP.cam = null; GP.path = []; GP.talk = null; }
     if (!gameFree()) GP.path = []; if (state.combat.active && !GP.fight && deckTab !== 'combat') { deckTab = 'combat'; renderDeck(); } GP.fight = state.combat.active; gameUI(); return r;
   })(handleMsg);
-  setTimeout(() => sayHello(), 1200); setInterval(() => { if (!GP.ready) sayHello(); }, 1500);
+  setTimeout(() => sayHello(), 1200); setInterval(() => { if (GP.ready) return; sayHello(); GP.tries = num(GP.tries) + 1; if (GP.tries % 10 === 0) { try { $('#gameMaster').contentWindow.location.reload(); } catch (e) {} } }, 1500); // v.0565: no answer for 15 s: the hidden game master is started again
   v25Fit = function () { V25.fitted = true; GP.cam = null; };
   v25PlayFrame = (orig => function (now) { orig.apply(this, arguments); try { gameFrame(now); } catch (e) { console.warn('game frame', e); } })(v25PlayFrame);
   v25DeckClick = (orig => function (e, p) {
@@ -149,7 +149,8 @@ async function gameDoll() { // the crawler turning in front of you while you mak
   if (!D || D.cv !== cv) { if (D) { D.r.setAnimationLoop(null); D.r.dispose(); }
     const r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.outputColorSpace = T.SRGBColorSpace; const sc = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 0.1, 50); D = GP.doll = { cv, r, sc, cam, name: '', o: null };
     r.setAnimationLoop(now => { if (GP.view !== 'make' || !cv.isConnected) { r.setAnimationLoop(null); r.dispose(); if (GP.doll === D) GP.doll = null; return; }
-      const w = cv.clientWidth, hh = cv.clientHeight, pr = Math.min(2, devicePixelRatio || 1); if (w && (D.w !== w || D.h !== hh)) { D.w = w; D.h = hh; r.setPixelRatio(pr); r.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); }
+      const w = cv.clientWidth, hh = cv.clientHeight, pr = Math.min(2, devicePixelRatio || 1); if (w && (D.w !== w || D.h !== hh || cv.width !== D.cw || cv.height !== D.ch)) { // v.0565 (GM: buttons zoomed into a foot): redrawing the page puts the canvas back to its default size, so its real size is checked too
+        D.w = w; D.h = hh; r.setPixelRatio(pr); r.setSize(w, hh, false); D.cw = cv.width; D.ch = cv.height; cam.aspect = w / hh; cam.updateProjectionMatrix(); }
       const n = V25.bodySpec && GP.make && dollName(GP.make.figure); if (n && n !== D.name && dollLoad(n)) { if (D.o) sc.remove(D.o.m); D.name = n; D.o = v25BodyMake(n, 1); D.o.m.position.y = 0; sc.add(D.o.m); }
       if (D.o) { const o = { body: D.o, face: Math.PI / 2 }; v25BodyPose(o, { x: 0, y: 0, z: 0 }, 0.016); D.o.m.rotation.y = Math.sin(now / 1600) * 0.7; D.o.m.position.set(0, 0, 0); const H = V25_FIG_H; cam.position.set(0, H * 0.62, H * 2.6); cam.lookAt(0, H * 0.5, 0); r.render(sc, cam); } }); }
 }

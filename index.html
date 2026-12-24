@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0564</title>
+<title>DCC VTT — Combat Core v.0565</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -31710,6 +31710,15 @@ if (GAME === 'engine') {
   editFreeze = function () {}; setupEditEnter = function () {}; // Setup is skipped, so the player's screen is never held back for it
   swapScene = (orig => function (to) { if (to === 'combat') return orig.apply(this, arguments); })(swapScene); // ending a fight used to go back to the Explore map: the game stays where it is
   noticedFight = (orig => function () { return GM.busy ? false : orig.apply(this, arguments); })(noticedFight);
+  /* v.0565 (GM: "tone down the range mobs from just running to max distance it feels brutal on melee characters"): a ranged Mob used to spend its whole Move every round getting as far away as
+     it could still shoot from. In the game it now holds its ground and shoots, moving only as far as it must for a shot. With a crawler right next to it, it may back off one 10 ft Step (a
+     crawler's own free Step catches it), and the round after that it stands and fights. Bosses and swarms as before; the table app keeps the old way. */
+  aiBestSpot = (orig => function (m, c, a, spots, reserved, prefFar) {
+    if (!prefFar || isBoss(m) || num(m.swarm, 1) > 1) return orig.apply(this, arguments);
+    const r = num(state.combat.round), beside = state.tokens.some(o => o.kind === 'crawler' && !o.dead && inScene(o) && distFt(m, o) <= 5), here = orig.call(this, m, c, a, spots.filter(s => !s.cost), reserved, false);
+    if (beside && m.aiBacked !== r - 1) { const s = orig.call(this, m, c, a, spots.filter(q => q.cost <= 10), reserved, true); if (s && s.cost) m.aiBacked = r; if (s) return s; }
+    return here || orig.call(this, m, c, a, spots, reserved, false);
+  })(aiBestSpot);
   tidy = (orig => function () { // a quest kill counts when the Mob goes down
     const r = orig.apply(this, arguments), g = state.game; if (!g) return r;
     for (const m of state.tokens) if (m.kind === 'mob' && m.dead && !m.gameCounted) { m.gameCounted = 1; g.kills = num(g.kills) + 1; (g.pot = g.pot || []).push({ id: m.id, x: Math.round(m.x), y: Math.round(m.y) }); const q = g.quest; if (q && q.on && !q.done && m.name === q.mob) { q.have++; if (q.have >= q.need) { q.done = true; log(`📜 Quest done: ${q.name}. Go back to a saferoom to collect.`); } } }
@@ -31841,7 +31850,7 @@ if (GAME === 'play') {
     if (state.game && was !== state.game.area + '|' + state.game.lap + '|' + state.game.run) { GP.cam = null; GP.path = []; GP.talk = null; }
     if (!gameFree()) GP.path = []; if (state.combat.active && !GP.fight && deckTab !== 'combat') { deckTab = 'combat'; renderDeck(); } GP.fight = state.combat.active; gameUI(); return r;
   })(handleMsg);
-  setTimeout(() => sayHello(), 1200); setInterval(() => { if (!GP.ready) sayHello(); }, 1500);
+  setTimeout(() => sayHello(), 1200); setInterval(() => { if (GP.ready) return; sayHello(); GP.tries = num(GP.tries) + 1; if (GP.tries % 10 === 0) { try { $('#gameMaster').contentWindow.location.reload(); } catch (e) {} } }, 1500); // v.0565: no answer for 15 s: the hidden game master is started again
   v25Fit = function () { V25.fitted = true; GP.cam = null; };
   v25PlayFrame = (orig => function (now) { orig.apply(this, arguments); try { gameFrame(now); } catch (e) { console.warn('game frame', e); } })(v25PlayFrame);
   v25DeckClick = (orig => function (e, p) {
@@ -31970,13 +31979,14 @@ async function gameDoll() { // the crawler turning in front of you while you mak
   if (!D || D.cv !== cv) { if (D) { D.r.setAnimationLoop(null); D.r.dispose(); }
     const r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.outputColorSpace = T.SRGBColorSpace; const sc = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 0.1, 50); D = GP.doll = { cv, r, sc, cam, name: '', o: null };
     r.setAnimationLoop(now => { if (GP.view !== 'make' || !cv.isConnected) { r.setAnimationLoop(null); r.dispose(); if (GP.doll === D) GP.doll = null; return; }
-      const w = cv.clientWidth, hh = cv.clientHeight, pr = Math.min(2, devicePixelRatio || 1); if (w && (D.w !== w || D.h !== hh)) { D.w = w; D.h = hh; r.setPixelRatio(pr); r.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); }
+      const w = cv.clientWidth, hh = cv.clientHeight, pr = Math.min(2, devicePixelRatio || 1); if (w && (D.w !== w || D.h !== hh || cv.width !== D.cw || cv.height !== D.ch)) { // v.0565 (GM: buttons zoomed into a foot): redrawing the page puts the canvas back to its default size, so its real size is checked too
+        D.w = w; D.h = hh; r.setPixelRatio(pr); r.setSize(w, hh, false); D.cw = cv.width; D.ch = cv.height; cam.aspect = w / hh; cam.updateProjectionMatrix(); }
       const n = V25.bodySpec && GP.make && dollName(GP.make.figure); if (n && n !== D.name && dollLoad(n)) { if (D.o) sc.remove(D.o.m); D.name = n; D.o = v25BodyMake(n, 1); D.o.m.position.y = 0; sc.add(D.o.m); }
       if (D.o) { const o = { body: D.o, face: Math.PI / 2 }; v25BodyPose(o, { x: 0, y: 0, z: 0 }, 0.016); D.o.m.rotation.y = Math.sin(now / 1600) * 0.7; D.o.m.position.set(0, 0, 0); const H = V25_FIG_H; cam.position.set(0, H * 0.62, H * 2.6); cam.lookAt(0, H * 0.5, 0); r.render(sc, cam); } }); }
 }
 if (GAME === 'play') setTimeout(gameUI, 0);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0564';
+const APP_VERSION = 'v.0565';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

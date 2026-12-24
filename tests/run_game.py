@@ -15,7 +15,13 @@ async def main():
             async def start(cont):
                 await g.goto(f'http://localhost:{PORT}/play/'); await g.wait_for_selector('[data-game=make]:not([disabled])')
                 if cont: await g.click('[data-game=continue]')
-                else: await g.click('[data-game=make]'); await g.fill('#gameName', 'Tess'); await g.click('[data-game=start]')
+                else:
+                    await g.click('[data-game=make]'); await g.wait_for_function("GP.doll && GP.doll.o"); await g.wait_for_timeout(500)
+                    for b in ('[data-v="hair|1"]', '[data-v="top|1"]', '[data-v=caster]', '[data-v=male]', '[data-v=female]', '[data-game=dice]', '[data-v=melee]'):
+                        await g.click(b); await g.wait_for_timeout(400)
+                        if not await g.evaluate("(() => { const c = document.querySelector('#gameDoll'), r = c.width / c.height, s = c.clientWidth / c.clientHeight; return c.width >= c.clientWidth && Math.abs(r - s) < 0.02; })()"): check('the figure keeps its size after ' + b, False)
+                    await g.wait_for_timeout(1500); await g.screenshot(path='/tmp/make.png')
+                    await g.fill('#gameName', 'Tess'); await g.click('[data-game=start]')
                 await g.wait_for_function("GP.view === 'play' && state.game.status === 'play'"); await g.evaluate("window.E = s => document.querySelector('#gameMaster').contentWindow.eval(s)"); await g.wait_for_timeout(3000)
             await start(False)
             check('the crawler is there, with 20 slots when alone and a light', await g.evaluate("dkMe().name === 'Tess' && dkMe().hbSlots === 20 && dkMe().buffs.some(q => q.light)"))
@@ -39,6 +45,10 @@ async def main():
             check('buying works', await g.evaluate("dkMe().gold") < 99 and await g.evaluate("dkMe().inventory.length") >= n)
             await start(True)
             check('Continue comes back to the same crawler and area', await g.evaluate("dkMe().name === 'Tess' && state.game.area === 1"))
+            kite = await g.evaluate('''E(`(() => { const t = gameCrew()[0], e = BESTIARY.find(x => x.zone === GAME_ZONE && x.name === 'Scat Thug'), keep = JSON.stringify(state), out = []; spawnFromBestiary(e, 1);
+              const m = state.tokens[state.tokens.length - 1]; m.scene = 'combat'; m.unaware = false; state.combat.active = true; state.objects = []; t.x = 6; t.y = 5; const plan = (r, x) => { state.combat.round = r; m.x = x; m.y = 5; state.decls = []; const p = aiPlanOne(m, []); out.push(p ? p.cost : 'none'); };
+              plan(1, 10); plan(2, 7); plan(3, 7); plan(4, 7); state = normalize(JSON.parse(keep)); return out.join(); })()`)''')
+            k = kite.split(','); check('a ranged Mob holds at 20 ft, backs off one Step when crowded, then stands', k[0] == '0' and 0 < float(k[1]) <= 10 and k[2] == '0' and 0 < float(k[3]) <= 10, kite)
             await g.evaluate("E(\"mutate(() => { state.game.kills = 20; gameCrew()[0].dead = true; })\")"); await g.wait_for_selector('.gmFame'); await g.wait_for_timeout(500)
             check('death ends the run and pays Fame (20 Mobs, 1 area = 120)', await g.evaluate("gameMeta().fame === 120 && !localStorage.getItem('checkpoint')"), await g.evaluate("JSON.stringify(gameMeta())"))
             await g.click('[data-game=title]'); await g.click('[data-v=health]'); await g.wait_for_timeout(900); check('Fame buys a perk', await g.evaluate("gamePerk('health') === 1 && gameMeta().fame === 60")); await g.screenshot(path=os.environ.get('SHOT', '/tmp/game.png').replace('.png', '2.png'))
@@ -46,6 +56,8 @@ async def main():
             await g.goto(f'http://localhost:{PORT}/index.html?x'); after = json.loads(await g.evaluate("JSON.stringify(Object.entries(localStorage).filter(([k]) => !k.startsWith('dccgame.')))")); A = dict(after)
             check("the table's own saves are untouched", all(A.get(k) == v for k, v in before), [k for k, v in before if A.get(k) != v])
             check('no page errors', not errs, errs); await b.close()
+    except Exception:
+        print('stopped:', await g.evaluate("JSON.stringify([location.hash, GP.ready, GP.view, state.game && state.game.status, document.readyState, performance.now(), document.querySelector('#gamePage').innerText.slice(0, 200)])")); print([f.url for f in g.frames]); raise
     finally: srv.kill()
     sys.exit(1 if bad else 0)
 asyncio.run(main())
