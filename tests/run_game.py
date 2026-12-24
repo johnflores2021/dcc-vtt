@@ -52,6 +52,8 @@ async def main():
             await g.click('[data-deck=tab][data-id=inv]'); await g.click('[data-deck=openBox]:not([disabled])'); await g.wait_for_timeout(2500)
             check('the box opens and holds armor', await g.evaluate("!dkMe().inventory.some(i => i.lootBox) && dkMe().inventory.some(i => i.armor)"), await g.evaluate("JSON.stringify(dkMe().inventory.map(i => i.name))"))
             await g.screenshot(path=os.environ.get('SHOT', '/tmp/game.png'))
+            await g.evaluate("E(\"mutate(() => { const t = gameCrew()[0]; for (const n of ['Dynamite Stick', 'Molotov Cocktail', 'Pipe Bomb', 'Hand Grenade']) { const i = normItem({ id: uid(), name: n, slot: 'none', consumable: true, qty: 2, notes: '1d6 Fire, Blast 5 ft.' }); t.inventory.push(i); t.hotbar.push({ type: 'item', ref: i.id }); } })\")"); await g.wait_for_timeout(700)
+            await g.click('[data-deck=tab][data-id=combat]'); await g.wait_for_timeout(400); check('the Combat tab opens while carrying explosives', await g.evaluate("deckTab === 'combat' && document.querySelectorAll('#deckApp [data-ab]').length > 0 && document.querySelectorAll('#deckApp img[src*=explosive-]').length > 0"), await g.evaluate("JSON.stringify([deckTab, document.querySelectorAll('#deckApp [data-ab]').length, [...document.querySelectorAll('#deckApp img')].map(i => i.src.split('/').pop()).filter(s => /expl/.test(s))])"))
             n = await g.evaluate("dkMe().inventory.length"); await g.click('[data-deck=tab][data-id=shop]'); await g.click('[data-inv=buy]:not([disabled]) >> nth=2'); await g.wait_for_timeout(1200)
             check('buying works', await g.evaluate("dkMe().gold") < 99 and await g.evaluate("dkMe().inventory.length") >= n)
             await start(True)

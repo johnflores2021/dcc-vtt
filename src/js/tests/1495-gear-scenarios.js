@@ -166,3 +166,10 @@ scenario('Crawlers', 'Dragging keeps the token and its light in place until the 
   T.check('after the drop the light moved with him', carriedLights()[0].x === 10.5 && lightLevelAt(10.5, 5.5) === 'bright');
   T.check('no marker left', !document.querySelector('#tokens .dragMarker'));
 });
+/* v.0569: carrying an explosive used to crash the deck's Combat tab */
+scenario('Crawlers', 'Explosives on the Hotlist show on the action bar', 'Testy puts four kinds of explosive on his Hotlist. Each gets its own icon and the action bar still opens.', async T => {
+  T.board({ cols: 12, rows: 8 }); const c = T.crawler({ name: 'Testy', x: 5, y: 4 });
+  mutate(() => { for (const n of ['Goblin Dynamite', 'Molotov Cocktail', 'Pipe Bomb', 'Hand Grenade']) { const i = normItem({ id: uid(), name: n, slot: 'none', consumable: true, qty: 1, notes: '1d6 Fire, Blast 5 ft.' }); c.inventory.push(i); c.hotbar[c.hotbar.findIndex(x => !x)] = { type: 'item', ref: i.id }; } }); T.show();
+  const icons = ['Goblin Dynamite', 'Molotov Cocktail', 'Pipe Bomb', 'Hand Grenade'].map(n => explosiveIconSlug({ name: n })).join(); T.check('stick, bottle, can and round icons', icons === 'explosive-stick,explosive-molotov,explosive-can,explosive-round', icons);
+  let err = ''; try { hotkeysHTML(c); deckHTML(); deckHotEditHTML(c); } catch (e) { err = String(e); } T.check('the bar builds without an error', !err, err);
+});

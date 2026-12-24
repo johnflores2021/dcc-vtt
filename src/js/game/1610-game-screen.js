@@ -21,6 +21,7 @@ if (GAME === 'play') {
     if (!gameFree()) GP.path = []; if (state.combat.active && !GP.fight && deckTab !== 'combat') { deckTab = 'combat'; renderDeck(); } GP.fight = state.combat.active; gameUI(); return r;
   })(handleMsg);
   setTimeout(() => sayHello(), 1200); setInterval(() => { if (GP.ready) return; sayHello(); GP.tries = num(GP.tries) + 1; if (GP.tries % 10 === 0) { try { $('#gameMaster').contentWindow.location.reload(); } catch (e) {} } }, 1500); // v.0565: no answer for 15 s: the hidden game master is started again
+  trapAlertShow = function (o) { v25Note(`⚠️ ${o.trap.spotBy ? `${o.trap.spotBy} spots` : 'You spot'} a trap: ${o.name}.`); }; // v.0569: the table's full-screen card (everyone pauses, press Continue) swallowed every click here
   v25Fit = function () { V25.fitted = true; GP.cam = null; };
   v25PlayFrame = (orig => function (now) { orig.apply(this, arguments); try { gameFrame(now); } catch (e) { console.warn('game frame', e); } })(v25PlayFrame);
   v25DeckClick = (orig => function (e, p) {

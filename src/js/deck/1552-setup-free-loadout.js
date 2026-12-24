@@ -30,6 +30,9 @@ tipHTML = (orig => function (kind, key) {
   } catch (e) { return h; }
 })(tipHTML);
 // v.0457: moved here from the removed Potion Satchel file (it must run after 1500-icon-art): Explosives hotkeys get their painted icon by type
+/* v.0569 (GM bug: "when you leave a saferoom you can no longer access your combat tab"): bombLook went with the Bomb Belt in v.0470's cleanup but was still asked for here, so the Combat tab of
+   anyone carrying an explosive (from a loot box, say) crashed and stayed on the old tab. It tells the kind of explosive from its name. */
+const bombLook = it => { const n = String(it && it.name || ''); return /molotov|cocktail/i.test(n) ? 'molotov' : /goblin|dynamite|stick|tnt/i.test(n) ? 'stick' : /pipe|\bcan\b|canister|smoke/i.test(n) ? 'can' : 'round'; };
 function explosiveIconSlug(it) { const ty = bombLook(it); return 'explosive-' + ({ goblin: 'stick', stick: 'stick', pipe: 'can', can: 'can', molotov: 'molotov' }[ty] || 'round'); }
 hotkeysHTML = (orig => function (t) {
   const h = orig.apply(this, arguments); if (!h || !t) return h;
