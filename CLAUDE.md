@@ -415,6 +415,13 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   drumstick in each paw. His drum kit (a weapon rack in the rules) isn't on the figure; it could be its own 3D object later.
   Cut with `{ band: true, haze: true }`: the new `haze` option keys out see-through smoke painted over the magenta (his stink
   haze left mauve smudges). That finishes every Bogbricks Mob that's in the bestiary.
+  🧍 **Real 3D crawler (v.0550, GM: "test out a 3d crawler", wrapped in art, "so we can add armor later"; `1594-body-3d.js`)**: one shared jointed body
+  (`assets/figures/body3d.json`: tubes made of rings, plus bones; ~3,300 triangles, one draw call) for every crawler, wrapped in one picture per
+  crawler (`assets/figures/NAME/body.webp`, each tube unrolled in its own patch). Cody is the test, baked from his painted sheet by
+  `tools/bake_body3d_cody.py`; the others keep their sheets. Things worn or held are more parts in the same list on the same bones (`bodies.NAME.wear`:
+  Cody's cloak and cane), so armour made once fits everyone; choosing parts from equipped gear isn't built yet. Turns, walks when moving,
+  breathes. Coloured by `v25TokLight` like the figures, plus cheap shading towards the strongest light, the same on Light 3D. ⚙️ Toggles → 🧍 3D
+  crawler (on by default); 👥 puts the test body on everybody as a speed test (off by default: it hides who's who).
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,

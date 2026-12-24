@@ -1045,7 +1045,7 @@ function v25BaseMats(t) {
    usual camera). v.0538 (GM request: "lose the red life effect on the models, leave that for the side menus"): no red Health tint on
    3D figures or portrait cards any more; Health is read in the side menus. A hit still flashes the figure red for a moment (1580).
    Without a sheet, the card stays. A fully modelled 3D figure (.glb) can replace this later. Cody has the GM's 8-direction sheet. */
-const v25TokDispose = o => { if (o.figs) Object.values(o.figs).forEach(x => x.dispose()); else o.sp.material.map.dispose(); o.sp.material.dispose(); };
+const v25TokDispose = o => { if (o.body) o.body.m.skeleton.dispose(); /* v.0550: shape and picture are shared */ else if (o.figs) Object.values(o.figs).forEach(x => x.dispose()); else o.sp.material.map.dispose(); o.sp.material.dispose(); };
 const o0face = t => (V25.faces || (V25.faces = {}))[t.id]; // a rebuilt token (Health changed) keeps facing the same way
 const V25_FIG_H = 1.05; // figure height in squares (a crawler's base is about 0.8 across)
 /* v.0506 (GM: "i will do this sprite mechanic for all mobs eventually"): Mobs and Bosses can stand as figures too. A Mob uses the
@@ -1118,7 +1118,8 @@ function v25FigView(o, p) { // which view the camera should see, and whether it 
      colour and fading with distance, and never through a wall or closed door (the same sight lines the light rules use).
      It follows the flicker. A floor keeps every token readable: players' screens never drop below about 40%, the GM's
      about half, so nobody loses track of a piece in the dark. Look only: the light rules are unchanged. */
-function v25TokTurn(o, p) {
+function v25TokTurn(o, p, dt) {
+  if (o.body) return v25BodyPose(o, p, dt); // v.0550: a real 3D body turns itself
   const c = V25.cam.position, sp = o.sp;
   if (o.top) { sp.rotation.set(0, Math.PI / 2 - (o.face == null ? Math.PI / 2 : o.face), 0); return; }
   if (!o.figs) { sp.quaternion.copy(V25.cam.quaternion); return; }
@@ -1145,8 +1146,8 @@ function v25Tokens(dt) {
   for (const t of state.tokens || []) {
     if (!inScene(t) || t.dead) continue; seen.add(t.id);
     const sz = Math.max(1, num(t.size, 1)), url = (typeof artFor === 'function' && artFor(t)) || '';
-    const fig = v25FigOf(t);
-    const look = [url.length, url.slice(-40), t.kind, sz, fig || ''].join('|'); // v.0538: Health isn't painted on any more, so a hit no longer redraws the picture
+    const fig = v25FigOf(t), bod = v25BodyOf(t); // v.0550: a 3D body (1594) goes before the painted figure
+    const look = [url.length, url.slice(-40), t.kind, sz, fig || '', bod || ''].join('|'); // v.0538: Health isn't painted on any more, so a hit no longer redraws the picture
     let o = V25.toks.get(t.id);
     if (o && o.look !== look) { V25.scene.remove(o.g); v25TokDispose(o); V25.toks.delete(t.id); o = null; }
     if (!o) {
@@ -1157,23 +1158,24 @@ function v25Tokens(dt) {
       const ring = new T.Mesh(new T.RingGeometry(0.42 * sz, 0.5 * sz, 48), new T.MeshBasicMaterial({ color: t.kind === 'crawler' ? '#3b82f6' : t.kind === 'mob' ? '#ef4444' : '#a3a3a3', transparent: true, opacity: 0.75, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; g.add(ring);
       // v.0490: the still sheet is drawn on a canvas wide enough for its widest view (the top-down view is about square)
-      const figs = fig ? Object.fromEntries((V25.figs[fig].views || ['front', 'side', 'back']).map(v => [v, v25FigTex(t, fig, v)])) : null;
+      const body = bod ? v25BodyMake(bod, sz) : null, figs = bod ? {} : fig ? Object.fromEntries((V25.figs[fig].views || ['front', 'side', 'back']).map(v => [v, v25FigTex(t, fig, v)])) : null;
       // v.0497: the figure is a panel standing on the base (was a sprite, which no light can touch); its colour is the light
       // where it stands (v25TokLight), so a torch warms it and a dark corridor darkens it
       if (!V25.gStand) { V25.gStand = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0); V25.gFlat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); }
-      const sp = new T.Mesh(V25.gStand, new T.MeshBasicMaterial({ map: figs ? (figs.s || figs.front) : v25Card(t, url), transparent: true, alphaTest: 0.05, side: T.DoubleSide }));
-      sp.scale.set(0.82 * sz, 0.82 * sz, 1); sp.position.y = figs ? 0.1 : 0.08; g.add(sp);
+      const sp = body ? body.m : new T.Mesh(V25.gStand, new T.MeshBasicMaterial({ map: figs ? (figs.s || figs.front) : v25Card(t, url), transparent: true, alphaTest: 0.05, side: T.DoubleSide }));
+      if (!body) { sp.scale.set(0.82 * sz, 0.82 * sz, 1); sp.position.y = figs ? 0.1 : 0.08; } g.add(sp);
       g.add(v25Blob(1.3 * sz, 1.3 * sz, 0.004)); // v.0497: soft contact shadow round the base, so it sits on the floor
       const feet = v25Blob(0.42 * sz, 0.42 * sz, 0.102); g.add(feet); // and a small one on the base under the feet
       g.position.set(num(t.x) + sz / 2, v25LiftTok(num(t.x) + sz / 2, num(t.y) + sz / 2, sz), num(t.y) + sz / 2); V25.scene.add(g);
       // v.0522: figH = the figure's height share (manifest "h"), so damage numbers and spell effects find a low animal's head
-      o = { g, sp, feet, look, figs, face: o0face(t), figH: fig ? Math.min(1, Math.max(0.2, num(V25.figs[fig].h, 1))) : 1 }; V25.toks.set(t.id, o); V25.dirty = true;
+      o = { g, sp, feet, look, figs, body, bodyName: bod, face: o0face(t), figH: fig && !bod ? Math.min(1, Math.max(0.2, num(V25.figs[fig].h, 1))) : 1 }; V25.toks.set(t.id, o); V25.dirty = true;
     }
     const op = t.hidden ? 0.45 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
     const tx = num(t.x) + sz / 2, tz = num(t.y) + sz / 2, p = o.g.position, d = Math.hypot(tx - p.x, tz - p.z);
     if (d > 0.001) { const step = Math.min(d, Math.max(d * 10 * dt, 6 * dt)); o.face = Math.atan2(tz - p.z, tx - p.x); p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; V25.dirty = true; }
     { const ly = v25LiftTok(p.x, p.z, sz); if (p.y !== ly) { p.y += (ly - p.y) * Math.min(1, dt * 14); if (Math.abs(ly - p.y) < 0.003) p.y = ly; V25.dirty = true; } } // v.0513: steps up and down ledges
-    if (o.figs) { // v.0487: turn the figure to the view the camera should see
+    if (o.body) V25.faces[t.id] = o.face;
+    else if (o.figs) { // v.0487: turn the figure to the view the camera should see
       const [v, flip] = v25FigView(o, p), tex = o.figs[v], top = v === 'top', w = V25_FIG_H * sz * (tex.aspect || 0.55) * (flip ? -1 : 1), key = v + flip + tex.aspect;
       if (o.view !== key) {
         o.view = key; o.top = top; o.sp.material.map = tex; o.sp.material.needsUpdate = true; o.feet.visible = !top; V25.dirty = true;
@@ -1188,7 +1190,7 @@ function v25Tokens(dt) {
         if (tex.offset.x !== f / A.frames) { tex.offset.x = f / A.frames; V25.dirty = true; }
       }
     }
-    v25TokTurn(o, p); v25TokLight(o, p);
+    v25TokLight(o, p); v25TokTurn(o, p, dt);
   }
   for (const [id, o] of V25.toks) if (!seen.has(id)) { V25.dirty = true; V25.scene.remove(o.g); v25TokDispose(o); V25.toks.delete(id); }
 }

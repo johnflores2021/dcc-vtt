@@ -265,3 +265,10 @@ scenario('Maps', 'Every room is furnished and holds as many Mobs as crawlers, gi
     const cover = L.rooms.map(r => { let f = 0, u = 0; for (let b = r.y; b < r.y + r.h; b++) for (let a = r.x; a < r.x + r.w; a++) if (fl(a, b)) { f++; if (at.has(a + ',' + b)) u++; } return Math.round(u / f * 100); }); T.check(`${seed}: every room is furnished, none is crammed`, cover.every(c => c >= 15 && c <= 45), cover.join('%, ') + '%');
     T.check(`${seed}: start room has no Mobs, start spots are clear`, !made.some(m => inR(S)(m.x, m.y)) && !spots.some(c => at.has(c.join()))); T.check(`${seed}: no Mob on a prop`, !made.some(m => { for (let j = 0; j < size(m); j++) for (let i = 0; i < size(m); i++) if (at.has((m.x + i) + ',' + (m.y + j))) return true; return false; })); }
 });
+
+/* ---------- v.0550 (GM): a first real 3D crawler ---------- */
+scenario('Crawlers', 'Cody as a real 3D figure', 'Cody stands on the 3D board as a jointed 3D body with his cloak and cane on. He walks across the room, turning the way he goes. The painted figure comes back with the switch off.', async T => {
+  T.board({ cols: 12, rows: 8 }); const c = T.crawler({ name: 'Cody', x: 2, y: 3 }); T.show(); await T.wait(900); if (!V25.on || !V25.bodySpec) return T.check('no 3D board in this browser: nothing to look at here', true); // the app opened as a plain file
+  const tok = () => V25.toks.get(c.id); await T.wait(600); T.check('he has a 3D body', !!(tok() && tok().body)); if (!tok() || !tok().body) return;
+  const tris = v25BodyGeo('cody').index.count / 3; T.check('light enough for a crowd', tris < 5000, tris + ' triangles'); const from = tok().g.position.x; mutate(() => { c.x = 8; }); await T.wait(1800); T.check('he walked over', tok().g.position.x > from + 5); T.check('and turned to face that way', Math.abs(Math.sin(tok().body.turn) - 1) < 0.1, tok().body.turn.toFixed(2));
+});
