@@ -442,6 +442,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   from stitched front + side drawings. `tools/build_mh_head3d.py` shapes it with MakeHuman's own face options, paints skin and light, slims it (8,500 → ~2,000 triangles), and grows beards and short hair from the
   same skin, so they always fit (`DOLL_GROWN`; stubble and buzz cuts are paint, no shape). Face 6 (men) is the test, on Cody. Drawn hair and beards still fit round it. Budget: a dressed crawler stays at or under
   ~12,500 triangles, one picture, one draw call. If the GM likes it: the other faces, then women, then maybe MakeHuman bodies and hands. Armour candidate: Quaternius' modular outfits (CC0; the GM has to download them).
+  v.0558 (GM: "a bit of a caveman forehead"): keep MakeHuman's brow pulled back (`eyebrows-trans-backward`) and the forehead a little forward (`forehead-trans-forward` ~.5); its plain young man slopes back over a heavy brow. `forehead-nubian-incr` stretches the skull: don't.
   Next: the crawler wizard, then armour from equipped gear.
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object

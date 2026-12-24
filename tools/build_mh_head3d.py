@@ -10,7 +10,7 @@ import numpy as np, gzip, json, cv2, os, sys, subprocess, tempfile
 R = sys.argv[1] + '/src/mpfb/data/'; NODE = sys.argv[2]; OUT = 'assets/bodies/heads/'; TMP = tempfile.mkdtemp()
 m = 'macrodetails/'; WHO = {'male-5': dict(sex='male', skin=(214, 160, 126), brow=(58, 40, 30), mix={m + 'caucasian-male-young': 1, m + 'universal-male-young-averagemuscle-averageweight': 1,
   'eyes/l-eye-scale-incr': .55, 'eyes/r-eye-scale-incr': .55, 'nose/nose-point-up': .55, 'nose/nose-scale-depth-decr': .35, 'nose/nose-hump-decr': .4, 'nose/nose-scale-vert-decr': .3, 'chin/chin-width-incr': .55, 'chin/chin-prominent-incr': .35, 'chin/chin-bones-incr': .3,
-  'cheek/l-cheek-bones-incr': .35, 'cheek/r-cheek-bones-incr': .35, 'cheek/l-cheek-volume-incr': .3, 'cheek/r-cheek-volume-incr': .3, 'mouth/mouth-scale-horiz-incr': .3, 'eyebrows/eyebrows-trans-forward': .5, 'forehead/forehead-temple-incr': .3})}
+  'cheek/l-cheek-bones-incr': .35, 'cheek/r-cheek-bones-incr': .35, 'cheek/l-cheek-volume-incr': .3, 'cheek/r-cheek-volume-incr': .3, 'mouth/mouth-scale-horiz-incr': .3, 'eyebrows/eyebrows-trans-backward': .7, 'eyebrows/eyebrows-trans-up': .35, 'forehead/forehead-trans-forward': .5, 'forehead/forehead-temple-incr': .3})}
 V, VT, F, g = [], [], [], ''
 for l in open(R + '3dobjs/base.obj'):
     s = l.split()
