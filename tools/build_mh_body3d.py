@@ -5,7 +5,8 @@ move with the body. The pictures on the clothes are still the GM's drawings (bui
 Writes assets/bodies/SEX/body.json + .webp and assets/bodies/clothes/SEX-NAME.json."""
 import sys, os, json, cv2, numpy as np
 sys.path.insert(0, os.path.dirname(__file__)); from mh_fit import *
-NODE = sys.argv[2]; C = json.load(open('assets/bodies/clothes/clothes.json')); NECK = .774
+NODE = sys.argv[2]; C = json.load(open('assets/bodies/clothes/clothes.json')); NECK = .774; ARM = 'armor' in sys.argv
+if ARM: import build_armor3d as BA; sys.argv.remove('armor'); C = BA.SHELLS  # v.0562: the same shells, for armor: python tools/build_mh_body3d.py MPFB2 NODE_FOLDER armor
 def r3(a, n=4): return [round(float(x), n) for x in np.ravel(a)]
 def polar(p, a, b):  # round a limb from a to b: angle (0 = front, + = the figure's left), like the drawings' tubes
     d = (b - a)[:2]; d = d / np.linalg.norm(d); X = np.array([-d[1], d[0]]); X = X if X[0] > 0 else -X; t = np.clip(((p - a) @ (b - a)) / ((b - a) @ (b - a)), -.3, 1.3)[..., None]; q = p - (a + (b - a) * t); return np.arctan2(q[..., 0] * X[0] + q[..., 1] * X[1], q[..., 2])
@@ -22,7 +23,7 @@ def clip(V, I, f):  # keep where f > 0, cutting triangles cleanly along the line
         else: q, s = cut(a, b), cut(a, c); ex += [(q, b, c), (q, c, s)]
     return (np.vstack([V, np.array(new)]) if new else V), np.vstack([out[0], np.array(ex, int).reshape(-1, 3)])
 for nm, c in C.items():  # round the back and sides a collar has no gaps: only the open front of the neck is see-through
-    if c['slot'] != 'top': continue
+    if c['slot'] != 'top' or ARM: continue
     f_ = f'assets/bodies/clothes/{nm}.webp'; q_ = cv2.imread(f_, cv2.IMREAD_UNCHANGED); u_ = np.abs((np.arange(512) + .5) / 512 - .5); side = (u_ > (.15 if nm == 'tshirt' else .11)); a_ = q_[:, :512, 3]; bad = side[None] & (a_ < 250) & (np.arange(q_.shape[0]) < 90)[:, None]
     if bad.any(): m_ = np.zeros(q_.shape[:2], np.uint8); m_[:, :512][bad] = 255; rgb = cv2.inpaint(q_[..., :3].copy(), cv2.dilate(m_, np.ones((5, 5), np.uint8)), 4, cv2.INPAINT_TELEA); q_ = np.dstack([rgb, np.where(m_ > 0, 255, q_[..., 3])]); cv2.imwrite(f_, q_, [cv2.IMWRITE_WEBP_QUALITY, 92])
 for sex in sys.argv[3:] or ['male', 'female']:
@@ -92,8 +93,9 @@ for sex in sys.argv[3:] or ['male', 'female']:
     def fplace(nm, p, nor): return place_(nm, p, nor)
     bake('fistR', t, fv, pn, fao, False); s = slim(NODE, fv, pn, t, 480); z = {i: q for i, q in enumerate(s)}; uvF = lambda tr: place('fistR', fv[tr], pn[tr]); body['fistR'] = out('fistR', s, fr, fn, fq, uv=uvF); g = h + Rh.T @ (mid - h); g = wr + fix @ (g - wr) if k.max() > 0 else g; body['grip'] = r3(g); print(sex, 'grip', body['grip'], 'grip axis off by', round(float(np.degrees(np.arccos(q_))), 1))
     ft = v[np.unique(T[own == names.index('footL')])]; body['foot'] = r3([.0745, ft[:, 2].min(), ft[:, 2].max()]); body['arm'] = 1
-    os.makedirs(f'assets/bodies/{sex}', exist_ok=True); json.dump(body, open(f'assets/bodies/{sex}/body.json', 'w'), separators=(',', ':')); cv2.imwrite(f'assets/bodies/{sex}/body.webp', np.clip(sheet, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 90]); print(sex, {k_: len(q['i']) // 3 for k_, q in body.items() if isinstance(q, dict)})
+    if not ARM: os.makedirs(f'assets/bodies/{sex}', exist_ok=True); json.dump(body, open(f'assets/bodies/{sex}/body.json', 'w'), separators=(',', ':')); cv2.imwrite(f'assets/bodies/{sex}/body.webp', np.clip(sheet, 0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 90]); print(sex, {k_: len(q['i']) // 3 for k_, q in body.items() if isinstance(q, dict)})
     # ----- clothes -----
+    SH = {}
     nb = {}
     for a_, b_, c__ in T:
         for i, j_ in ((a_, b_), (b_, c__), (c__, a_)): nb.setdefault(i, set()).add(j_); nb.setdefault(j_, set()).add(i)
@@ -127,9 +129,11 @@ for sex in sys.argv[3:] or ['male', 'female']:
             if c['hood']: k_ = np.clip(np.sin((p[:, 1] - .655) / .16 * np.pi), 0, 1) * ((p[:, 1] > .655) & (p[:, 1] < .815)) * np.clip(-n[:, 2] * 1.3, 0, 1) * np.clip(1 - np.abs(p[:, 0]) / .09, 0, 1); p[:, 2] -= k_ * .036
             nn = normals(p, tr); collar = y0 > .79
             def high(p):  # up on the shoulders the drawing is laid by how near the neck it is, so the neckline runs evenly round it
-                d_ = nkd(p); top_ = .779 if collar else y0; e = np.interp(d_, [.060 if collar else .062, .108], [top_, .712]); k_ = smooth(.695, .735, p[:, 1]); y_ = p[:, 1] * (1 - k_) + e * k_; return np.where(collar & (p[:, 1] > .779) & (np.hypot(p[:, 0], p[:, 2] + .015) < .085), np.maximum(y_, p[:, 1]), y_)
+                d_ = nkd(p)
+                if ARM: return np.minimum(p[:, 1], y0 - (d_ - .062))  # armor's pattern is measured along the surface, so rings and quilting keep their size over the shoulders
+                top_ = .779 if collar else y0; e = np.interp(d_, [.060 if collar else .062, .108], [top_, .712]); k_ = smooth(.695, .735, p[:, 1]); y_ = p[:, 1] * (1 - k_) + e * k_; return np.where(collar & (p[:, 1] > .779) & (np.hypot(p[:, 0], p[:, 2] + .015) < .085), np.maximum(y_, p[:, 1]), y_)
             V = np.hstack([p, nn, Q, armW['L'][:, None], armW['R'][:, None]]); V, I = clip(V, tr, V[:, 1] - y1); V, I = clip(V, I, y0 + (0 if collar else .025) - V[:, 1]); V, I = clip(V, I, nkd(V[:, :3]) - (.052 if collar else .066)); V, I = clip(V, I, np.where((V[:, 1] > .779) & (V[:, 2] > .015) & (np.abs(V[:, 0]) < .062), (.070 if collar else .040) - np.hypot(V[:, 0] * .92, V[:, 2] + .018), .02)); aL, aR = 6 + len(BONES), 7 + len(BONES)
-            V1, I1 = clip(V, I, .45 - np.maximum(V[:, aL], V[:, aR])); region(V1, I1, (0, 1600, 512, 256), lambda p: (torsoAng(p), (y0 - high(p)) / (y0 - y1)), 680, 'top')
+            V1, I1 = clip(V, I, .45 - np.maximum(V[:, aL], V[:, aR])); region(V1, I1, (0, 1600, 512, 256), lambda p: (torsoAng(p), (y0 - high(p)) / (y0 - y1)), c.get('tris', 680), 'top')
             for sd, x0, aa in (('L', 512, aL), ('R', 704, aR)): V2, I2 = clip(V, I, V[:, aa] - .45); V2, I2 = clip(V2, I2, f * .97 - along(V2[:, :3], sd)); region(V2, I2, (x0, 1600, 192, 256), lambda p, sd=sd: (armAng(p, sd), along(p, sd) / (f * .97)), 160 + 170 * f, 'sleeve' + sd)
         else:
             hem, (h0, h1) = c['hem'], c['hips']; SP = .335; g_ = P['torso'] + P['legL'] + P['legR'] + P['shinL'] + P['shinR'] + P['footL'] + P['footR']; tr = bodyT[(v[bodyT][:, :, 1].min(1) < h0 + .02) & (g_[bodyT].mean(1) > .5) & (v[bodyT][:, :, 1].max(1) > min(hem, .03) - .02)]
@@ -140,4 +144,6 @@ for sex in sys.argv[3:] or ['male', 'female']:
                 return o
             p = shell(tr, c['ease'] + .0015, 8, loose); nn = normals(p, tr); V = np.hstack([p, nn, Q]); V, I = clip(V, tr, h0 - V[:, 1]); V, I = clip(V, I, V[:, 1] - hem - (.048 * smooth(-.07, .035, V[:, 2]) if hem < .1 else 0)); V1, I1 = clip(V, I, V[:, 1] - SP); region(V1, I1, (512, 1856, 512, 192), lambda p: (torsoAng(p), (h0 - p[:, 1]) / (h0 - h1)), 330, 'hips'); V2, I2 = clip(V, I, SP - V[:, 1])
             for sd, x0 in (('L', 0), ('R', 256)): s_ = 1 if sd == 'L' else -1; region(V2, I2[(V2[I2][:, :, 0].mean(1) * s_) > 0], (x0, 1856, 256, 192), lambda p, sd=sd: (legAng(p, sd), (.4 - p[:, 1]) / (.4 - hem)), 300 if hem < .1 else 150, 'pant' + sd)
+        if ARM: SH[nm] = parts; continue
         json.dump(parts, open(f'assets/bodies/clothes/{sex}-{nm}.json', 'w'), separators=(',', ':')); print('  ', nm, {k_: len(q['i']) // 3 for k_, q in parts.items()}, os.path.getsize(f'assets/bodies/clothes/{sex}-{nm}.json') // 1024, 'KB')
+    if ARM: BA.finish(sex, SH, v, S, P, ax, legAx, along)

@@ -440,7 +440,12 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   v.0558 (GM: "a bit of a caveman forehead"): keep MakeHuman's brow pulled back (`eyebrows-trans-backward`) and the forehead a little forward (`forehead-trans-forward` ~.5); its plain young man slopes back over a heavy brow. `forehead-nubian-incr` stretches the skull: don't.
   v.0559: figure files load through `dollURL` (the version is in the address), so a rebuilt head or body shows at once instead of the browser's saved copy. Any art rebuilt under the same name needs this.
   v.0561 (GM: scalp showing through the long hair): long hair is on the head grid like every other style, hanging from ear height to the shoulders; a new long style must do the same, never a free-standing shell.
-  Next: the crawler wizard, then armour from equipped gear.
+  🛡️ **Armor on the figure (v.0562, GM: "cloth / leather / mail / plate"; `1595-armor-3d.js`, `tools/build_armor3d.py`)**: what's equipped in Head, Torso, Arms, Legs, Feet and Gloves shows as one of four looks, freely
+  mixed. **Look only, no rule reads it.** An item's `armor` field picks it (empty = from its name, 'none' = don't show); an item that's neither (Baseball Helmet, Sneakers) changes nothing until it gets its own piece. Built by
+  `python tools/build_mh_body3d.py MPFB2 NODE_FOLDER armor`: the body pushed outward like the clothes, plus shaped helms, shoulder caps, skirts, boots, cuffs; one helm fits every face; all pictures painted in code. Each slot has a fixed place
+  in the picture (`CELL` / `ARMOR_CELLS`, keep the two the same).
+  **Test Dummy (v.0562, GM: "a test crawler that is saved that you add each new item to")**: in `crawlers/roster.json`, carries one of every wearable piece the figures can show. **Every new wearable or held 3D piece gets added to it in the same change.**
+  Next: the party's own pieces (baseball helmet, hats, shield, club, guns, bow), the crawler wizard.
   📦 Objects in 3D (v.0494, GM art): the GM's chest sheet (`tools/cut_chest3d.py SHEET THEME` → `chest3d_{lid,lidL,lidR,front,back,
   left,right,bottom}.webp`) is built into a chest model (box body + half-round lid) that stands for every Dungeon Loot Box object
   (`v25Objects`, turned by its place). New 3D objects follow this pattern: a Gemini sheet of the object's faces laid out flat,
