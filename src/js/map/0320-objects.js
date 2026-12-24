@@ -43,12 +43,12 @@ function syncObjLight(o) {
 function placeObject(tpl, x, y) {
   const o = { id: uid(), name: tpl.name, icon: tpl.icon, color: tpl.color, light: num(tpl.light), cat: tpl.cat || 'Object', notes: tpl.notes || '', x, y,
     hidden: !!tpl.hidden || !!tpl.trap, trap: tpl.trap ? { ...tpl.trap, armed: true, detected: false } : null };
-  if (num(tpl.fw, 1) > 1 || num(tpl.fh, 1) > 1) { o.fw = num(tpl.fw, 1); o.fh = num(tpl.fh, 1); o.turn = 0; } // v.0543
+  if (num(tpl.fw, 1) > 1 || num(tpl.fh, 1) > 1) { o.fw = num(tpl.fw, 1); o.fh = num(tpl.fh, 1); o.turn = 0; } if (tpl.flat) o.flat = true; // v.0543
   state.objects.push(o); syncObjLight(o); return o;
 }
 /* v.0539 (GM: props overlapping): a prop put down or dragged by hand onto another one slides to the nearest free square it can
    see (within 3). Traps and encounter markers may share a square, and Alt places it exactly there anyway. */
-const objSolid = o => !o.trap && !o.enc;
+const objSolid = o => !o.trap && !o.enc && !o.flat; // v.0547: a drawing on the floor shares its squares
 function objFree(o, x, y) { // where this prop can stand, nearest to x, y
   const full = new Set((state.objects || []).filter(q => q !== o && objSolid(q)).flatMap(q => objCells(q).map(c => CK(...c)))), W = sightWalls(), m = state.map;
   const fits = (a, b) => { const C = objCells(o, a, b); return C.every(([i, j]) => !full.has(CK(i, j)) && (C.length === 1 || (i >= 0 && j >= 0 && i < num(m.cols) && j < num(m.rows) && clearSight(a + .5, b + .5, i + .5, j + .5, W)))); }; // a big one can't straddle a wall either

@@ -994,7 +994,7 @@ function v25Objects() {
   const grp = new T.Group();
   for (const o of list) {
     const m = V25_CHESTS.includes(o.name) ? v25ChestModel() : V25_COFFIN_OBJ[o.name] ? v25CoffinModel(o.name) : v25PropModel(o.name, o), [dw, dh] = objDims(o), cx = num(o.x) + dw / 2, cy = num(o.y) + dh / 2;
-    m.add(V25_CHESTS.includes(o.name) ? v25Blob(0.95, 0.7) : v25Blob(num(o.fw, 1) - 0.05, num(o.fh, 1) - 0.05)); // v.0497: a soft contact shadow so it sits on the floor
+    if (!o.flat) m.add(V25_CHESTS.includes(o.name) ? v25Blob(0.95, 0.7) : v25Blob(num(o.fw, 1) - 0.05, num(o.fh, 1) - 0.05)); // v.0497: a soft contact shadow so it sits on the floor
     m.position.set(cx, v25LiftAt(cx, cy), cy); m.rotation.y = objTurnOf(o) * Math.PI / 2; // v.0541: laid out by the generator, else by its id
     const st = v25FurnPlace(o, list); if (st) { m.rotation.y = st.turn; m.position.x += st.dx; m.position.z += st.dz; } // v.0540: furniture stands against its wall, chairs face their table
     grp.add(m);

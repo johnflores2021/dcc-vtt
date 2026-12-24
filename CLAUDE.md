@@ -432,6 +432,9 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   the lid and the skeletons are raised shapes.
   🪑 Furniture (v.0540, GM art; `1586-board-25d-furniture.js`, `tools/cut_furniture3d.py`): Table, Desk, Chair, Stool, Bookshelf, Cabinet, one texture, one draw
   call each; still the movable barricade objects. Shelves and desks stand flat against a wall beside them, chairs face their table. Claude's call: furniture size 3+ is half cover, chairs and stools aren't.
+  ⚙️ Machines and alchemy (v.0547, GM art; `1591-machine-props.js`): Boiler, Gear Machine, Control Panel, Pipes, Cauldron, Alchemy Still, Brick Furnace, Alchemy Circle.
+  New part sheets: `tools/cut_parts3d.py` packs any 3x2 sheets into one texture and prints where each piece is. Moving parts go in `V25PM.live` (stepped
+  whenever the board draws, never forcing drawing). `flat: true` on a template = a floor drawing that shares its squares. `V25_BACKED` = stands back to its wall.
   📦 Crate stacks (v.0545, GM; `1590-crate-stacks.js`): Crate Stack (1x1), Crate Pile (2x1), Crate Heap (2x2) from the existing crate pictures, four arrangements
   each by id (`v25StackCrates`), at most three meshes per stack; storerooms and corner piles use them.
   🎨 Looks (v.0544, GM art): the same furniture with another picture: `PROP_LOOKS` in 1586, a prop's `look` / `look2` (a long one's other half), a pick
@@ -668,7 +671,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   rows, crypt, stores piled in corners, study, mess hall) and lays its props out to match; the **Props** slider (replaces Cover) is the share of rooms
   dressed. A new kind of room is one more `DRESS` entry using `put(name, x, y, turn)`. Ways in stay clear and connected; chests go last, against a
   wall away from the ways in. `o.turn` (quarter turns) is how a prop faces in 3D; objects without it turn by their id.
-  v.0546 (GM: rooms with themes and props): twelve themes, each a named `DRESS` entry (pillared hall, crypt, storeroom, library, dining hall, kitchen, alchemy
+  v.0546 (GM: rooms with themes and props): thirteen themes (machine room since v.0547), each a named `DRESS` entry (pillared hall, crypt, storeroom, library, dining hall, kitchen, alchemy
   lab, gambling den, war room, vault, ritual chamber, ransacked room). 🎭 Room themes in the generator picks which may appear (`o.themes`, none = all); a theme
   gets less likely each time it's used on a map. The folded generator bar tells the GM what the rooms became (`GEN_THEMED`, never in the shared state).
 - **Stitched water (v.0540, GM: flat at the walls, any size):** all water on generated Stone maps is one sheet per pool for any set of
