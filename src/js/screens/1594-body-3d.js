@@ -13,7 +13,10 @@
    Look only: moves, hits and rules don't know about it. ⚙️ Toggles → 🧍 3D crawler (test) goes back to the painted figure; 👥 puts the
    test body on everybody, to see how a crowd of them runs on the laptop. */
 Object.assign(V25_OPT, { body: ['dccvtt.body3d', '🧍 3D crawlers'], crowd: ['dccvtt.body3dAll', '👥 Everybody as the 3D test crawler (speed test)'] }); V25_OPT_OFF.crowd = true;
-fetch('assets/figures/body3d.json').then(r => r.ok ? r.json() : null).catch(() => null).then(m => { V25.bodySpec = m; V25.dirty = true; });
+/* v.0559 (GM: "its not updating in the app"): a figure file that changed kept its name, so a browser could go on showing its saved copy after an update. The version in the
+   address makes each version ask for its own; within one version they're still saved as usual. (Asked for after the script has run: APP_VERSION comes last.) */
+const dollURL = u => u + '?' + APP_VERSION;
+Promise.resolve().then(() => fetch(dollURL('assets/figures/body3d.json'))).then(r => r.ok ? r.json() : null).catch(() => null).then(m => { V25.bodySpec = m; V25.dirty = true; });
 /* ---------- v.0552 (GM: a "paper doll", "custom crawlers they can make", male and female, faces, hair, facial hair, clothes) ----------
    A crawler can stand as a made-up 3D figure instead of painted art: t.figure = { sex, head, skin, hair, beard, hc, top, tc, bottom, bc,
    shoes }. Everything comes from the GM's sheets (tools/build_body3d, build_heads3d, build_hair3d, build_clothes3d → assets/bodies/):
@@ -44,7 +47,7 @@ const dollCape = (t, f) => { const own = (f.wear || []).find(w => /cape/.test(w)
 const dollOf = t => { if (!t || t.kind !== 'crawler') return null; const f = t.figure || DOLL_PARTY[v25FigOf(t)]; if (!f || !/^(male|female)$/.test(f.sex)) return null; const c = dollCape(t, f); return { ...f, wear: [...(f.wear || []).filter(w => !/cape/.test(w)), ...(c ? [c] : [])] }; };
 const dollName = f => f && /^(male|female)$/.test(f.sex) ? `@${f.sex}-` + DOLL_KEYS.map(([k, n, d]) => Math.min((k === 'head' && f.sex === 'female' ? 5 : n) - 1, Math.max(0, Math.floor(num(f[k], d))))).join('-') + DOLL_WEAR.filter(w => (f.wear || []).includes(w)).map(w => '+' + w).join('') : null;
 const dollNew = sex => Object.assign({ sex }, Object.fromEntries(DOLL_KEYS.map(([k, , d]) => [k, d])), sex === 'female' ? { hair: 3 } : {});
-const dollFiles = {}, dollJSON = u => dollFiles[u] || (dollFiles[u] = fetch('assets/bodies/' + u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })), dollPic = u => dollFiles[u] || (dollFiles[u] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(u)); i.src = 'assets/bodies/' + u; }));
+const dollFiles = {}, dollJSON = u => dollFiles[u] || (dollFiles[u] = fetch(dollURL('assets/bodies/' + u)).then(r => { if (!r.ok) throw new Error(u); return r.json(); })), dollPic = u => dollFiles[u] || (dollFiles[u] = new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(u)); i.src = dollURL('assets/bodies/' + u); }));
 /* ---------- v.0557 (GM: "weird alignment issues, codys beard"; "is there a better source for making these 3d models"; "lets test it out on cody") ----------
    Face 6 for men is a real 3D head (MakeHuman, public domain) with real lids, lips, nose and ears, made by tools/build_mh_head3d.py, not a front and a side
    drawing stitched together. The beards and short hair in DOLL_GROWN were grown on that very head, so they can't sit wrong; the others still fit round it.
