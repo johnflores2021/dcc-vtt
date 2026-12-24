@@ -17,7 +17,7 @@ const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and wher
   { npc: 'shop', name: 'Pinch', at: [0.72, 0.3], figure: { sex: 'female', head: 3, skin: 3, hair: 4, beard: 0, hc: 0, top: 3, tc: 0, bottom: 2, bc: 0, shoes: 3 } },
   { npc: 'quest', name: 'Old Greta', at: [0.5, 0.72], figure: { sex: 'female', head: 4, skin: 1, hair: 3, beard: 0, hc: 6, top: 2, tc: 8, bottom: 1, bc: 0, shoes: 1 } } ];
 /* v.0564 (GM: roguelite): what a run leaves behind. Fame is paid when a run ends (5 a Mob, 20 an area, 100 a Boss) and buys these for every crawler after it. Claude's first list and numbers. */
-const GAME_PERKS = { health: ['❤️', 'Tougher', '+2 Health Bar slots', 60, 5], potion: ['🧪', 'Well stocked', '+1 Healing Potion to start', 40, 3], gold: ['🪙', 'Savings', '+20 gold to start', 30, 5], box: ['🎁', 'Welcome gift', 'Start with a loot box', 80, 2] }; // [icon, name, what it does, cost (times the next level), most levels]
+const GAME_PERKS = { health: ['❤️', 'Tougher', '+2 Health Bar slots', 60, 5], potion: ['🧪', 'Well stocked', '+1 Healing Potion to start', 40, 3], gold: ['🪙', 'Savings', '+20 gold to start', 30, 5], box: ['🎁', 'Welcome gift', 'Start with a loot box', 80, 2], armor: ['🛡️', 'Armored', '+1 piece of armor to start (+1 DR)', 80, 3] }; // [icon, name, what it does, cost (times the next level), most levels]
 const gameMeta = () => { let m = null; try { m = JSON.parse(localStorage.getItem('meta') || 'null'); } catch (e) {} return { fame: 0, runs: 0, best: 0, perks: {}, ...(m || {}) }; }, gamePerk = k => clamp(num(gameMeta().perks[k]), 0, GAME_PERKS[k][4]), gamePerkCost = k => gamePerk(k) >= GAME_PERKS[k][4] ? 0 : GAME_PERKS[k][3] * (gamePerk(k) + 1);
 const gameDeep = g => num(g.lap) * 3 + num(g.area), gameFame = g => num(g.kills) * 5 + gameDeep(g) * 20 + num(g.bosses) * 100;
 const GM = { busy: false, L: null, cp: null, quiet: 0 };
@@ -111,16 +111,19 @@ function gameTick() { // what a person at the GM screen would keep an eye on
 }
 /* ---------- v.0566 (GM: "make the starting character have gear that is visible at selection … if you choose spellcaster or fighter they have there weapons or starting gear visible") ----------
    What a crawler starts with is picked on the creation screen, and gameCrawler() makes the crawler for both: the figure there wears what this returns, and the hidden game master runs the very same
-   code when the run starts. So what's shown is what you get. Weapons the figures have no shape for yet (Shuriken, Slingshot) and Improvised Weapons aren't offered. The kit is Claude's pick and has
-   no DR, so loot is always better; a Spellcaster also knows the Quarterstaff at Rank 1, for when the Mana runs out. */
+   code when the run starts. So what's shown is what you get. Weapons the figures have no shape for yet (Shuriken, Slingshot) and Improvised Weapons aren't offered. A Spellcaster also
+   starts with a staff and a cape (looks only), and knows the Quarterstaff at Rank 1, for when the Mana runs out. */
 const GAME_STARTS = { melee: ['Weapon', () => START_WEAPONS.filter(n => !RANGED_WEAPONS.includes(n) && n !== 'Improvised Weapons')], brawler: ['Style', () => START_H2H.map(x => x[0])], ranged: ['Weapon', () => RANGED_WEAPONS.filter(n => !/shuriken|slingshot/i.test(n))], caster: ['Spell', () => START_SPELLS] };
-const GAME_KIT = { melee: [{ name: 'Leather Bracers', slot: 'arms', armor: 'leather' }], brawler: [{ name: 'Hand Wraps', slot: 'gloves', armor: 'cloth' }], ranged: [{ name: 'Leather Gloves', slot: 'gloves', armor: 'leather' }], caster: [{ name: 'Quarterstaff', slot: 'hand', skill: 'Quarterstaff', hands: 2 }, { name: 'Traveler’s Cape', slot: 'cape' }] };
+const GAME_KIT = { caster: [{ name: 'Quarterstaff', slot: 'hand', skill: 'Quarterstaff', hands: 2 }, { name: 'Traveler’s Cape', slot: 'cape' }] };
+/* v.0567 (GM: "no need to include armor right off the rip for a new character … have that be a fame upgrade"): nobody starts in armor. The 🛡️ perk adds one piece a level, in this order, each a real +1 DR like the loot. */
+const GAME_ARMOR = { melee: ['leather', 'arms', 'torso', 'legs'], brawler: ['cloth', 'gloves', 'arms', 'torso'], ranged: ['leather', 'gloves', 'head', 'torso'], caster: ['cloth', 'head', 'torso', 'feet'] }; // [material, then the slots]
 let gameWant = ''; // the starting weapon, style or Spell that was picked
 randomChoicesFor = (orig => function () { let c = orig.apply(this, arguments); for (let n = 0; gameWant && c.combat.choice !== gameWant && n < 2000; n++) c = orig.apply(this, arguments); return c; })(randomChoicesFor); // roll the rest until it goes with it (a background can already know that Skill)
 function gameCrawler(w) { // a Level 1 crawler from what was picked: { name, focus, start, figure }
   const f = GAME_STARTS[w.focus] ? w.focus : 'melee', L = GAME_STARTS[f][1](); let t; gameWant = L.includes(w.start) ? w.start : L[Math.floor(Math.random() * L.length)]; try { t = makeRandom(1, f); } finally { gameWant = ''; }
   t.name = String(w.name || '').trim().slice(0, 24) || t.name; t.figure = w.figure && dollName(w.figure) ? { ...w.figure, wear: [] } : dollNew('male'); t.art = 'none'; t.scene = 'combat';
-  for (const k of GAME_KIT[f]) t.inventory.push(normItem({ id: uid(), mods: {}, notes: k.slot === 'hand' ? '' : 'Starting gear. Looks only.', ...k })); if (f === 'caster' && !t.skills.some(s => s.name === 'Quarterstaff')) t.skills.push({ name: 'Quarterstaff', rank: 1 });
+  const [mat, ...sl] = GAME_ARMOR[f], worn = sl.slice(0, gamePerk('armor')).map(k => ({ name: RANDOM_ARMOR[mat][ARMOR_SLOTS.indexOf(k)], slot: k, armor: mat, mods: { dr: 1 }, notes: '+1 Damage Resistance.' }));
+  for (const k of [...(GAME_KIT[f] || []), ...worn]) t.inventory.push(normItem({ id: uid(), mods: {}, notes: k.slot === 'hand' ? '' : 'Starting gear. Looks only.', ...k })); if (f === 'caster' && !t.skills.some(s => s.name === 'Quarterstaff')) t.skills.push({ name: 'Quarterstaff', rank: 1 });
   gameSlots(t); return t;
 }
 function gameNew(crew, m) { // a fresh run with these crawlers

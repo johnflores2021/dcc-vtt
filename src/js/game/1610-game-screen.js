@@ -107,7 +107,7 @@ const GAME_TALK = {
 const gameMakeNew = () => { const sex = Math.random() < 0.5 ? 'male' : 'female'; return { name: '', focus: 'melee', start: {}, figure: dollNew(sex) }; };
 const gameStart = M => { const L = GAME_STARTS[M.focus][1](), v = M.start[M.focus]; return L.includes(v) ? v : L[0]; }; // each build remembers its own pick
 function gameModel(M) { // v.0566: the crawler being made, made for real (it's only looked at here), so the figure wears their actual starting gear
-  const k = M.focus + '|' + gameStart(M); if (GP.modelK !== k) { GP.modelK = k; GP.model = gameCrawler({ focus: M.focus, start: gameStart(M), figure: M.figure }); } GP.model.figure = { ...M.figure, wear: [] }; return GP.model;
+  const k = M.focus + '|' + gameStart(M) + '|' + gamePerk('armor'); if (GP.modelK !== k) { GP.modelK = k; GP.model = gameCrawler({ focus: M.focus, start: gameStart(M), figure: M.figure }); } GP.model.figure = { ...M.figure, wear: [] }; return GP.model;
 }
 const gameKitText = M => { const t = gameModel(M), w = equippedIds(t).map(id => itemOf(t, id)).filter(Boolean).map(i => i.name); return [...(M.focus === 'caster' || M.focus === 'brawler' ? [gameStart(M)] : []), ...w].join(' · '); };
 function gameMakeHTML() {

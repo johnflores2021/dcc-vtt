@@ -25,11 +25,11 @@ async def main():
                     for b in ('[data-v="hair|1"]', '[data-v="top|1"]', '[data-v=caster]', '[data-v=male]', '[data-v=female]', '[data-game=dice]', '[data-v=melee]'):
                         await g.click(b); await g.wait_for_timeout(400)
                         if not await g.evaluate("(() => { const c = document.querySelector('#gameDoll'), r = c.width / c.height, s = c.clientWidth / c.clientHeight; return c.width >= c.clientWidth && Math.abs(r - s) < 0.02; })()"): check('the figure keeps its size after ' + b, False)
-                    looks = {}
+                    looks = {}; perk = await g.evaluate("gamePerk('armor')")
                     for f in ('melee', 'brawler', 'ranged', 'caster'):
                         await g.click(f'[data-v={f}]'); await g.click('[data-game=kit][data-v="1"]'); await g.wait_for_function("GP.doll.name === dollName(dollOf(gameModel(GP.make)))"); await g.wait_for_timeout(700); await g.screenshot(path=f'/tmp/make-{f}.png')
                         looks[f] = await g.evaluate("GP.doll.name")
-                    if not (('+R' in looks['melee']) and ('+A' in looks['brawler']) and ('+R' in looks['ranged'] or '+L' in looks['ranged']) and ('staff' in looks['caster'] and 'cape' in looks['caster'])): check('each build shows its gear', False, looks)
+                    if not (('+R' in looks['melee']) and all(('+A' in q) == bool(perk) for q in looks.values()) and ('+R' in looks['ranged'] or '+L' in looks['ranged']) and ('staff' in looks['caster'] and 'cape' in looks['caster'])): check('each build shows its gear', False, looks)
                     global picked; picked = await g.evaluate("[gameStart(GP.make), GP.doll.name]")
                     await g.fill('#gameName', 'Tess'); await g.click('[data-game=start]')
                 await g.wait_for_function("GP.view === 'play' && state.game.status === 'play'"); await g.evaluate("window.E = s => document.querySelector('#gameMaster').contentWindow.eval(s)"); await g.wait_for_timeout(3000)
@@ -63,6 +63,10 @@ async def main():
             await g.evaluate("E(\"mutate(() => { state.game.kills = 20; gameCrew()[0].dead = true; })\")"); await g.wait_for_selector('.gmFame'); await g.wait_for_timeout(500)
             check('death ends the run and pays Fame (20 Mobs, 1 area = 120)', await g.evaluate("gameMeta().fame === 120 && !localStorage.getItem('checkpoint')"), await g.evaluate("JSON.stringify(gameMeta())"))
             await g.click('[data-game=title]'); await g.click('[data-v=health]'); await g.wait_for_timeout(900); check('Fame buys a perk', await g.evaluate("gamePerk('health') === 1 && gameMeta().fame === 60")); await g.screenshot(path=os.environ.get('SHOT', '/tmp/game.png').replace('.png', '2.png'))
+            await g.evaluate("localStorage.setItem('meta', JSON.stringify({ ...gameMeta(), perks: { ...gameMeta().perks, armor: 3 } }))")
+            suits = await g.evaluate("JSON.stringify(Object.keys(GAME_ARMOR).map(f => { const t = gameCrawler({ focus: f, figure: dollNew('male') }); return [f, equippedIds(t).map(id => itemOf(t, id)).filter(i => i.armor).map(i => i.name), drOf(t)]; }))")
+            check('the Armored perk: three real pieces, 3 DR, for every build', all(len(q[1]) == 3 and q[2] == 3 for q in json.loads(suits)), suits); print(suits)
+            await g.click('[data-game=make]'); await g.wait_for_function("GP.doll && GP.doll.name.includes('+A')"); await g.wait_for_timeout(700); await g.screenshot(path='/tmp/make-armor.png'); await g.click('[data-game=title]')
             await start(False); check('the next crawler starts tougher', await g.evaluate("dkMe().hbSlots") == 22)
             await g.goto(f'http://localhost:{PORT}/index.html?x'); after = json.loads(await g.evaluate("JSON.stringify(Object.entries(localStorage).filter(([k]) => !k.startsWith('dccgame.')))")); A = dict(after)
             check("the table's own saves are untouched", all(A.get(k) == v for k, v in before), [k for k, v in before if A.get(k) != v])
