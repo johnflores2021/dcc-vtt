@@ -18,11 +18,12 @@ function findPath(t, from, to, limit) { // limit (ft): return every reachable sq
   const darkRough = t.kind === 'crawler' && !seesInDark(t) && state.mode === 'combat' && ambientLight() !== 'bright';
   if (!t.__proxy && typeof swarmSqueezes === 'function' && swarmSqueezes(t)) return swarmFindPath(t, from, to, limit); // v.0241: swarms flow through gaps and crawlers
   const pass = o => t.passCrawlers && o.kind === 'crawler'; // v.0241: a flowing swarm moves through crawlers' squares
+  const PM = propMap(), up = (x, y) => PM && PM.get(CK(x, y)) > 0 ? 1 : 0; // v.0570: solid and climbable props (1597; the game only)
   const enemyCells = new Set(); state.tokens.filter(o => isEnemy(t, o) && !pass(o)).forEach(o => { for (let y = 0; y < o.size; y++) for (let x = 0; x < o.size; x++) enemyCells.add(CK(o.x + x, o.y + y)); });
   if (tokensBlock()) state.tokens.filter(o => o !== t && o.id !== t.id && !o.dead && inScene(o) && o.x != null && !pass(o)).forEach(o => { for (let y = 0; y < o.size; y++) for (let x = 0; x < o.size; x++) enemyCells.add(CK(Math.round(o.x) + x, Math.round(o.y) + y)); }); // house rule: nobody walks through anybody
   const edgeMemo = new Map(), edgeCut = (x, y, h) => { const k = x + ',' + y + (h ? 'h' : 'v'); let v = edgeMemo.get(k); if (v === undefined) { v = h ? anyCross(walls, x + .5, y + .5, x + 1.5, y + .5) : anyCross(walls, x + .5, y + .5, x + .5, y + 1.5); edgeMemo.set(k, v); } return v; };
   const whole = (x, y) => { for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { if (i < s - 1 && edgeCut(x + i, y + j, true)) return false; if (j < s - 1 && edgeCut(x + i, y + j, false)) return false; } return true; }; // v.0241: a big token can't straddle a wall (no 2×2 through a 5 ft door)
-  const fits = (x, y) => { if (x < 0 || y < 0 || x + s > cols || y + s > rows) return false; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = CK(x + i, y + j), o = OI.get(k); if (enemyCells.has(k) || (o && !o.open)) return false; } return s === 1 || whole(x, y); }; // a square must be at least half open
+  const fits = (x, y) => { if (x < 0 || y < 0 || x + s > cols || y + s > rows) return false; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = CK(x + i, y + j), o = OI.get(k); if (enemyCells.has(k) || (o && !o.open) || (PM && PM.get(k) === 'x')) return false; } return s === 1 || whole(x, y); }; // a square must be at least half open
   const dark = darkRough ? darkSquares() : null;
   const costIn = (x, y) => { for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = CK(x + i, y + j); if (rough.has(k) || (darkRough && dark(x + i, y + j))) return 10; } return 5; };
   const key = (x, y) => y * cols + x, sx = Math.round(from.x), sy = Math.round(from.y), tx = to ? Math.round(to.x) : -1, ty = to ? Math.round(to.y) : -1;
@@ -48,7 +49,7 @@ function findPath(t, from, to, limit) { // limit (ft): return every reachable sq
       if (anyCross(walls, ra[0], ra[1], rb[0], rb[1])) continue; // from the open part of one square to the open part of the next
       if (dx && dy && J.some(([jx, jy]) => segPtDist(ra[0], ra[1], rb[0], rb[1], jx, jy) < .03)) continue; // no slipping diagonally through the point where two walls meet
       if (dx && dy && (anyCross(walls, ax, ay, x + dx + s / 2, ay) && anyCross(walls, ax, ay, ax, y + dy + s / 2))) continue; // no squeezing through a wall corner
-      const nd = d + costIn(nx, ny) * (dx && dy && manh ? 2 : 1) + climb(x, y, nx, ny), k = key(nx, ny);
+      const nd = d + costIn(nx, ny) * (dx && dy && manh ? 2 : 1) + climb(x, y, nx, ny) + (up(nx, ny) > up(x, y) ? 5 : 0), k = key(nx, ny);
       if (field && nd > limit) continue;
       if (nd < (dist.get(k) ?? Infinity)) { dist.set(k, nd); prev.set(k, key(x, y)); push([nd, nx, ny]); }
     }

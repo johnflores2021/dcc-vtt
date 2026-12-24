@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0569</title>
+<title>DCC VTT — Combat Core v.0570</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -8348,11 +8348,12 @@ function findPath(t, from, to, limit) { // limit (ft): return every reachable sq
   const darkRough = t.kind === 'crawler' && !seesInDark(t) && state.mode === 'combat' && ambientLight() !== 'bright';
   if (!t.__proxy && typeof swarmSqueezes === 'function' && swarmSqueezes(t)) return swarmFindPath(t, from, to, limit); // v.0241: swarms flow through gaps and crawlers
   const pass = o => t.passCrawlers && o.kind === 'crawler'; // v.0241: a flowing swarm moves through crawlers' squares
+  const PM = propMap(), up = (x, y) => PM && PM.get(CK(x, y)) > 0 ? 1 : 0; // v.0570: solid and climbable props (1597; the game only)
   const enemyCells = new Set(); state.tokens.filter(o => isEnemy(t, o) && !pass(o)).forEach(o => { for (let y = 0; y < o.size; y++) for (let x = 0; x < o.size; x++) enemyCells.add(CK(o.x + x, o.y + y)); });
   if (tokensBlock()) state.tokens.filter(o => o !== t && o.id !== t.id && !o.dead && inScene(o) && o.x != null && !pass(o)).forEach(o => { for (let y = 0; y < o.size; y++) for (let x = 0; x < o.size; x++) enemyCells.add(CK(Math.round(o.x) + x, Math.round(o.y) + y)); }); // house rule: nobody walks through anybody
   const edgeMemo = new Map(), edgeCut = (x, y, h) => { const k = x + ',' + y + (h ? 'h' : 'v'); let v = edgeMemo.get(k); if (v === undefined) { v = h ? anyCross(walls, x + .5, y + .5, x + 1.5, y + .5) : anyCross(walls, x + .5, y + .5, x + .5, y + 1.5); edgeMemo.set(k, v); } return v; };
   const whole = (x, y) => { for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { if (i < s - 1 && edgeCut(x + i, y + j, true)) return false; if (j < s - 1 && edgeCut(x + i, y + j, false)) return false; } return true; }; // v.0241: a big token can't straddle a wall (no 2×2 through a 5 ft door)
-  const fits = (x, y) => { if (x < 0 || y < 0 || x + s > cols || y + s > rows) return false; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = CK(x + i, y + j), o = OI.get(k); if (enemyCells.has(k) || (o && !o.open)) return false; } return s === 1 || whole(x, y); }; // a square must be at least half open
+  const fits = (x, y) => { if (x < 0 || y < 0 || x + s > cols || y + s > rows) return false; for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = CK(x + i, y + j), o = OI.get(k); if (enemyCells.has(k) || (o && !o.open) || (PM && PM.get(k) === 'x')) return false; } return s === 1 || whole(x, y); }; // a square must be at least half open
   const dark = darkRough ? darkSquares() : null;
   const costIn = (x, y) => { for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const k = CK(x + i, y + j); if (rough.has(k) || (darkRough && dark(x + i, y + j))) return 10; } return 5; };
   const key = (x, y) => y * cols + x, sx = Math.round(from.x), sy = Math.round(from.y), tx = to ? Math.round(to.x) : -1, ty = to ? Math.round(to.y) : -1;
@@ -8378,7 +8379,7 @@ function findPath(t, from, to, limit) { // limit (ft): return every reachable sq
       if (anyCross(walls, ra[0], ra[1], rb[0], rb[1])) continue; // from the open part of one square to the open part of the next
       if (dx && dy && J.some(([jx, jy]) => segPtDist(ra[0], ra[1], rb[0], rb[1], jx, jy) < .03)) continue; // no slipping diagonally through the point where two walls meet
       if (dx && dy && (anyCross(walls, ax, ay, x + dx + s / 2, ay) && anyCross(walls, ax, ay, ax, y + dy + s / 2))) continue; // no squeezing through a wall corner
-      const nd = d + costIn(nx, ny) * (dx && dy && manh ? 2 : 1) + climb(x, y, nx, ny), k = key(nx, ny);
+      const nd = d + costIn(nx, ny) * (dx && dy && manh ? 2 : 1) + climb(x, y, nx, ny) + (up(nx, ny) > up(x, y) ? 5 : 0), k = key(nx, ny);
       if (field && nd > limit) continue;
       if (nd < (dist.get(k) ?? Infinity)) { dist.set(k, nd); prev.set(k, key(x, y)); push([nd, nx, ny]); }
     }
@@ -28411,7 +28412,7 @@ const V25_H = 1.5; // wall / rock height in squares (v.0501, GM: taller walls; 1
 const V25_LIFT = 0.5; // v.0514 (GM: make cliffs taller): was 0.3; a 15 ft ledge now stands as tall as the walls
 const v25LiftAt = (x, z) => V25.elevOn ? num(V25.elevOn[Math.floor(x) + ',' + Math.floor(z)]) * V25_LIFT : 0;
 function v25LiftTok(px, pz, sz) { // the highest square under a token's base (as elevOf does for the rules)
-  if (!V25.elevOn) return 0; if (sz <= 1) return v25LiftAt(px, pz);
+  if (sz <= 1) { const M = propMap(), h = M && M.get(CK(Math.floor(px), Math.floor(pz))); return (V25.elevOn ? v25LiftAt(px, pz) : 0) + (h > 0 ? h : 0); } if (!V25.elevOn) return 0; // v.0570: standing on a table or a crate
   const x0 = Math.round(px - sz / 2), z0 = Math.round(pz - sz / 2); let h = -Infinity;
   for (let j = 0; j < sz; j++) for (let i = 0; i < sz; i++) h = Math.max(h, v25LiftAt(x0 + i + 0.5, z0 + j + 0.5));
   return h;
@@ -29553,8 +29554,11 @@ function v25Tokens(dt) {
       o = { g, sp, feet, look, figs, body, bodyName: bod, face: o0face(t), figH: fig && !bod ? Math.min(1, Math.max(0.2, num(V25.figs[fig].h, 1))) : 1 }; V25.toks.set(t.id, o); V25.dirty = true;
     }
     const op = t.hidden ? 0.45 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
-    const tx = num(t.x) + sz / 2, tz = num(t.y) + sz / 2, p = o.g.position, d = Math.hypot(tx - p.x, tz - p.z);
-    if (d > 0.001) { const step = Math.min(d, Math.max(d * 10 * dt, 6 * dt)); o.face = Math.atan2(tz - p.z, tx - p.x); p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; V25.dirty = true; }
+    // v.0570: a longer move walks its route in 3D too (as v.0468 on the 2D board); it used to glide in a straight line through walls, and now props
+    if (o.at !== t.x + ',' + t.y) { const was = o.at && o.at.split(',').map(Number); o.at = t.x + ',' + t.y; if (o.way) o.way.push({ x: num(t.x), y: num(t.y) }); else if (was && Math.max(Math.abs(was[0] - t.x), Math.abs(was[1] - t.y)) > 1) { let r = null; try { r = findPath(t, { x: was[0], y: was[1] }, { x: t.x, y: t.y }); } catch (e) {} if (r && r.path && r.path.length > 2 && r.path.length <= 30) { o.way = r.path.slice(1); o.pace = Math.max(9, o.way.length / 1.3); } } }
+    while (o.way && Math.hypot(o.way[0].x + sz / 2 - o.g.position.x, o.way[0].y + sz / 2 - o.g.position.z) < 0.12) { o.way.shift(); if (!o.way.length) o.way = null; }
+    const to = o.way ? o.way[0] : t, tx = num(to.x) + sz / 2, tz = num(to.y) + sz / 2, p = o.g.position, d = Math.hypot(tx - p.x, tz - p.z);
+    if (d > 0.001) { const step = Math.min(d, o.way ? Math.max(o.pace, o.way.length * 1.5) * dt : Math.max(d * 10 * dt, 6 * dt)); o.face = Math.atan2(tz - p.z, tx - p.x); p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; V25.dirty = true; }
     { const ly = v25LiftTok(p.x, p.z, sz); if (p.y !== ly) { p.y += (ly - p.y) * Math.min(1, dt * 14); if (Math.abs(ly - p.y) < 0.003) p.y = ly; V25.dirty = true; } } // v.0513: steps up and down ledges
     if (o.body) V25.faces[t.id] = o.face;
     else if (o.figs) { // v.0487: turn the figure to the view the camera should see
@@ -31693,6 +31697,40 @@ const RANDOM_ARMOR = { cloth: ['Hood', 'Gambeson', 'Padded Sleeves', 'Padded Leg
 act = (orig => function (name) {
   if (name !== 'imRandomArmor') return orig.apply(this, arguments); const r = n => Math.floor(Math.random() * n), k = Object.keys(ARMOR_NAMES)[r(4)], s = r(6), c = r(ARMOR_DYES.length); Object.assign(imUI, { name: (c ? ARMOR_DYES[c][0] + ' ' : '') + RANDOM_ARMOR[k][s], slot: ARMOR_SLOTS[s], armor: k, dye: String(c), consumable: false, hands: '1', skill: '', accType: '' }); imOpen();
 })(act);
+/* ---------- v.0570 (GM: "all the objects on the floor have no collision and probably should but maybe tables chairs etc you can stand on to get height advantages") ----------
+   In the game (🎮, state.game) props are really there. At the table they stay as they were (half cover only) until the GM says otherwise: saved boards were built around walking through them.
+   • Solid props block their squares for everybody, crawlers and Mobs: pillars, shelves, machines, stacks, chests, open coffins… Anything not listed below is solid.
+   • Low ones (PROP_STAND) can be climbed: +5 ft to get up, nothing to get down. Attacking from one at somebody who isn't up on something is attacking from high ground: Advantage (Core p. 79),
+     the same as higher terrain. Nothing else changes up there: distance and sight as on the floor.
+   propMap() is square → 'x' (solid) or how high its top is drawn (in squares, measured from the 3D models). findPath (0620) asks it, so moves, the move area and the Mob AI all agree. */
+const PROP_STAND = { Table: 0.43, Desk: 0.42, 'Long Table': 0.44, 'Banquet Table': 0.44, Chair: 0.3, Stool: 0.3, Crate: 0.6, 'Wooden Crate': 0.6, 'Iron-bound Crate': 0.6, Barrel: 0.72, Keg: 0.46, 'Wooden Coffin': 0.31, 'Stone Sarcophagus': 0.45, 'Great Sarcophagus': 0.7 };
+const PROP_FREE = new Set(['Pipes', 'Phosphorescent Stone', 'Burning Torch', 'Potion of Clarity']); // against the wall or too small to matter
+let propMemo = { src: null, sig: 0, map: null }, propsOff = false;
+function propMap() {
+  if (!state.game || propsOff) return null; const L = state.objects || []; let h = L.length;
+  for (const o of L) h = (h * 31 + num(o.x) * 97 + num(o.y) * 13 + num(o.turn) + (o.hidden ? 7 : 0) + String(o.name).length) | 0;
+  if (propMemo.src === L && propMemo.sig === h) return propMemo.map; const map = new Map();
+  for (const o of L) if (o && objSolid(o) && !PROP_FREE.has(o.name)) for (const c of objCells(o)) { const k = CK(...c); if (map.get(k) !== 'x') map.set(k, PROP_STAND[o.name] || 'x'); }
+  propMemo = { src: L, sig: h, map }; return map;
+}
+function propUnder(t) { const M = t && propMap(); if (!M) return 0; const h = M.get(CK(Math.round(num(t.x)), Math.round(num(t.y)))); return num(t.size, 1) <= 1 && h > 0 ? h : 0; } // what a one-square token is standing on: how high, or 0
+envMods = (orig => function (c, b) {
+  const r = orig.apply(this, arguments); if (!c || !b || !propUnder(c) || propUnder(b) || elevOf(c) < elevOf(b) || r.notes.some(n => /^high ground/.test(n))) return r;
+  const o = state.objects.find(q => objSolid(q) && objCells(q).some(([x, y]) => x === Math.round(c.x) && y === Math.round(c.y))); r.modes.push('adv'); r.notes.push(`high ground (on the ${o ? o.name.toLowerCase() : 'furniture'})`); return r;
+})(envMods);
+/* v.0570: props are solid in the game, and low ones are high ground */
+scenario('Crawlers', 'In the game, props block the way and tables are high ground', 'Testy walks around a pillar instead of through it, then climbs a table (5 ft extra) and attacks a Mob on the floor with Advantage.', async T => {
+  T.board({ cols: 14, rows: 8 }); const c = T.crawler({ name: 'Testy', x: 2, y: 4 }), m = T.mob({ name: 'Dummy', x: 9, y: 4 }), put = (n, x, y) => placeObject(OBJECT_TEMPLATES.find(o => o.name === n), x, y);
+  mutate(() => { state.mode = 'combat'; state.fog.ambient = 'bright'; state.objects = []; put('Stone Pillar', 4, 4); put('Table', 8, 4); }); T.show();
+  const flat = findPath(c, c, { x: 8, y: 4 }).cost; T.check('at the table props stay as they were', !!findPath(c, c, { x: 4, y: 4 }));
+  const was = state.game; state.game = { things: [] };
+  try {
+    T.check('nobody can stand in a pillar', !findPath(c, c, { x: 4, y: 4 })); const p = findPath(c, c, { x: 6, y: 4 }); T.check('the way goes round it', p && !p.path.some(q => q.x === 4 && q.y === 4), p && JSON.stringify(p.path));
+    T.check('climbing the table costs 5 ft more', findPath(c, c, { x: 8, y: 4 }).cost === flat + 5, flat + ' → ' + findPath(c, c, { x: 8, y: 4 }).cost);
+    const a = { name: 'Club', range: 5 }; mutate(() => { c.x = 8; c.y = 3; }); T.check('no high ground on the floor', !envMods(c, m, a).notes.some(n => /high ground/.test(n))); mutate(() => { c.x = 8; c.y = 4; }); T.show();
+    const e = envMods(c, m, a); T.check('Advantage from the table', e.modes.includes('adv') && e.notes.some(n => /on the table/.test(n)), e.notes.join());
+  } finally { state.game = was; if (!was) delete state.game; }
+});
 /* ---------- v.0564 (GM: "a fully playable experience that could be done by 1 person"; "scale the game to the number of players"): 🎮 the hidden game master ----------
    Runs only in the game's unseen frame (#engine-ID). It is the GM screen with nobody at it: the same state, rules, Mob AI and 🤖 Auto. What a person did is done here:
    • lays out each area of the run (GAME_RUN), puts the exit, chests and people in it, and moves the party on when they take the exit
@@ -31774,9 +31812,17 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
     if (A.k === 'boss') {
       crew.forEach((t, n) => { const p = gameSpot(c * 0.12, r * 0.5 + n); t.x = p.x; t.y = p.y; }); const e = BESTIARY.find(x => x.zone === GAME_ZONE && /Boss/.test(x.tier)); spawnFromBestiary(e, 1); const b = state.tokens[state.tokens.length - 1], p = gameSpot(c * 0.8, r * 0.5); b.x = p.x; b.y = p.y; b.scene = 'combat'; g.boss = b.id;
     }
-    state.fog.on = A.k !== 'safe'; state.fog.explored = []; crew.forEach(t => { t.actions = actionsMax(t); gameTorch(t); }); g.status = 'play'; g.at = Date.now(); state.autoPhases = true;
+    gameClear(); state.fog.on = A.k !== 'safe'; state.fog.explored = []; crew.forEach(t => { t.actions = actionsMax(t); gameTorch(t); }); g.status = 'play'; g.at = Date.now(); state.autoPhases = true;
   });
   broadcast({ t: 'map', img: mapImage }); GM.cp = JSON.stringify(state); try { localStorage.setItem('checkpoint', GM.cp); } catch (e) {} saveMap(); GM.busy = false;
+}
+function gameClear() { // v.0570: props are solid now, so make sure everything that matters can be walked to; whatever solid stands in the only way goes
+  const c = gameCrew()[0]; if (!c) return; const keep = { walls: state.walls, tokens: state.tokens }; let gone = 0; state.walls = state.walls.map(w => w[4] === 'door' ? [...w.slice(0, 4), 'open', ...w.slice(5)] : w); state.tokens = gameCrew();
+  try { const want = [...state.game.things.map(t => ({ x: t.x, y: t.y, by: 1 })), ...keep.tokens.filter(t => t.kind === 'mob').map(t => ({ x: t.x, y: t.y, by: 0 }))];
+    for (const w of want) for (let n = 0; n < 6; n++) { const f = findPath(c, c, null, 9999); let ok = false; for (let j = -w.by; j <= w.by && !ok; j++) for (let i = -w.by; i <= w.by && !ok; i++) ok = f.has(CK(w.x + i, w.y + j)); if (ok) break;
+      propsOff = true; let p = null; try { p = findPath(c, c, w); } finally { propsOff = false; } if (!p || !p.path) break; const on = new Set(p.path.map(q => CK(q.x, q.y))), M = propMap(), at = state.game.things.find(t => t.k === 'chest' && t.x === w.x && t.y === w.y);
+      const cut = state.objects.filter(o => objSolid(o) && o.id !== (at || {}).obj && objCells(o).some(q => on.has(CK(...q)) && M.get(CK(...q)) === 'x')); if (!cut.length) break; state.objects = state.objects.filter(o => !cut.includes(o)); gone += cut.length; }
+  } finally { state.walls = keep.walls; state.tokens = keep.tokens; } return gone;
 }
 function gameReinforce(L) { // later laps: one more Mob beside a group that's already there
   const ms = state.tokens.filter(t => t.kind === 'mob' && !t.dead); if (!ms.length) return; const m = ms[Math.floor(Math.random() * ms.length)], e = BESTIARY.find(x => x.zone === GAME_ZONE && x.name === m.name); if (!e) return; spawnFromBestiary(e, 1); const t = state.tokens[state.tokens.length - 1], p = gameSpot(m.x, m.y); Object.assign(t, { x: p.x, y: p.y, scene: 'combat', genMob: true, unaware: true });
@@ -31812,6 +31858,8 @@ function gameLoot() { // the fight is over: gold and junk shared out, and a box 
 function gameTick() { // what a person at the GM screen would keep an eye on
   const g = state.game, c = state.combat; if (!g || GM.busy || g.status !== 'play') return; if (!state.autoPhases && gameCrew().some(t => !t.dead)) state.autoPhases = true;
   const crew = gameCrew(); if (crew.length && crew.every(t => t.dead)) { mutate(() => { g.status = 'dead'; g.fame = gameFame(g); state.autoPhases = false; }); const m = gameMeta(); m.fame += g.fame; m.runs++; m.best = Math.max(m.best, gameDeep(g) + 1); try { localStorage.setItem('meta', JSON.stringify(m)); localStorage.removeItem('checkpoint'); } catch (e) {} GM.cp = null; sendAll(); return; }
+  for (const r of [state.roll, ...(state.rollQueue || [])]) if (r && r.ctx && r.ctx.retarget) { // v.0570: a second attack at a Mob the first one just dropped used to wait for a GM to pick a new target, and the fight froze
+    const a = tok(r.crawlerId), n = a && retargets(a, r).sort((x, y) => distFt(a, x) - distFt(a, y))[0]; mutate(() => { if (n) retargetRoll(r, n.id); else loseRoll(r, 'nothing else is in reach: the attack is lost.'); }); return; }
   if (c.active && c.setup) { act('nextStep'); return; }
   if (c.active && c.step === 1 && !state.roll) for (const t of crew) if (!t.dead && t.dying == null && !isLocked(t) && !incomingFor(t).length) { act('lockToggle', t.id); break; } // nothing is coming at them, so there's nothing to react to
   if (c.active && !fightingMobs().length && !state.roll && !(typeof dmgHolding === 'function' && dmgHolding()) && !state.tokens.some(t => t.walking)) { // nobody left in the fight: back to walking about
@@ -31823,9 +31871,9 @@ function gameTick() { // what a person at the GM screen would keep an eye on
 }
 /* ---------- v.0566 (GM: "make the starting character have gear that is visible at selection … if you choose spellcaster or fighter they have there weapons or starting gear visible") ----------
    What a crawler starts with is picked on the creation screen, and gameCrawler() makes the crawler for both: the figure there wears what this returns, and the hidden game master runs the very same
-   code when the run starts. So what's shown is what you get. Weapons the figures have no shape for yet (Shuriken, Slingshot) and Improvised Weapons aren't offered. A Spellcaster also
+   code when the run starts. So what's shown is what you get. Weapons the figures have no shape for yet (Shuriken, Slingshot) and Improvised Weapons aren't offered, nor is the Warhammer (v.0570, GM: "way too powerful" to start with). A Spellcaster also
    starts with a staff and a cape (looks only), and knows the Quarterstaff at Rank 1, for when the Mana runs out. */
-const GAME_STARTS = { melee: ['Weapon', () => START_WEAPONS.filter(n => !RANGED_WEAPONS.includes(n) && n !== 'Improvised Weapons')], brawler: ['Style', () => START_H2H.map(x => x[0])], ranged: ['Weapon', () => RANGED_WEAPONS.filter(n => !/shuriken|slingshot/i.test(n))], caster: ['Spell', () => START_SPELLS] };
+const GAME_STARTS = { melee: ['Weapon', () => START_WEAPONS.filter(n => !RANGED_WEAPONS.includes(n) && !/^(Improvised Weapons|Warhammer)$/.test(n))], brawler: ['Style', () => START_H2H.map(x => x[0])], ranged: ['Weapon', () => RANGED_WEAPONS.filter(n => !/shuriken|slingshot/i.test(n))], caster: ['Spell', () => START_SPELLS] };
 const GAME_KIT = { caster: [{ name: 'Quarterstaff', slot: 'hand', skill: 'Quarterstaff', hands: 2 }, { name: 'Traveler’s Cape', slot: 'cape' }] };
 /* v.0567 (GM: "no need to include armor right off the rip for a new character … have that be a fame upgrade"): nobody starts in armor. The 🛡️ perk adds one piece a level, in this order, each as good as the loot. */
 const GAME_ARMOR = { melee: ['plate', 'arms', 'torso', 'legs'], brawler: ['mail', 'gloves', 'arms', 'torso'], ranged: ['leather', 'gloves', 'head', 'torso'], caster: ['cloth', 'head', 'torso', 'feet'] }; // [material (v.0568: one that suits the build), then the slots]
@@ -31902,6 +31950,10 @@ if (GAME === 'play') {
   trapAlertShow = function (o) { v25Note(`⚠️ ${o.trap.spotBy ? `${o.trap.spotBy} spots` : 'You spot'} a trap: ${o.name}.`); }; // v.0569: the table's full-screen card (everyone pauses, press Continue) swallowed every click here
   v25Fit = function () { V25.fitted = true; GP.cam = null; };
   v25PlayFrame = (orig => function (now) { orig.apply(this, arguments); try { gameFrame(now); } catch (e) { console.warn('game frame', e); } })(v25PlayFrame);
+  v25PickAt = (orig => function () { // v.0570: a click on a table's top means the table, not the floor you'd see behind it
+    const p = orig.apply(this, arguments), M = propMap(); if (!M || p.id || p.door || !V25P.ray) return p; const o = V25P.ray.ray.origin, d = V25P.ray.ray.direction; if (d.y > -1e-4) return p;
+    for (const h of [0.72, 0.7, 0.6, 0.46, 0.45, 0.44, 0.43, 0.42, 0.31, 0.3]) { const k = (h - o.y) / d.y, x = o.x + d.x * k, y = o.z + d.z * k; if (M.get(CK(Math.floor(x), Math.floor(y))) === h) return { ...p, pt: { x, y } }; } return p;
+  })(v25PickAt);
   v25DeckClick = (orig => function (e, p) {
     if (!gameLive()) return; const me = dkMe();
     if (gameFree()) { // walking about: no picking up first, a click is where to go
@@ -31951,7 +32003,7 @@ function gameStep(now) { // one square at a time, the next one as soon as the la
 }
 function gameFrame(now) { // every 3D frame: the camera stays with your crawler, whatever way you've turned it
   if (!gameLive()) return; const me = dkMe(), o = V25.toks.get(me.id); if (!o) return; const p = o.g.position, C = V25.cam.position, T = V25.ctl.target;
-  if (!GP.cam || GP.cam.map !== state.map.cols + 'x' + state.map.rows + state.game.area + state.game.lap) { GP.cam = { map: state.map.cols + 'x' + state.map.rows + state.game.area + state.game.lap, x: num(me.x) + .5, z: num(me.y) + .5 }; p.x = GP.cam.x; p.z = GP.cam.z; GP.off = null; T.set(p.x, 0.6, p.z); C.set(p.x, 9.4, p.z + 6); V25.ctl.minDistance = 3; V25.ctl.maxDistance = 22; V25.ctl.enablePan = false; V25.ctl.update(); V25.dirty = true; }
+  if (!GP.cam || GP.cam.map !== state.map.cols + 'x' + state.map.rows + state.game.area + state.game.lap) { GP.cam = { map: state.map.cols + 'x' + state.map.rows + state.game.area + state.game.lap, x: num(me.x) + .5, z: num(me.y) + .5 }; for (const [id, q] of V25.toks) { const w = tok(id); q.way = null; if (w) { q.at = w.x + ',' + w.y; q.g.position.x = num(w.x) + num(w.size, 1) / 2; q.g.position.z = num(w.y) + num(w.size, 1) / 2; } } GP.off = null; T.set(p.x, 0.6, p.z); C.set(p.x, 9.4, p.z + 6); V25.ctl.minDistance = 3; V25.ctl.maxDistance = 22; V25.ctl.enablePan = false; V25.ctl.update(); V25.dirty = true; }
   let ox = 0, oz = 0; if (state.combat.active && !state.combat.quiet) { const m = state.tokens.filter(t => t.kind === 'mob' && !shownDead(t)).sort((a, b) => distFt(me, a) - distFt(me, b))[0]; if (m) { ox = (m.x - me.x) / 2; oz = (m.y - me.y) / 2; const l = Math.hypot(ox, oz); if (l > 2.5) { ox *= 2.5 / l; oz *= 2.5 / l; } } } // in a fight it leans toward the nearest Mob, so both are on screen
   const O = GP.off || (GP.off = { x: 0, z: 0 }); O.x += (ox - O.x) * 0.06; O.z += (oz - O.z) * 0.06; if (Math.hypot(ox - O.x, oz - O.z) < 0.01) { O.x = ox; O.z = oz; }
   const dx = p.x + O.x - GP.cam.x, dz = p.z + O.z - GP.cam.z; if (dx || dz) { T.x += dx; T.z += dz; C.x += dx; C.z += dz; GP.cam.x += dx; GP.cam.z += dz; V25.dirty = true; }
@@ -31980,7 +32032,7 @@ function gameThings(now) { // people and exits on the 3D board, and the name ove
 }
 /* ----- the pages: title, crawler maker, talking, death ----- */
 const GAME_TALK = {
-  guide: g => ({ say: g.rested === g.area + '|' + g.lap ? 'Fed, bandaged and still breathing. That is better than most who come through that door.' : 'Easy. Nothing in here can touch you. Sit down, eat something, and I will tell you how this place works.', tips: ['Mobs that have not seen you are not in the fight yet. Close doors behind you.', 'The boxes you win only open in a saferoom. Check your Inventory.', 'In a fight: spend Actions on attacks and moving. Keep one back to Evade.', 'Armor: cloth gives Mana, leather gives Critical Hits, mail gives Health, plate stops damage. The heavy stuff makes you easier to hit.'], opts: [g.rested === g.area + '|' + g.lap ? null : ['rest', '⛺ Rest (full Health and Mana)']] }),
+  guide: g => ({ say: g.rested === g.area + '|' + g.lap ? 'Fed, bandaged and still breathing. That is better than most who come through that door.' : 'Easy. Nothing in here can touch you. Sit down, eat something, and I will tell you how this place works.', tips: ['Mobs that have not seen you are not in the fight yet. Close doors behind you.', 'The boxes you win only open in a saferoom. Check your Inventory.', 'In a fight: spend Actions on attacks and moving. Keep one back to Evade.', 'Tables, chairs, crates and barrels can be climbed (5 ft). Attacking from up there gives you Advantage.', 'Armor: cloth gives Mana, leather gives Critical Hits, mail gives Health, plate stops damage. The heavy stuff makes you easier to hit.'], opts: [g.rested === g.area + '|' + g.lap ? null : ['rest', '⛺ Rest (full Health and Mana)']] }),
   shop: () => ({ say: 'No refunds, no credit, and no questions about where I got it.', opts: [['shop', '🛒 See what is for sale']] }),
   quest: g => { const q = g.quest; return !q ? { say: 'Those raccoons with the spears took my cart. I want it settled. Bring me the good news and there is a box in it for you.', opts: [['quest', '📜 Take the job']] } : q.paid ? { say: 'I owe you one, and I do not owe many. Watch yourself on the stairs.', opts: [] } : q.done ? { say: 'All of them? Ha! Here, you earned this.', opts: [['claim', '🎁 Collect the reward']] } : { say: `Not done yet. ${q.have} of ${q.need} so far.`, opts: [] }; } };
 const gameMakeNew = () => { const sex = Math.random() < 0.5 ? 'male' : 'female'; return { name: '', focus: 'melee', start: {}, figure: dollNew(sex) }; };
@@ -32012,7 +32064,7 @@ function gameUI() { // everything flat on top of the board; only what changed is
   else if (g && g.status === 'dead') h = `<div class="gmTitle"><h1 class="dead">You died</h1><p>${num(g.kills)} Mob${num(g.kills) === 1 ? '' : 's'} went first. You made it to ${esc(g.name)}. This run is over, but people were watching.</p><p class="gmFame">⭐ +${num(g.fame)} Fame</p><button class="big" data-game="title">Spend it</button></div>`;
   else if (GP.talk && GAME_TALK[GP.talk.npc]) { const T = GAME_TALK[GP.talk.npc](g); h = `<div class="gmTalk"><h2>${esc(GP.talk.name)}</h2><p>${esc(T.say)}</p>${T.tips ? `<ul>${T.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<div class="gmGo">${T.opts.filter(Boolean).map(([k, l]) => `<button class="big" data-game="talk" data-v="${k}">${l}</button>`).join('')}<button data-game="bye">Goodbye</button></div></div>`; }
   if (GP.pageH !== h) { GP.pageH = h; patchHTML(page, h); page.className = !h ? '' : GP.talk && live && g.status === 'play' ? 'talk' : 'full'; if (GP.view === 'make') gameDoll(); }
-  const q = g && g.quest, boss = g && g.boss && tok(g.boss), top = !live || (h && !GP.talk) ? '' : `<b>${esc(g.name)}</b><span>${esc(g.goal)}</span>${q && !q.paid ? `<span class="q">📜 ${esc(q.name)}: ${q.done ? 'done, go and collect' : `${q.have} / ${q.need} ${esc(q.mob)}s`}</span>` : ''}${state.combat.active && !state.combat.quiet ? `<em>${gameMyTurn() ? 'Your turn' : 'Fight'}</em>` : ''}`;
+  const q = g && g.quest, boss = g && g.boss && tok(g.boss), top = !live || (h && !GP.talk) ? '' : `<b>${esc(g.name)}</b><span>${esc(g.goal)}</span>${q && !q.paid ? `<span class="q">📜 ${esc(q.name)}: ${q.done ? 'done, go and collect' : `${q.have} / ${q.need} ${esc(q.mob)}s`}</span>` : ''}${state.combat.active && !state.combat.quiet ? `<em>${gameMyTurn() ? 'Your turn' : 'Fight'}</em>` : ''}${live && propUnder(dkMe()) ? '<span class="q">⬆️ High ground</span>' : ''}`;
   if (GP.topH !== top) { GP.topH = top; patchHTML($('#gameTop'), top); $('#gameTop').hidden = !top; }
   const n = live && !h ? gameNext() : null, pr = n ? `<button data-game="next"><kbd>E</kbd> ${esc(n.label)}</button>` : ''; if (GP.prH !== pr) { GP.prH = pr; patchHTML($('#gamePrompt'), pr); }
   const w = live && g.won; if (w && GP.seen.won !== w.id) { const first = GP.seen.won === undefined && Date.now() - w.at > 8000; GP.seen.won = w.id; if (!first) { const el = $('#gameWon'); el.innerHTML = w.chest ? '<b>Chest opened</b><span>🎁 A loot box. Open it in a saferoom.</span>' : `<b>Fight won</b><span>🪙 ${w.gold} gold · 🧩 ${w.junk} junk${w.boxes ? ` · 🎁 ${w.boxes} loot box${w.boxes > 1 ? 'es' : ''}` : ''}</span>`; el.classList.add('on'); clearTimeout(gameUI.h); gameUI.h = setTimeout(() => el.classList.remove('on'), 4200); } }
@@ -32042,7 +32094,7 @@ async function gameDoll() { // the crawler turning in front of you while you mak
 }
 if (GAME === 'play') setTimeout(gameUI, 0);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0569';
+const APP_VERSION = 'v.0570';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

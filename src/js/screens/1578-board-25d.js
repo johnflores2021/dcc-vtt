@@ -29,7 +29,7 @@ const V25_H = 1.5; // wall / rock height in squares (v.0501, GM: taller walls; 1
 const V25_LIFT = 0.5; // v.0514 (GM: make cliffs taller): was 0.3; a 15 ft ledge now stands as tall as the walls
 const v25LiftAt = (x, z) => V25.elevOn ? num(V25.elevOn[Math.floor(x) + ',' + Math.floor(z)]) * V25_LIFT : 0;
 function v25LiftTok(px, pz, sz) { // the highest square under a token's base (as elevOf does for the rules)
-  if (!V25.elevOn) return 0; if (sz <= 1) return v25LiftAt(px, pz);
+  if (sz <= 1) { const M = propMap(), h = M && M.get(CK(Math.floor(px), Math.floor(pz))); return (V25.elevOn ? v25LiftAt(px, pz) : 0) + (h > 0 ? h : 0); } if (!V25.elevOn) return 0; // v.0570: standing on a table or a crate
   const x0 = Math.round(px - sz / 2), z0 = Math.round(pz - sz / 2); let h = -Infinity;
   for (let j = 0; j < sz; j++) for (let i = 0; i < sz; i++) h = Math.max(h, v25LiftAt(x0 + i + 0.5, z0 + j + 0.5));
   return h;
@@ -1171,8 +1171,11 @@ function v25Tokens(dt) {
       o = { g, sp, feet, look, figs, body, bodyName: bod, face: o0face(t), figH: fig && !bod ? Math.min(1, Math.max(0.2, num(V25.figs[fig].h, 1))) : 1 }; V25.toks.set(t.id, o); V25.dirty = true;
     }
     const op = t.hidden ? 0.45 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
-    const tx = num(t.x) + sz / 2, tz = num(t.y) + sz / 2, p = o.g.position, d = Math.hypot(tx - p.x, tz - p.z);
-    if (d > 0.001) { const step = Math.min(d, Math.max(d * 10 * dt, 6 * dt)); o.face = Math.atan2(tz - p.z, tx - p.x); p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; V25.dirty = true; }
+    // v.0570: a longer move walks its route in 3D too (as v.0468 on the 2D board); it used to glide in a straight line through walls, and now props
+    if (o.at !== t.x + ',' + t.y) { const was = o.at && o.at.split(',').map(Number); o.at = t.x + ',' + t.y; if (o.way) o.way.push({ x: num(t.x), y: num(t.y) }); else if (was && Math.max(Math.abs(was[0] - t.x), Math.abs(was[1] - t.y)) > 1) { let r = null; try { r = findPath(t, { x: was[0], y: was[1] }, { x: t.x, y: t.y }); } catch (e) {} if (r && r.path && r.path.length > 2 && r.path.length <= 30) { o.way = r.path.slice(1); o.pace = Math.max(9, o.way.length / 1.3); } } }
+    while (o.way && Math.hypot(o.way[0].x + sz / 2 - o.g.position.x, o.way[0].y + sz / 2 - o.g.position.z) < 0.12) { o.way.shift(); if (!o.way.length) o.way = null; }
+    const to = o.way ? o.way[0] : t, tx = num(to.x) + sz / 2, tz = num(to.y) + sz / 2, p = o.g.position, d = Math.hypot(tx - p.x, tz - p.z);
+    if (d > 0.001) { const step = Math.min(d, o.way ? Math.max(o.pace, o.way.length * 1.5) * dt : Math.max(d * 10 * dt, 6 * dt)); o.face = Math.atan2(tz - p.z, tx - p.x); p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; V25.dirty = true; }
     { const ly = v25LiftTok(p.x, p.z, sz); if (p.y !== ly) { p.y += (ly - p.y) * Math.min(1, dt * 14); if (Math.abs(ly - p.y) < 0.003) p.y = ly; V25.dirty = true; } } // v.0513: steps up and down ledges
     if (o.body) V25.faces[t.id] = o.face;
     else if (o.figs) { // v.0487: turn the figure to the view the camera should see

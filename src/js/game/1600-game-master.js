@@ -79,9 +79,17 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
     if (A.k === 'boss') {
       crew.forEach((t, n) => { const p = gameSpot(c * 0.12, r * 0.5 + n); t.x = p.x; t.y = p.y; }); const e = BESTIARY.find(x => x.zone === GAME_ZONE && /Boss/.test(x.tier)); spawnFromBestiary(e, 1); const b = state.tokens[state.tokens.length - 1], p = gameSpot(c * 0.8, r * 0.5); b.x = p.x; b.y = p.y; b.scene = 'combat'; g.boss = b.id;
     }
-    state.fog.on = A.k !== 'safe'; state.fog.explored = []; crew.forEach(t => { t.actions = actionsMax(t); gameTorch(t); }); g.status = 'play'; g.at = Date.now(); state.autoPhases = true;
+    gameClear(); state.fog.on = A.k !== 'safe'; state.fog.explored = []; crew.forEach(t => { t.actions = actionsMax(t); gameTorch(t); }); g.status = 'play'; g.at = Date.now(); state.autoPhases = true;
   });
   broadcast({ t: 'map', img: mapImage }); GM.cp = JSON.stringify(state); try { localStorage.setItem('checkpoint', GM.cp); } catch (e) {} saveMap(); GM.busy = false;
+}
+function gameClear() { // v.0570: props are solid now, so make sure everything that matters can be walked to; whatever solid stands in the only way goes
+  const c = gameCrew()[0]; if (!c) return; const keep = { walls: state.walls, tokens: state.tokens }; let gone = 0; state.walls = state.walls.map(w => w[4] === 'door' ? [...w.slice(0, 4), 'open', ...w.slice(5)] : w); state.tokens = gameCrew();
+  try { const want = [...state.game.things.map(t => ({ x: t.x, y: t.y, by: 1 })), ...keep.tokens.filter(t => t.kind === 'mob').map(t => ({ x: t.x, y: t.y, by: 0 }))];
+    for (const w of want) for (let n = 0; n < 6; n++) { const f = findPath(c, c, null, 9999); let ok = false; for (let j = -w.by; j <= w.by && !ok; j++) for (let i = -w.by; i <= w.by && !ok; i++) ok = f.has(CK(w.x + i, w.y + j)); if (ok) break;
+      propsOff = true; let p = null; try { p = findPath(c, c, w); } finally { propsOff = false; } if (!p || !p.path) break; const on = new Set(p.path.map(q => CK(q.x, q.y))), M = propMap(), at = state.game.things.find(t => t.k === 'chest' && t.x === w.x && t.y === w.y);
+      const cut = state.objects.filter(o => objSolid(o) && o.id !== (at || {}).obj && objCells(o).some(q => on.has(CK(...q)) && M.get(CK(...q)) === 'x')); if (!cut.length) break; state.objects = state.objects.filter(o => !cut.includes(o)); gone += cut.length; }
+  } finally { state.walls = keep.walls; state.tokens = keep.tokens; } return gone;
 }
 function gameReinforce(L) { // later laps: one more Mob beside a group that's already there
   const ms = state.tokens.filter(t => t.kind === 'mob' && !t.dead); if (!ms.length) return; const m = ms[Math.floor(Math.random() * ms.length)], e = BESTIARY.find(x => x.zone === GAME_ZONE && x.name === m.name); if (!e) return; spawnFromBestiary(e, 1); const t = state.tokens[state.tokens.length - 1], p = gameSpot(m.x, m.y); Object.assign(t, { x: p.x, y: p.y, scene: 'combat', genMob: true, unaware: true });
@@ -117,6 +125,8 @@ function gameLoot() { // the fight is over: gold and junk shared out, and a box 
 function gameTick() { // what a person at the GM screen would keep an eye on
   const g = state.game, c = state.combat; if (!g || GM.busy || g.status !== 'play') return; if (!state.autoPhases && gameCrew().some(t => !t.dead)) state.autoPhases = true;
   const crew = gameCrew(); if (crew.length && crew.every(t => t.dead)) { mutate(() => { g.status = 'dead'; g.fame = gameFame(g); state.autoPhases = false; }); const m = gameMeta(); m.fame += g.fame; m.runs++; m.best = Math.max(m.best, gameDeep(g) + 1); try { localStorage.setItem('meta', JSON.stringify(m)); localStorage.removeItem('checkpoint'); } catch (e) {} GM.cp = null; sendAll(); return; }
+  for (const r of [state.roll, ...(state.rollQueue || [])]) if (r && r.ctx && r.ctx.retarget) { // v.0570: a second attack at a Mob the first one just dropped used to wait for a GM to pick a new target, and the fight froze
+    const a = tok(r.crawlerId), n = a && retargets(a, r).sort((x, y) => distFt(a, x) - distFt(a, y))[0]; mutate(() => { if (n) retargetRoll(r, n.id); else loseRoll(r, 'nothing else is in reach: the attack is lost.'); }); return; }
   if (c.active && c.setup) { act('nextStep'); return; }
   if (c.active && c.step === 1 && !state.roll) for (const t of crew) if (!t.dead && t.dying == null && !isLocked(t) && !incomingFor(t).length) { act('lockToggle', t.id); break; } // nothing is coming at them, so there's nothing to react to
   if (c.active && !fightingMobs().length && !state.roll && !(typeof dmgHolding === 'function' && dmgHolding()) && !state.tokens.some(t => t.walking)) { // nobody left in the fight: back to walking about
@@ -128,9 +138,9 @@ function gameTick() { // what a person at the GM screen would keep an eye on
 }
 /* ---------- v.0566 (GM: "make the starting character have gear that is visible at selection … if you choose spellcaster or fighter they have there weapons or starting gear visible") ----------
    What a crawler starts with is picked on the creation screen, and gameCrawler() makes the crawler for both: the figure there wears what this returns, and the hidden game master runs the very same
-   code when the run starts. So what's shown is what you get. Weapons the figures have no shape for yet (Shuriken, Slingshot) and Improvised Weapons aren't offered. A Spellcaster also
+   code when the run starts. So what's shown is what you get. Weapons the figures have no shape for yet (Shuriken, Slingshot) and Improvised Weapons aren't offered, nor is the Warhammer (v.0570, GM: "way too powerful" to start with). A Spellcaster also
    starts with a staff and a cape (looks only), and knows the Quarterstaff at Rank 1, for when the Mana runs out. */
-const GAME_STARTS = { melee: ['Weapon', () => START_WEAPONS.filter(n => !RANGED_WEAPONS.includes(n) && n !== 'Improvised Weapons')], brawler: ['Style', () => START_H2H.map(x => x[0])], ranged: ['Weapon', () => RANGED_WEAPONS.filter(n => !/shuriken|slingshot/i.test(n))], caster: ['Spell', () => START_SPELLS] };
+const GAME_STARTS = { melee: ['Weapon', () => START_WEAPONS.filter(n => !RANGED_WEAPONS.includes(n) && !/^(Improvised Weapons|Warhammer)$/.test(n))], brawler: ['Style', () => START_H2H.map(x => x[0])], ranged: ['Weapon', () => RANGED_WEAPONS.filter(n => !/shuriken|slingshot/i.test(n))], caster: ['Spell', () => START_SPELLS] };
 const GAME_KIT = { caster: [{ name: 'Quarterstaff', slot: 'hand', skill: 'Quarterstaff', hands: 2 }, { name: 'Traveler’s Cape', slot: 'cape' }] };
 /* v.0567 (GM: "no need to include armor right off the rip for a new character … have that be a fame upgrade"): nobody starts in armor. The 🛡️ perk adds one piece a level, in this order, each as good as the loot. */
 const GAME_ARMOR = { melee: ['plate', 'arms', 'torso', 'legs'], brawler: ['mail', 'gloves', 'arms', 'torso'], ranged: ['leather', 'gloves', 'head', 'torso'], caster: ['cloth', 'head', 'torso', 'feet'] }; // [material (v.0568: one that suits the build), then the slots]
