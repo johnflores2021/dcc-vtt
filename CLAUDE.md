@@ -783,6 +783,8 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
 - **Claude's calls, open to change:** death ends the run and pays Fame, which buys permanent perks (`GAME_PERKS`); 20 Health Bar slots alone (15 for two, 13 for three); half the
   missing Health back after a fight; everybody carries a light; loot-box armor is any material and colour, always +1 DR; Gnawtria left out until it has art; "Dungeon Run"
   and the people's names are placeholders.
+- **Starting gear shows while making a crawler (v.0566, GM):** the weapon, style or Spell is picked there (`GAME_STARTS`), plus a no-DR kit per build (`GAME_KIT`). `gameCrawler()` makes both
+  the preview and the real crawler, so they can't differ: change starting gear only there.
 - **Ranged Mobs (v.0565, GM: "brutal on melee characters"):** in the game they hold their ground; with a crawler beside them they back off one 10 ft Step at most, every other round.
 - Test it with `python tests/run_game.py` as well as the scenarios.
 

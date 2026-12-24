@@ -13,18 +13,29 @@ async def main():
             g = await b.new_page(viewport={'width': 1280, 'height': 760}); g.set_default_timeout(120000); errs = []; g.on('pageerror', lambda e: errs.append(str(e)[:200]))
             await g.goto(f'http://localhost:{PORT}/index.html'); await g.evaluate("localStorage.setItem('dccvtt.core.v2.state-mark', 'table')"); before = json.loads(await g.evaluate("JSON.stringify(Object.entries(localStorage).filter(([k]) => !k.startsWith('dccgame.')))"))
             async def start(cont):
-                await g.goto(f'http://localhost:{PORT}/play/'); await g.wait_for_selector('[data-game=make]:not([disabled])')
+                await g.goto(f'http://localhost:{PORT}/play/')
+                try: await g.wait_for_selector('[data-game=make]:not([disabled])', timeout=45000)
+                except Exception:
+                    print('stuck at the title:', await g.evaluate("JSON.stringify([GP.ready, GP.view, GP.tries, state.game && state.game.status, performance.now(), document.querySelector('#gamePage').innerText.slice(0, 200)])"))
+                    for f in g.frames: print(f.url, await f.evaluate("JSON.stringify([document.readyState, typeof state === 'undefined' ? 'no state' : [state.tokens.length, state.game && state.game.status, !!chan]])"))
+                    raise
                 if cont: await g.click('[data-game=continue]')
                 else:
                     await g.click('[data-game=make]'); await g.wait_for_function("GP.doll && GP.doll.o"); await g.wait_for_timeout(500)
                     for b in ('[data-v="hair|1"]', '[data-v="top|1"]', '[data-v=caster]', '[data-v=male]', '[data-v=female]', '[data-game=dice]', '[data-v=melee]'):
                         await g.click(b); await g.wait_for_timeout(400)
                         if not await g.evaluate("(() => { const c = document.querySelector('#gameDoll'), r = c.width / c.height, s = c.clientWidth / c.clientHeight; return c.width >= c.clientWidth && Math.abs(r - s) < 0.02; })()"): check('the figure keeps its size after ' + b, False)
-                    await g.wait_for_timeout(1500); await g.screenshot(path='/tmp/make.png')
+                    looks = {}
+                    for f in ('melee', 'brawler', 'ranged', 'caster'):
+                        await g.click(f'[data-v={f}]'); await g.click('[data-game=kit][data-v="1"]'); await g.wait_for_function("GP.doll.name === dollName(dollOf(gameModel(GP.make)))"); await g.wait_for_timeout(700); await g.screenshot(path=f'/tmp/make-{f}.png')
+                        looks[f] = await g.evaluate("GP.doll.name")
+                    if not (('+R' in looks['melee']) and ('+A' in looks['brawler']) and ('+R' in looks['ranged'] or '+L' in looks['ranged']) and ('staff' in looks['caster'] and 'cape' in looks['caster'])): check('each build shows its gear', False, looks)
+                    global picked; picked = await g.evaluate("[gameStart(GP.make), GP.doll.name]")
                     await g.fill('#gameName', 'Tess'); await g.click('[data-game=start]')
                 await g.wait_for_function("GP.view === 'play' && state.game.status === 'play'"); await g.evaluate("window.E = s => document.querySelector('#gameMaster').contentWindow.eval(s)"); await g.wait_for_timeout(3000)
             await start(False)
             check('the crawler is there, with 20 slots when alone and a light', await g.evaluate("dkMe().name === 'Tess' && dkMe().hbSlots === 20 && dkMe().buffs.some(q => q.light)"))
+            check('the crawler that walks in is the one that was shown', await g.evaluate("dollName(dollOf(dkMe()))") == picked[1] and await g.evaluate(f"dkMe().spells.some(q => q.name === {json.dumps(picked[0])})"), picked)
             check('the player is not told where the exit is', await g.evaluate("!state.game.things.some(t => t.k === 'exit')"))
             check('Mobs out of sight stay unknown', await g.evaluate("E('state.tokens.filter(t => t.kind === \"mob\").length') > state.tokens.filter(t => t.kind === 'mob').length"))
             await g.evaluate("E(\"mutate(() => { state.tokens = gameCrew(); })\")")
@@ -56,8 +67,6 @@ async def main():
             await g.goto(f'http://localhost:{PORT}/index.html?x'); after = json.loads(await g.evaluate("JSON.stringify(Object.entries(localStorage).filter(([k]) => !k.startsWith('dccgame.')))")); A = dict(after)
             check("the table's own saves are untouched", all(A.get(k) == v for k, v in before), [k for k, v in before if A.get(k) != v])
             check('no page errors', not errs, errs); await b.close()
-    except Exception:
-        print('stopped:', await g.evaluate("JSON.stringify([location.hash, GP.ready, GP.view, state.game && state.game.status, document.readyState, performance.now(), document.querySelector('#gamePage').innerText.slice(0, 200)])")); print([f.url for f in g.frames]); raise
     finally: srv.kill()
     sys.exit(1 if bad else 0)
 asyncio.run(main())

@@ -109,10 +109,24 @@ function gameTick() { // what a person at the GM screen would keep an eye on
   GM.quiet = 0;
   if (!c.active && crew.some(t => t.dying != null && !t.dead) && Date.now() - num(GM.dieAt) > 6000) { GM.dieAt = Date.now(); mutate(() => { for (const t of crew) if (t.dying != null && !t.dead) { t.dying--; if (t.dying <= 0) { t.dead = true; log(`${t.name} has died.`); } } }); } // still Dying after the fight (p. 94): the countdown runs on
 }
+/* ---------- v.0566 (GM: "make the starting character have gear that is visible at selection … if you choose spellcaster or fighter they have there weapons or starting gear visible") ----------
+   What a crawler starts with is picked on the creation screen, and gameCrawler() makes the crawler for both: the figure there wears what this returns, and the hidden game master runs the very same
+   code when the run starts. So what's shown is what you get. Weapons the figures have no shape for yet (Shuriken, Slingshot) and Improvised Weapons aren't offered. The kit is Claude's pick and has
+   no DR, so loot is always better; a Spellcaster also knows the Quarterstaff at Rank 1, for when the Mana runs out. */
+const GAME_STARTS = { melee: ['Weapon', () => START_WEAPONS.filter(n => !RANGED_WEAPONS.includes(n) && n !== 'Improvised Weapons')], brawler: ['Style', () => START_H2H.map(x => x[0])], ranged: ['Weapon', () => RANGED_WEAPONS.filter(n => !/shuriken|slingshot/i.test(n))], caster: ['Spell', () => START_SPELLS] };
+const GAME_KIT = { melee: [{ name: 'Leather Bracers', slot: 'arms', armor: 'leather' }], brawler: [{ name: 'Hand Wraps', slot: 'gloves', armor: 'cloth' }], ranged: [{ name: 'Leather Gloves', slot: 'gloves', armor: 'leather' }], caster: [{ name: 'Quarterstaff', slot: 'hand', skill: 'Quarterstaff', hands: 2 }, { name: 'Traveler’s Cape', slot: 'cape' }] };
+let gameWant = ''; // the starting weapon, style or Spell that was picked
+randomChoicesFor = (orig => function () { let c = orig.apply(this, arguments); for (let n = 0; gameWant && c.combat.choice !== gameWant && n < 2000; n++) c = orig.apply(this, arguments); return c; })(randomChoicesFor); // roll the rest until it goes with it (a background can already know that Skill)
+function gameCrawler(w) { // a Level 1 crawler from what was picked: { name, focus, start, figure }
+  const f = GAME_STARTS[w.focus] ? w.focus : 'melee', L = GAME_STARTS[f][1](); let t; gameWant = L.includes(w.start) ? w.start : L[Math.floor(Math.random() * L.length)]; try { t = makeRandom(1, f); } finally { gameWant = ''; }
+  t.name = String(w.name || '').trim().slice(0, 24) || t.name; t.figure = w.figure && dollName(w.figure) ? { ...w.figure, wear: [] } : dollNew('male'); t.art = 'none'; t.scene = 'combat';
+  for (const k of GAME_KIT[f]) t.inventory.push(normItem({ id: uid(), mods: {}, notes: k.slot === 'hand' ? '' : 'Starting gear. Looks only.', ...k })); if (f === 'caster' && !t.skills.some(s => s.name === 'Quarterstaff')) t.skills.push({ name: 'Quarterstaff', rank: 1 });
+  gameSlots(t); return t;
+}
 function gameNew(crew, m) { // a fresh run with these crawlers
   GM.busy = false; mutate(() => {
     state = normalize({ mode: 'combat' }); state.mode = 'combat'; state.floor = 1; state.tokens = []; state.game = { status: 'loading', run: uid(), lap: 0, area: 0, things: [], kills: 0, began: Date.now(), quest: null };
-    for (const w of crew) { const t = makeRandom(1, w.focus || 'melee'); t.name = String(w.name || '').trim().slice(0, 24) || t.name; t.figure = w.figure && dollName(w.figure) ? w.figure : dollNew('male'); t.art = 'none'; t.scene = 'combat'; t.gold = 25 + 20 * gamePerk('gold'); t.inventory.push(normItem({ id: uid(), name: 'Healing Potion', slot: 'none', consumable: true, qty: 2 + gamePerk('potion'), notes: 'Heals 5 Health Bar slots.' })); t.hbSlots = t.hb = gameSlotsFor(crew.length) + 2 * gamePerk('health'); for (let n = 0; n < gamePerk('box'); n++) gameBox(t, 'bronze', { armor: true }); gameSlots(t); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
+    for (const w of crew) { const t = gameCrawler(w); t.gold = 25 + 20 * gamePerk('gold'); t.inventory.push(normItem({ id: uid(), name: 'Healing Potion', slot: 'none', consumable: true, qty: 2 + gamePerk('potion'), notes: 'Heals 5 Health Bar slots.' })); t.hbSlots = t.hb = gameSlotsFor(crew.length) + 2 * gamePerk('health'); for (let n = 0; n < gamePerk('box'); n++) gameBox(t, 'bronze', { armor: true }); gameSlots(t); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
   });
   return gameArea(0);
 }

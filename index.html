@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0565</title>
+<title>DCC VTT — Combat Core v.0566</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1241,6 +1241,8 @@ body.game #deckApp{display:flex;flex-direction:column} body.game #deckApp>*{flex
 .gmFame{font-size:22px!important;color:#ffd98a!important} .gmPerks{margin-top:14px} .gmPerks>div{display:grid;grid-template-columns:1fr 1fr;gap:8px} #gamePage .gmPerks button{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;align-items:center;text-align:left;padding:10px 14px;min-width:250px} .gmPerks i{font-style:normal;font-size:22px;grid-row:span 2} .gmPerks em{font-style:normal;grid-column:3;grid-row:1/3;color:#ffd98a} .gmPerks span{font-weight:400;font-size:13px;color:#bdb3a2;grid-column:2}
 @media (max-width:620px){.gmPerks>div{grid-template-columns:1fr}}
 body.game:not(.gameOn) :is(#gameTags,#celebBanner,#celebFlash,#announce){visibility:hidden}
+.gmKit{display:flex;flex-direction:column;gap:2px} #gamePage .gmKit p{margin:0;font-size:13px;color:#bdb3a2} .gmKit .gmRow{max-width:360px}
+.gmVer{color:#8d8373;font-size:13px}
 </style>
 </head>
 <body>
@@ -31497,7 +31499,7 @@ function dollLoad(n) { // fetches the pieces once, then puts the picture and the
     if (top || AR.torso) { const V = head.head.v; parts.head.mesh = some(parts.head.mesh, (I => t => !I.slice(t * 3, t * 3 + 3).every(i => Math.abs(V[i * 8]) > 0.062 && V[i * 8 + 1] < 0.805))(parts.head.mesh.i)); } /* v.0561: the head's piece reaches the tops of the shoulders, which poked through a man's T-shirt */
     for (const [k, q] of [['hair', hair], ['beard', beard]]) if (grown(q)) put(k, k === 'hair' && AR.head ? armorHair(dollGrow(q[0], head.grid, 1)) : dollGrow(q[0], head.grid)); if (AR.torso && parts.hair) { const v = parts.hair.mesh.v; for (let i = 0; i < v.length; i += 8) if (v[i + 2] < 0.03) { const k = dollMix(0, 0.013, (0.87 - v[i + 1]) / 0.06), r = Math.hypot(v[i], v[i + 2]) || 1; v[i] *= 1 + k / r; v[i + 2] *= 1 + k / r; } } /* long hair hangs outside a collar */
     const cane = wear.includes('cane'), long = AR.legs || bottom && C[bn].hem < 0.06; put('torso', some(body.torso, t => top || AR.torso ? body.torso.n[t] < 0.078 : !(bottom || AR.legs) || body.torso.q[t] > 0.435));
-    for (const s of ['L', 'R']) { const a = body['arm' + s], l = body['leg' + s]; put('arm' + s, AR.arms ? some(a, t => a.q[t] > 0.94) : top ? some(a, t => a.q[t] > C[tn].f * 0.97 - 0.03) : a); if (!(long && (shoes || AR.feet))) put('leg' + s, some(l, t => (!(bottom || AR.legs) || l.q[t] < (AR.legs ? 0.055 : C[bn].hem) + 0.02) && !(AR.feet && l.q[t] < 0.08))); if (!shoes && !AR.feet) put('foot' + s, body['foot' + s]); put('hand' + s, s === 'R' && (cane || GR.R) ? body.fistR : s === 'L' && GR.L ? gearMirror(body.fistR) : body['hand' + s]); }
+    for (const s of ['L', 'R']) { const a = body['arm' + s], l = body['leg' + s]; put('arm' + s, AR.arms ? some(a, t => a.q[t] > 0.94) : top ? some(a, t => a.q[t] > C[tn].f * 0.97 - 0.03) : a); if (!(long && (shoes || AR.feet))) put('leg' + s, some(l, t => (!(bottom || AR.legs) || l.q[t] < (AR.legs ? 0.055 : C[bn].hem) + 0.02) && !(AR.feet && l.q[t] < 0.08))); if (!shoes && !AR.feet) put('foot' + s, body['foot' + s]); else if (shoes && !long) { const f = body['foot' + s]; put('foot' + s, { ...f, i: f.i.filter((_, n) => { const t = n - n % 3; return [0, 1, 2].every(q => f.v[f.i[t + q] * 8 + 1] > 0.05); }) }); } /* v.0566: the ankle goes on down into a shoe, or a low one showed a gap above its tongue */ put('hand' + s, s === 'R' && (cane || GR.R) ? body.fistR : s === 'L' && GR.L ? gearMirror(body.fistR) : body['hand' + s]); }
     if (top) for (const k in top[0]) if (!(k === 'top' ? AR.torso : AR.arms)) put(k, top[0][k]); if (bottom) for (const k in bottom[0]) put(k, bottom[0][k]); if (shoes) dollShoes(parts, body.foot, C[sn], long); if (armor) armorPut(g, put, parts, armor, AR, some); if (gear) gearPut(g, put, body, head, sex, gear, GR, { cape: wear.some(w => /cape/.test(w)), thick: AR.torso ? 0.011 : /hoodie|jacket/.test(tn) ? 0.007 : 0 });
     if (extra) { const own = V25.bodySpec.parts, add = (k, x, y, w, h, q = {}) => { const [a, b, cw, ch] = own[k].cell; g.drawImage(extra, a, b, cw, ch, x, y, w, h); parts[k] = { ...own[k], ...q, cell: [x, y, w, h] }; }; const cp = wear.find(w => /cape/.test(w)); if (cp) { add('cape', 640, 1344, 384, 256, AR.torso ? { rings: own.cape.rings.map(q => [q[0], q[1] + (q[1] > 0.7 ? 0.012 : 0), q[2] - 0.006, q[3] + 0.018, q[4] + 0.018, ...q.slice(5)]) } : {}); if (DOLL_CAPE[cp]) { const px = g.getImageData(640, 1344, 384, 256), d = px.data, q = DOLL_CAPE[cp]; for (let i = 0; i < d.length; i += 4) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3 / 72; for (let k = 0; k < 3; k++) d[i + k] = q[k + 1] * l; } g.putImageData(px, 640, 1344); } } if (cane) add('cane', 896, 1600, 64, 208, { off: body.grip }); }
     const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = v25Aniso(); D.tex = tex; D.size = 1024; D.high = c.height; D.wear = wear; D.hold = { R: cane ? 'cane' : GR.R && gear[0].held[GR.R].hold, L: GR.L && gear[0].held[GR.L].hold }; D.parts = parts; V25.dirty = true;
@@ -31513,7 +31515,9 @@ function dollGrow(q, grid, helm) { // a hairstyle or beard on this head: each co
 }
 function dollShoes(P, foot, c, under) { // a shoe takes the foot's place, as long and as high as it was drawn (under long trousers a boot's top stays inside)
   const W = [[0, 0.008], [0.05, 0.024], [0.2, 0.034], [0.45, 0.037], [0.75, 0.044], [0.9, 0.039], [1, 0.012]], w = t => { let i = 0; while (i < W.length - 2 && W[i + 1][0] < t) i++; return dollMix(W[i][1], W[i + 1][1], (t - W[i][0]) / (W[i + 1][0] - W[i][0])); };
-  for (const s of ['L', 'R']) { const sg = s === 'L' ? 1 : -1, x0 = foot[0] * sg, z0 = foot[1] - 0.008; P['shoe' + s] = { kind: 'fwd', box: 1, bone: 'shin' + s, cell: [768, 1024, 256, 128], seg: 16, rings: c.rings.map(([t, lo, h1]) => [t, lo, under ? Math.min(h1, 0.07) : h1]).map(([t, lo, hi]) => [x0 + sg * 0.02 * Math.max(0, t - 0.3) / 0.7, (lo + hi) / 2, z0 + t * c.len, w(t), (hi - lo) / 2, 'shin' + s, 'shin' + s, 0, 0, 0, t]) }; }
+  for (const s of ['L', 'R']) { const sg = s === 'L' ? 1 : -1, x0 = foot[0] * sg, z0 = foot[1] - 0.008; P['shoe' + s] = { kind: 'fwd', box: 1, bone: 'shin' + s, cell: [768, 1024, 256, 128], seg: 16, rings: c.rings.map(([t, lo, h1]) => [t, lo, under ? Math.min(h1, 0.07) : h1]).map(([t, lo, hi]) => [x0 + sg * 0.02 * Math.max(0, t - 0.3) / 0.7, (lo + hi) / 2, z0 + t * c.len, w(t), (hi - lo) / 2, 'shin' + s, 'shin' + s, 0, 0, 0, t]) };
+    const R = P['shoe' + s].rings, shut = (r, dz) => { const q = r.slice(); q[2] += dz; q[3] = 0; return q; }; R.unshift(shut(R[0], -0.003)); R.push(shut(R[R.length - 1], 0.004)); // v.0566 (GM: "the shoes all have a hole in the front you can see into them"): the toe and heel were open ends; they close to a seam now
+  }
 }
 const v25BodyDef = n => ({ ...DOLL[n], alpha: 0.12 });
 function v25BodyOf(t) { // whose wrap this token stands in, or null for its painted figure or card
@@ -31790,10 +31794,24 @@ function gameTick() { // what a person at the GM screen would keep an eye on
   GM.quiet = 0;
   if (!c.active && crew.some(t => t.dying != null && !t.dead) && Date.now() - num(GM.dieAt) > 6000) { GM.dieAt = Date.now(); mutate(() => { for (const t of crew) if (t.dying != null && !t.dead) { t.dying--; if (t.dying <= 0) { t.dead = true; log(`${t.name} has died.`); } } }); } // still Dying after the fight (p. 94): the countdown runs on
 }
+/* ---------- v.0566 (GM: "make the starting character have gear that is visible at selection … if you choose spellcaster or fighter they have there weapons or starting gear visible") ----------
+   What a crawler starts with is picked on the creation screen, and gameCrawler() makes the crawler for both: the figure there wears what this returns, and the hidden game master runs the very same
+   code when the run starts. So what's shown is what you get. Weapons the figures have no shape for yet (Shuriken, Slingshot) and Improvised Weapons aren't offered. The kit is Claude's pick and has
+   no DR, so loot is always better; a Spellcaster also knows the Quarterstaff at Rank 1, for when the Mana runs out. */
+const GAME_STARTS = { melee: ['Weapon', () => START_WEAPONS.filter(n => !RANGED_WEAPONS.includes(n) && n !== 'Improvised Weapons')], brawler: ['Style', () => START_H2H.map(x => x[0])], ranged: ['Weapon', () => RANGED_WEAPONS.filter(n => !/shuriken|slingshot/i.test(n))], caster: ['Spell', () => START_SPELLS] };
+const GAME_KIT = { melee: [{ name: 'Leather Bracers', slot: 'arms', armor: 'leather' }], brawler: [{ name: 'Hand Wraps', slot: 'gloves', armor: 'cloth' }], ranged: [{ name: 'Leather Gloves', slot: 'gloves', armor: 'leather' }], caster: [{ name: 'Quarterstaff', slot: 'hand', skill: 'Quarterstaff', hands: 2 }, { name: 'Traveler’s Cape', slot: 'cape' }] };
+let gameWant = ''; // the starting weapon, style or Spell that was picked
+randomChoicesFor = (orig => function () { let c = orig.apply(this, arguments); for (let n = 0; gameWant && c.combat.choice !== gameWant && n < 2000; n++) c = orig.apply(this, arguments); return c; })(randomChoicesFor); // roll the rest until it goes with it (a background can already know that Skill)
+function gameCrawler(w) { // a Level 1 crawler from what was picked: { name, focus, start, figure }
+  const f = GAME_STARTS[w.focus] ? w.focus : 'melee', L = GAME_STARTS[f][1](); let t; gameWant = L.includes(w.start) ? w.start : L[Math.floor(Math.random() * L.length)]; try { t = makeRandom(1, f); } finally { gameWant = ''; }
+  t.name = String(w.name || '').trim().slice(0, 24) || t.name; t.figure = w.figure && dollName(w.figure) ? { ...w.figure, wear: [] } : dollNew('male'); t.art = 'none'; t.scene = 'combat';
+  for (const k of GAME_KIT[f]) t.inventory.push(normItem({ id: uid(), mods: {}, notes: k.slot === 'hand' ? '' : 'Starting gear. Looks only.', ...k })); if (f === 'caster' && !t.skills.some(s => s.name === 'Quarterstaff')) t.skills.push({ name: 'Quarterstaff', rank: 1 });
+  gameSlots(t); return t;
+}
 function gameNew(crew, m) { // a fresh run with these crawlers
   GM.busy = false; mutate(() => {
     state = normalize({ mode: 'combat' }); state.mode = 'combat'; state.floor = 1; state.tokens = []; state.game = { status: 'loading', run: uid(), lap: 0, area: 0, things: [], kills: 0, began: Date.now(), quest: null };
-    for (const w of crew) { const t = makeRandom(1, w.focus || 'melee'); t.name = String(w.name || '').trim().slice(0, 24) || t.name; t.figure = w.figure && dollName(w.figure) ? w.figure : dollNew('male'); t.art = 'none'; t.scene = 'combat'; t.gold = 25 + 20 * gamePerk('gold'); t.inventory.push(normItem({ id: uid(), name: 'Healing Potion', slot: 'none', consumable: true, qty: 2 + gamePerk('potion'), notes: 'Heals 5 Health Bar slots.' })); t.hbSlots = t.hb = gameSlotsFor(crew.length) + 2 * gamePerk('health'); for (let n = 0; n < gamePerk('box'); n++) gameBox(t, 'bronze', { armor: true }); gameSlots(t); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
+    for (const w of crew) { const t = gameCrawler(w); t.gold = 25 + 20 * gamePerk('gold'); t.inventory.push(normItem({ id: uid(), name: 'Healing Potion', slot: 'none', consumable: true, qty: 2 + gamePerk('potion'), notes: 'Heals 5 Health Bar slots.' })); t.hbSlots = t.hb = gameSlotsFor(crew.length) + 2 * gamePerk('health'); for (let n = 0; n < gamePerk('box'); n++) gameBox(t, 'bronze', { armor: true }); gameSlots(t); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
   });
   return gameArea(0);
 }
@@ -31842,7 +31860,7 @@ const gameNear = (t, ft = 10) => { const me = dkMe(); return !!me && distFt(me, 
 if (GAME === 'play') {
   window.confirm = () => true; // no browser pop-ups asking "are you sure": a game doesn't stop for that
   document.body.classList.add('game'); document.title = 'Dungeon run';
-  { const f = document.createElement('iframe'); f.id = 'gameMaster'; f.title = 'Game master'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.src = location.pathname + '#engine-' + GAME_ID; document.body.appendChild(f); }
+  { const f = document.createElement('iframe'); f.id = 'gameMaster'; f.title = 'Game master'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.src = location.pathname + location.search + '#engine-' + GAME_ID; document.body.appendChild(f); }
   { const d = document.createElement('div'); d.id = 'gameUI'; d.innerHTML = '<div id="gameTags"></div><div id="gameTop"></div><div id="gamePrompt"></div><div id="gameWon"></div><div id="gamePage"></div>'; document.body.appendChild(d); }
   handleMsg = (orig => function (m) {
     const was = state.game && state.game.area + '|' + state.game.lap + '|' + state.game.run, r = orig.apply(this, arguments); if (!m || m.t !== 'state') return r; GP.ready = true; GP.wait = 0;
@@ -31874,9 +31892,9 @@ if (GAME === 'play') {
   document.addEventListener('input', e => { if (e.target.id === 'gameName' && GP.make) GP.make.name = e.target.value; });
 }
 const gameMyTurn = () => { const c = state.combat, me = dkMe(); return !!me && c.active && c.step === 3 && !c.setup && dkCanLead(); };
-function gameHit(m) { // your turn: clicking a Mob swings what's in your hand at it (the Attack icons still choose anything else)
-  if (deckTab !== 'combat') { deckTab = 'combat'; renderDeck(); } const L = [...document.querySelectorAll('#deckApp [data-ab]')].filter(b => b.dataset.atk != null && aimButtons(b.dataset.ab).some(x => x.dataset.tgt === m.id && aimUsable(x))), un = b => /unarmed/i.test(b.textContent) ? 1 : 0;
-  L.sort((a, b) => un(a) - un(b)); if (!L.length) { v25Note(`${m.name} is out of reach. Move closer first.`); return false; } if (aim) aimStop(true); aimStart(L[0]); return aimFire(m.id);
+function gameHit(m) { // your turn: clicking a Mob uses your best attack that reaches it (the Attack icons still choose anything else)
+  if (deckTab !== 'combat') { deckTab = 'combat'; renderDeck(); } const L = [...document.querySelectorAll('#deckApp [data-ab]')].filter(b => b.dataset.atk != null && aimButtons(b.dataset.ab).some(x => x.dataset.tgt === m.id && aimUsable(x))), K = crawlerAttacks(dkMe()), good = b => { const a = K[num(b.dataset.atk)]; return a ? aiAvg(a.dmg) * (num(a.hit) + 8) * (a.untrained ? 0.5 : 1) - (/unarmed/i.test(a.name) ? 1 : 0) : 0; };
+  L.sort((a, b) => good(b) - good(a)); if (!L.length) { v25Note(`${m.name} is out of reach. Move closer first.`); return false; } if (aim) aimStop(true); aimStart(L[0]); return aimFire(m.id);
 }
 function gameWalkTo(x, y) { const me = dkMe(), p = findPath(me, { x: me.x, y: me.y }, { x, y }); if (!p || !p.path || p.path.length < 2) { GP.path = []; return x === me.x && y === me.y ? 0 : v25Note('No way there from here. A closed door, perhaps?'); } GP.path = p.path.slice(1); }
 function gameGoUse(t) { // walk up to something, then use it
@@ -31934,12 +31952,18 @@ const GAME_TALK = {
   guide: g => ({ say: g.rested === g.area + '|' + g.lap ? 'Fed, bandaged and still breathing. That is better than most who come through that door.' : 'Easy. Nothing in here can touch you. Sit down, eat something, and I will tell you how this place works.', tips: ['Mobs that have not seen you are not in the fight yet. Close doors behind you.', 'The boxes you win only open in a saferoom. Check your Inventory.', 'In a fight: spend Actions on attacks and moving. Keep one back to Evade.'], opts: [g.rested === g.area + '|' + g.lap ? null : ['rest', '⛺ Rest (full Health and Mana)']] }),
   shop: () => ({ say: 'No refunds, no credit, and no questions about where I got it.', opts: [['shop', '🛒 See what is for sale']] }),
   quest: g => { const q = g.quest; return !q ? { say: 'Those raccoons with the spears took my cart. I want it settled. Bring me the good news and there is a box in it for you.', opts: [['quest', '📜 Take the job']] } : q.paid ? { say: 'I owe you one, and I do not owe many. Watch yourself on the stairs.', opts: [] } : q.done ? { say: 'All of them? Ha! Here, you earned this.', opts: [['claim', '🎁 Collect the reward']] } : { say: `Not done yet. ${q.have} of ${q.need} so far.`, opts: [] }; } };
-const gameMakeNew = () => { const sex = Math.random() < 0.5 ? 'male' : 'female'; return { name: '', focus: 'melee', figure: dollNew(sex) }; };
+const gameMakeNew = () => { const sex = Math.random() < 0.5 ? 'male' : 'female'; return { name: '', focus: 'melee', start: {}, figure: dollNew(sex) }; };
+const gameStart = M => { const L = GAME_STARTS[M.focus][1](), v = M.start[M.focus]; return L.includes(v) ? v : L[0]; }; // each build remembers its own pick
+function gameModel(M) { // v.0566: the crawler being made, made for real (it's only looked at here), so the figure wears their actual starting gear
+  const k = M.focus + '|' + gameStart(M); if (GP.modelK !== k) { GP.modelK = k; GP.model = gameCrawler({ focus: M.focus, start: gameStart(M), figure: M.figure }); } GP.model.figure = { ...M.figure, wear: [] }; return GP.model;
+}
+const gameKitText = M => { const t = gameModel(M), w = equippedIds(t).map(id => itemOf(t, id)).filter(Boolean).map(i => i.name); return [...(M.focus === 'caster' || M.focus === 'brawler' ? [gameStart(M)] : []), ...w].join(' · '); };
 function gameMakeHTML() {
   const M = GP.make, f = M.figure, step = (k, lab, L) => `<div class="gmRow"><span>${lab}</span><button data-game="fig" data-v="${k}|-1" aria-label="Previous ${lab}">‹</button><b>${esc(L[num(f[k])] || '')}</b><button data-game="fig" data-v="${k}|1" aria-label="Next ${lab}">›</button></div>`, names = L => L.map(q => q[1]), dye = L => /^(tshirt|hoodie|sweats)$/.test(L);
   return `<div class="gmMake"><div class="gmLook"><canvas id="gameDoll"></canvas><button data-game="dice">🎲 Surprise me</button></div><div class="gmForm"><h2>Your crawler</h2>
     <label for="gameName">Name</label><input id="gameName" maxlength="24" placeholder="Leave empty for a random one" value="${esc(M.name)}">
     <div class="gmBuilds">${Object.entries(GAME_BUILDS).map(([k, [i, n, d]]) => `<button data-game="focus" data-v="${k}" class="${M.focus === k ? 'on' : ''}"><i>${i}</i><b>${n}</b><span>${d}</span></button>`).join('')}</div>
+    <div class="gmKit"><div class="gmRow"><span>${GAME_STARTS[M.focus][0]}</span><button data-game="kit" data-v="-1" aria-label="Previous ${GAME_STARTS[M.focus][0]}">‹</button><b>${esc(gameStart(M))}</b><button data-game="kit" data-v="1" aria-label="Next ${GAME_STARTS[M.focus][0]}">›</button></div><p>Starts with: ${esc(gameKitText(M))}</p></div>
     <div class="gmSex"><button data-game="sex" data-v="male" class="${f.sex === 'male' ? 'on' : ''}">Man</button><button data-game="sex" data-v="female" class="${f.sex === 'female' ? 'on' : ''}">Woman</button></div>
     <div class="gmRows">${step('head', 'Face', ['1', '2', '3', '4', '5', '6'])}${step('skin', 'Skin', DOLL_TONES.map(q => q[0]))}${step('hair', 'Hair', names(DOLL_HAIR))}${step('hc', 'Hair color', DOLL_HC.map(q => q[0]))}${f.sex === 'male' ? step('beard', 'Beard', names(DOLL_BEARD)) : ''}
       ${step('top', 'Top', names(DOLL_TOP))}${dye(DOLL_TOP[num(f.top)][0]) ? step('tc', 'Top color', DOLL_DYE.map(q => q[0])) : ''}${step('bottom', 'Legs', names(DOLL_BOTTOM))}${dye(DOLL_BOTTOM[num(f.bottom)][0]) ? step('bc', 'Legs color', DOLL_DYE.map(q => q[0])) : ''}${step('shoes', 'Shoes', names(DOLL_SHOES))}</div>
@@ -31951,7 +31975,7 @@ function gamePerksHTML() { // between runs: Fame and what it buys
 function gameUI() { // everything flat on top of the board; only what changed is touched (patchHTML)
   if (GAME !== 'play') return; const g = state.game, page = $('#gamePage'), live = gameLive(); let h = '', saved = false; try { saved = !!localStorage.getItem('checkpoint'); } catch (e) {}
   document.body.classList.toggle('gameOn', live && g.status === 'play');
-  if (GP.view === 'title') h = `<div class="gmTitle"><h1>Dungeon Run</h1><p>One floor. One way down. Everything in between wants you dead, and somebody is watching.</p><button class="big" data-game="make" ${GP.ready ? '' : 'disabled'}>${GP.ready ? 'New run' : 'Waking the dungeon…'}</button>${saved ? `<button data-game="continue" ${GP.ready ? '' : 'disabled'}>Continue run</button>` : ''}${gamePerksHTML()}</div>`;
+  if (GP.view === 'title') h = `<div class="gmTitle"><h1>Dungeon Run</h1><p>One floor. One way down. Everything in between wants you dead, and somebody is watching.</p><button class="big" data-game="make" ${GP.ready ? '' : 'disabled'}>${GP.ready ? 'New run' : 'Waking the dungeon…'}</button>${saved ? `<button data-game="continue" ${GP.ready ? '' : 'disabled'}>Continue run</button>` : ''}${gamePerksHTML()}<small class="gmVer">${APP_VERSION}</small></div>`;
   else if (GP.view === 'make') h = gameMakeHTML();
   else if (GP.view === 'wait' || (g && g.status === 'loading')) h = `<div class="gmTitle gmWait"><h1>${esc(g && g.name || 'Going down…')}</h1><p>${esc(g && g.sub || '')}</p></div>`;
   else if (g && g.status === 'dead') h = `<div class="gmTitle"><h1 class="dead">You died</h1><p>${num(g.kills)} Mob${num(g.kills) === 1 ? '' : 's'} went first. You made it to ${esc(g.name)}. This run is over, but people were watching.</p><p class="gmFame">⭐ +${num(g.fame)} Fame</p><button class="big" data-game="title">Spend it</button></div>`;
@@ -31965,9 +31989,10 @@ function gameUI() { // everything flat on top of the board; only what changed is
 function gameAct(k, v) {
   const M = GP.make, req = (kind, x) => sendToGM({ t: 'req', kind, crawlerId: deckClaim(), dev: DEV, ...x });
   if (k === 'title') { GP.view = 'title'; } else if (k === 'make') { GP.view = 'make'; GP.make = GP.make || gameMakeNew(); }
-  else if (k === 'start') { GP.view = 'wait'; req('gameNew', { crew: [{ name: M.name, focus: M.focus, figure: M.figure }] }); }
+  else if (k === 'start') { GP.view = 'wait'; req('gameNew', { crew: [{ name: M.name, focus: M.focus, start: gameStart(M), figure: M.figure }] }); }
   else if (k === 'continue') { GP.view = 'wait'; req('gameLoad'); } else if (k === 'perk') req('gamePerk', { k: v });
   else if (k === 'focus') M.focus = v; else if (k === 'sex') M.figure = { ...M.figure, sex: v, beard: v === 'female' ? 0 : M.figure.beard, head: Math.min(num(M.figure.head), v === 'female' ? 4 : 5) };
+  else if (k === 'kit') { const L = GAME_STARTS[M.focus][1](); M.start = { ...M.start, [M.focus]: L[(L.indexOf(gameStart(M)) + num(v) + L.length) % L.length] }; }
   else if (k === 'fig') { const [q, d] = v.split('|'), n = q === 'head' && M.figure.sex === 'female' ? 5 : DOLL_KEYS.find(x => x[0] === q)[1]; M.figure = { ...M.figure, [q]: (num(M.figure[q]) + num(d) + n) % n }; }
   else if (k === 'dice') { const r = n => Math.floor(Math.random() * n), sex = M.figure.sex, m = sex === 'male'; M.figure = { sex, head: r(m ? 6 : 5), skin: r(DOLL_TONES.length), hair: m ? r(5) : 1 + r(4), beard: m && r(2) ? 1 + r(6) : 0, hc: r(10) ? r(8) : 8 + r(4), top: 1 + r(5), tc: r(DOLL_DYE.length), bottom: 1 + r(4), bc: r(DOLL_DYE.length), shoes: 1 + r(DOLL_SHOES.length - 1) }; }
   else if (k === 'next') { const n = gameNext(); if (n) n.go(); } else if (k === 'thing') { const t = state.game && (state.game.things || []).find(q => q.id === v); if (t && gameFree()) gameGoUse(t); }
@@ -31981,12 +32006,12 @@ async function gameDoll() { // the crawler turning in front of you while you mak
     r.setAnimationLoop(now => { if (GP.view !== 'make' || !cv.isConnected) { r.setAnimationLoop(null); r.dispose(); if (GP.doll === D) GP.doll = null; return; }
       const w = cv.clientWidth, hh = cv.clientHeight, pr = Math.min(2, devicePixelRatio || 1); if (w && (D.w !== w || D.h !== hh || cv.width !== D.cw || cv.height !== D.ch)) { // v.0565 (GM: buttons zoomed into a foot): redrawing the page puts the canvas back to its default size, so its real size is checked too
         D.w = w; D.h = hh; r.setPixelRatio(pr); r.setSize(w, hh, false); D.cw = cv.width; D.ch = cv.height; cam.aspect = w / hh; cam.updateProjectionMatrix(); }
-      const n = V25.bodySpec && GP.make && dollName(GP.make.figure); if (n && n !== D.name && dollLoad(n)) { if (D.o) sc.remove(D.o.m); D.name = n; D.o = v25BodyMake(n, 1); D.o.m.position.y = 0; sc.add(D.o.m); }
-      if (D.o) { const o = { body: D.o, face: Math.PI / 2 }; v25BodyPose(o, { x: 0, y: 0, z: 0 }, 0.016); D.o.m.rotation.y = Math.sin(now / 1600) * 0.7; D.o.m.position.set(0, 0, 0); const H = V25_FIG_H; cam.position.set(0, H * 0.62, H * 2.6); cam.lookAt(0, H * 0.5, 0); r.render(sc, cam); } }); }
+      const n = V25.bodySpec && GP.make && dollName(dollOf(gameModel(GP.make))); if (n && n !== D.name && dollLoad(n)) { if (D.o) sc.remove(D.o.m); D.name = n; D.o = v25BodyMake(n, 1); D.o.m.position.y = 0; sc.add(D.o.m); }
+      if (D.o) { const o = { body: D.o, face: Math.PI / 2, bodyName: D.name }; v25BodyPose(o, { x: 0, y: 0, z: 0 }, 0.016); D.o.m.rotation.y = Math.sin(now / 1600) * 0.7; D.o.m.position.set(0, 0, 0); const H = V25_FIG_H; cam.position.set(0, H * 0.62, H * 2.6); cam.lookAt(0, H * 0.5, 0); r.render(sc, cam); } }); }
 }
 if (GAME === 'play') setTimeout(gameUI, 0);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0565';
+const APP_VERSION = 'v.0566';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
