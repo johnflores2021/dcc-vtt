@@ -426,22 +426,17 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   crawler (on by default); 👥 puts the test body on everybody as a speed test (off by default: it hides who's who).
   🧍 **Made-up 3D figures (v.0552, GM: a "paper doll", players' "custom crawlers", male and female, faces, hair, facial hair, clothes)**: `t.figure = { sex, head, skin,
   hair, beard, hc, top, tc, bottom, bc, shoes }` (numbers; order and counts in `DOLL_KEYS`, 1594), on Cody's skeleton, all from the GM's sheets (`assets/skin/source/gemini-*`):
-  `tools/build_body3d.py SHEET NAME` (three views, arms out, on magenta → a body shaped by the drawing's outlines), `build_heads3d.py SHEET SEX` (four heads, front
-  over side; each its own shape), `build_hair3d.py` (hair and beards: neutral grey on a flat green head; see-through shells the app keeps just outside any head and
-  colours), `build_clothes3d.py` (clothes on a flat green mannequin, front and back; shoes from the side; the app makes the loose tubes from the body's own rings, so
-  one drawing fits both bodies; plain grey ones can be dyed). All in `assets/bodies/`. One look = one picture and one draw call.
-  **What clothes cover isn't built (GM: "hide the hidden parts … to reduce the load on the pc")**: the `cut` list in `dollLoad` leaves out covered rings, 9,500-12,500 triangles dressed; armour must do the same.
-  In the head's picture the front view reaches past the eyes (`joinAt`): the side view's own eye showed up as a second one (GM). A new hairstyle or garment = one
-  more column on a sheet, one more line in the tool and in its `DOLL_` list. No real brands: the sneaker's logo was painted out (public repo).
-  Chosen on the GM's crawler sheet (Overview) for now. Cody is one of these now (with `wear: cape, cane` from body3d.json over his clothes); his first wrap, baked from the small sprite, had an extra eye.
+  one look = one picture and one draw call. Clothes' pictures are the GM's sheets (`tools/build_clothes3d.py`: drawn on a flat green mannequin, front and back; plain grey ones can be dyed). No real brands: the
+  sneaker's logo was painted out (public repo). Chosen on the GM's crawler sheet (Overview).
+  **One real body (v.0560, GM: "wire up the body top to bottom … mostly seamless"; "scrap the old hair models … the ones we arent using anymore")**: everything is cut from MakeHuman's one person (public domain,
+  `makehumancommunity/mpfb2`), fitted to our skeleton by `tools/mh_fit.py`: `build_mh_body3d.py` (body, hands, a gripping fist, and every top and bottom as that body pushed outward, so sleeves, hips and hems have no
+  joins) and `build_mh_head3d.py` (6 men, 5 women, 4 hairstyles, 6 beards; a new face = one line in `WHO`). Hair and beards are distances from a grid every head carries, so one style fits all. The stitched heads, drawn hair
+  and beards, tube bodies and their tools and sheets were deleted (in git before v.0560). Only cape, cane and shoes are still tubes.
+  **What's covered isn't built (GM: "hide the hidden parts … to reduce the load on the pc")**: skin under clothes, hair and shoes is left out in `dollLoad`; armour must do the same. Dressed crawlers are ~7,000-9,900
+  triangles (12,520 before): keep them under 11,000. Neighbouring pieces share exact edge points (a scenario checks): slim pieces with `slim()`, which never moves an open edge.
   The party (Cody, Alyssa, Frank, David, Donny) stand as these by default (`DOLL_PARTY`, GM: "use the new models for his character … the same for the other crawlers"); Painted art on their sheet brings the painting back. Still missing for them: helmet, hats, eye patch, glasses, shield, club, guns, bow, bandolier.
-  v.0554 (GM: "you have floating ears"): run `tools/seat_ears3d.py` after building any body or head: ears grow out of the skull and the flat painted ear behind is
-  painted out. Faces stay on the four-heads sheet (front over side): a single wrap-around face painting looked smoother, but Gemini wouldn't repeat it (GM: stick with the old).
   v.0555 (GM: "more like a cape than a cloak so its easier to do other armor pieces with it"): the cape hangs from the shoulders down the back, clear of the chest and arms, and shows only while the Cape slot is filled (`dollCape`).
-  v.0557 (GM: Cody's beard split across the cheek; "is there a better source … than gemini"; "test it out on cody"): **real heads come from MakeHuman** (public domain, `makehumancommunity/mpfb2` on GitHub), not
-  from stitched front + side drawings. `tools/build_mh_head3d.py` shapes it with MakeHuman's own face options, paints skin and light, slims it (8,500 → ~2,000 triangles), and grows beards and short hair from the
-  same skin, so they always fit (`DOLL_GROWN`; stubble and buzz cuts are paint, no shape). Face 6 (men) is the test, on Cody. Drawn hair and beards still fit round it. Budget: a dressed crawler stays at or under
-  ~12,500 triangles, one picture, one draw call. If the GM likes it: the other faces, then women, then maybe MakeHuman bodies and hands. Armour candidate: Quaternius' modular outfits (CC0; the GM has to download them).
+  v.0557 (GM: "is there a better source … than gemini"): heads became real 3D shapes instead of stitched drawings. Armour candidate: Quaternius' modular outfits (CC0; the GM has to download them).
   v.0558 (GM: "a bit of a caveman forehead"): keep MakeHuman's brow pulled back (`eyebrows-trans-backward`) and the forehead a little forward (`forehead-trans-forward` ~.5); its plain young man slopes back over a heavy brow. `forehead-nubian-incr` stretches the skull: don't.
   v.0559: figure files load through `dollURL` (the version is in the address), so a rebuilt head or body shows at once instead of the browser's saved copy. Any art rebuilt under the same name needs this.
   Next: the crawler wizard, then armour from equipped gear.
