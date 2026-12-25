@@ -15,7 +15,7 @@ const difficultSet = () => new Set([...((state.fog && state.fog.difficult) || []
 const isEnemy = (a, b) => b !== a && !b.dead && inScene(b) && (a.kind === 'crawler' ? b.kind === 'mob' && !b.mindControl : b.kind === 'crawler');
 function findPath(t, from, to, limit) { // limit (ft): return every reachable square and its cost instead of one path
   const s = Math.max(1, num(t.size, 1)), { cols, rows } = gridDims(), walls = moveWalls(), rough = difficultSet();
-  const darkRough = t.kind === 'crawler' && !seesInDark(t) && state.mode === 'combat' && ambientLight() !== 'bright';
+  const darkRough = !GAME /* v.0579: not in the game, where the outline on the floor has to be exact */ && t.kind === 'crawler' && !seesInDark(t) && state.mode === 'combat' && ambientLight() !== 'bright';
   if (!t.__proxy && typeof swarmSqueezes === 'function' && swarmSqueezes(t)) return swarmFindPath(t, from, to, limit); // v.0241: swarms flow through gaps and crawlers
   const pass = o => t.passCrawlers && o.kind === 'crawler'; // v.0241: a flowing swarm moves through crawlers' squares
   const PM = propMap(), up = (x, y) => PM && PM.get(CK(x, y)) > 0 ? 1 : 0; // v.0570: solid and climbable props (1597; the game only)

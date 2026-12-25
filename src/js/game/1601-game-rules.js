@@ -1,13 +1,15 @@
 /* ---------- v.0578 (GM: "blow out the numbers into a full 100 instead of 20 … it will just be an instant attack … display the odds to hit or crit"; "safely abandon health pips"): 🎮 the game's own rules ----------
    Only the game reads this file; the table app keeps the book's rules. No page, no board: just numbers and sums, so the simulations (tests/sim_game.js) run the very same code as the game.
    • Everything is out of 100. Chance to hit = your Accuracy with that Skill − the Mob's Dodge. The odds a player is shown come from gOdds(), which is also what the fight rolls against.
-   • A turn is one attack and one spare Action (move further, an ability, a potion, Guard).
+   • A turn is one attack and one spare Action (a move, an ability, a potion, Guard). v.0579 (GM: "the 10 ft step rule is kinda meh … 1 attack action 1 move or 2 moves"): no free steps any more; the attack can be given up for a second move.
+   • A move is GAME_MOVE ft, half of what it was, and the Mobs' were cut by half too (GM: "most of the rooms arent that big").
    • Defending is automatic and free: Dodge, then Shield Block, then armor (a share of the damage, never a flat number, so nobody becomes immune to small Mobs).
    • Skills go from Rank 1 to 15, climb by being used, and start again each run. Every Rank is +2% Accuracy.
    • Fixed kits (GM: "no more picking your weapons or spells"). Mana only comes with magic: a Wizard has it, anybody else gets it from the tree's Magic or Healing branch. */
 const gAt = (r, a) => { // a value that's set at Ranks 1, 5, 10 and 15 and climbs evenly in between
   const P = [1, 5, 10, 15]; r = Math.max(1, Math.min(15, r)); for (let i = 1; i < 4; i++) if (r <= P[i]) return a[i - 1] + (a[i] - a[i - 1]) * (r - P[i - 1]) / (P[i] - P[i - 1]); return a[3]; };
 const gStep = (r, a) => a[r >= 15 ? 3 : r >= 10 ? 2 : r >= 5 ? 1 : 0]; // a value that jumps at Ranks 5, 10 and 15
+const GAME_MOVE = 15;
 const GAME_WEAPONS = { Longsword: { lo: 12, hi: 28, far: 5 }, Dagger: { lo: 11, hi: 24, far: 5 }, Bow: { lo: 12, hi: 26, far: 100 }, Quarterstaff: { lo: 8, hi: 16, far: 5 } }, GAME_SPELL_BASE = { lo: 12, hi: 28 };
 const GAME_CLASSES = {
   fighter: { icon: '⚔️', name: 'Fighter', say: 'Sword, shield and plate. Outlasts everything.', hp: 110, mana: 0, crit: 5, weapon: 'Longsword', shield: 1, armor: [['heavy', 'torso'], ['heavy', 'arms']], attacks: ['strike', 'cleave'], spare: ['bash', 'intimidate'], passive: ['Second Wind', 'Once a fight, dropping to 30% Health or less heals you for 30.'], skills: { Longsword: 1, Cleave: 1, 'Shield Bash': 1, 'Shield Block': 1, Dodge: 1, Intimidate: 1, Taunt: 1 }, gold: 0, home: ['melee', 'tough'] },
@@ -31,13 +33,13 @@ const GAME_AB = {
   taunt: { use: 'spare', name: 'Taunt', icon: '🤬', skill: 'Taunt', self: 1, cd: [3, 3, 3, 3], party: 1, say: 'Mobs near you go for you instead of the others.' },
   potion: { use: 'spare', name: 'Healing Potion', icon: '🧪', self: 1, say: 'Heals 50 Health.' }, mpotion: { use: 'spare', name: 'Mana Potion', icon: '💧', self: 1, say: 'Fills your Mana.' },
   guard: { use: 'spare', name: 'Guard', icon: '🙅', self: 1, say: '+10% to Block with a shield, or to Dodge without, until your next turn.' } };
-/* The Mobs: Health, Dodge, Awareness (what your Stealth is up against), Nerve (against Intimidate), ft a turn, and their attacks [name, lowest, highest, reach in ft]. Claude's numbers, from the simulations.
+/* The Mobs: Health, Dodge, Awareness (what your Stealth is up against), Nerve (against Intimidate), ft in one move, and their attacks [name, lowest, highest, reach in ft]. Claude's numbers, from the simulations.
    The first attack that reaches is used. A room is filled from GAME_GROUPS: groups worth about the same to one crawler; one group is picked for each crawler. */
 const GAME_MOBS = {
-  'Pack Rat': { hp: 26, dodge: 35, eye: 20, nerve: 20, move: 30, atk: [['Bite', 4, 8, 5]] }, 'Scat Thug': { hp: 38, dodge: 40, eye: 25, nerve: 35, move: 30, atk: [['Spear', 6, 12, 10], ['Scat Pellet', 5, 9, 30]] },
-  'Gobblin’ Gators': { hp: 44, dodge: 30, eye: 20, nerve: 30, move: 20, atk: [['Bite', 6, 14, 5]] }, Rayzer: { hp: 38, dodge: 40, eye: 20, nerve: 30, move: 25, atk: [['Magic Missile', 7, 11, 60]] },
-  'Trash Princess': { hp: 44, dodge: 35, eye: 25, nerve: 45, move: 25, atk: [['Eat Trash and Die', 7, 13, 30]] }, 'Riff Roughers': { hp: 86, dodge: 35, eye: 20, nerve: 40, move: 25, atk: [['Cutlass', 11, 24, 5]] },
-  'Hide-Hitter Crib Daddy': { boss: 1, hp: 560, dodge: 45, eye: 30, nerve: 60, move: 35, atk: [['Pocket Groove', 15, 30, 5], ['Downbeat', 12, 23, 40]] } };
+  'Pack Rat': { hp: 26, dodge: 35, eye: 20, nerve: 20, move: 15, atk: [['Bite', 4, 8, 5]] }, 'Scat Thug': { hp: 38, dodge: 40, eye: 25, nerve: 35, move: 15, atk: [['Spear', 6, 12, 10], ['Scat Pellet', 5, 9, 30]] },
+  'Gobblin’ Gators': { hp: 44, dodge: 30, eye: 20, nerve: 30, move: 10, atk: [['Bite', 6, 14, 5]] }, Rayzer: { hp: 38, dodge: 40, eye: 20, nerve: 30, move: 15, atk: [['Magic Missile', 7, 11, 60]] },
+  'Trash Princess': { hp: 44, dodge: 35, eye: 25, nerve: 45, move: 10, atk: [['Eat Trash and Die', 7, 13, 30]] }, 'Riff Roughers': { hp: 86, dodge: 35, eye: 20, nerve: 40, move: 15, atk: [['Cutlass', 11, 24, 5]] },
+  'Hide-Hitter Crib Daddy': { boss: 1, hp: 560, dodge: 45, eye: 30, nerve: 60, move: 20, atk: [['Pocket Groove', 15, 30, 5], ['Downbeat', 12, 23, 40]] } };
 const GAME_GROUPS = { easy: [['Gobblin’ Gators', 'Pack Rat'], ['Pack Rat', 'Pack Rat', 'Pack Rat'], ['Pack Rat', 'Pack Rat'], ['Scat Thug', 'Pack Rat']], deep: [['Scat Thug', 'Scat Thug'], ['Trash Princess', 'Pack Rat', 'Pack Rat'], ['Riff Roughers'], ['Rayzer', 'Pack Rat'], ['Gobblin’ Gators', 'Scat Thug'], ['Pack Rat', 'Pack Rat', 'Pack Rat']] };
 const gMobDef = (name, lap = 0, crew = 1) => { const M = GAME_MOBS[name] || GAME_MOBS['Scat Thug'], h = 1 + .3 * lap, d = 1 + .15 * lap; return { ...M, hp: Math.round(M.hp * h * (M.boss ? .4 + .6 * crew : 1)), dodge: M.dodge + 3 * lap, acc: 100 + 5 * lap, atk: M.atk.map(a => [a[0], Math.round(a[1] * d), Math.round(a[2] * d), a[3]]) }; };
 /* ----- armor and loot: Common, Bronze, Silver, Gold, Legendary. The base bonus always stays; random affixes come on top (GM). Any affix can be on anything. Each row: light [Mana, % Spell damage], medium [% crit, Stealth], heavy [% less damage, −Dodge], how many affixes, weapon % damage, shield % block */

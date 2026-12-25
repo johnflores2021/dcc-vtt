@@ -1,7 +1,7 @@
 /* ---------- v.0578 (GM: "do away with the entire commit step"; "make mobs instant as well"; "nice clean"): ⚔️ the game's own fights ----------
    Runs on the hidden game master (#engine). The table's combat steps (Declare, React, Resolve, Act, Commit), its dice and its Evade choices are switched off here; a fight is state.game.fight:
      { n: round, turn: 'mobs' | 'crew', ids: the Mobs in it, fx: { mob id: { stag, pin, fear, bleed } }, play: rounds left of Call a Play }
-   The Mobs go, one after the other; then every crawler has a turn: one attack, one spare Action and 10 ft of free walking (moving further, 30 ft more, is the spare Action). What one turn leaves on a crawler is t.g.f.
+   The Mobs go, one after the other; then every crawler has a turn: one attack and one spare Action. A move (GAME_MOVE ft) is the spare Action, or the attack given up. What's left of a move that was begun can still be walked (f.step). What one turn leaves on a crawler is t.g.f.
    Who notices whom is still the table's own sight and light rules (0626), only the Stealth roll is the game's: your Stealth − their Awareness, out of 100. A Mob brings the rest of its group along.
    GM.fast skips every pause (tests/run_game.py plays whole runs that way with gBot). */
 const gFight = () => (state.game && state.game.fight) || null, gFx = m => { const F = gFight(); return (F && F.fx[m.id]) || {}; };
@@ -61,7 +61,7 @@ async function gLoop(id) { // the whole fight, turn by turn
 }
 function gCrewTurn() {
   const F = gFight(); F.turn = 'crew'; if (F.play > 0) F.play--;
-  for (const t of gUp()) { const S = gStatsOf(t), f = t.g.f; f.atk = 1; f.spare = 1; f.step = 10; f.moved = 0; f.guard = 0; f.done = 0; for (const k in f.cd) if (f.cd[k] > 0) f.cd[k]--; if (f.hid > 0) f.hid--; if (f.hid === 0) delete f.hid;
+  for (const t of gUp()) { const S = gStatsOf(t), f = t.g.f; f.atk = 1; f.spare = 1; f.step = 0; f.moved = 0; f.guard = 0; f.done = 0; for (const k in f.cd) if (f.cd[k] > 0) f.cd[k]--; if (f.hid > 0) f.hid--; if (f.hid === 0) delete f.hid;
     f.mfl = num(f.mfl) + S.manaBack; const w = Math.floor(f.mfl); f.mfl -= w; if (F.n > 0) t.g.mp = Math.min(S.manaMax, num(t.g.mp) + w); if (S.z('regen') && t.hb < S.hpMax) t.hb = Math.min(S.hpMax, t.hb + S.z('regen')); }
 }
 function gEnd() { // over? (every Mob down; or they've lost you for three rounds, or nobody has got a blow in for six: neither side can get at the other)
@@ -100,7 +100,7 @@ async function gDo(t, m) { // a player's request: { a: 'use' | 'move' | 'end' | 
   const F = gFight(), f = t.g.f; if (GM.striking || t.walking) return;
   if (m.a === 'end') { if (F && F.turn === 'crew' && f) { mutate(() => { f.done = 1; gTurnOver(); }); } return; }
   if (m.a === 'sneak') { if (!F) mutate(() => { if (t.sneak) delete t.sneak; else t.sneak = {}; }); return; }
-  if (m.a === 'move') return gMove(t, Math.round(num(m.x)), Math.round(num(m.y))); if (m.a !== 'use') return;
+  if (m.a === 'move') return gMove(t, Math.round(num(m.x)), Math.round(num(m.y)), m.acts); if (m.a !== 'use') return;
   const id = String(m.ab), q = m.target && tok(m.target), A = Object.hasOwn(GAME_AB, id) && GAME_AB[id]; if (!A) return; const no = gWhy(t, id, q); if (no) { mutate(() => gSay(no, 'no')); return; }
   if (!A.self) { const sneaky = !!(t.sneak || (f && f.hid)); if (id === 'intimidate') { gScare(t, q); } else { const cold = !F; if (cold) { mutate(() => { gJoin([q], `${t.name} strikes first.`, t); t.g.f.opened = 1; }); } await gStrike(t, id, q, { free: cold, sneaky: cold && sneaky }); } }
   else gSelf(t, id); if (gFight()) mutate(gTurnOver);
@@ -115,10 +115,11 @@ function gSelf(t, id) { mutate(() => {
   if (id === 'play') { F.play = 1 + S.z('play') + (r >= 10 ? 1 : 0); floatText(t, 'On me!', '#ffd45e'); gView(30); } if (id === 'taunt') for (const q of gFoes()) if (gDist(t, q) <= 30) F.fx[q.id].taunt = t.id; if (sk) gLearn(t, sk, Math.max(1, gCd(S, id)));
 }); }
 function gTurnOver() { const F = gFight(); if (F && F.turn === 'crew' && gUp().every(t => { const f = t.g.f; return f.done || (!f.atk && !f.spare && f.step < 5); })) F.turn = 'mobs'; }
-function gMove(t, x, y) { // in a fight: 10 ft free, 30 ft more for the spare Action
+function gMove(t, x, y, most = 2) { // in a fight: what's left of the move you're on, then the spare Action's, then the attack's
   const F = gFight(), f = t.g.f; if (!F) return; if (F.turn !== 'crew' || (x === t.x && y === t.y)) return; const p = findPath(t, t, { x, y }); if (!p || state.tokens.some(o => o !== t && !o.dead && o.x === x && o.y === y)) { mutate(() => gSay('No way there.', 'no')); return; }
-  if (p.cost > f.step + (f.spare ? 30 : 0)) { mutate(() => gSay('Too far for this turn.', 'no')); return; }
-  mutate(() => { if (p.cost > f.step) { f.spare = 0; f.step += 30; } f.step -= p.cost; f.moved = 1; for (const q of p.path.slice(1)) { t.x = q.x; t.y = q.y; if (f.hid) continue; const s = walkSeers(t, walkProxy(t, q)); if (s.length) gJoin(s); } gTurnOver(); });
+  if (p.cost > f.step + GAME_MOVE * (num(f.spare) + num(f.atk))) { mutate(() => gSay('Too far for this turn.', 'no')); return; }
+  if (Math.ceil(Math.max(0, p.cost - f.step) / GAME_MOVE) > num(most, 2)) { mutate(() => gSay('Something you can’t see is in the way. That walk is longer than it looks.', 'no')); return; } // never costs more than the outline showed
+  mutate(() => { while (p.cost > f.step) { if (f.spare) f.spare = 0; else f.atk = 0; f.step += GAME_MOVE; } f.step -= p.cost; f.moved = 1; for (const q of p.path.slice(1)) { t.x = q.x; t.y = q.y; if (f.hid) continue; const s = walkSeers(t, walkProxy(t, q)); if (s.length) gJoin(s); } gTurnOver(); });
 }
 /* ----- Mobs ----- */
 async function gMobTurn(m, id) {
@@ -129,9 +130,9 @@ async function gMobTurn(m, id) {
     const reach = (at, a) => gDist(at, t) <= a[3] && losOK(at, t); let a = D.atk.find(q => reach(m, q)); const near = D.atk[0];
     if (!(X.pin > 0) && (!a || (a !== near && near[3] <= 10 && !m.shy)) && !n) { // walk up: the nearest square its best attack reaches from, or as close as it gets
       const from = { x: m.x, y: m.y }, R = findPath(m, m, null, D.move), free = k => { const [x, y] = k.split(',').map(Number); return !state.tokens.some(o => o !== m && !o.dead && x < o.x + num(o.size, 1) && x + num(m.size, 1) > o.x && y < o.y + num(o.size, 1) && y + num(m.size, 1) > o.y); }; let best = null;
-      for (const [k, c] of R) { if (!free(k)) continue; const [x, y] = k.split(',').map(Number), at = { ...m, x, y }, i = D.atk.findIndex(q => reach(at, q)); if (i < 0) continue; const v = i * 100 + c; if (!best || v < best.v) best = { x, y, v }; }
-      if (!best) { let to = null; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const p = findPath(m, m, { x: t.x + i, y: t.y + j }); if (p && (!to || p.cost < to.cost)) to = p; } if (to) for (const q of to.path) if (R.has(CK(q.x, q.y)) && free(CK(q.x, q.y))) best = { x: q.x, y: q.y }; }
-      if (best && (best.x !== from.x || best.y !== from.y)) { mutate(() => { m.x = best.x; m.y = best.y; }); await gWait(120 + 110 * Math.max(Math.abs(best.x - from.x), Math.abs(best.y - from.y))); if (!gOn(id)) return; } a = D.atk.find(q => reach(m, q));
+      for (const [k, c] of R) { if (!free(k)) continue; const [x, y] = k.split(',').map(Number), at = { ...m, x, y }, i = D.atk.findIndex(q => reach(at, q)); if (i < 0) continue; const v = i * 1000 + (i ? gDist(at, t) * 4 : 0) + c; /* too far for its best attack: it closes in while it uses the other one */ if (!best || v < best.v) best = { x, y, v }; }
+      if (!best) { let to = null; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const p = findPath(m, m, { x: t.x + i, y: t.y + j }); if (p && (!to || p.cost < to.cost)) to = p; } const far = findPath(m, m, null, D.move * 2); if (to) for (const q of to.path) if (far.has(CK(q.x, q.y)) && free(CK(q.x, q.y))) best = { x: q.x, y: q.y, two: 1 }; } // nothing in reach after one move: it gives up its attack for a second one
+      if (best && (best.x !== from.x || best.y !== from.y)) { mutate(() => { m.x = best.x; m.y = best.y; }); await gWait(120 + 110 * Math.max(Math.abs(best.x - from.x), Math.abs(best.y - from.y))); if (!gOn(id)) return; } a = best && best.two ? null : D.atk.find(q => reach(m, q));
     }
     if (!a) { mutate(() => { if (!losOK(m, t)) F.lost = num(F.lost) + 1 / Math.max(1, gFoes().length); X.pin = Math.max(0, num(X.pin) - 1); }); return gWait(80); }
     const S = gStatsOf(t), f = t.g.f, far = a[3] > 10; let r = null;
@@ -145,8 +146,8 @@ async function gMobTurn(m, id) {
 async function gBot() {
   for (const t of gUp()) { const F = gFight(); if (!F || F.turn !== 'crew' || t.g.f.done) continue; const S = gStatsOf(t), f = t.g.f, see = () => gFoes().filter(m => losOK(t, m)).sort((a, b) => gDist(t, a) - gDist(t, b) || a.hb - b.hb), can = (id, m) => !gWhy(t, id, m);
     const melee = !S.ranged && S.cls !== 'wizard'; let L = see();
-    if (melee && !L.some(m => gDist(t, m) <= 5)) { const R = findPath(t, t, null, f.step + 30); let b = null; for (const [k, c] of R) { const [x, y] = k.split(',').map(Number); if (state.tokens.some(o => o !== t && !o.dead && o.x === x && o.y === y)) continue; const at = { ...t, x, y }; for (const m of gFoes()) if (gDist(at, m) <= 5 && losOK(at, m)) { if (!b || c < b.c) b = { x, y, c }; } } if (b && b.c <= f.step + (f.spare ? 30 : 0)) gMove(t, b.x, b.y); else { let to = null; for (const m of gFoes()) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = findPath(t, t, { x: m.x + i, y: m.y + j }); if (p && (!to || p.cost < to.cost)) to = p; } if (to) { let go = null; for (const q of to.path) if (R.has(CK(q.x, q.y)) && !state.tokens.some(o => o !== t && !o.dead && o.x === q.x && o.y === q.y)) go = q; if (go && (go.x !== t.x || go.y !== t.y)) gMove(t, go.x, go.y); } } }
-    else if (!melee && L.length) { const near = L[0]; if (gDist(t, near) <= 10 && num(f.step) >= 5) { const R = findPath(t, t, null, f.step); let b = null; for (const [k] of R) { const [x, y] = k.split(',').map(Number); if (state.tokens.some(o => o !== t && !o.dead && o.x === x && o.y === y)) continue; const at = { ...t, x, y }, d = Math.min(...L.map(m => gDist(at, m))); if (losOK(at, near) && (!b || d > b.d)) b = { x, y, d }; } if (b && b.d > gDist(t, near) && (b.x !== t.x || b.y !== t.y)) gMove(t, b.x, b.y); } }
+    if (melee && !L.some(m => gDist(t, m) <= 5)) { const R = findPath(t, t, null, GAME_MOVE * 2), taken = (x, y) => state.tokens.some(o => o !== t && !o.dead && o.x === x && o.y === y); let b = null; for (const [k, c] of R) { if (c > GAME_MOVE) continue; const [x, y] = k.split(',').map(Number); if (taken(x, y)) continue; const at = { ...t, x, y }; for (const m of gFoes()) if (gDist(at, m) <= 5 && losOK(at, m)) { if (!b || c < b.c) b = { x, y, c }; } }
+      if (!b) { let to = null; for (const m of gFoes()) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = findPath(t, t, { x: m.x + i, y: m.y + j }); if (p && (!to || p.cost < to.cost)) to = p; } if (to) for (const q of to.path) if (R.has(CK(q.x, q.y)) && !taken(q.x, q.y)) b = q; } if (b && (b.x !== t.x || b.y !== t.y)) gMove(t, b.x, b.y); if (!gFight() || gFight().id !== F.id) return; }
     L = see(); const big = L.slice().sort((a, b) => b.hb - a.hb)[0], weak = L.slice().sort((a, b) => a.hb - b.hb), use = async (id, m) => { await gDo(t, { a: 'use', ab: id, target: m && m.id }); }; const target = weak.find(m => can('strike', m) || can('clod', m)), beside = L.filter(m => gDist(t, m) <= 5);
     const attack = async () => { if (!num(f.atk) || !gFight()) return; if (big && big.hb > 18 && can('bolt', big)) await use('bolt', big); else if (beside.length > 1 && can('cleave', beside[0])) await use('cleave', beside[0]); else if (L.length > 1 && can('wyvern', target)) await use('wyvern', target); else if (target && can('clod', target) && (S.cls === 'wizard' || !can('strike', target))) await use('clod', target); else if (target && can('strike', target)) await use('strike', target); };
     const low = t.hb <= S.hpMax * .35; if (low && can('potion')) await use('potion'); await attack(); if (!gFight() || gFight().id !== F.id) return; const B = gFoes().filter(m => losOK(t, m)).sort((a, b) => b.hb - a.hb).find(m => gDist(t, m) <= (S.ranged ? 100 : 5));
