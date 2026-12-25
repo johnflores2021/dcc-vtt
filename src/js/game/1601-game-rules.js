@@ -32,7 +32,7 @@ const GAME_AB = {
   play: { use: 'spare', name: 'Call a Play', icon: '📣', skill: 'Call a Play', self: 1, cd: [5, 5, 4, 4], say: '+10% Accuracy and +10% damage for the whole party.' },
   taunt: { use: 'spare', name: 'Taunt', icon: '🤬', skill: 'Taunt', self: 1, cd: [3, 3, 3, 3], party: 1, say: 'Mobs near you go for you instead of the others.' },
   potion: { use: 'spare', name: 'Healing Potion', icon: '🧪', self: 1, say: 'Heals 50 Health.' }, mpotion: { use: 'spare', name: 'Mana Potion', icon: '💧', self: 1, say: 'Fills your Mana.' },
-  guard: { use: 'spare', name: 'Guard', icon: '🙅', self: 1, say: '+10% to Block with a shield, or to Dodge without, until your next turn.' } };
+  guard: { use: 'spare', name: 'Guard', icon: '🙅', self: 1, say: '+10% to Block with a shield, or to Dodge without, until your next turn. Ends your turn if there is nobody left you can attack.' } };
 /* The Mobs: Health, Dodge, Awareness (what your Stealth is up against), Nerve (against Intimidate), ft in one move, and their attacks [name, lowest, highest, reach in ft]. Claude's numbers, from the simulations.
    The first attack that reaches is used. A room is filled from GAME_GROUPS: groups worth about the same to one crawler; one group is picked for each crawler. */
 const GAME_MOBS = {

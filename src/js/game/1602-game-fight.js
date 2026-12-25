@@ -14,10 +14,13 @@ function gCtx(t, m, F = gFight()) { // everything about this moment that changes
   const f = t.g.f || {}, x = F ? F.fx[m.id] || {} : {}, D = gDef(m); return { dodge: D.dodge, hidden: !!(f.hid || t.sneak), weak: x.stag > 0 || x.pin > 0 || x.bleed > 0 || !!(x.at && x.at !== t.id && F && gameCrew().length > 1), low: m.hb < m.hbSlots / 2, dist: gDist(t, m), still: !f.moved, high: !!propUnder(t) && !propUnder(m), play: !!(F && F.play > 0), first: f.first !== 0, blood: f.blood !== 0 }; }
 function gWhy(t, id, m) { // why this can't be used right now ('' = it can)
   const A = GAME_AB[id], F = gFight(), S = gStatsOf(t), f = t.g.f || {}; if (!A || (!['potion', 'mpotion', 'guard'].includes(id) && !S.abs.includes(id))) return 'You don’t know that.'; if (t.dead) return 'You are down.';
-  if (F && F.turn !== 'crew') return 'Wait for your turn.'; if (!F && A.use !== 'atk' && !['heal', 'potion', 'mpotion'].includes(id)) return 'Only in a fight.'; if (F && !num(f[A.use === 'atk' ? 'atk' : 'spare'])) return A.use === 'atk' ? 'You have attacked this turn.' : 'You have used your spare Action.';
+  if (F && F.turn !== 'crew') return 'Wait for your turn.'; if (F && id === 'guard') return f.done ? 'Wait for your turn.' : ''; if (!F && A.use !== 'atk' && !['heal', 'potion', 'mpotion'].includes(id)) return 'Only in a fight.'; if (F && !num(f[A.use === 'atk' ? 'atk' : 'spare'])) return A.use === 'atk' ? 'You have attacked this turn.' : 'You have used your spare Action.';
   if (num((f.cd || {})[id])) return `Ready in ${f.cd[id]} turn${f.cd[id] > 1 ? 's' : ''}.`; if (num(A.mana) > num(t.g.mp) && !(S.z('echo') && num(f.ec) % 4 === 3)) return `Needs ${A.mana} Mana.`; if (/potion$/.test(id) && !gPotion(t, id)) return 'You have none left.';
   if (id === 'bash' && !S.shield) return 'You need a shield.'; if (A.self) return ''; if (!m) return 'Pick a Mob.'; if (m.dead || m.kind !== 'mob') return 'Pick a Mob.'; if (gDist(t, m) > gFar(S, id)) return 'Out of reach.'; return losOK(t, m) ? '' : 'You can’t see it from here.';
 }
+/* v.0589 (GM: "remove the end turn button and have guard end the turn if nothing else can be done"): Guard spends the spare Action and the turn goes on while there's a Mob you can still attack. With nobody in reach it ends the turn.
+   With the spare Action gone it always ends it (giving up the attack still earns the Guard), so there is always a way to finish. */
+const gGuardEnds = t => { const f = t.g.f || {}; return !f.spare || !f.atk || !gStatsOf(t).abs.some(a => GAME_AB[a].use === 'atk' && gFoes().some(m => !gWhy(t, a, m))); };
 const gPotion = (t, id) => t.inventory.find(i => i.gk === id && num(i.qty, 1) > 0);
 if (GAME === 'engine') {
   startCombat = function () {}; // nothing starts the table's kind of fight
@@ -101,7 +104,6 @@ async function gStrike(t, id, m, o = {}) { // the attack itself: shown first, fe
 }
 async function gDo(t, m) { // a player's request: { a: 'use' | 'move' | 'end' | 'sneak', ab, target, x, y }
   const F = gFight(), f = t.g.f; if (GM.striking || t.walking) return;
-  if (m.a === 'end') { if (F && F.turn === 'crew' && f) { mutate(() => { f.done = 1; gTurnOver(); }); } return; }
   if (m.a === 'sneak') { if (!F && gStatsOf(t).sneaks) mutate(() => { t.g.quiet = !t.sneak; if (t.sneak) delete t.sneak; else t.sneak = {}; }); return; }
   if (m.a === 'move') return gMove(t, Math.round(num(m.x)), Math.round(num(m.y)), m.acts); if (m.a !== 'use') return;
   const id = String(m.ab), q = m.target && tok(m.target), A = Object.hasOwn(GAME_AB, id) && GAME_AB[id]; if (!A) return; if (!A.self && !GM.fast && num(GM.walkT) > Date.now()) { await gWalked(); if (F && !gFight()) return; } const no = gWhy(t, id, q); if (no) { mutate(() => gSay(no, 'no')); return; }
@@ -111,9 +113,10 @@ async function gDo(t, m) { // a player's request: { a: 'use' | 'move' | 'end' | 
 function gScare(t, q) { mutate(() => { const S = gStatsOf(t), f = t.g.f, X = gFight().fx[q.id], p = gScareOdds(S, gDef(q)); f.spare = 0; f.cd.intimidate = gCd(S, 'intimidate'); gLearn(t, 'Intimidate', 4); if (Math.random() * 100 < p) { X.fear = 3; floatText(q, 'Scared', '#e0b0ff'); } else floatText(q, 'Unmoved', '#b9c0cc'); }); }
 const gScareOdds = (S, D) => Math.max(5, Math.min(100, 98 + 2 * S.rk('Intimidate') + S.z('scare') - D.nerve));
 function gSelf(t, id) { mutate(() => {
+  if (id === 'guard' && gFight()) { const f = t.g.f, ends = gGuardEnds(t); if (f.spare || f.atk) { f.guard = 10 + gStatsOf(t).z('guard'); floatText(t, 'Guard', '#8fd0ff'); } f.spare = 0; if (ends) { f.atk = 0; f.done = 1; } return; }
   const S = gStatsOf(t), A = GAME_AB[id], f = t.g.f || {}, F = gFight(), sk = A.skill, r = Math.max(1, S.rk(sk)); if (F) { f.spare = 0; if (A.cd) f.cd[id] = gCd(S, id); } if (A.spell) { if (F && S.z('echo') && num(f.ec) % 4 === 3) gSay('🔁 Echo: that Spell was free.'); else t.g.mp -= num(A.mana); f.ec = num(f.ec) + 1; }
   if (id === 'potion' || id === 'mpotion') { const i = gPotion(t, id); i.qty = num(i.qty, 1) - 1; if (i.qty <= 0) t.inventory = t.inventory.filter(q => q !== i); if (id === 'potion') { gHeal(t, 50); pushVfx(t, t, { type: 'heal' }); } else { t.g.mp = S.manaMax; pushVfx(t, t, { type: 'aura', color: '#5aa8ff' }); } }
-  if (id === 'guard') { f.guard = 10 + S.z('guard'); floatText(t, 'Guard', '#8fd0ff'); } if (id === 'heal') { gHeal(t, Math.round(gAt(r, A.heal))); pushVfx(t, t, { type: 'heal' }); } if (id === 'ward') { f.soak = Math.max(num(f.soak), Math.round(gAt(r, A.soak)) + S.z('soak')); pushVfx(t, t, { type: 'shield', color: '#5aa8ff' }); }
+  if (id === 'heal') { gHeal(t, Math.round(gAt(r, A.heal))); pushVfx(t, t, { type: 'heal' }); } if (id === 'ward') { f.soak = Math.max(num(f.soak), Math.round(gAt(r, A.soak)) + S.z('soak')); pushVfx(t, t, { type: 'shield', color: '#5aa8ff' }); }
   if (id === 'vanish') { const eye = Math.max(0, ...gFoes().map(q => gDef(q).eye)), ok = Math.random() * 100 < S.stealthP - eye; pushVfx(t, t, { type: 'teleport' }); if (ok) f.hid = 2; floatText(t, ok ? 'Hidden' : 'Seen', ok ? '#b9a5ff' : '#b9c0cc'); }
   if (id === 'play') { F.play = 1 + S.z('play') + (r >= 10 ? 1 : 0); floatText(t, 'On me!', '#ffd45e'); gView(30); } if (id === 'taunt') for (const q of gFoes()) if (gDist(t, q) <= 30) F.fx[q.id].taunt = t.id; if (sk) gLearn(t, sk, Math.max(1, gCd(S, id)));
 }); }
