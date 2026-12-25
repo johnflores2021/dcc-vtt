@@ -16,12 +16,12 @@ const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and wher
   { npc: 'shop', name: 'Pinch', at: [0.72, 0.3], figure: { sex: 'female', head: 3, skin: 3, hair: 4, beard: 0, hc: 0, top: 3, tc: 0, bottom: 2, bc: 0, shoes: 3 } },
   { npc: 'quest', name: 'Old Greta', at: [0.5, 0.72], figure: { sex: 'female', head: 4, skin: 1, hair: 3, beard: 0, hc: 6, top: 2, tc: 8, bottom: 1, bc: 0, shoes: 1 } } ];
 /* v.0578 (GM: "change Fame to Favorites … more viewers equal more favs which gets you more perma unlocks"; "roguelite mechanics for each class … own list of upgrades"): what stays between runs, in this browser.
-   Every class has its own Favorites, tree and records. A run pays 1 Favorite for every 10 viewers, to the class that earned them. Fame from before (with what its old upgrades cost paid back) is `pool`: any class can spend it. */
+   Every class has its own Favorites, tree and records. A run pays Favorites to the class that earned them (how many: gFavs, 1601). Fame from before (with what its old upgrades cost paid back) is `pool`: any class can spend it. */
 const GAME_OLD_COST = { health: 60, potion: 40, gold: 30, box: 80, armor: 80 }, gameSave = m => { try { localStorage.setItem('meta', JSON.stringify(m)); } catch (e) {} };
 const gameMeta = () => { let m = null; try { m = JSON.parse(localStorage.getItem('meta') || 'null'); } catch (e) {}
   if (!m) m = { v: 3 }; else if (num(m.v) < 3) { let pool = num(m.fame), n = 0, dbl = 0; for (const k in GAME_OLD_COST) { const l = num((m.perks || {})[k]); if (num(m.v) < 2) pool += GAME_OLD_COST[k] * l * (l + 1) / 2; else { const two = k === 'box' || k === 'armor' ? 2 : 1; n += l * two; if (two > 1) dbl += 50 * l; } } pool += 25 * n * (n + 1) - dbl; m = { v: 3, pool, runs: num(m.runs), best: num(m.best) }; }
   m = { pool: 0, runs: 0, best: 0, cls: {}, ...m }; for (const k in GAME_CLASSES) m.cls[k] = { fav: 0, runs: 0, best: 0, boss: 0, ...(m.cls[k] || {}), tree: { ...((m.cls[k] || {}).tree || {}) } }; return m; };
-const gameDeep = g => num(g.lap) * 3 + num(g.area), gameFavs = g => Math.floor(num(g.views) / 10);
+const gameDeep = g => num(g.lap) * 3 + num(g.area), gameFavs = g => gFavs(num(g.hype, num(g.views)));
 function gameNode(cls, k) { // buy one level of a node; the class's own Favorites go first, then the shared pool. Returns false if it can't be
   const m = gameMeta(), c = Object.hasOwn(GAME_CLASSES, cls) && m.cls[cls]; if (!c || !Object.hasOwn(GAME_NODES, k) || gFull(c.tree, k) || !gOpen(c.tree, k)) return false; const p = gNodePrice(c.tree, k); if (c.fav + m.pool < p) return false; const own = Math.min(c.fav, p); c.fav -= own; m.pool -= p - own; c.tree[k] = gLv(c.tree, k) + 1; gameSave(m); return true; }
 function gameUnspend(cls) { const m = gameMeta(), c = Object.hasOwn(GAME_CLASSES, cls) && m.cls[cls]; if (!c) return; c.fav += gSpent(c.tree); c.tree = {}; gameSave(m); } // free, as often as wanted (GM)

@@ -30,7 +30,7 @@ if (GAME === 'engine') {
 }
 /* v.0581 (GM: "lets make rogue sneaking by default"): out of a fight a Rogue sneaks unless told not to; whoever learned it from the tree starts upright. The choice (t.g.quiet) is kept for the run. Nobody sneaks about in a saferoom. */
 const gSneak = t => { delete t.sneak; if (!t.dead && gStatsOf(t).sneaks && (t.g.quiet == null ? t.g.cls === 'rogue' : t.g.quiet) && state.game.kind !== 'safe') t.sneak = {}; };
-const gSay = (text, k = '') => { const g = state.game; (g.news = (g.news || []).slice(-7)).push({ id: uid(), text, k }); log(text); }, gView = n => { const g = state.game; g.views = num(g.views) + Math.round(n * (1 + avgOf(gameCrew().map(t => gStatsOf(t).z('views'))) / 100)); }, avgOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const gSay = (text, k = '') => { const g = state.game; (g.news = (g.news || []).slice(-7)).push({ id: uid(), text, k }); log(text); }, gView = n => { const g = state.game, h0 = num(g.hype, num(g.views)), h = g.hype = h0 + Math.round(n * (1 + avgOf(gameCrew().map(t => gStatsOf(t).z('views'))) / 100)); g.views = num(g.views) + Math.max(1, Math.round((gCrowd(h) - gCrowd(h0)) * (0.75 + Math.random() * 0.5))); }, avgOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 const gWait = ms => GM.fast ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
 function gHurt(t, n) { // Health lost by anybody
   if (t.dead) return; t.hb = Math.max(0, t.hb - n); if (t.kind !== 'crawler') { if (t.hb <= 0) t.dead = true; return; } const S = gStatsOf(t), f = t.g.f || {}, F = gFight(); f.hurt = 1;
