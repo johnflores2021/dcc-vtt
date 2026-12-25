@@ -19,5 +19,6 @@ scenario('Dungeon Diver', 'The upgrade tree', 'Seven points cost 1,400 Favorites
 });
 scenario('Dungeon Diver', 'Moving in a fight', 'v.0579: a move is 15 ft. A turn is an attack and a move, or two moves; no free steps. Mobs move about as far.', async T => {
   const sn = (c, t = {}) => gStats(gHero(c, t)).sneaks; T.check('only the Rogue sneaks from the start; one point in Stealth teaches anybody', sn('rogue') && !sn('fighter') && !sn('ranger') && !sn('wizard') && sn('ranger', { 'stealth.root': 1 }));
+  const all = [...new Set(Object.keys(GAME_CLASSES).flatMap(c => Object.keys(gHero(c, { 'healing.root': 1, 'magic.root': 1, 'charm.a': 1, 'charm.b': 1, 'charm.c': 1, 'charm.d': 1 }).sk)))], mute = all.filter(n => !gSkillSay(n)); T.check(`every Skill says what it does (${all.length})`, !mute.length, mute.join());
   T.check('a move is 15 ft, two are 30', GAME_MOVE === 15); T.check('no Mob walks more than 15 ft in one move, the Boss 20', Object.values(GAME_MOBS).every(m => m.move <= (m.boss ? 20 : 15) && m.move >= 10), Object.entries(GAME_MOBS).map(([k, m]) => `${k} ${m.move}`).join(', '));
 });

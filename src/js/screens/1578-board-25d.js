@@ -364,6 +364,7 @@ function v25Walls() {
   for (const w of state.walls || []) {
     const k = w[4], dx = num(w[2]) - num(w[0]), dz = num(w[3]) - num(w[1]), len = Math.hypot(dx, dz); if (len < 0.01) continue;
     let h = 0, th = 0.2, mat = wallMat;
+    if (GAME && (k === 'door' || k === 'open')) { if (!doorBroken(w)) gameDoorLeaves(w, grp, doorMats); continue; } // v.0588: the game's doors are wall-high and swing (1611)
     if (k === 'door') { if (doorBroken(w)) continue; h = 0.92; th = 0.12; mat = doorMats(len); if (V25.hasRock) { const l = v25Lintel(w, len); l.userData.door = w; grp.add(l); } } // v.0501: doors keep their height; stone above (v.0504: both clickable, 1579)
     else if (k === 'wall') { if (V25.hasRock) continue; h = V25_H; }
     else if (k === 'window') { if (V25.hasRock) continue; h = 0.4; }
@@ -383,7 +384,7 @@ function v25Walls() {
    as with the other door art). Look only: what a door is (wooden, iron) and how sturdy it is doesn't change here. */
 function v25DoorMats() {
   const T = V25.T, cache = {}, u = n => 'assets/tiles/stone/door3d_' + n + '.webp';
-  const mk = (url, rep) => { const t = v25Tex(url, rep); return v25Bump(url, rep, 0.9)(v25Vis(new T.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: 0.85 }), { cut: 'obj', cap: 'back' })); }; // v.0501: relief, cutaway
+  const mk = (url, rep) => { const t = v25Tex(url, rep); return v25Bump(url, rep, 0.9)(v25Vis(new T.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: 0.85 }), { cut: 'obj', cap: 'back', front: !!GAME })); }; // v.0501: relief, cutaway; v.0588: the game's doors carry aFront (1611)
   return len => { // BoxGeometry sides in order: +x end, -x end, top, bottom, front (+z), back (-z)
     const n = Math.max(1, Math.round(len)); if (cache[n]) return cache[n];
     const top = mk(u('top'), [n, 1]);
