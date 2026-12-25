@@ -142,7 +142,7 @@ function v25BodyPose(o, p, dt) { // facing, walking, breathing
   gearPose(J, H, s, w, br * i);
   J.spine.rotation.set(0.03 * w + br * 0.008 * i, s * 0.08 * w, Math.sin(t * 0.6) * 0.012 * i); J.head.rotation.set(-0.02 * w - br * 0.006 * i, Math.sin(t * 0.37) * 0.1 * i - s * 0.06 * w, 0);
   J.hips.position.y = J.hips.userData.y + Math.abs(Math.cos(b.step)) * 0.012 * w - 0.008 * w + br * 0.0015 * i;
-  bodyCrouch(b, o.low ? 1 : 0, s, w, dt);
+  bodyCrouch(b, o.low ? 1 : 0, s, w, dt); if (b.swing) bodySwing(b);
   let kx = 0.25, ky = 0.9, kz = 0.45; for (const [e, f] of o.lit || []) { const q = f * e.l.intensity / 3.2 * 1.6, L = Math.hypot(num(e.src.x) - p.x, num(e.src.y) - p.z) || 1; kx += (num(e.src.x) - p.x) / L * q; kz += (num(e.src.y) - p.z) / L * q; ky += 0.35 * q; } b.uKey.value.set(kx, ky, kz);
 }
 
@@ -154,6 +154,20 @@ function bodyCrouch(b, to, s, w, dt) {
   const mix = (x, y, k) => x + (y - x) * k, lift = q => Math.max(0, Math.sin(b.step + 2.2 + q)) * 0.55, B = 0.185, need = [];
   for (const [k, kneel, sg, q] of [['L', [-1.5, 1.5], -1, 0], ['R', [0.12, 1.62], 1, Math.PI]]) { const th = J['leg' + k].rotation, sh = J['shin' + k].rotation; th.x = mix(th.x, mix(kneel[0], -0.8 + sg * s * 0.42, w), c); sh.x = mix(sh.x, mix(kneel[1], 1.3 + lift(q), w), c); const f = Math.cos(th.x + sh.x); need.push(B * Math.cos(th.x) + B * f + 0.04 * Math.max(0, f), B * Math.cos(th.x) + 0.04); }
   J.hips.position.y -= (0.41 - Math.max(...need)) * c; J.spine.rotation.x += 0.36 * c; J.head.rotation.x -= 0.28 * c; J.armL.rotation.x -= 0.2 * c; J.armR.rotation.x -= 0.2 * c;
+}
+
+/* ---------- v.0590 (GM: "add a swing animation for the sword and a double swing for the dagger") ----------
+   Laid over the figure's pose like the crouch. A swing is a list of cuts, one hand each: { hand, at (ms it starts), hit (ms the blade lands), end, twist (how far the body turns into it) }. In a cut the forearm goes up with the blade
+   back over the shoulder, comes down through the target, follows through across the body and settles. A new weapon is one more line. The game says when (b.swing = { k, t }, 1610); the table app doesn't. Look only. */
+const BODY_SWINGS = { sword: [{ hand: 'R', at: 0, hit: 260, end: 700, twist: .55 }], wide: [{ hand: 'R', at: 0, hit: 260, end: 760, twist: 1.05 }], daggers: [{ hand: 'R', at: 0, hit: 240, end: 560, twist: .5 }, { hand: 'L', at: 210, hit: 470, end: 820, twist: .5 }] };
+const BODY_CUT = { up: [-2.2, .25, -.9, 1.2], hit: [-.85, -.12, -.25, 2.45], past: [-.45, -.5, -.35, 2.3] }; // upper arm forward and out, elbow, wrist
+function bodySwing(b) {
+  const L = BODY_SWINGS[b.swing.k], ms = performance.now() - b.swing.t; if (!L || ms > Math.max(...L.map(c => c.end))) { b.swing = null; V25.dirty = true; return; } V25.dirty = true; let turn = 0, lean = 0;
+  for (const c of L) { if (ms < c.at || ms > c.end) continue; const J = b.bones, sg = c.hand === 'R' ? 1 : -1, len = c.hit - c.at, a = J['arm' + c.hand].rotation, f = J['fore' + c.hand].rotation, h = J['hand' + c.hand].rotation;
+    const t1 = c.at + len * .5, t3 = c.hit + 110, q = (from, to) => Math.max(0, Math.min(1, (ms - from) / (to - from))), soft = k => k * k * (3 - 2 * k), mix = (A, B, k) => A.map((v, i) => v + (B[i] - v) * k), rest = [a.x, sg * a.z, f.x, h.x];
+    let p, body; if (ms < t1) { const k = soft(q(c.at, t1)); p = mix(rest, BODY_CUT.up, k); body = k; } else if (ms < c.hit) { const k = q(t1, c.hit) ** 1.6; p = mix(BODY_CUT.up, BODY_CUT.hit, k); body = 1 - 1.7 * k; } else if (ms < t3) { const k = q(c.hit, t3); p = mix(BODY_CUT.hit, BODY_CUT.past, k); body = -.7 - .3 * k; } else { const k = soft(q(t3, c.end)); p = mix(BODY_CUT.past, rest, k); body = -(1 - k); }
+    a.set(p[0], 0, sg * p[1]); f.x = p[2]; h.x = p[3]; turn -= sg * body * c.twist; lean += Math.max(0, -body) * .16; }
+  b.bones.spine.rotation.y += turn; b.bones.spine.rotation.x += lean; b.bones.head.rotation.y -= turn * .8; // the eyes stay on the target
 }
 
 /* ---------- v.0552: choosing a made-up figure ----------

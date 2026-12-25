@@ -77,6 +77,9 @@ function gameFrame(now) { // every 3D frame: the camera stays with your crawler,
   const O = GP.off || (GP.off = { x: 0, z: 0 }); O.x += (ox - O.x) * 0.06; O.z += (oz - O.z) * 0.06; if (Math.hypot(ox - O.x, oz - O.z) < 0.01) { O.x = ox; O.z = oz; }
   const dx = p.x + O.x - GP.cam.x, dz = p.z + O.z - GP.cam.z; if (dx || dz) { T.x += dx; T.z += dz; C.x += dx; C.z += dz; GP.cam.x += dx; GP.cam.z += dz; V25.dirty = true; }
   for (const [id, q] of V25.toks) if (q.body) { const w = tok(id); q.low = !!w && !w.dead && !!(w.sneak || (w.g && w.g.f && w.g.f.hid)); } // hidden crawlers stay low (1594)
+  for (const t of gameCrew()) { // v.0590: turn to whoever is being attacked, and swing
+    const w = t.g && t.g.sw, q = w && V25.toks.get(t.id); if (!q) continue; const S = GP.swings || (GP.swings = new Map()), k = S.get(t.id); if (!k || k.id !== w.id) { S.set(t.id, { id: w.id, t: now }); if (q.body && BODY_SWINGS[w.k] && !matchMedia('(prefers-reduced-motion: reduce)').matches) q.body.swing = { k: w.k, t: performance.now() }; V25.dirty = true; }
+    if (now - S.get(t.id).t < 500) q.face = Math.atan2(w.y - q.g.position.z, w.x - q.g.position.x); }
   gameStep(now); gameThings(now); gameBars(); gameRing(now); gameDoorSwing(now);
 }
 const gameAt = t => { const d = { n: [0, -1, 0], s: [0, 1, Math.PI], w: [-1, 0, Math.PI / 2], e: [1, 0, -Math.PI / 2] }[t.wall]; return d ? { x: t.x + .5 + d[0] * .44, z: t.y + .5 + d[1] * .44, r: d[2] } : { x: t.x + .5, z: t.y + .5, r: 0 }; }; // v.0586: an exit stands in its wall, facing the room
