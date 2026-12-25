@@ -814,6 +814,8 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
 - **Props are solid (v.0570, GM), game only (`map/1597-solid-props.js`):** they block everybody, except low ones (`PROP_STAND`), which can be climbed and give +10% Accuracy against anybody lower. A new prop is solid unless listed there. `gameClear()` takes away whatever blocks the only way to something.
 - **Pinned by the GM (don't build yet):** later classes and how they unlock: Sorcerer (Wizard 3 points), Duelist (Fighter 3 + Rogue 3), Monk (Fighter 3 + Ranger 3), Cleric (Fighter 3 + Wizard 3), Paladin (Fighter 5 + Cleric 3), Warlock (Rogue 5 + Sorcerer 3; keeps a dagger), and odd end-game ones; no characters from the books.
   Skills to Rank 20; achievements; clean animations for everything; more armor variety and looks (late polish); more Spells; a use for the shelved Skills; saving outside the browser; more floors and biomes; the rest of the UI rework.
+  **Bigger talent trees (GM, Dec 2026):** the GM plans to expand the trees a lot further. Pinned for Fortune: a talent that adds more items to the shop with each point, and a one-point talent that lets you reroll the shop's stock for gold.
+  Every tile on the star is taken today (`GAME_SPOTS`), so new talents need new spots or new art first.
 - 🐞 in the game copies a report to pass on (v.0578): the table's version sent it to the hidden game master, where nobody would see it.
 - Test it with `python tests/run_game.py PART` (section 1, step 4).
 
