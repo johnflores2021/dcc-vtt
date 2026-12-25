@@ -7,6 +7,7 @@
 const gFight = () => (state.game && state.game.fight) || null, gFx = m => { const F = gFight(); return (F && F.fx[m.id]) || {}; };
 const gGear = t => { const e = t.equip || {}; return equippedItems(t).map(i => { const m = { ...(i.gm || {}) }; if (i.id === e.handL && i.skill) delete m.wdmg; return m; }); }; // a second weapon gives its extras, not its damage
 const gShieldUp = t => { const e = t.equip || {}, i = e.handL && e.handL !== '2H' && itemOf(t, e.handL); return !!(i && i.shield); };
+const gOff = t => { const e = t.equip || {}; return !!(e.handL && e.handL !== '2H'); }; // something in the other hand
 const gStatsOf = t => gStats(t.g, gGear(t), gShieldUp(t));
 const gDist = (a, b) => 5 * Math.max(0, a.x - (b.x + num(b.size, 1) - 1), b.x - (a.x + num(a.size, 1) - 1), a.y - (b.y + num(b.size, 1) - 1), b.y - (a.y + num(a.size, 1) - 1));
 const gLap = () => num((state.game || {}).lap), gDef = m => gMobDef(m.name, gLap(), gameCrew().length), gUp = () => gameCrew().filter(t => !t.dead), gFoes = () => { const F = gFight(); return F ? F.ids.map(tok).filter(m => m && !m.dead) : []; };
@@ -93,12 +94,12 @@ async function gStrike(t, id, m, o = {}) { // the attack itself: shown first, fe
       const stab = gOdds(S, id, gCtx(t, m)).stab; let L = [m]; const many = A.many ? gStep(S.rk(A.skill), A.many) : 1;
       if (many > 1) { const line = q => { const ax = m.x - t.x, ay = m.y - t.y, l = Math.hypot(ax, ay) || 1, bx = q.x - t.x, by = q.y - t.y; return (ax * bx + ay * by) > 0 && Math.abs(ax * by - ay * bx) / l <= 1.6; }; L = [m, ...gFoes().filter(q => q !== m && losOK(t, q) && (A.line ? line(q) : gDist(t, q) <= 5)).sort((a, b) => gDist(t, a) - gDist(t, b))].slice(0, many); }
       for (const q of L) { const h = gSwing(t, id, q); hit.push(h); pushVfx(t, q, { ...gVfx(t, id, q), miss: !h.ok }); }
-      gFace(t, m, A.spell || S.ranged || A.stag ? '' : (gSwingOf(S.weapon) || {})[id === 'cleave' ? 'wide' : 'k']);
+      gFace(t, m, A.spell || S.ranged || A.stag ? '' : (gSwingOf(S.weapon, gOff(t)) || {})[id === 'cleave' ? 'wide' : 'k']);
       if (id === 'strike' && f && !o.again) { const far = S.ranged, h = hit[0]; if (!far && S.z('flurry') && (f.n3 = num(f.n3) + 1) % 3 === 0) hit.push({ ...gSwing(t, id, m, .5), more: '⚔️ Flurry' }); if (far && S.z('twin') && (f.n4 = num(f.n4) + 1) % 4 === 0) { hit.push({ ...gSwing(t, id, m), more: '🏹 Double Shot' }); } }
       const arc = id === 'bolt' && hit[0].ok ? gStep(S.rk('Lightning Bolt'), A.arc) : 0; if (arc) for (const q of gFoes()) if (q !== m && gDist(q, m) <= 15 && losOK(m, q)) { pushVfx(m, q, { name: 'Lightning Bolt' }); hit.push({ id: q.id, ok: true, n: Math.max(1, Math.round((hit[0].O.lo + hit[0].O.hi) / 2 * arc)), O: hit[0].O }); }
       if (sk) gLearn(t, sk, Math.max(1, gCd(S, id))); if (stab) gLearn(t, 'Backstab', 2); if (S.cls === 'ranger' && !A.spell && f && !f.moved) gLearn(t, 'Aiming'); if (f && f.hid) delete f.hid; delete t.sneak;
     });
-    const sw = !A.spell && !S.ranged && id === 'strike' && gSwingOf(S.weapon); if (sw && sw.two && hit[0].ok) { await gWait(sw.two); mutate(() => pushVfx(t, m, gVfx(t, id, m))); await gWait(sw.ms - sw.two); } /* the second dagger cuts too; the damage lands with it */ else await gWait(A.spell ? 620 : S.ranged ? 480 : sw ? sw.ms : 300);
+    const sw = !A.spell && !S.ranged && id === 'strike' && gSwingOf(S.weapon, gOff(t)); if (sw && sw.two && hit[0].ok) { await gWait(sw.two); mutate(() => pushVfx(t, m, gVfx(t, id, m))); await gWait(sw.ms - sw.two); } /* the second dagger cuts too; the damage lands with it */ else await gWait(A.spell ? 620 : S.ranged ? 480 : sw ? sw.ms : 300);
     mutate(() => { for (const h of hit) { const q = tok(h.id); if (!q || q.dead) continue; const X = gFight() ? gFight().fx[q.id] || (gFight().fx[q.id] = {}) : {}; if (h.fav) gSay('★ AI Favor turns a miss into a hit.'); if (h.more) gSay(h.more + '!');
       if (!h.ok) { floatText(q, 'Miss', '#b9c0cc'); log(`${t.name}: ${h.O.name} misses ${q.name} (${h.O.hit}%).`); continue; } gHurt(q, h.n); floatText(q, h.crit ? `CRIT ${h.n}` : `−${h.n}`, h.crit ? '#ffd45e' : '#fff3d8'); log(`${t.name}: ${h.O.name} hits ${q.name} for ${h.n}${h.crit ? ', a Critical Hit' : ''} (${h.O.hit}%).`);
       if (h.crit) { gView(S.z('cheer') ? 100 : 50); if (S.z('bleed') && !S.ranged && !A.spell) X.bleed = 3; } if (A.stag) { X.stag = 1; if (h.crit && S.rk('Shield Bash') >= 10) { X.stag = 2; } } if (A.pin) X.pin = gDef(q).boss ? 1 : A.pin; /* a Boss tears loose after a turn */
@@ -145,9 +146,9 @@ async function gMobTurn(m, id) {
     }
     if (!a) { mutate(() => { if (!losOK(m, t)) F.lost = num(F.lost) + 1 / Math.max(1, gFoes().length); X.pin = Math.max(0, num(X.pin) - 1); }); return gWait(80); }
     const S = gStatsOf(t), f = t.g.f, far = a[3] > 10; let r = null;
-    mutate(() => { F.lost = 0; F.blow = F.n; X.at = t.id; r = gDefend(S, gRoll(a[1], a[2]) * half, { acc: D.acc, guard: num(f.guard), low: t.hb < t.hbSlots / 2, fear: X.fear > 0, pin: X.pin > 0, far }); pushVfx(m, t, { name: a[0], range: a[3], miss: r.how === 'dodge' }); }); await gWait(far ? 520 : 330); if (!gOn(id)) return;
+    mutate(() => { F.lost = 0; F.blow = F.n; X.at = t.id; r = gDefend(S, gRoll(a[1], a[2]) * half, { acc: D.acc, guard: num(f.guard), low: t.hb < t.hbSlots / 2, fear: X.fear > 0, pin: X.pin > 0, far }); pushVfx(m, t, { name: a[0], range: a[3], miss: !r.n }); }); await gWait(far ? 520 : 330); if (!gOn(id)) return;
     mutate(() => { gLearn(t, 'Dodge'); if (S.shield) gLearn(t, 'Shield Block'); const s = Math.min(num(f.soak), r.n), n2 = r.n - s; f.soak = num(f.soak) - s; if (X.fear > 0) X.fear--; if (X.pin > 0) X.pin--; X.taunt = 0;
-      floatText(t, r.how === 'dodge' ? 'Dodged' : `${r.how === 'block' ? 'Blocked ' : ''}${n2 ? '−' + n2 : 'Absorbed'}`, r.how === 'dodge' ? '#8fd0ff' : '#ff6b5a'); log(`${m.name}: ${a[0]} ${r.how === 'dodge' ? 'misses' : `hits for ${n2}`}${r.how === 'block' ? ' (blocked)' : ''}.`); if (n2) gHurt(t, n2); if (n2 && S.z('thorns') && !far) { gHurt(m, 5); floatText(m, '−5', '#e0523c'); if (m.dead) gView(100); } });
+      floatText(t, !r.n ? r.how === 'parry' ? 'Parried' : 'Dodged' : `${r.how === 'block' ? 'Blocked ' : ''}${n2 ? '−' + n2 : 'Absorbed'}`, !r.n ? '#8fd0ff' : '#ff6b5a'); log(`${m.name}: ${a[0]} ${!r.n ? r.how === 'parry' ? 'is parried' : 'misses' : `hits for ${n2}`}${r.how === 'block' ? ' (blocked)' : ''}.`); if (n2) gHurt(t, n2); if (n2 && S.z('thorns') && !far) { gHurt(m, 5); floatText(m, '−5', '#e0523c'); if (m.dead) gView(100); } });
     await gWait(far ? 260 : 220); if (t.dead && !gUp().length) return; if (m.dead) return;
   }
 }
