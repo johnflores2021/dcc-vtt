@@ -1,0 +1,16 @@
+/* ---------- v.0594 (GM: "add a minimap at the top right that just shows a wireframe outline of the area and detected mobs appear as red dots") ----------
+   Thin lines where the walls are, only along ground a crawler has seen (information rule: unexplored rooms don't show). Red dots are the Mobs this screen has been told about, which is the ones in sight; blue is the party, yours the brighter one.
+   The whole area fits and it's always the same way up. Redrawn only when something on it changed. */
+function gameMiniDraw() {
+  const cv = $('#gameMini'); if (!cv) return; const live = gameLive() && GP.view === 'play' && state.game.status === 'play', me = live && dkMe(); if (!me) { cv.hidden = true; return; } cv.hidden = false;
+  const cols = num(state.map.cols), rows = num(state.map.rows), ex = (state.fog || {}).explored || [], all = !(state.fog || {}).on, dots = state.tokens.filter(t => !t.dead && t.x != null && (t.kind === 'crawler' || t.kind === 'mob')).map(t => [t.x + num(t.size, 1) / 2, t.y + num(t.size, 1) / 2, t.kind === 'mob' ? (gDef(t).boss ? 'boss' : 'mob') : t.id === me.id ? 'me' : 'pal']);
+  const key = [state.game.run, state.game.lap, state.game.area, ex.length, all, v25WallsKey(), dots.join(';')].join('|'); if (key === GP.miniK || !cols || !rows) return; GP.miniK = key;
+  const seen = new Set(ex); if (!all) try { litCells().forEach(k => seen.add(k)); } catch (e) {}
+  const S = 2, W = 190, k = Math.min(W / cols, 170 / rows), w = Math.round(cols * k), h = Math.round(rows * k), P = 7; cv.width = (w + 2 * P) * S; cv.height = (h + 2 * P) * S; cv.style.width = w + 2 * P + 'px'; cv.style.height = h + 2 * P + 'px';
+  const g = cv.getContext('2d'); g.setTransform(S, 0, 0, S, P * S, P * S); g.lineCap = 'round'; const on = (x, y) => all || seen.has(CK(x, y)), line = (col, wide, f) => { g.strokeStyle = col; g.lineWidth = wide; g.beginPath(); f(); g.stroke(); };
+  const walls = kinds => () => { for (const q of state.walls || []) { if (!kinds.includes(q[4])) continue; let [ax, ay, bx, by] = q.map(num); if (bx < ax || by < ay) [ax, ay, bx, by] = [bx, by, ax, ay]; const v = Math.abs(bx - ax) < .01, n = Math.max(1, Math.round(v ? by - ay : bx - ax)); // square by square, so a long wall only shows as far as it's been seen
+    for (let i = 0; i < n; i++) { const x = v ? ax : ax + i, y = v ? ay + i : ay, a = Math.round(x), b = Math.round(y); if (!(v ? on(a - 1, b) || on(a, b) : on(a, b - 1) || on(a, b))) continue; g.moveTo(x * k, y * k); g.lineTo((v ? x : x + 1) * k, (v ? y + 1 : y) * k); } } };
+  line('#cfc4ad', 1.4, walls(['wall', 'window'])); line('#c98a4a', 2, walls(['door'])); // a shut door in wood brown
+  for (const kind of ['pal', 'mob', 'boss', 'me']) for (const [x, y, q] of dots) { if (q !== kind) continue; g.fillStyle = q === 'me' ? '#7cc8ff' : q === 'pal' ? '#3f7fd6' : '#ff3b30'; g.strokeStyle = '#000'; g.lineWidth = 1; g.beginPath(); g.arc(x * k, y * k, q === 'boss' ? 5 : 3.2, 0, 7); g.fill(); g.stroke(); }
+}
+if (GAME === 'play') { const c = document.createElement('canvas'); c.id = 'gameMini'; c.hidden = true; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Minimap'); $('#gameUI').insertBefore(c, $('#gamePage')); gameHud = (orig => function () { orig.apply(this, arguments); try { gameMiniDraw(); } catch (e) { console.warn('game minimap', e); } })(gameHud); }

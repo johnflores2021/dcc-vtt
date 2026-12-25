@@ -107,8 +107,13 @@ function gameGear(kind, slot, tier = 0, plain = false) { // kind: light / medium
   const T = GAME_TIERS[tier], pk = a => a[Math.floor(Math.random() * a.length)], wt = GAME_LOOK[kind], c = plain || !wt ? 0 : pk([0, 0, ...ARMOR_DYES.keys()]), look = wt ? plain ? wt[0] : pk(wt) : '', base = wt ? RANDOM_ARMOR[look][ARMOR_SLOTS.indexOf(slot)] : kind === 'shield' ? 'Round Shield' : kind, R = plain ? { mods: gGearBase(wt || kind === 'shield' ? kind : 'weapon', 0), word: '' } : gGearRoll(wt || kind === 'shield' ? kind : 'weapon', tier);
   return normItem({ id: uid(), name: [tier ? T.n : '', R.word, base].filter(Boolean).join(' '), slot: wt ? slot : 'hand', ...(wt ? { armor: look, ...(c ? { dye: String(c) } : {}) } : kind === 'shield' ? { shield: true, armor: 'shield' } : { skill: kind, hands: /Bow|staff/i.test(kind) ? 2 : 1 }), wt: kind, tier, gm: R.mods, mods: {} });
 }
-function gameLootItem(t, tier) { // seven in ten are armor, the rest a weapon (or shield) this crawler can use
-  const C = GAME_CLASSES[t.g.cls], pk = a => a[Math.floor(Math.random() * a.length)]; if (Math.random() < .3) return gameGear(C.shield && Math.random() < .4 ? 'shield' : C.weapon, 'hand', Math.max(1, tier)); /* a Common one is what you already carry */ return gameGear(pk(['light', 'medium', 'heavy']), pk(ARMOR_SLOTS), tier); }
+/* v.0594 (GM: "my rogues loot boxes are giving daggers almost exclusively it should be a bit more random than that and should be able to give other weapon types"): 1 piece in 4 is a weapon or shield. In a box that's any weapon in the
+   game, your own class's a bit more often; one you can't use is for selling. The shop (own) only stocks what you can use. The last two kinds you were given don't come up again, so there are no runs of the same thing. */
+function gameLootItem(t, tier, own = false) {
+  const C = GAME_CLASSES[t.g.cls], pk = a => a[Math.floor(Math.random() * a.length)], last = t.g.loot || (t.g.loot = []); let kind, slot;
+  for (let n = 0; n < 12; n++) { if (Math.random() < .25) { slot = 'hand'; kind = own || Math.random() < .55 ? (C.shield && Math.random() < .4 ? 'shield' : C.weapon) : pk([...Object.keys(GAME_WEAPONS), 'shield']); } else { slot = pk(ARMOR_SLOTS); kind = pk(['light', 'medium', 'heavy']); } if (!last.includes(slot === 'hand' ? kind : slot)) break; }
+  last.push(slot === 'hand' ? kind : slot); if (last.length > 2) last.shift(); return gameGear(kind, slot, slot === 'hand' ? Math.max(1, tier) : tier); /* a Common weapon is what you already carry */
+}
 function gameBox(t, o = {}) { // a sealed box in the pack, opened in a saferoom. o.up: grades better than rolled; o.least: at least this grade
   const g = state.game, S = gStatsOf(t), tier = Math.min(4, Math.max(num(o.least), gTierRoll(gameDeep(g), S.z('luck')) + num(o.up))), T = GAME_TIERS[tier], items = [gameLootItem(t, tier)]; if (Math.random() < .5) items.push(gamePotion(gStatsOf(t).manaMax && Math.random() < .4 ? 'mpotion' : 'potion', 1));
   t.inventory.push(normItem({ id: uid(), name: `${T.n} ${o.name || 'Loot Box'}`, slot: 'none', gbox: { tier, items, gold: gGold(t, 3 + tier * 4) } }));
@@ -119,12 +124,12 @@ function gameLoot() { // the fight is won: gold, and a box for the work
   if (!dead.length || !crew.length) return; const got = { gold: 0, boxes: 0 }, boss = dead.some(m => m.id === g.boss); for (const m of dead) { const to = crew[Math.floor(Math.random() * crew.length)], n = gGold(to, dN(1, 6) + 1); to.gold = num(to.gold) + n; got.gold += n; }
   if (boss) { g.bosses = num(g.bosses) + 1; gView(2000); for (const c of crew) { gameBox(c, { name: 'Boss Box', least: 2, up: gStatsOf(c).z('jackpot') }); gameLevel(c, 'the Boss is dead'); got.boxes++; } } else for (const c of crew) if (Math.random() < 0.5) { gameBox(c); got.boxes++; }
   g.won = { id: uid(), at: Date.now(), ...got, mobs: dead.length };
-  if (boss) { const b = dead.find(m => m.id === g.boss); g.goal = 'Take the stairs'; const A = GAME_RUN[g.area]; gameExit(b.x + 1, b.y, { name: A.exit[0], label: A.exit[1] }); }
+  if (boss) { const b = dead.find(m => m.id === g.boss); g.goal = 'Take the stairs'; const A = GAME_RUN[g.area]; gameExit(b.x + 1, b.y, { name: A.exit[0], label: A.exit[1], known: 1 }); /* v.0594: shown wherever they are; in a wall nobody had looked at yet, they stayed hidden */ }
 }
 function gameLevel(t, why) { t.g.level = num(t.g.level, 1) + 1; const up = gFit(t); if (!t.dead) t.hb = Math.min(t.hbSlots, t.hb + up); gSay(`⬆️ Level ${t.g.level}: +10 Health (${why}).`, 'up'); }
 function gameShop() { // four pieces of gear and potions; better the deeper you are
   const g = state.game, crew = gameCrew(), S = [{ id: uid(), item: gamePotion('potion', 1), price: 12, qty: 4 }]; if (crew.some(t => gStatsOf(t).manaMax)) S.push({ id: uid(), item: gamePotion('mpotion', 1), price: 12, qty: 3 });
-  for (let k = 0; k < 4; k++) { const tier = Math.max(0, Math.min(3, gTierRoll(gameDeep(g)))), i = gameLootItem(crew[k % crew.length], tier); S.push({ id: uid(), item: i, price: GAME_TIERS[num(i.tier)].gold + Math.floor(Math.random() * 4) * 2, qty: 1 }); } g.shop = S;
+  for (let k = 0; k < 4; k++) { const tier = Math.max(0, Math.min(3, gTierRoll(gameDeep(g)))), i = gameLootItem(crew[k % crew.length], tier, true); S.push({ id: uid(), item: i, price: GAME_TIERS[num(i.tier)].gold + Math.floor(Math.random() * 4) * 2, qty: 1 }); } g.shop = S;
 }
 const gameCost = (t, n) => Math.max(1, Math.round(n * (1 - gStatsOf(t).z('haggle') / 100))), gameWorth = i => i.gm ? Math.max(2, Math.round(GAME_TIERS[num(i.tier)].gold / 4)) : 0;
 function gameTick() { // is anybody left?

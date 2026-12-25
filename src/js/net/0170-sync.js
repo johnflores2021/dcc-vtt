@@ -63,7 +63,7 @@ function playerState() {
   // GM-only bookkeeping never leaves this screen: crawler wizard requests (1050), the edit snapshot (1210), the resolve queue (1245),
   // the GM inbox (1411), door listening (1422), start spots (1431), hidden rolls (1435), bug reports (1468)
   // 1600: the game's exits, chests and people only once a crawler has seen their square; what's still to come stays with the game master
-  if (s.game && state.fog.on) { const seen = new Set(state.fog.explored || []); try { litCells().forEach(k => seen.add(k)); } catch (e) {} s.game.things = (s.game.things || []).filter(t => seen.has(CK(t.x, t.y))); delete s.game.next; }
+  if (s.game && state.fog.on) { const seen = new Set(state.fog.explored || []); try { litCells().forEach(k => seen.add(k)); } catch (e) {} s.game.things = (s.game.things || []).filter(t => t.known || seen.has(CK(t.x, t.y))); delete s.game.next; }
   if (s.game) { // v.0578: a sealed box's contents, and Mobs in the fight nobody can see, stay with the game master too
     s.tokens.forEach(t => { if (t.inventory) t.inventory = t.inventory.map(i => i.gbox ? { ...i, gbox: { tier: i.gbox.tier } } : i); }); if (s.game.fight) { const seen = new Set(s.tokens.map(t => t.id)); s.game.fight.ids = s.game.fight.ids.filter(q => seen.has(q)); s.game.fight.fx = Object.fromEntries(Object.entries(s.game.fight.fx).filter(([k]) => seen.has(k))); } delete s.game.pot; delete s.game.hype; /* v.0582: what the Favorites come from stays with the game master */
   }
