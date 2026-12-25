@@ -788,7 +788,8 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
 - **Party size changes the Mobs, not the Health (v.0572, GM):** every crawler has 10 Health Bar slots however many play. Rooms hold one Mob per crawler (`gameGroups`): never more before the first
   saferoom, one extra in about a fifth of the rooms after it. A solo player should mostly meet one Mob, now and then two.
 - **Fame upgrades (v.0572, GM):** all cost the same, 50 × upgrades owned + 50, so each one raises the price of all. Balance every upgrade around +1 Health Bar slot;
-  one worth more costs double (v.0573, GM: Welcome gift; Claude added Armored) and still counts as one bought.
+  one worth more costs double (v.0573, GM: Welcome gift; Claude added Armored) and counts as two bought (v.0574, GM), so buying order never changes the total.
+  ↺ Reset upgrades on the title screen gives all of it back, free, as often as wanted (v.0574, GM).
 - **Starting gear shows while making a crawler (v.0566, GM):** the weapon, style or Spell is picked there (`GAME_STARTS`; no Warhammer, GM: too powerful to start with). **No armor at the start (v.0567, GM):** it's a Fame perk, one piece a level (`GAME_ARMOR`); Spellcasters start with a staff and cape (`GAME_KIT`). `gameCrawler()` makes both
   the preview and the real crawler, so they can't differ: change starting gear only there.
 - **Armor types (v.0568, GM), game only, per piece (`GAME_MATS`):** cloth +1 Mana; leather +4% Critical Hits; mail +2 Health Bar slots, chest and legs −1 Evade; plate +1 DR, −1 Evade.

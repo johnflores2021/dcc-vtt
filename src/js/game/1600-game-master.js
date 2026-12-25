@@ -17,13 +17,15 @@ const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and wher
   { npc: 'shop', name: 'Pinch', at: [0.72, 0.3], figure: { sex: 'female', head: 3, skin: 3, hair: 4, beard: 0, hc: 0, top: 3, tc: 0, bottom: 2, bc: 0, shoes: 3 } },
   { npc: 'quest', name: 'Old Greta', at: [0.5, 0.72], figure: { sex: 'female', head: 4, skin: 1, hair: 3, beard: 0, hc: 6, top: 2, tc: 8, bottom: 1, bc: 0, shoes: 1 } } ];
 /* v.0564 (GM: roguelite): what a run leaves behind. Fame is paid when a run ends (5 a Mob, 20 an area, 100 a Boss) and buys these for every crawler after it. Claude's first list and numbers. */
-const GAME_PERKS = { health: ['❤️', 'Tougher', '+1 Health Bar slot', 5], potion: ['🧪', 'Well stocked', '+1 Healing Potion to start', 3], gold: ['🪙', 'Savings', '+15 gold to start', 5], box: ['🎁', 'Welcome gift', 'Start with a loot box', 2, 2], armor: ['🛡️', 'Armored', '+1 piece of armor that suits your build', 3, 2] }; // [icon, name, what it does, most levels, price times this (1 if left out)]
+const GAME_PERKS = { health: ['❤️', 'Tougher', '+1 Health Bar slot', 5], potion: ['🧪', 'Well stocked', '+1 Healing Potion to start', 3], gold: ['🪙', 'Savings', '+15 gold to start', 5], box: ['🎁', 'Welcome gift', 'Start with a loot box', 2, 2], armor: ['🛡️', 'Armored', '+1 piece of armor that suits your build', 3, 2] }; // [icon, name, what it does, most levels, price times this, and counts as this many bought (1 if left out)]
 /* v.0572 (GM: "50 x number of upgrades purchased + 50"): every upgrade costs the same, and each one bought raises the price of all of them. They're balanced around +1 Health Bar slot (GM), so Savings is
-   about one potion's worth. v.0573 (GM: "(upgrades x 2)x50 + 100" for the likes of the Welcome gift): the ones worth more than a slot cost double, and still count as one bought. Upgrades bought at the old prices are paid back in full, once (`v: 2` marks it done). */
+   about one potion's worth. v.0573 (GM: "(upgrades x 2)x50 + 100" for the likes of the Welcome gift): the ones worth more than a slot cost double. v.0574 (GM: "keep it balanced"): those count as two bought, so the total is the same whatever order they're bought in. Upgrades bought at the old prices are paid back in full, once (`v: 2` marks it done). */
 const GAME_OLD_COST = { health: 60, potion: 40, gold: 30, box: 80, armor: 80 };
 const gameMeta = () => { let m = null; try { m = JSON.parse(localStorage.getItem('meta') || 'null'); } catch (e) {} m = { fame: 0, runs: 0, best: 0, perks: {}, ...(m || { v: 2 }) };
   if (num(m.v) < 2) { for (const k in GAME_OLD_COST) { const l = num(m.perks[k]); m.fame += GAME_OLD_COST[k] * l * (l + 1) / 2; } m.perks = {}; m.v = 2; } return m; };
-const gamePerk = k => clamp(num(gameMeta().perks[k]), 0, GAME_PERKS[k][3]), gamePerksOwned = () => Object.keys(GAME_PERKS).reduce((n, k) => n + gamePerk(k), 0), gamePerkPrice = () => 50 * gamePerksOwned() + 50, gamePerkCost = k => gamePerk(k) >= GAME_PERKS[k][3] ? 0 : gamePerkPrice() * (GAME_PERKS[k][4] || 1);
+const gamePerk = k => clamp(num(gameMeta().perks[k]), 0, GAME_PERKS[k][3]), gamePerksOwned = () => Object.keys(GAME_PERKS).reduce((n, k) => n + gamePerk(k) * (GAME_PERKS[k][4] || 1), 0), gamePerkPrice = () => 50 * gamePerksOwned() + 50, gamePerkCost = k => gamePerk(k) >= GAME_PERKS[k][3] ? 0 : gamePerkPrice() * (GAME_PERKS[k][4] || 1);
+// v.0574 (GM: "reset to get all your fame back"): what the upgrades owned cost altogether; the buying order never changes it, so it needn't be remembered
+const gamePerkSpent = () => { const n = gamePerksOwned(); return 25 * n * (n + 1) - Object.keys(GAME_PERKS).reduce((a, k) => a + ((GAME_PERKS[k][4] || 1) > 1 ? 50 * gamePerk(k) : 0), 0); };
 const gameDeep = g => num(g.lap) * 3 + num(g.area), gameFame = g => num(g.kills) * 5 + gameDeep(g) * 20 + num(g.bosses) * 100;
 const GM = { busy: false, L: null, cp: null, quiet: 0 };
 const gameCrew = () => state.tokens.filter(t => t.kind === 'crawler');
@@ -181,6 +183,7 @@ function gameTalk(t, how) { // what an NPC does for you; what they say is on the
 handleRequest = (orig => function (m) {
   if (GAME !== 'engine' || !m || !/^game/.test(m.kind || '')) return orig.apply(this, arguments);
   if (m.kind === 'gameNew') { gameNew((m.crew || []).slice(0, 6), m); return; }
+  if (m.kind === 'gameReset') { const M = gameMeta(); M.fame += gamePerkSpent(); M.perks = {}; try { localStorage.setItem('meta', JSON.stringify(M)); } catch (e) {} sendAll(); return; }
   if (m.kind === 'gamePerk') { const k = String(m.k), c = Object.hasOwn(GAME_PERKS, k) ? gamePerkCost(k) : 0, M = gameMeta(); if (c && M.fame >= c) { M.fame -= c; M.perks[k] = gamePerk(k) + 1; try { localStorage.setItem('meta', JSON.stringify(M)); } catch (e) {} } sendAll(); return; }
   if (m.kind === 'gameLoad') { gameContinue(m); return; }
   const g = state.game, t = deckClaimOK(m); if (!g || !t || GM.busy) return;

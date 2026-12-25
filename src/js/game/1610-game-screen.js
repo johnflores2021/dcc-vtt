@@ -127,7 +127,7 @@ function gameMakeHTML() {
     <div class="gmGo"><button data-game="title">Back</button><button class="big" data-game="start">Enter the dungeon</button></div></div></div>`;
 }
 function gamePerksHTML() { // between runs: Fame and what it buys
-  const m = gameMeta(); if (!m.runs) return ''; return `<div class="gmPerks"><p><b>⭐ ${m.fame} Fame</b> · ${m.runs} run${m.runs > 1 ? 's' : ''} · deepest: area ${m.best}<br>Every upgrade you buy raises the price of the rest. The strongest cost double.</p><div>${Object.entries(GAME_PERKS).map(([k, [i, n, d, max]]) => { const c = gamePerkCost(k), l = gamePerk(k); return `<button data-game="perk" data-v="${k}" ${c && m.fame >= c && GP.ready ? '' : 'disabled'}><i>${i}</i><b>${n} ${l}/${max}</b><span>${d}</span><em>${c ? '⭐ ' + c : 'Maxed'}</em></button>`; }).join('')}</div></div>`;
+  const m = gameMeta(); if (!m.runs) return ''; return `<div class="gmPerks"><p><b>⭐ ${m.fame} Fame</b> · ${m.runs} run${m.runs > 1 ? 's' : ''} · deepest: area ${m.best}<br>Every upgrade you buy raises the price of the rest. The strongest cost double and count as two.</p><div>${Object.entries(GAME_PERKS).map(([k, [i, n, d, max]]) => { const c = gamePerkCost(k), l = gamePerk(k); return `<button data-game="perk" data-v="${k}" ${c && m.fame >= c && GP.ready ? '' : 'disabled'}><i>${i}</i><b>${n} ${l}/${max}</b><span>${d}</span><em>${c ? '⭐ ' + c : 'Maxed'}</em></button>`; }).join('')}</div>${gamePerksOwned() ? `<button class="sm" data-game="reset" ${GP.ready ? '' : 'disabled'}>↺ Reset upgrades (⭐ ${gamePerkSpent()} back)</button>` : ''}</div>`;
 }
 function gameUI() { // everything flat on top of the board; only what changed is touched (patchHTML)
   if (GAME !== 'play') return; const g = state.game, page = $('#gamePage'), live = gameLive(); let h = '', saved = false; try { saved = !!localStorage.getItem('checkpoint'); } catch (e) {}
@@ -147,7 +147,7 @@ function gameAct(k, v) {
   const M = GP.make, req = (kind, x) => sendToGM({ t: 'req', kind, crawlerId: deckClaim(), dev: DEV, ...x });
   if (k === 'title') { GP.view = 'title'; } else if (k === 'make') { GP.view = 'make'; GP.make = GP.make || gameMakeNew(); }
   else if (k === 'start') { GP.view = 'wait'; req('gameNew', { crew: [{ name: M.name, focus: M.focus, start: gameStart(M), figure: M.figure }] }); }
-  else if (k === 'continue') { GP.view = 'wait'; req('gameLoad'); } else if (k === 'perk') req('gamePerk', { k: v });
+  else if (k === 'continue') { GP.view = 'wait'; req('gameLoad'); } else if (k === 'perk') req('gamePerk', { k: v }); else if (k === 'reset') req('gameReset');
   else if (k === 'focus') M.focus = v; else if (k === 'sex') M.figure = { ...M.figure, sex: v, beard: v === 'female' ? 0 : M.figure.beard, head: Math.min(num(M.figure.head), v === 'female' ? 4 : 5) };
   else if (k === 'kit') { const L = GAME_STARTS[M.focus][1](); M.start = { ...M.start, [M.focus]: L[(L.indexOf(gameStart(M)) + num(v) + L.length) % L.length] }; }
   else if (k === 'fig') { const [q, d] = v.split('|'), n = q === 'head' && M.figure.sex === 'female' ? 5 : DOLL_KEYS.find(x => x[0] === q)[1]; M.figure = { ...M.figure, [q]: (num(M.figure[q]) + num(d) + n) % n }; }
