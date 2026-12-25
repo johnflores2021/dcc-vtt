@@ -62,13 +62,13 @@ function gameNext() { // what E does right now: the nearest thing in reach, else
   return w ? { label: 'Open the door', go: () => dkSend('deckDoor', { door: w.slice(0, 4), how: 'open' }) } : null;
 }
 function gameStep(now) { // one square at a time, the next one as soon as the last is answered
-  if (!gameFree()) { GP.path = []; return; } if (now - GP.at < 150 || (GP.wait && now - GP.wait < 900)) return; const me = dkMe(); let to = null;
+  if (!gameFree()) { GP.path = []; return; } if (now - GP.at < num(GP.gap) || (GP.wait && now - GP.wait < 900)) return; const me = dkMe(); let to = null;
   if (GP.keys.size && V25.cam) { let r = 0, f = 0; GP.keys.forEach(k => { const q = GAME_KEYS[k]; if (q) { r += q[0]; f += q[1]; } }); if (!r && !f) return;
     const T = V25.ctl.target, c = V25.cam.position, l = Math.hypot(T.x - c.x, T.z - c.z) || 1, fx = (T.x - c.x) / l, fz = (T.z - c.z) / l, a = Math.atan2(fz * f + fx * r, fx * f - fz * r), dirs = [0, 1, -1].map(q => { const b = Math.round(a / (Math.PI / 4)) + q; return [Math.round(Math.cos(b * Math.PI / 4)), Math.round(Math.sin(b * Math.PI / 4))]; });
     for (const [x, y] of dirs) { const p = findPath(me, { x: me.x, y: me.y }, { x: me.x + x, y: me.y + y }); if (p && p.path && p.path.length === 2) { to = { x: me.x + x, y: me.y + y }; break; } } // slides along a wall instead of stopping dead
   } else if (GP.path.length) { to = GP.path.shift(); if (Math.max(Math.abs(to.x - me.x), Math.abs(to.y - me.y)) > 1) { GP.path = []; return; } }
   if (!to) { if (GP.use && !GP.path.length) { const t = (state.game.things || []).find(q => q.id === GP.use); GP.use = ''; if (t && gameNear(t)) gameUse(t); } if (GP.door && !GP.path.length) { dkSend('deckDoor', { door: GP.door, how: 'open' }); GP.door = null; } return; }
-  GP.at = now; GP.wait = now; dkPendSet({ id: me.id, start: { x: me.x, y: me.y } }); me.x = to.x; me.y = to.y; dkSend('deckMove', { x: to.x, y: to.y });
+  GP.gap = Math.hypot(to.x - me.x, to.y - me.y) * GAME_SQ_MS; GP.at = now; GP.wait = now; dkPendSet({ id: me.id, start: { x: me.x, y: me.y } }); me.x = to.x; me.y = to.y; dkSend('deckMove', { x: to.x, y: to.y });
 }
 function gameFrame(now) { // every 3D frame: the camera stays with your crawler, whatever way you've turned it
   if (!gameLive()) return; const me = dkMe(), o = V25.toks.get(me.id); if (!o) return; const p = o.g.position, C = V25.cam.position, T = V25.ctl.target;

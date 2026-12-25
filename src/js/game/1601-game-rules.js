@@ -55,6 +55,8 @@ function gGearRoll(kind, tier, rnd = Math.random) { // the bonuses of one new pi
   if (tier === 4) { const u = GAME_UNIQUE[Math.floor(rnd() * GAME_UNIQUE.length)]; m[u[0]] = 1; names.unshift(u[2]); } return { mods: m, word: names[0] || '' };
 }
 const gTierRoll = (deep, luck = 0, rnd = Math.random) => { const x = rnd() * 100 - luck * 10 - deep * 7; return x > 62 ? 0 : x > 22 ? 1 : x > -2 ? 2 : x > -30 ? 3 : 4; }; // deep: areas gone through this run
+/* v.0584 (GM: "can we lower the movement speed in and out of combat"): how long a figure takes over one square, everybody, in and out of fights. Was about 150 walking about and 110 or less in a fight. Only the pace: a move is still GAME_MOVE feet. */
+const GAME_SQ_MS = 250, gWalkMs = path => (path || []).slice(1).reduce((n, q, i) => n + Math.hypot(q.x - path[i].x, q.y - path[i].y) * GAME_SQ_MS, 0);
 /* ----- v.0582 (GM: "views should not translate evenly into favorites … views go up on a bigger curve and favorites a more linear path not visible until after the end of the run") -----
    What a crawler does adds to a steady tally nobody is shown (g.hype); 10 of it are 1 Favorite, paid when the run is over. The crowd snowballs off the same tally: dozens after the first kill, thousands by the
    saferoom, hundreds of thousands after a Boss, millions for a long run. Each jump is up to a quarter bigger or smaller (gView, 1602), so one number can't be worked out from the other. */

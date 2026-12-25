@@ -31,6 +31,7 @@ if (GAME === 'engine') {
 /* v.0581 (GM: "lets make rogue sneaking by default"): out of a fight a Rogue sneaks unless told not to; whoever learned it from the tree starts upright. The choice (t.g.quiet) is kept for the run. Nobody sneaks about in a saferoom. */
 const gSneak = t => { delete t.sneak; if (!t.dead && gStatsOf(t).sneaks && (t.g.quiet == null ? t.g.cls === 'rogue' : t.g.quiet) && state.game.kind !== 'safe') t.sneak = {}; };
 const gSay = (text, k = '') => { const g = state.game; (g.news = (g.news || []).slice(-7)).push({ id: uid(), text, k }); log(text); }, gView = n => { const g = state.game, h0 = num(g.hype, num(g.views)), h = g.hype = h0 + Math.round(n * (1 + avgOf(gameCrew().map(t => gStatsOf(t).z('views'))) / 100)); g.views = num(g.views) + Math.max(1, Math.round((gCrowd(h) - gCrowd(h0)) * (0.75 + Math.random() * 0.5))); }, avgOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const gWalked = () => gWait(Math.max(0, num(GM.walkT) - Date.now())); // v.0584: nobody strikes, or is struck, until the figure has got where it's going
 const gWait = ms => GM.fast ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
 function gHurt(t, n) { // Health lost by anybody
   if (t.dead) return; t.hb = Math.max(0, t.hb - n); if (t.kind !== 'crawler') { if (t.hb <= 0) t.dead = true; return; } const S = gStatsOf(t), f = t.g.f || {}, F = gFight(); f.hurt = 1;
@@ -55,7 +56,7 @@ async function gLoop(id) { // the whole fight, turn by turn
   if (!gOn(id)) return; await gWait(450);
   for (const t of gUp()) if (t.g.cls === 'ranger' && gOn(id) && !t.g.f.opened) { t.g.f.opened = 1; const m = gFoes().filter(q => losOK(t, q)).sort((a, b) => a.hb - b.hb)[0]; if (m) { mutate(() => gSay('🏹 Opening Shot.')); await gStrike(t, 'strike', m, { free: 1 }); } }
   while (gOn(id)) {
-    if (gEnd()) return; mutate(() => { const F = gFight(); F.turn = 'mobs'; F.n++; });
+    await gWalked(); if (!gOn(id) || gEnd()) return; mutate(() => { const F = gFight(); F.turn = 'mobs'; F.n++; });
     for (const mid of [...gFight().ids]) { if (!gOn(id)) return; const m = tok(mid); if (m && !m.dead) await gMobTurn(m, id); if (!gUp().length) return; }
     if (!gOn(id) || gEnd()) return; mutate(gCrewTurn); const F0 = gFight();
     while (gOn(id) && F0.id === gFight().id && gFight().turn === 'crew') { if (GM.fast) { await gBot(); if (gEnd()) return; await new Promise(r => setTimeout(r, 0)); } else await gWait(120); if (gEnd()) return; }
@@ -103,7 +104,7 @@ async function gDo(t, m) { // a player's request: { a: 'use' | 'move' | 'end' | 
   if (m.a === 'end') { if (F && F.turn === 'crew' && f) { mutate(() => { f.done = 1; gTurnOver(); }); } return; }
   if (m.a === 'sneak') { if (!F && gStatsOf(t).sneaks) mutate(() => { t.g.quiet = !t.sneak; if (t.sneak) delete t.sneak; else t.sneak = {}; }); return; }
   if (m.a === 'move') return gMove(t, Math.round(num(m.x)), Math.round(num(m.y)), m.acts); if (m.a !== 'use') return;
-  const id = String(m.ab), q = m.target && tok(m.target), A = Object.hasOwn(GAME_AB, id) && GAME_AB[id]; if (!A) return; const no = gWhy(t, id, q); if (no) { mutate(() => gSay(no, 'no')); return; }
+  const id = String(m.ab), q = m.target && tok(m.target), A = Object.hasOwn(GAME_AB, id) && GAME_AB[id]; if (!A) return; if (!A.self && !GM.fast && num(GM.walkT) > Date.now()) { await gWalked(); if (F && !gFight()) return; } const no = gWhy(t, id, q); if (no) { mutate(() => gSay(no, 'no')); return; }
   if (!A.self) { const sneaky = !!(t.sneak || (f && f.hid)); if (id === 'intimidate') { gScare(t, q); } else { const cold = !F; if (cold) { mutate(() => { gJoin([q], `${t.name} strikes first.`, t); t.g.f.opened = 1; }); } await gStrike(t, id, q, { free: cold, sneaky: cold && sneaky }); } }
   else gSelf(t, id); if (gFight()) mutate(gTurnOver);
 }
@@ -121,7 +122,7 @@ function gMove(t, x, y, most = 2) { // in a fight: what's left of the move you'r
   const F = gFight(), f = t.g.f; if (!F) return; if (F.turn !== 'crew' || (x === t.x && y === t.y)) return; const p = findPath(t, t, { x, y }); if (!p || state.tokens.some(o => o !== t && !o.dead && o.x === x && o.y === y)) { mutate(() => gSay('No way there.', 'no')); return; }
   if (p.cost > f.step + GAME_MOVE * (num(f.spare) + num(f.atk))) { mutate(() => gSay('Too far for this turn.', 'no')); return; }
   if (Math.ceil(Math.max(0, p.cost - f.step) / GAME_MOVE) > num(most, 2)) { mutate(() => gSay('Something you can’t see is in the way. That walk is longer than it looks.', 'no')); return; } // never costs more than the outline showed
-  mutate(() => { while (p.cost > f.step) { if (f.spare) f.spare = 0; else f.atk = 0; f.step += GAME_MOVE; } f.step -= p.cost; f.moved = 1; for (const q of p.path.slice(1)) { t.x = q.x; t.y = q.y; if (f.hid) continue; const s = walkSeers(t, walkProxy(t, q)); if (s.length) gJoin(s); } gTurnOver(); });
+  mutate(() => { while (p.cost > f.step) { if (f.spare) f.spare = 0; else f.atk = 0; f.step += GAME_MOVE; } f.step -= p.cost; f.moved = 1; GM.walkT = Math.max(Date.now(), num(GM.walkT)) + gWalkMs(p.path); for (const q of p.path.slice(1)) { t.x = q.x; t.y = q.y; if (f.hid) continue; const s = walkSeers(t, walkProxy(t, q)); if (s.length) gJoin(s); } gTurnOver(); });
 }
 /* ----- Mobs ----- */
 async function gMobTurn(m, id) {
@@ -134,7 +135,7 @@ async function gMobTurn(m, id) {
       const from = { x: m.x, y: m.y }, R = findPath(m, m, null, D.move), free = k => { const [x, y] = k.split(',').map(Number); return !state.tokens.some(o => o !== m && !o.dead && x < o.x + num(o.size, 1) && x + num(m.size, 1) > o.x && y < o.y + num(o.size, 1) && y + num(m.size, 1) > o.y); }; let best = null;
       for (const [k, c] of R) { if (!free(k)) continue; const [x, y] = k.split(',').map(Number), at = { ...m, x, y }, i = D.atk.findIndex(q => reach(at, q)); if (i < 0) continue; const v = i * 1000 + (i ? gDist(at, t) * 4 : 0) + c; /* too far for its best attack: it closes in while it uses the other one */ if (!best || v < best.v) best = { x, y, v }; }
       if (!best) { let to = null; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const p = findPath(m, m, { x: t.x + i, y: t.y + j }); if (p && (!to || p.cost < to.cost)) to = p; } const far = findPath(m, m, null, D.move * 2); if (to) for (const q of to.path) if (far.has(CK(q.x, q.y)) && free(CK(q.x, q.y))) best = { x: q.x, y: q.y, two: 1 }; } // nothing in reach after one move: it gives up its attack for a second one
-      if (best && (best.x !== from.x || best.y !== from.y)) { mutate(() => { m.x = best.x; m.y = best.y; }); await gWait(120 + 110 * Math.max(Math.abs(best.x - from.x), Math.abs(best.y - from.y))); if (!gOn(id)) return; } a = best && best.two ? null : D.atk.find(q => reach(m, q));
+      if (best && (best.x !== from.x || best.y !== from.y)) { mutate(() => { m.x = best.x; m.y = best.y; }); await gWait(120 + gWalkMs((findPath(m, from, { x: m.x, y: m.y }) || {}).path)); if (!gOn(id)) return; } a = best && best.two ? null : D.atk.find(q => reach(m, q));
     }
     if (!a) { mutate(() => { if (!losOK(m, t)) F.lost = num(F.lost) + 1 / Math.max(1, gFoes().length); X.pin = Math.max(0, num(X.pin) - 1); }); return gWait(80); }
     const S = gStatsOf(t), f = t.g.f, far = a[3] > 10; let r = null;

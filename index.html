@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0583</title>
+<title>DCC VTT — Combat Core v.0584</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -29592,10 +29592,10 @@ function v25Tokens(dt) {
     }
     const op = t.hidden ? 0.45 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
     // v.0570: a longer move walks its route in 3D too (as v.0468 on the 2D board); it used to glide in a straight line through walls, and now props
-    if (o.at !== t.x + ',' + t.y) { const was = o.at && o.at.split(',').map(Number); o.at = t.x + ',' + t.y; if (o.way) o.way.push({ x: num(t.x), y: num(t.y) }); else if (was && Math.max(Math.abs(was[0] - t.x), Math.abs(was[1] - t.y)) > 1) { let r = null; try { r = findPath(t, { x: was[0], y: was[1] }, { x: t.x, y: t.y }); } catch (e) {} if (r && r.path && r.path.length > 2 && r.path.length <= 30) { o.way = r.path.slice(1); o.pace = Math.max(9, o.way.length / 1.3); } } }
+    if (o.at !== t.x + ',' + t.y) { const was = o.at && o.at.split(',').map(Number); o.at = t.x + ',' + t.y; if (o.way) o.way.push({ x: num(t.x), y: num(t.y) }); else if (was && Math.max(Math.abs(was[0] - t.x), Math.abs(was[1] - t.y)) > 1) { let r = null; try { r = findPath(t, { x: was[0], y: was[1] }, { x: t.x, y: t.y }); } catch (e) {} if (r && r.path && r.path.length > 2 && r.path.length <= 30) { o.way = r.path.slice(1); o.pace = GAME ? 1000 / GAME_SQ_MS : Math.max(9, o.way.length / 1.3); } } }
     while (o.way && Math.hypot(o.way[0].x + sz / 2 - o.g.position.x, o.way[0].y + sz / 2 - o.g.position.z) < 0.12) { o.way.shift(); if (!o.way.length) o.way = null; }
     const to = o.way ? o.way[0] : t, tx = num(to.x) + sz / 2, tz = num(to.y) + sz / 2, p = o.g.position, d = Math.hypot(tx - p.x, tz - p.z);
-    if (d > 0.001) { const step = Math.min(d, o.way ? Math.max(o.pace, o.way.length * 1.5) * dt : Math.max(d * 10 * dt, 6 * dt)); o.face = Math.atan2(tz - p.z, tx - p.x); p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; V25.dirty = true; }
+    if (d > 0.001) { const step = Math.min(d, GAME && t.kind !== 'item' ? 1000 / GAME_SQ_MS * Math.max(1, o.way ? o.way.length / 8 : d / 1.6) * dt : o.way ? Math.max(o.pace, o.way.length * 1.5) * dt : Math.max(d * 10 * dt, 6 * dt)); o.face = Math.atan2(tz - p.z, tx - p.x); p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; V25.dirty = true; }
     { const ly = v25LiftTok(p.x, p.z, sz); if (p.y !== ly) { p.y += (ly - p.y) * Math.min(1, dt * 14); if (Math.abs(ly - p.y) < 0.003) p.y = ly; V25.dirty = true; } } // v.0513: steps up and down ledges
     if (o.body) V25.faces[t.id] = o.face;
     else if (o.figs) { // v.0487: turn the figure to the view the camera should see
@@ -32010,6 +32010,8 @@ function gGearRoll(kind, tier, rnd = Math.random) { // the bonuses of one new pi
   if (tier === 4) { const u = GAME_UNIQUE[Math.floor(rnd() * GAME_UNIQUE.length)]; m[u[0]] = 1; names.unshift(u[2]); } return { mods: m, word: names[0] || '' };
 }
 const gTierRoll = (deep, luck = 0, rnd = Math.random) => { const x = rnd() * 100 - luck * 10 - deep * 7; return x > 62 ? 0 : x > 22 ? 1 : x > -2 ? 2 : x > -30 ? 3 : 4; }; // deep: areas gone through this run
+/* v.0584 (GM: "can we lower the movement speed in and out of combat"): how long a figure takes over one square, everybody, in and out of fights. Was about 150 walking about and 110 or less in a fight. Only the pace: a move is still GAME_MOVE feet. */
+const GAME_SQ_MS = 250, gWalkMs = path => (path || []).slice(1).reduce((n, q, i) => n + Math.hypot(q.x - path[i].x, q.y - path[i].y) * GAME_SQ_MS, 0);
 /* ----- v.0582 (GM: "views should not translate evenly into favorites … views go up on a bigger curve and favorites a more linear path not visible until after the end of the run") -----
    What a crawler does adds to a steady tally nobody is shown (g.hype); 10 of it are 1 Favorite, paid when the run is over. The crowd snowballs off the same tally: dozens after the first kill, thousands by the
    saferoom, hundreds of thousands after a Boss, millions for a long run. Each jump is up to a quarter bigger or smaller (gView, 1602), so one number can't be worked out from the other. */
@@ -32106,6 +32108,7 @@ if (GAME === 'engine') {
 /* v.0581 (GM: "lets make rogue sneaking by default"): out of a fight a Rogue sneaks unless told not to; whoever learned it from the tree starts upright. The choice (t.g.quiet) is kept for the run. Nobody sneaks about in a saferoom. */
 const gSneak = t => { delete t.sneak; if (!t.dead && gStatsOf(t).sneaks && (t.g.quiet == null ? t.g.cls === 'rogue' : t.g.quiet) && state.game.kind !== 'safe') t.sneak = {}; };
 const gSay = (text, k = '') => { const g = state.game; (g.news = (g.news || []).slice(-7)).push({ id: uid(), text, k }); log(text); }, gView = n => { const g = state.game, h0 = num(g.hype, num(g.views)), h = g.hype = h0 + Math.round(n * (1 + avgOf(gameCrew().map(t => gStatsOf(t).z('views'))) / 100)); g.views = num(g.views) + Math.max(1, Math.round((gCrowd(h) - gCrowd(h0)) * (0.75 + Math.random() * 0.5))); }, avgOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const gWalked = () => gWait(Math.max(0, num(GM.walkT) - Date.now())); // v.0584: nobody strikes, or is struck, until the figure has got where it's going
 const gWait = ms => GM.fast ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
 function gHurt(t, n) { // Health lost by anybody
   if (t.dead) return; t.hb = Math.max(0, t.hb - n); if (t.kind !== 'crawler') { if (t.hb <= 0) t.dead = true; return; } const S = gStatsOf(t), f = t.g.f || {}, F = gFight(); f.hurt = 1;
@@ -32130,7 +32133,7 @@ async function gLoop(id) { // the whole fight, turn by turn
   if (!gOn(id)) return; await gWait(450);
   for (const t of gUp()) if (t.g.cls === 'ranger' && gOn(id) && !t.g.f.opened) { t.g.f.opened = 1; const m = gFoes().filter(q => losOK(t, q)).sort((a, b) => a.hb - b.hb)[0]; if (m) { mutate(() => gSay('🏹 Opening Shot.')); await gStrike(t, 'strike', m, { free: 1 }); } }
   while (gOn(id)) {
-    if (gEnd()) return; mutate(() => { const F = gFight(); F.turn = 'mobs'; F.n++; });
+    await gWalked(); if (!gOn(id) || gEnd()) return; mutate(() => { const F = gFight(); F.turn = 'mobs'; F.n++; });
     for (const mid of [...gFight().ids]) { if (!gOn(id)) return; const m = tok(mid); if (m && !m.dead) await gMobTurn(m, id); if (!gUp().length) return; }
     if (!gOn(id) || gEnd()) return; mutate(gCrewTurn); const F0 = gFight();
     while (gOn(id) && F0.id === gFight().id && gFight().turn === 'crew') { if (GM.fast) { await gBot(); if (gEnd()) return; await new Promise(r => setTimeout(r, 0)); } else await gWait(120); if (gEnd()) return; }
@@ -32178,7 +32181,7 @@ async function gDo(t, m) { // a player's request: { a: 'use' | 'move' | 'end' | 
   if (m.a === 'end') { if (F && F.turn === 'crew' && f) { mutate(() => { f.done = 1; gTurnOver(); }); } return; }
   if (m.a === 'sneak') { if (!F && gStatsOf(t).sneaks) mutate(() => { t.g.quiet = !t.sneak; if (t.sneak) delete t.sneak; else t.sneak = {}; }); return; }
   if (m.a === 'move') return gMove(t, Math.round(num(m.x)), Math.round(num(m.y)), m.acts); if (m.a !== 'use') return;
-  const id = String(m.ab), q = m.target && tok(m.target), A = Object.hasOwn(GAME_AB, id) && GAME_AB[id]; if (!A) return; const no = gWhy(t, id, q); if (no) { mutate(() => gSay(no, 'no')); return; }
+  const id = String(m.ab), q = m.target && tok(m.target), A = Object.hasOwn(GAME_AB, id) && GAME_AB[id]; if (!A) return; if (!A.self && !GM.fast && num(GM.walkT) > Date.now()) { await gWalked(); if (F && !gFight()) return; } const no = gWhy(t, id, q); if (no) { mutate(() => gSay(no, 'no')); return; }
   if (!A.self) { const sneaky = !!(t.sneak || (f && f.hid)); if (id === 'intimidate') { gScare(t, q); } else { const cold = !F; if (cold) { mutate(() => { gJoin([q], `${t.name} strikes first.`, t); t.g.f.opened = 1; }); } await gStrike(t, id, q, { free: cold, sneaky: cold && sneaky }); } }
   else gSelf(t, id); if (gFight()) mutate(gTurnOver);
 }
@@ -32196,7 +32199,7 @@ function gMove(t, x, y, most = 2) { // in a fight: what's left of the move you'r
   const F = gFight(), f = t.g.f; if (!F) return; if (F.turn !== 'crew' || (x === t.x && y === t.y)) return; const p = findPath(t, t, { x, y }); if (!p || state.tokens.some(o => o !== t && !o.dead && o.x === x && o.y === y)) { mutate(() => gSay('No way there.', 'no')); return; }
   if (p.cost > f.step + GAME_MOVE * (num(f.spare) + num(f.atk))) { mutate(() => gSay('Too far for this turn.', 'no')); return; }
   if (Math.ceil(Math.max(0, p.cost - f.step) / GAME_MOVE) > num(most, 2)) { mutate(() => gSay('Something you can’t see is in the way. That walk is longer than it looks.', 'no')); return; } // never costs more than the outline showed
-  mutate(() => { while (p.cost > f.step) { if (f.spare) f.spare = 0; else f.atk = 0; f.step += GAME_MOVE; } f.step -= p.cost; f.moved = 1; for (const q of p.path.slice(1)) { t.x = q.x; t.y = q.y; if (f.hid) continue; const s = walkSeers(t, walkProxy(t, q)); if (s.length) gJoin(s); } gTurnOver(); });
+  mutate(() => { while (p.cost > f.step) { if (f.spare) f.spare = 0; else f.atk = 0; f.step += GAME_MOVE; } f.step -= p.cost; f.moved = 1; GM.walkT = Math.max(Date.now(), num(GM.walkT)) + gWalkMs(p.path); for (const q of p.path.slice(1)) { t.x = q.x; t.y = q.y; if (f.hid) continue; const s = walkSeers(t, walkProxy(t, q)); if (s.length) gJoin(s); } gTurnOver(); });
 }
 /* ----- Mobs ----- */
 async function gMobTurn(m, id) {
@@ -32209,7 +32212,7 @@ async function gMobTurn(m, id) {
       const from = { x: m.x, y: m.y }, R = findPath(m, m, null, D.move), free = k => { const [x, y] = k.split(',').map(Number); return !state.tokens.some(o => o !== m && !o.dead && x < o.x + num(o.size, 1) && x + num(m.size, 1) > o.x && y < o.y + num(o.size, 1) && y + num(m.size, 1) > o.y); }; let best = null;
       for (const [k, c] of R) { if (!free(k)) continue; const [x, y] = k.split(',').map(Number), at = { ...m, x, y }, i = D.atk.findIndex(q => reach(at, q)); if (i < 0) continue; const v = i * 1000 + (i ? gDist(at, t) * 4 : 0) + c; /* too far for its best attack: it closes in while it uses the other one */ if (!best || v < best.v) best = { x, y, v }; }
       if (!best) { let to = null; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const p = findPath(m, m, { x: t.x + i, y: t.y + j }); if (p && (!to || p.cost < to.cost)) to = p; } const far = findPath(m, m, null, D.move * 2); if (to) for (const q of to.path) if (far.has(CK(q.x, q.y)) && free(CK(q.x, q.y))) best = { x: q.x, y: q.y, two: 1 }; } // nothing in reach after one move: it gives up its attack for a second one
-      if (best && (best.x !== from.x || best.y !== from.y)) { mutate(() => { m.x = best.x; m.y = best.y; }); await gWait(120 + 110 * Math.max(Math.abs(best.x - from.x), Math.abs(best.y - from.y))); if (!gOn(id)) return; } a = best && best.two ? null : D.atk.find(q => reach(m, q));
+      if (best && (best.x !== from.x || best.y !== from.y)) { mutate(() => { m.x = best.x; m.y = best.y; }); await gWait(120 + gWalkMs((findPath(m, from, { x: m.x, y: m.y }) || {}).path)); if (!gOn(id)) return; } a = best && best.two ? null : D.atk.find(q => reach(m, q));
     }
     if (!a) { mutate(() => { if (!losOK(m, t)) F.lost = num(F.lost) + 1 / Math.max(1, gFoes().length); X.pin = Math.max(0, num(X.pin) - 1); }); return gWait(80); }
     const S = gStatsOf(t), f = t.g.f, far = a[3] > 10; let r = null;
@@ -32317,13 +32320,13 @@ function gameNext() { // what E does right now: the nearest thing in reach, else
   return w ? { label: 'Open the door', go: () => dkSend('deckDoor', { door: w.slice(0, 4), how: 'open' }) } : null;
 }
 function gameStep(now) { // one square at a time, the next one as soon as the last is answered
-  if (!gameFree()) { GP.path = []; return; } if (now - GP.at < 150 || (GP.wait && now - GP.wait < 900)) return; const me = dkMe(); let to = null;
+  if (!gameFree()) { GP.path = []; return; } if (now - GP.at < num(GP.gap) || (GP.wait && now - GP.wait < 900)) return; const me = dkMe(); let to = null;
   if (GP.keys.size && V25.cam) { let r = 0, f = 0; GP.keys.forEach(k => { const q = GAME_KEYS[k]; if (q) { r += q[0]; f += q[1]; } }); if (!r && !f) return;
     const T = V25.ctl.target, c = V25.cam.position, l = Math.hypot(T.x - c.x, T.z - c.z) || 1, fx = (T.x - c.x) / l, fz = (T.z - c.z) / l, a = Math.atan2(fz * f + fx * r, fx * f - fz * r), dirs = [0, 1, -1].map(q => { const b = Math.round(a / (Math.PI / 4)) + q; return [Math.round(Math.cos(b * Math.PI / 4)), Math.round(Math.sin(b * Math.PI / 4))]; });
     for (const [x, y] of dirs) { const p = findPath(me, { x: me.x, y: me.y }, { x: me.x + x, y: me.y + y }); if (p && p.path && p.path.length === 2) { to = { x: me.x + x, y: me.y + y }; break; } } // slides along a wall instead of stopping dead
   } else if (GP.path.length) { to = GP.path.shift(); if (Math.max(Math.abs(to.x - me.x), Math.abs(to.y - me.y)) > 1) { GP.path = []; return; } }
   if (!to) { if (GP.use && !GP.path.length) { const t = (state.game.things || []).find(q => q.id === GP.use); GP.use = ''; if (t && gameNear(t)) gameUse(t); } if (GP.door && !GP.path.length) { dkSend('deckDoor', { door: GP.door, how: 'open' }); GP.door = null; } return; }
-  GP.at = now; GP.wait = now; dkPendSet({ id: me.id, start: { x: me.x, y: me.y } }); me.x = to.x; me.y = to.y; dkSend('deckMove', { x: to.x, y: to.y });
+  GP.gap = Math.hypot(to.x - me.x, to.y - me.y) * GAME_SQ_MS; GP.at = now; GP.wait = now; dkPendSet({ id: me.id, start: { x: me.x, y: me.y } }); me.x = to.x; me.y = to.y; dkSend('deckMove', { x: to.x, y: to.y });
 }
 function gameFrame(now) { // every 3D frame: the camera stays with your crawler, whatever way you've turned it
   if (!gameLive()) return; const me = dkMe(), o = V25.toks.get(me.id); if (!o) return; const p = o.g.position, C = V25.cam.position, T = V25.ctl.target;
@@ -32531,7 +32534,7 @@ function gameTreeHTML() {
 }
 if (GAME === 'play') document.addEventListener('keydown', e => { const n = e.target.closest && e.target.closest('.gtN'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); gameAct('node', n.dataset.v); } });
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0583';
+const APP_VERSION = 'v.0584';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
