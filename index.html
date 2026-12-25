@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0571</title>
+<title>DCC VTT — Combat Core v.0572</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -27125,20 +27125,23 @@ function genPopulate(L, o, mobs) {
   (state.objects || []).forEach(q => { if (!q.trap && !q.flat) objCells(q).forEach(c => taken.add(K(...c))); }); state.tokens.filter(t => t.kind === 'crawler' && inScene(t)).forEach(t => taken.add(K(t.x, t.y)));
   const cellsOf = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y)) out.push([x, y]); return out; }, foot = (x, y, n) => { const out = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) out.push([x + i, y + j]); return out; };
   const S = state.tokens.filter(t => t.kind === 'crawler' && inScene(t)).map(t => [t.x + .5, t.y + .5]), W = sightWalls(), away = L.big ? null : (x, y) => S.some(([a, b]) => clearSight(a, b, x + .5, y + .5, W)); // squares in view of where the crawlers stand are used last, so a new map doesn't open with a fight through a doorway
-  const group = (cells, n, amb) => {
+  const group = (cells, n, amb, kind) => {
     const own = new Set(cells.map(c => K(...c))), ok = c => own.has(K(...c)) && !taken.has(K(...c)) && !(L.special && L.special.has(K(...c))) && (state.fog.water || {})[CK(...c)] !== 'deep';
     const parts = away ? [cells.filter(c => !away(...c)), cells.filter(c => away(...c))] : [cells];
     const place = s => { const spots = [], mine = new Set(); for (const part of parts) { const left = part.slice(); while (left.length && spots.length < n) { const [x, y] = left.splice(Math.floor(R() * left.length), 1)[0], f = foot(x, y, s); if (f.every(c => ok(c) && !mine.has(K(...c)))) { f.forEach(c => mine.add(K(...c))); spots.push([x, y]); } } } return spots; };
-    let e = pool[Math.floor(R() * pool.length)], spots = place(size(e)); for (let k = 0; k < 8 && spots.length < n; k++) { const e2 = pool[Math.floor(R() * pool.length)], s2 = place(size(e2)); if (s2.length > spots.length) { e = e2; spots = s2; } }
+    let e = kind || pool[Math.floor(R() * pool.length)], spots = place(size(e)); for (let k = 0; k < 8 && spots.length < n; k++) { const e2 = pool[Math.floor(R() * pool.length)], s2 = place(size(e2)); if (s2.length > spots.length) { e = e2; spots = s2; } }
     if (spots.length < n) for (const e2 of pool.slice().sort((a, b) => size(a) - size(b))) { const s2 = place(size(e2)); if (s2.length > spots.length) { e = e2; spots = s2; } if (spots.length >= n) break; }
     for (const [x, y] of spots) { foot(x, y, size(e)).forEach(c => taken.add(K(...c))); const before = state.tokens.length; spawnFromBestiary(e, 1); const t = state.tokens[state.tokens.length - 1]; if (state.tokens.length === before || !t) continue;
       t.x = x; t.y = y; t.genMob = true; t.unaware = true; if (amb) t.genAmb = true; }
   };
-  const count = () => Math.max(1, crew - 1 + Math.floor(R() * 3));
+  // v.0572 (GM, the game only): `groups` says how many Mobs a room holds and how likely, [[how many, weight], …]; `must` says how many rooms hold one kind (a quest's). The table app sends neither.
+  const count = () => { if (!o.groups) return Math.max(1, crew - 1 + Math.floor(R() * 3)); let v = R() * o.groups.reduce((a, q) => a + q[1], 0); for (const [n, w] of o.groups) if ((v -= w) < 0) return n; return o.groups[0][0]; };
+  const must = o.must && pool.find(e => e.name === o.must.name);
   if (L.big) group(L.rooms.slice(1).flatMap(cellsOf), count()); else {
     let list = L.rooms.map((r, i) => i).filter(i => i && i !== L.safeRoom); const most = Math.max(1, num(o.rooms, 8) - 1); // caves have no rooms, only 20-odd stretches of open cave: the Rooms slider says how many of those get a group
     if (L.layout === 'caves' && list.length > most) list = list.filter((v, k) => Math.floor(k * most / list.length) !== Math.floor((k - 1) * most / list.length));
-    list.forEach(i => group(cellsOf(L.rooms[i]), count())); }
+    const sure = new Set(); if (must) { const l = list.slice(); while (l.length && sure.size < o.must.rooms) sure.add(l.splice(Math.floor(R() * l.length), 1)[0]); }
+    list.forEach(i => group(cellsOf(L.rooms[i]), count(), false, sure.has(i) ? must : null)); }
   if (o.ambush) group(cellsOf(L.rooms[0]), crew > 3 ? 2 : 1, true);
   return keep;
 }
@@ -27474,6 +27477,16 @@ scenario('Maps', 'Mobs from a neighborhood fill the rooms', 'From the First Floo
   mutate(() => { kept = genPopulate(L, o, [mine]); });
   T.check('generating again swaps them (same seed, same places), and the hand-placed Mob stays', state.tokens.filter(t => t.genMob).map(t => t.x + ',' + t.y).join(' ') === first && state.tokens.includes(mine) && kept.includes(mine));
   mutate(() => { genPopulate(L, { ...o, mobs: 0 }, [mine]); }); T.check('switched off: no made Mobs', !state.tokens.some(t => t.genMob));
+});
+/* ---------- v.0572 (GM, the game only): group sizes follow the party ---------- */
+scenario('Maps', 'Dungeon Diver Extreme: groups follow the party', 'In the game, Testy alone meets one Mob a room before the first saferoom, and now and then two after it. With three friends along, rooms hold four or five.', async T => {
+  const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed: 'solo', theme: 'stone', layout: 'dungeon', safe: false, stairs: true, mobZone: GAME_ZONE }, L = genLayout(o), r0 = L.rooms[0];
+  T.board({ cols: L.cols, rows: L.rows }); T.crawler({ name: 'Testy', x: r0.x + 1, y: r0.y + 1 }); mutate(() => { state.walls = genWalls(L); });
+  const most = () => Math.max(...L.rooms.map(r => state.tokens.filter(t => t.genMob && t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h).length));
+  const run = (n, first) => { mutate(() => genPopulate(L, { ...o, groups: gameGroups(n, first) }, [])); T.show(); return most(); };
+  T.check('alone, before the first saferoom: one Mob a room', run(1, true) === 1); await T.wait(600);
+  T.check('alone, after it: never more than two', run(1, false) <= 2); await T.wait(600);
+  const four = run(4, false); T.check('a party of four: four or five', four === 4 || four === 5, String(four));
 });
 /* ---------- v.0448 (GM request): a blank canvas clears the Mobs too ---------- */
 scenario('Maps', 'Blank canvas clears the Mobs too', 'The GM wipes the battle map with 🗑️ Blank canvas: walls, lights and the Goblins go; Testy stays.', async T => {
@@ -31738,7 +31751,7 @@ scenario('Crawlers', 'In the game, props block the way and tables are high groun
    • skips fight Setup, ends a fight once no Mob is left in it (then the crawlers walk freely again), and hands out the loot
    • roguelite (GM: "i'd like to make this a roguelite game"): new maps every run, and when everybody is dead the run is over for good. What stays is Fame, spent between runs on GAME_PERKS
    • saves as you go, so Continue picks up a run that was only closed
-   Every room's group of Mobs already follows the number of crawlers (genPopulate, one more or one fewer), and so do a Boss's Actions; `threat` adds Mobs on later laps.
+   Every room's group of Mobs follows the number of crawlers (gameGroups), and so do a Boss's Actions; gameReinforce adds Mobs on later laps.
    Table rules used as they are: +1 Level for a Neighborhood Boss and for a quest (p. 169), Skill Advancement when resting in a saferoom, loot boxes open only in a saferoom. */
 const GAME_ZONE = 'Neighborhood: Bogbricks'; // the first neighborhood: every Mob in it has the GM's own art
 const GAME_RUN = [
@@ -31751,8 +31764,13 @@ const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and wher
   { npc: 'shop', name: 'Pinch', at: [0.72, 0.3], figure: { sex: 'female', head: 3, skin: 3, hair: 4, beard: 0, hc: 0, top: 3, tc: 0, bottom: 2, bc: 0, shoes: 3 } },
   { npc: 'quest', name: 'Old Greta', at: [0.5, 0.72], figure: { sex: 'female', head: 4, skin: 1, hair: 3, beard: 0, hc: 6, top: 2, tc: 8, bottom: 1, bc: 0, shoes: 1 } } ];
 /* v.0564 (GM: roguelite): what a run leaves behind. Fame is paid when a run ends (5 a Mob, 20 an area, 100 a Boss) and buys these for every crawler after it. Claude's first list and numbers. */
-const GAME_PERKS = { health: ['❤️', 'Tougher', '+2 Health Bar slots', 60, 5], potion: ['🧪', 'Well stocked', '+1 Healing Potion to start', 40, 3], gold: ['🪙', 'Savings', '+20 gold to start', 30, 5], box: ['🎁', 'Welcome gift', 'Start with a loot box', 80, 2], armor: ['🛡️', 'Armored', '+1 piece of armor that suits your build', 80, 3] }; // [icon, name, what it does, cost (times the next level), most levels]
-const gameMeta = () => { let m = null; try { m = JSON.parse(localStorage.getItem('meta') || 'null'); } catch (e) {} return { fame: 0, runs: 0, best: 0, perks: {}, ...(m || {}) }; }, gamePerk = k => clamp(num(gameMeta().perks[k]), 0, GAME_PERKS[k][4]), gamePerkCost = k => gamePerk(k) >= GAME_PERKS[k][4] ? 0 : GAME_PERKS[k][3] * (gamePerk(k) + 1);
+const GAME_PERKS = { health: ['❤️', 'Tougher', '+1 Health Bar slot', 5], potion: ['🧪', 'Well stocked', '+1 Healing Potion to start', 3], gold: ['🪙', 'Savings', '+15 gold to start', 5], box: ['🎁', 'Welcome gift', 'Start with a loot box', 2], armor: ['🛡️', 'Armored', '+1 piece of armor that suits your build', 3] }; // [icon, name, what it does, most levels]
+/* v.0572 (GM: "50 x number of upgrades purchased + 50"): every upgrade costs the same, and each one bought raises the price of all of them. They're balanced around +1 Health Bar slot (GM), so Savings is
+   about one potion's worth. Upgrades bought at the old prices are paid back in full, once (`v: 2` marks it done). */
+const GAME_OLD_COST = { health: 60, potion: 40, gold: 30, box: 80, armor: 80 };
+const gameMeta = () => { let m = null; try { m = JSON.parse(localStorage.getItem('meta') || 'null'); } catch (e) {} m = { fame: 0, runs: 0, best: 0, perks: {}, ...(m || { v: 2 }) };
+  if (num(m.v) < 2) { for (const k in GAME_OLD_COST) { const l = num(m.perks[k]); m.fame += GAME_OLD_COST[k] * l * (l + 1) / 2; } m.perks = {}; m.v = 2; } return m; };
+const gamePerk = k => clamp(num(gameMeta().perks[k]), 0, GAME_PERKS[k][3]), gamePerksOwned = () => Object.keys(GAME_PERKS).reduce((n, k) => n + gamePerk(k), 0), gamePerkPrice = () => 50 * gamePerksOwned() + 50, gamePerkCost = k => gamePerk(k) >= GAME_PERKS[k][3] ? 0 : gamePerkPrice();
 const gameDeep = g => num(g.lap) * 3 + num(g.area), gameFame = g => num(g.kills) * 5 + gameDeep(g) * 20 + num(g.bosses) * 100;
 const GM = { busy: false, L: null, cp: null, quiet: 0 };
 const gameCrew = () => state.tokens.filter(t => t.kind === 'crawler');
@@ -31787,7 +31805,9 @@ if (GAME === 'engine') {
 const gameTorch = t => { if (!t.dead && !(t.buffs || []).some(b => b.light)) (t.buffs = t.buffs || []).push({ name: 'Lit torch', mods: {}, light: 20 }); }; // the dungeon is dark and this is a game to look at: everybody always carries a light (bright 20 ft, dim 20 more)
 /* v.0564, Claude's numbers: the table's fights are built for a party of four. Alone you take every hit, so a small party gets more Health Bar slots (1 crawler 20, 2 have 15, 3 have 13, 4 or more the
    usual 10) and everybody catches their breath after a fight (half of what's missing comes back). */
-const gameSlotsFor = n => 10 + Math.round(10 / Math.max(1, n)) * (n < 4 ? 1 : 0);
+/* v.0572 (GM: Health Bar "should always be 10 no matter what"; "solo players should mostly only encounter solo mobs and occasionally 2 but probably not 2 before the first safe room"): the party's size changes
+   how many Mobs a room holds instead of how much Health a crawler has. [how many, how likely]. Before the first saferoom: one each, sometimes one fewer (never fewer than one). After it: one each, one more in a fifth of the rooms. */
+const GAME_SLOTS = 10, gameGroups = (n, first) => first ? (n > 1 ? [[n - 1, 1], [n, 3]] : [[1, 1]]) : [[n, 4], [n + 1, 1]];
 const gameWait = ms => new Promise(r => setTimeout(r, ms));
 function gameSpot(x, y) { // the nearest open floor to a place: no wall, prop, person or Mob on it
   const L = GM.L, bad = new Set(); (state.objects || []).forEach(o => { if (!o.flat) objCells(o).forEach(c => bad.add(c.join())); }); state.tokens.forEach(t => { if (!t.dead) for (let j = 0; j < num(t.size, 1); j++) for (let i = 0; i < num(t.size, 1); i++) bad.add((t.x + i) + ',' + (t.y + j)); }); state.game.things.forEach(t => bad.add(t.x + ',' + t.y));
@@ -31799,12 +31819,13 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
   if (GM.busy) return; GM.busy = true; const A = GAME_RUN[i], g = state.game;
   mutate(() => { g.status = 'loading'; g.area = i; g.name = A.name; g.sub = A.sub; g.kind = A.k; g.goal = A.goal; g.things = []; g.pot = []; if (state.combat.active) { state.combat.active = false; } delete state.combat.quiet; state.roll = null; state.rollQueue = []; state.decls = []; state.pending = []; state.drops = []; state.shops = [];
     state.tokens = gameCrew(); gameCrew().forEach(t => { t.scene = 'combat'; delete t.sneak; delete t.walking; if (t.dying != null) { delete t.dying; t.hb = Math.max(1, t.hb); } }); });
-  const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: A.k === 'dungeon' ? GAME_ZONE : '', ...(A.k === 'dungeon' ? {} : { mobs: 0 }), ...A.gen };
+  const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: A.k === 'dungeon' ? GAME_ZONE : '', ...(A.k === 'dungeon' ? { groups: gameGroups(gameCrew().length, i === 0) } : { mobs: 0 }), ...A.gen };
+  if (A.k === 'dungeon' && g.quest && !g.quest.done) o.must = { name: g.quest.mob, rooms: Math.ceil((g.quest.need - g.quest.have) / gameCrew().length) }; // v.0572: with smaller groups the quest's Mobs could be missing, so enough rooms hold them
   GM.L = await genApply(o); for (let k = 0; k < 200 && (state.map.gen || {}).seed !== seed; k++) await gameWait(50); await gameWait(60);
   mutate(() => {
     genSetDark(A.k === 'safe' ? 0 : 100); const L = GM.L, c = num(L.cols), r = num(L.rows), crew = gameCrew(); state.objects = state.objects.filter(x => x.name !== 'Stairwell down');
     for (const ch of state.objects.filter(x => x.name === 'Treasure Chest')) { const p = gameThing('chest', num(ch.x), num(ch.y), { name: 'Treasure Chest', obj: ch.id }); p.x = Math.floor(num(ch.x)); p.y = Math.floor(num(ch.y)); }
-    if (A.k === 'dungeon') { const s = L.stairsAt || [c - 3, r - 3]; gameThing('exit', s[0], s[1], { name: A.exit[0], label: A.exit[1] }); for (let n = 0; n < num(g.lap) * 2; n++) gameReinforce(L); }
+    if (A.k === 'dungeon') { const s = L.stairsAt || [c - 3, r - 3]; gameThing('exit', s[0], s[1], { name: A.exit[0], label: A.exit[1] }); for (let n = 0; n < num(g.lap) * Math.ceil(crew.length / 2); n++) gameReinforce(L); }
     if (A.k === 'safe') {
       state.safe = []; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) if (L.cell[y * c + x] === 1) state.safe.push(CK(x, y));
       for (const p of GAME_PEOPLE) gameThing('npc', c * p.at[0], r * p.at[1], { npc: p.npc, name: p.name, figure: p.figure }); gameThing('exit', c * 0.93, r * 0.5, { name: A.exit[0], label: A.exit[1] });
@@ -31825,8 +31846,8 @@ function gameClear() { // v.0570: props are solid now, so make sure everything t
       const cut = state.objects.filter(o => objSolid(o) && o.id !== (at || {}).obj && objCells(o).some(q => on.has(CK(...q)) && M.get(CK(...q)) === 'x')); if (!cut.length) break; state.objects = state.objects.filter(o => !cut.includes(o)); gone += cut.length; }
   } finally { state.walls = keep.walls; state.tokens = keep.tokens; } return gone;
 }
-function gameReinforce(L) { // later laps: one more Mob beside a group that's already there
-  const ms = state.tokens.filter(t => t.kind === 'mob' && !t.dead); if (!ms.length) return; const m = ms[Math.floor(Math.random() * ms.length)], e = BESTIARY.find(x => x.zone === GAME_ZONE && x.name === m.name); if (!e) return; spawnFromBestiary(e, 1); const t = state.tokens[state.tokens.length - 1], p = gameSpot(m.x, m.y); Object.assign(t, { x: p.x, y: p.y, scene: 'combat', genMob: true, unaware: true });
+function gameReinforce(L) { // later laps: one more Mob beside a group that's already there (v.0572: one of the smallest, so nobody meets a crowd; one a lap for every two crawlers)
+  const all = state.tokens.filter(t => t.kind === 'mob' && !t.dead); if (!all.length) return; const near = m => all.filter(o => Math.hypot(o.x - m.x, o.y - m.y) <= 7).length, least = Math.min(...all.map(near)), ms = all.filter(m => near(m) === least), m = ms[Math.floor(Math.random() * ms.length)], e = BESTIARY.find(x => x.zone === GAME_ZONE && x.name === m.name); if (!e) return; spawnFromBestiary(e, 1); const t = state.tokens[state.tokens.length - 1], p = gameSpot(m.x, m.y); Object.assign(t, { x: p.x, y: p.y, scene: 'combat', genMob: true, unaware: true });
 }
 function gameShop() {
   const f = potion('Healing Potion', 'Heals 5 Health Bar slots.'), m = potion('Mana Potion', 'Full Mana restore.'), S = [], add = (x, price, qty = 1) => S.push({ id: uid(), name: x.name, notes: x.notes || '', price, qty, consumable: !!x.consumable, slot: x.slot || 'none', mods: x.mods, ...(x.armor ? { armor: x.armor, dye: x.dye } : {}) });
@@ -31890,7 +31911,7 @@ function gameCrawler(w) { // a Level 1 crawler from what was picked: { name, foc
 function gameNew(crew, m) { // a fresh run with these crawlers
   GM.busy = false; mutate(() => {
     state = normalize({ mode: 'combat' }); state.mode = 'combat'; state.floor = 1; state.tokens = []; state.game = { status: 'loading', run: uid(), lap: 0, area: 0, things: [], kills: 0, began: Date.now(), quest: null };
-    for (const w of crew) { const t = gameCrawler(w); t.gold = 25 + 20 * gamePerk('gold'); t.inventory.push(normItem({ id: uid(), name: 'Healing Potion', slot: 'none', consumable: true, qty: 2 + gamePerk('potion'), notes: 'Heals 5 Health Bar slots.' })); t.hbSlots = gameSlotsFor(crew.length) + 2 * gamePerk('health'); t.mp = 99; gameWorn(t); t.hb = t.hbSlots; for (let n = 0; n < gamePerk('box'); n++) gameBox(t, 'bronze', { armor: true }); gameSlots(t); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
+    for (const w of crew) { const t = gameCrawler(w); t.gold = 25 + 15 * gamePerk('gold'); t.inventory.push(normItem({ id: uid(), name: 'Healing Potion', slot: 'none', consumable: true, qty: 2 + gamePerk('potion'), notes: 'Heals 5 Health Bar slots.' })); t.hbSlots = GAME_SLOTS + gamePerk('health'); t.mp = 99; gameWorn(t); t.hb = t.hbSlots; for (let n = 0; n < gamePerk('box'); n++) gameBox(t, 'bronze', { armor: true }); gameSlots(t); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
   });
   return gameArea(0);
 }
@@ -31901,7 +31922,7 @@ function gameSlots(t) { // what it can hold or use goes in hand and on the Hotli
 function gameTalk(t, how) { // what an NPC does for you; what they say is on the player's screen (1610)
   const g = state.game, q = g.quest;
   if (how === 'rest') { if (g.rested === g.area + '|' + g.lap) return; g.rested = g.area + '|' + g.lap; for (const c of gameCrew()) if (!c.dead) { c.hb = c.hbSlots; c.mp = mpMax(c); c.debuffs = []; delete c.dying; } g.adv = advChecks('two').filter(x => /🎉/.test(x)); log('⛺ The party rests: full Health and Mana.'); }
-  if (how === 'quest' && !q) g.quest = { on: true, name: 'Pest Control', mob: 'Scat Thug', need: 2 + gameCrew().length, have: 0 };
+  if (how === 'quest' && !q) g.quest = { on: true, name: 'Pest Control', mob: 'Scat Thug', need: 1 + gameCrew().length, have: 0 };
   if (how === 'claim' && q && q.done && !q.paid) { q.paid = true; for (const c of gameCrew()) if (!c.dead) { gameBox(c, 'silver', { theme: 'quest', armor: true }); gainLevels(c, 1, 'Quest complete'); } }
 }
 handleRequest = (orig => function (m) {
@@ -32054,7 +32075,7 @@ function gameMakeHTML() {
     <div class="gmGo"><button data-game="title">Back</button><button class="big" data-game="start">Enter the dungeon</button></div></div></div>`;
 }
 function gamePerksHTML() { // between runs: Fame and what it buys
-  const m = gameMeta(); if (!m.runs) return ''; return `<div class="gmPerks"><p><b>⭐ ${m.fame} Fame</b> · ${m.runs} run${m.runs > 1 ? 's' : ''} · deepest: area ${m.best}</p><div>${Object.entries(GAME_PERKS).map(([k, [i, n, d, , max]]) => { const c = gamePerkCost(k), l = gamePerk(k); return `<button data-game="perk" data-v="${k}" ${c && m.fame >= c && GP.ready ? '' : 'disabled'}><i>${i}</i><b>${n} ${l}/${max}</b><span>${d}</span><em>${c ? '⭐ ' + c : 'Maxed'}</em></button>`; }).join('')}</div></div>`;
+  const m = gameMeta(); if (!m.runs) return ''; return `<div class="gmPerks"><p><b>⭐ ${m.fame} Fame</b> · ${m.runs} run${m.runs > 1 ? 's' : ''} · deepest: area ${m.best}<br>Next upgrade: ⭐ ${gamePerkPrice()}. Each one you buy adds 50 to the price of the rest.</p><div>${Object.entries(GAME_PERKS).map(([k, [i, n, d, max]]) => { const c = gamePerkCost(k), l = gamePerk(k); return `<button data-game="perk" data-v="${k}" ${c && m.fame >= c && GP.ready ? '' : 'disabled'}><i>${i}</i><b>${n} ${l}/${max}</b><span>${d}</span><em>${c ? '⭐ ' + c : 'Maxed'}</em></button>`; }).join('')}</div></div>`;
 }
 function gameUI() { // everything flat on top of the board; only what changed is touched (patchHTML)
   if (GAME !== 'play') return; const g = state.game, page = $('#gamePage'), live = gameLive(); let h = '', saved = false; try { saved = !!localStorage.getItem('checkpoint'); } catch (e) {}
@@ -32095,7 +32116,7 @@ async function gameDoll() { // the crawler turning in front of you while you mak
 }
 if (GAME === 'play') setTimeout(gameUI, 0);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0571';
+const APP_VERSION = 'v.0572';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

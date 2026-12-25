@@ -97,6 +97,16 @@ scenario('Maps', 'Mobs from a neighborhood fill the rooms', 'From the First Floo
   T.check('generating again swaps them (same seed, same places), and the hand-placed Mob stays', state.tokens.filter(t => t.genMob).map(t => t.x + ',' + t.y).join(' ') === first && state.tokens.includes(mine) && kept.includes(mine));
   mutate(() => { genPopulate(L, { ...o, mobs: 0 }, [mine]); }); T.check('switched off: no made Mobs', !state.tokens.some(t => t.genMob));
 });
+/* ---------- v.0572 (GM, the game only): group sizes follow the party ---------- */
+scenario('Maps', 'Dungeon Diver Extreme: groups follow the party', 'In the game, Testy alone meets one Mob a room before the first saferoom, and now and then two after it. With three friends along, rooms hold four or five.', async T => {
+  const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed: 'solo', theme: 'stone', layout: 'dungeon', safe: false, stairs: true, mobZone: GAME_ZONE }, L = genLayout(o), r0 = L.rooms[0];
+  T.board({ cols: L.cols, rows: L.rows }); T.crawler({ name: 'Testy', x: r0.x + 1, y: r0.y + 1 }); mutate(() => { state.walls = genWalls(L); });
+  const most = () => Math.max(...L.rooms.map(r => state.tokens.filter(t => t.genMob && t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h).length));
+  const run = (n, first) => { mutate(() => genPopulate(L, { ...o, groups: gameGroups(n, first) }, [])); T.show(); return most(); };
+  T.check('alone, before the first saferoom: one Mob a room', run(1, true) === 1); await T.wait(600);
+  T.check('alone, after it: never more than two', run(1, false) <= 2); await T.wait(600);
+  const four = run(4, false); T.check('a party of four: four or five', four === 4 || four === 5, String(four));
+});
 /* ---------- v.0448 (GM request): a blank canvas clears the Mobs too ---------- */
 scenario('Maps', 'Blank canvas clears the Mobs too', 'The GM wipes the battle map with 🗑️ Blank canvas: walls, lights and the Goblins go; Testy stays.', async T => {
   T.board({ cols: 16, rows: 10, walls: ONE_DOOR(8, 4) }); const c = T.crawler({ name: 'Testy', x: 2, y: 5 }), g1 = T.mob({ name: 'Goblin', x: 12, y: 5 }), g2 = T.mob({ name: 'Goblin', x: 13, y: 6 }); T.show();

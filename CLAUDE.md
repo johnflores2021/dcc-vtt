@@ -782,9 +782,12 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
 - **Game changes stay in the game (v.0571, GM: "all these changes should just stick with the new dungeon diver extreme"):** a rule, balance or gear change asked for while working on the game applies there
   only (behind `GAME` or `state.game`); the table app keeps its own rules. Only plain bug fixes in shared code reach both.
 - `GAME_RUN` is the run (dungeon, saferoom, deeper dungeon, Boss, then round again a little harder), `GAME_PEOPLE` / `GAME_TALK` the people in it.
-- **Claude's calls, open to change:** death ends the run and pays Fame, which buys permanent perks (`GAME_PERKS`); 20 Health Bar slots alone (15 for two, 13 for three); half the
+- **Claude's calls, open to change:** death ends the run and pays Fame, which buys permanent perks (`GAME_PERKS`); half the
   missing Health back after a fight; everybody carries a light; Gnawtria left out until it has art; the
   people's names are placeholders (the game's name is the GM's, v.0571).
+- **Party size changes the Mobs, not the Health (v.0572, GM):** every crawler has 10 Health Bar slots however many play. Rooms hold one Mob per crawler (`gameGroups`): never more before the first
+  saferoom, one extra in about a fifth of the rooms after it. A solo player should mostly meet one Mob, now and then two.
+- **Fame upgrades (v.0572, GM):** all cost the same, 50 × upgrades owned + 50, so each one raises the price of all. Balance every upgrade around +1 Health Bar slot.
 - **Starting gear shows while making a crawler (v.0566, GM):** the weapon, style or Spell is picked there (`GAME_STARTS`; no Warhammer, GM: too powerful to start with). **No armor at the start (v.0567, GM):** it's a Fame perk, one piece a level (`GAME_ARMOR`); Spellcasters start with a staff and cape (`GAME_KIT`). `gameCrawler()` makes both
   the preview and the real crawler, so they can't differ: change starting gear only there.
 - **Armor types (v.0568, GM), game only, per piece (`GAME_MATS`):** cloth +1 Mana; leather +4% Critical Hits; mail +2 Health Bar slots, chest and legs −1 Evade; plate +1 DR, −1 Evade.

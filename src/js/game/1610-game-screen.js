@@ -127,7 +127,7 @@ function gameMakeHTML() {
     <div class="gmGo"><button data-game="title">Back</button><button class="big" data-game="start">Enter the dungeon</button></div></div></div>`;
 }
 function gamePerksHTML() { // between runs: Fame and what it buys
-  const m = gameMeta(); if (!m.runs) return ''; return `<div class="gmPerks"><p><b>⭐ ${m.fame} Fame</b> · ${m.runs} run${m.runs > 1 ? 's' : ''} · deepest: area ${m.best}</p><div>${Object.entries(GAME_PERKS).map(([k, [i, n, d, , max]]) => { const c = gamePerkCost(k), l = gamePerk(k); return `<button data-game="perk" data-v="${k}" ${c && m.fame >= c && GP.ready ? '' : 'disabled'}><i>${i}</i><b>${n} ${l}/${max}</b><span>${d}</span><em>${c ? '⭐ ' + c : 'Maxed'}</em></button>`; }).join('')}</div></div>`;
+  const m = gameMeta(); if (!m.runs) return ''; return `<div class="gmPerks"><p><b>⭐ ${m.fame} Fame</b> · ${m.runs} run${m.runs > 1 ? 's' : ''} · deepest: area ${m.best}<br>Next upgrade: ⭐ ${gamePerkPrice()}. Each one you buy adds 50 to the price of the rest.</p><div>${Object.entries(GAME_PERKS).map(([k, [i, n, d, max]]) => { const c = gamePerkCost(k), l = gamePerk(k); return `<button data-game="perk" data-v="${k}" ${c && m.fame >= c && GP.ready ? '' : 'disabled'}><i>${i}</i><b>${n} ${l}/${max}</b><span>${d}</span><em>${c ? '⭐ ' + c : 'Maxed'}</em></button>`; }).join('')}</div></div>`;
 }
 function gameUI() { // everything flat on top of the board; only what changed is touched (patchHTML)
   if (GAME !== 'play') return; const g = state.game, page = $('#gamePage'), live = gameLive(); let h = '', saved = false; try { saved = !!localStorage.getItem('checkpoint'); } catch (e) {}

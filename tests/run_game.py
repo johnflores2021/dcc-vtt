@@ -5,6 +5,10 @@ from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = '8791'; bad = []
 def check(name, ok, got=''):
     print(('ok   ' if ok else 'FAIL ') + name + ('' if ok else f'  got {got}')); ok or bad.append(name)
+GROUPS = """E(`(() => { const keep = JSON.stringify(state), out = [], L = GM.L, had = state.map.gen; for (let k = 0; k < 30; k++) { state.tokens = gameCrew().slice(0, 1); for (let c = 1; c < CREW; c++) state.tokens.push({ ...state.tokens[0], id: 'x' + c });
+  genPopulate({ ...L, seed: 'g' + k }, { rooms: 7, mobZone: GAME_ZONE, groups: gameGroups(gameCrew().length, FIRST), ...(FIRST ? {} : { must: { name: 'Scat Thug', rooms: 2 } }) }, []); const at = L.rooms.map(r => state.tokens.filter(t => t.genMob && t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h).length).filter(Boolean); out.push(at); if (state.tokens.filter(t => t.genMob && t.name === 'Scat Thug').length < 2 && !FIRST) out.push([99]); }
+  state = normalize(JSON.parse(keep)); return out; })()`)"""
+def groups(crew, first): return GROUPS.replace('CREW', str(crew)).replace('FIRST', 'true' if first else 'false')
 async def main():
     srv = subprocess.Popen([sys.executable, '-m', 'http.server', PORT], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
@@ -34,10 +38,13 @@ async def main():
                     await g.fill('#gameName', 'Tess'); await g.click('[data-game=start]')
                 await g.wait_for_function("GP.view === 'play' && state.game.status === 'play'"); await g.evaluate("window.E = s => document.querySelector('#gameMaster').contentWindow.eval(s)"); await g.wait_for_timeout(3000)
             await start(False)
-            check('the crawler is there, with 20 slots when alone and a light', await g.evaluate("dkMe().name === 'Tess' && dkMe().hbSlots === 20 && dkMe().buffs.some(q => q.light)"))
+            check('the crawler is there, with 10 slots and a light', await g.evaluate("dkMe().name === 'Tess' && dkMe().hbSlots === 10 && dkMe().buffs.some(q => q.light)"))
             check('the crawler that walks in is the one that was shown', await g.evaluate("dollName(dollOf(dkMe()))") == picked[1] and await g.evaluate(f"dkMe().spells.some(q => q.name === {json.dumps(picked[0])})"), picked)
             check('the player is not told where the exit is', await g.evaluate("!state.game.things.some(t => t.k === 'exit')"))
             check('Mobs out of sight stay unknown', await g.evaluate("E('state.tokens.filter(t => t.kind === \"mob\").length') > state.tokens.filter(t => t.kind === 'mob').length"))
+            first = await g.evaluate(groups(1, True)); check('solo, before the first saferoom: one Mob a room', all(n == 1 for q in first for n in q) and all(first), first)
+            later = [n for q in await g.evaluate(groups(1, False)) for n in q]; pairs = later.count(2) / len(later); check('solo, after it: ones, a pair in about a fifth of the rooms, and the quest Mobs are there', set(later) == {1, 2} and 0.08 < pairs < 0.35, [pairs, sorted(set(later))])
+            four = [n for q in await g.evaluate(groups(4, False)) for n in q]; check('four crawlers meet groups of four or five', sum(n in (4, 5) for n in four) / len(four) > 0.85 and max(four) == 5, sorted(four)); print('pairs', round(pairs, 2), 'of', len(later), 'rooms')
             await g.evaluate("E(\"mutate(() => { state.tokens = gameCrew(); })\")")
             was = await g.evaluate("[dkMe().x, dkMe().y]")
             for k in 'sadw':
@@ -67,7 +74,7 @@ async def main():
             check('an attack on a Mob that just died goes to the next one', ret)
             await g.evaluate("E(\"mutate(() => { state.game.kills = 20; gameCrew()[0].dead = true; })\")"); await g.wait_for_selector('.gmFame'); await g.wait_for_timeout(500)
             check('death ends the run and pays Fame (20 Mobs, 1 area = 120)', await g.evaluate("gameMeta().fame === 120 && !localStorage.getItem('checkpoint')"), await g.evaluate("JSON.stringify(gameMeta())"))
-            await g.click('[data-game=title]'); await g.click('[data-v=health]'); await g.wait_for_timeout(900); check('Fame buys a perk', await g.evaluate("gamePerk('health') === 1 && gameMeta().fame === 60")); await g.screenshot(path=os.environ.get('SHOT', '/tmp/game.png').replace('.png', '2.png'))
+            await g.click('[data-game=title]'); await g.click('[data-v=health]'); await g.wait_for_timeout(900); check('Fame buys a perk for 50, and every upgrade then costs 100', await g.evaluate("gamePerk('health') === 1 && gameMeta().fame === 70 && Object.keys(GAME_PERKS).every(k => gamePerkCost(k) === 100)")); await g.screenshot(path=os.environ.get('SHOT', '/tmp/game.png').replace('.png', '2.png'))
             await g.evaluate("localStorage.setItem('meta', JSON.stringify({ ...gameMeta(), perks: { ...gameMeta().perks, armor: 3 } }))")
             suits = await g.evaluate("JSON.stringify(Object.keys(GAME_ARMOR).map(f => { const t = gameCrawler({ focus: f, figure: dollNew('male') }); return [f, equippedIds(t).map(id => itemOf(t, id)).filter(i => i.armor).map(i => i.name), ['dr', 'evade', 'hbs', 'crit', 'mp'].map(k => gearMod(t, k))]; }))")
             want = {'melee': [3, -3, 0, 0, 0], 'brawler': [0, -1, 6, 0, 0], 'ranged': [0, 0, 0, 12, 0], 'caster': [0, 0, 0, 0, 3]}
@@ -77,8 +84,10 @@ async def main():
               t.inventory.push(...ARMOR_SLOTS.map(k => normItem({ id: 'l' + k, ...gameArmorPiece('leather', k) }))); ARMOR_SLOTS.forEach(k => equipItem(t, 'l' + k)); state.tokens = [t]; o.pct = gearMod(t, 'crit'); let n = 0, miss = 0; for (let i = 0; i < 4000; i++) { state.roll = { id: 'r', crawlerId: t.id, label: 'x', kind: 'attack', dc: 12, nat: 10, kept: 10, total: 13, mod: 3, intervene: [], ctx: {} }; revealRoll(); if (state.roll.tier === 'Critical Hit') n++;
                 if (i < 600) { state.roll = { ...state.roll, revealed: false, total: 5, nat: 2 }; revealRoll(); if (/Success|Hit/.test(state.roll.tier)) miss++; } } o.crit = Math.round(n / 40); o.miss = miss; state = normalize(JSON.parse(keep)); return JSON.stringify(o); })()`)'''); W = json.loads(worn)
             check('mail adds slots without healing and takes them away; full leather crits on about 24% of hits, never on a miss', W['on'] == [24, 20] and W['off'] == [20, 20] and W['pct'] == 24 and 20 <= W['crit'] <= 28 and W['miss'] == 0, worn); print(suits)
+            back = await g.evaluate("(() => { const keep = localStorage.getItem('meta'); localStorage.setItem('meta', JSON.stringify({ fame: 10, runs: 3, best: 2, perks: { health: 2, box: 1 } })); const m = gameMeta(); localStorage.setItem('meta', keep); return [m.fame, m.runs, Object.keys(m.perks).length, gameMeta().perks.armor].join(); })()")
+            check('upgrades bought at the old prices are paid back (10 + 60 + 120 + 80)', back == '270,3,0,3', back)
             await g.click('[data-game=make]'); await g.wait_for_function("GP.doll && GP.doll.name.includes('+A')"); await g.wait_for_timeout(700); await g.screenshot(path='/tmp/make-armor.png'); await g.click('[data-game=title]')
-            await start(False); check('the next crawler starts tougher', await g.evaluate("dkMe().hbSlots") == 22)
+            await start(False); check('the next crawler starts tougher', await g.evaluate("dkMe().hbSlots") == 11)
             await g.goto(f'http://localhost:{PORT}/index.html?x'); after = json.loads(await g.evaluate("JSON.stringify(Object.entries(localStorage).filter(([k]) => !k.startsWith('dccgame.')))")); A = dict(after)
             check("the table's own saves are untouched", all(A.get(k) == v for k, v in before), [k for k, v in before if A.get(k) != v])
             check('no page errors', not errs, errs); await b.close()

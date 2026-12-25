@@ -657,20 +657,23 @@ function genPopulate(L, o, mobs) {
   (state.objects || []).forEach(q => { if (!q.trap && !q.flat) objCells(q).forEach(c => taken.add(K(...c))); }); state.tokens.filter(t => t.kind === 'crawler' && inScene(t)).forEach(t => taken.add(K(t.x, t.y)));
   const cellsOf = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y)) out.push([x, y]); return out; }, foot = (x, y, n) => { const out = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) out.push([x + i, y + j]); return out; };
   const S = state.tokens.filter(t => t.kind === 'crawler' && inScene(t)).map(t => [t.x + .5, t.y + .5]), W = sightWalls(), away = L.big ? null : (x, y) => S.some(([a, b]) => clearSight(a, b, x + .5, y + .5, W)); // squares in view of where the crawlers stand are used last, so a new map doesn't open with a fight through a doorway
-  const group = (cells, n, amb) => {
+  const group = (cells, n, amb, kind) => {
     const own = new Set(cells.map(c => K(...c))), ok = c => own.has(K(...c)) && !taken.has(K(...c)) && !(L.special && L.special.has(K(...c))) && (state.fog.water || {})[CK(...c)] !== 'deep';
     const parts = away ? [cells.filter(c => !away(...c)), cells.filter(c => away(...c))] : [cells];
     const place = s => { const spots = [], mine = new Set(); for (const part of parts) { const left = part.slice(); while (left.length && spots.length < n) { const [x, y] = left.splice(Math.floor(R() * left.length), 1)[0], f = foot(x, y, s); if (f.every(c => ok(c) && !mine.has(K(...c)))) { f.forEach(c => mine.add(K(...c))); spots.push([x, y]); } } } return spots; };
-    let e = pool[Math.floor(R() * pool.length)], spots = place(size(e)); for (let k = 0; k < 8 && spots.length < n; k++) { const e2 = pool[Math.floor(R() * pool.length)], s2 = place(size(e2)); if (s2.length > spots.length) { e = e2; spots = s2; } }
+    let e = kind || pool[Math.floor(R() * pool.length)], spots = place(size(e)); for (let k = 0; k < 8 && spots.length < n; k++) { const e2 = pool[Math.floor(R() * pool.length)], s2 = place(size(e2)); if (s2.length > spots.length) { e = e2; spots = s2; } }
     if (spots.length < n) for (const e2 of pool.slice().sort((a, b) => size(a) - size(b))) { const s2 = place(size(e2)); if (s2.length > spots.length) { e = e2; spots = s2; } if (spots.length >= n) break; }
     for (const [x, y] of spots) { foot(x, y, size(e)).forEach(c => taken.add(K(...c))); const before = state.tokens.length; spawnFromBestiary(e, 1); const t = state.tokens[state.tokens.length - 1]; if (state.tokens.length === before || !t) continue;
       t.x = x; t.y = y; t.genMob = true; t.unaware = true; if (amb) t.genAmb = true; }
   };
-  const count = () => Math.max(1, crew - 1 + Math.floor(R() * 3));
+  // v.0572 (GM, the game only): `groups` says how many Mobs a room holds and how likely, [[how many, weight], …]; `must` says how many rooms hold one kind (a quest's). The table app sends neither.
+  const count = () => { if (!o.groups) return Math.max(1, crew - 1 + Math.floor(R() * 3)); let v = R() * o.groups.reduce((a, q) => a + q[1], 0); for (const [n, w] of o.groups) if ((v -= w) < 0) return n; return o.groups[0][0]; };
+  const must = o.must && pool.find(e => e.name === o.must.name);
   if (L.big) group(L.rooms.slice(1).flatMap(cellsOf), count()); else {
     let list = L.rooms.map((r, i) => i).filter(i => i && i !== L.safeRoom); const most = Math.max(1, num(o.rooms, 8) - 1); // caves have no rooms, only 20-odd stretches of open cave: the Rooms slider says how many of those get a group
     if (L.layout === 'caves' && list.length > most) list = list.filter((v, k) => Math.floor(k * most / list.length) !== Math.floor((k - 1) * most / list.length));
-    list.forEach(i => group(cellsOf(L.rooms[i]), count())); }
+    const sure = new Set(); if (must) { const l = list.slice(); while (l.length && sure.size < o.must.rooms) sure.add(l.splice(Math.floor(R() * l.length), 1)[0]); }
+    list.forEach(i => group(cellsOf(L.rooms[i]), count(), false, sure.has(i) ? must : null)); }
   if (o.ambush) group(cellsOf(L.rooms[0]), crew > 3 ? 2 : 1, true);
   return keep;
 }
