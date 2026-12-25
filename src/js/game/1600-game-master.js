@@ -56,6 +56,17 @@ function gameSpot(x, y) { // the nearest open floor to a place: no wall, prop, p
   let best = null; for (let j = 0; j < L.rows; j++) for (let i = 0; i < L.cols; i++) { if (L.cell[j * L.cols + i] !== 1 || bad.has(i + ',' + j) || (state.fog.water || {})[CK(i, j)]) continue; const d = (i - x) ** 2 + (j - y) ** 2; if (!best || d < best.d) best = { x: i, y: j, d }; }
   return best || { x: Math.round(x), y: Math.round(y) };
 }
+/* v.0586 (GM: "you have the safe room door floating in the rooms instead of in a wall … can you put that portal on a wall"): every exit stands in a flat stretch of wall, three squares wide, as near as it can to where it was wanted.
+   Top walls first (the camera looks at those), then the sides, the bottom only if there's nothing else; never over a torch. `wall` is the side of the square it's on. */
+function gameWallSpot(x, y) {
+  const L = GM.L, fl = (i, j) => i >= 0 && j >= 0 && i < L.cols && j < L.rows && L.cell[j * L.cols + i] === 1, free = (i, j) => { const p = gameSpot(i, j); return p.x === i && p.y === j; }, all = [], home = state.game.kind === 'dungeon' && (L.rooms || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h), out = (i, j) => home && !(i >= home.x && i < home.x + home.w && j >= home.y && j < home.y + home.h) ? 30 : 0; // in the room it was meant for, if that has a wall for it
+  for (let j = 0; j < L.rows; j++) for (let i = 0; i < L.cols; i++) if (fl(i, j)) for (const [w, dx, dy, pen] of [['n', 0, -1, 0], ['w', -1, 0, 8], ['e', 1, 0, 8], ['s', 0, 1, 16]]) {
+    if ([-1, 0, 1].some(k => fl(i + dx + k * dy, j + dy + k * dx) || !fl(i + k * dy, j + k * dx))) continue; const fx = i + .5 + dx / 2, fy = j + .5 + dy / 2; if ((state.lights || []).some(l => l.x != null && Math.hypot(num(l.x) - fx, num(l.y) - fy) < 1)) continue; all.push({ x: i, y: j, wall: w, d: Math.hypot(i - x, j - y) + pen + out(i, j) }); }
+  // furniture in the way of the best wall is taken out, but it would rather use a clear stretch close by
+  const by = (i, j) => (state.objects || []).filter(o => !o.flat && objCells(o).some(c => c[0] === i && c[1] === j)); for (const q of all) { q.ok = free(q.x, q.y); if (!q.ok) { q.cut = by(q.x, q.y); q.d += 4; } }
+  const p = all.sort((a, b) => a.d - b.d).find(q => q.ok || (q.cut.length && !q.cut.some(o => o.trap || o.name === 'Treasure Chest') && !state.game.things.some(t => t.x === q.x && t.y === q.y) && !state.tokens.some(t => !t.dead && t.x === q.x && t.y === q.y))); if (p && !p.ok) state.objects = state.objects.filter(o => !p.cut.includes(o)); return p || null;
+}
+const gameExit = (x, y, o) => { const p = gameWallSpot(x, y); return gameThing('exit', p ? p.x : x, p ? p.y : y, p ? { ...o, wall: p.wall } : o); };
 const gameThing = (k, x, y, o = {}) => { const p = gameSpot(x, y), t = { id: uid(), k, x: p.x, y: p.y, ...o }; state.game.things.push(t); return t; };
 async function gameArea(i) { // lay out area i of the run and put everybody in it
   if (GM.busy) return; GM.busy = true; const A = GAME_RUN[i], g = state.game;
@@ -66,10 +77,10 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
   mutate(() => {
     genSetDark(A.k === 'safe' ? 0 : 100); const L = GM.L, c = num(L.cols), r = num(L.rows), crew = gameCrew(); state.objects = state.objects.filter(x => x.name !== 'Stairwell down');
     for (const ch of state.objects.filter(x => x.name === 'Treasure Chest')) { const p = gameThing('chest', num(ch.x), num(ch.y), { name: 'Treasure Chest', obj: ch.id }); p.x = Math.floor(num(ch.x)); p.y = Math.floor(num(ch.y)); }
-    if (A.k === 'dungeon') { const s = L.stairsAt || [c - 3, r - 3]; gameThing('exit', s[0], s[1], { name: A.exit[0], label: A.exit[1] }); gamePeople(L, g, crew); }
+    if (A.k === 'dungeon') { const s = L.stairsAt || [c - 3, r - 3]; gameExit(s[0], s[1], { name: A.exit[0], label: A.exit[1] }); gamePeople(L, g, crew); }
     if (A.k === 'safe') {
       state.safe = []; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) if (L.cell[y * c + x] === 1) state.safe.push(CK(x, y));
-      for (const p of GAME_PEOPLE) gameThing('npc', c * p.at[0], r * p.at[1], { npc: p.npc, name: p.name, figure: p.figure }); gameThing('exit', c * 0.93, r * 0.5, { name: A.exit[0], label: A.exit[1] });
+      for (const p of GAME_PEOPLE) gameThing('npc', c * p.at[0], r * p.at[1], { npc: p.npc, name: p.name, figure: p.figure }); gameExit(c * 0.93, r * 0.5, { name: A.exit[0], label: A.exit[1] });
       crew.forEach((t, n) => { const p = gameSpot(c * 0.12, r * 0.5 + n); t.x = p.x; t.y = p.y; }); gameShop();
     }
     if (A.k === 'boss') {
@@ -108,7 +119,7 @@ function gameLoot() { // the fight is won: gold, and a box for the work
   if (!dead.length || !crew.length) return; const got = { gold: 0, boxes: 0 }, boss = dead.some(m => m.id === g.boss); for (const m of dead) { const to = crew[Math.floor(Math.random() * crew.length)], n = gGold(to, dN(1, 6) + 1); to.gold = num(to.gold) + n; got.gold += n; }
   if (boss) { g.bosses = num(g.bosses) + 1; gView(2000); for (const c of crew) { gameBox(c, { name: 'Boss Box', least: 2, up: gStatsOf(c).z('jackpot') }); gameLevel(c, 'the Boss is dead'); got.boxes++; } } else for (const c of crew) if (Math.random() < 0.5) { gameBox(c); got.boxes++; }
   g.won = { id: uid(), at: Date.now(), ...got, mobs: dead.length };
-  if (boss) { const b = dead.find(m => m.id === g.boss); g.goal = 'Take the stairs'; const A = GAME_RUN[g.area]; gameThing('exit', b.x + 1, b.y, { name: A.exit[0], label: A.exit[1] }); }
+  if (boss) { const b = dead.find(m => m.id === g.boss); g.goal = 'Take the stairs'; const A = GAME_RUN[g.area]; gameExit(b.x + 1, b.y, { name: A.exit[0], label: A.exit[1] }); }
 }
 function gameLevel(t, why) { t.g.level = num(t.g.level, 1) + 1; const up = gFit(t); if (!t.dead) t.hb = Math.min(t.hbSlots, t.hb + up); gSay(`⬆️ Level ${t.g.level}: +10 Health (${why}).`, 'up'); }
 function gameShop() { // four pieces of gear and potions; better the deeper you are

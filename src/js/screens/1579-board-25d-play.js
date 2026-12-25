@@ -18,13 +18,20 @@ function v25Note(msg) { // a short why, where this screen shows notes
   if (!IS_DECK) return toast(msg);
   const n = $('#deckToast'); if (!n) return; n.textContent = msg; n.classList.add('on'); clearTimeout(v25Note.h); v25Note.h = setTimeout(() => n.classList.remove('on'), 2600);
 }
+/* v.0586 (GM: "sometimes when select a target with an attack it selects the wrong one"): a painted figure is a picture on a flat panel, and the panel is mostly empty (a rat's is as tall as a person and wider than its square). Clicks used to
+   count anywhere on the panel, so the empty air over one Mob took clicks meant for the next. Now only painted parts count: a small copy of each picture's see-through-ness, made once per picture. */
+function v25Painted(tex, uv) {
+  const im = tex && tex.image; if (!im || !uv || !(im.width > 0)) return true; let M = tex.userData.hit;
+  if (!M || M.v !== tex.version) { M = tex.userData.hit = { v: tex.version, w: Math.max(1, Math.round(im.width / 8)), h: Math.max(1, Math.round(im.height / 8)), a: null }; try { const c = document.createElement('canvas'); c.width = M.w; c.height = M.h; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, M.w, M.h); M.a = g.getImageData(0, 0, M.w, M.h).data; } catch (e) {} }
+  if (!M.a) return true; const p = tex.transformUv(uv.clone()), x = Math.min(M.w - 1, Math.max(0, Math.floor(p.x * M.w))), y = Math.min(M.h - 1, Math.max(0, Math.floor(p.y * M.h))); return M.a[(y * M.w + x) * 4 + 3] > 40;
+}
 function v25PickAt(e) { // what's under the pointer: the token (its base or figure, nearest first) and the floor point
   const T = V25.T, r = V25.r.domElement.getBoundingClientRect(); if (!r.width || !r.height) return {};
   const ray = V25P.ray || (V25P.ray = new T.Raycaster());
   ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), V25.cam);
   let id = '', best = Infinity;
   for (const [tid, o] of V25.toks) { // only the base and the figure count (the soft shadow round a token reaches into the next squares)
-    for (const h of ray.intersectObjects([o.g.children[0], o.sp], false)) if (h.distance < best) { best = h.distance; id = tid; }
+    for (const h of ray.intersectObjects([o.g.children[0], o.sp], false)) if (h.distance < best && (h.object !== o.sp || o.body || v25Painted(o.sp.material.map, h.uv))) { best = h.distance; id = tid; }
   }
   // v.0504: a closed door's panel (or the stone over it) under the pointer, unless a token or rock is nearer
   let door = null; const solid = [V25.walls, V25.rock, V25.wallFaces].filter(Boolean);

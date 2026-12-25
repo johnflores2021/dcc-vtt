@@ -36,7 +36,7 @@ const gWait = ms => GM.fast ? Promise.resolve() : new Promise(r => setTimeout(r,
 function gHurt(t, n) { // Health lost by anybody
   if (t.dead) return; t.hb = Math.max(0, t.hb - n); if (t.kind !== 'crawler') { if (t.hb <= 0) t.dead = true; return; } const S = gStatsOf(t), f = t.g.f || {}, F = gFight(); f.hurt = 1;
   if (t.hb <= 0 && F && S.z('last') && !f.lastUsed) { f.lastUsed = 1; t.hb = 1; gSay('💢 Last Stand! You refuse to go down.'); } if (t.hb <= 0) { t.dead = true; gSay(`💀 ${t.name} is down.`); return; } if (!F) return;
-  if (t.g.cls === 'fighter' && !f.wind && t.hb <= S.hpMax * .3) { f.wind = 1; gHeal(t, 30); gSay('💪 Second Wind.'); } if (S.z('dose') && !f.dose && t.hb <= S.hpMax * .25) { f.dose = 1; gHeal(t, 50); gSay('🧪 Emergency Dose.'); }
+  if (t.g.cls === 'fighter' && t.g.wind !== gLap() && t.hb <= S.hpMax * .3) { t.g.wind = gLap(); /* v.0586 (GM: "only work once per floor not per fight"): back after the stairs down */ gHeal(t, 30); gSay('💪 Second Wind.'); } if (S.z('dose') && !f.dose && t.hb <= S.hpMax * .25) { f.dose = 1; gHeal(t, 50); gSay('🧪 Emergency Dose.'); }
   if (S.z('smoke') && !f.smoke && t.hb <= S.hpMax * .4) { f.smoke = 1; f.hid = 2; gSay('💨 Smoke Trick: they lost you.'); }
 }
 function gHeal(t, n) { const S = gStatsOf(t), f = t.g.f || (t.g.f = {}); n = Math.round(n * (1 + S.z('healUp') / 100)); const was = t.hb; t.hb = Math.min(S.hpMax, t.hb + n); if (S.z('over') && gFight()) f.soak = Math.max(num(f.soak), Math.round(n * S.z('over') / 100)); if (t.hb > was) floatText(t, `+${t.hb - was}`, '#6fe08a'); }
