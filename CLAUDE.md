@@ -17,9 +17,12 @@ The README covers the folder layout and how the code fits together; read it too.
    Several requests handled together can share one version. Never skip or reuse a number.
 3. **Mark new code with its version** in a header comment, saying what the GM asked for and the rule it follows:
    `/* ---------- v.0402 (GM request): … ---------- */`. Explain *why* in plain words, not just what.
-4. **Test before shipping:**
+4. **Test before shipping, only what the change touches** (GM, Dec 2026: "hold off on the balance sims and limit game tests to the feature being tested and we will occasionally do some big sweeps"):
    - `python build.py --check` must pass.
-   - `python tests/run_scenarios.py` must pass in full (it needs Playwright + Chrome). Never ship with a failing scenario.
+   - Run the tests for the feature that changed: `python tests/run_scenarios.py --only TEXT` (group or name) and, for the game, `python tests/run_game.py PART` (parts: title, classes, world,
+     fight, saferoom, boss, continue, table). Never ship with a failing test. A color or wording tweak needs the build check and one screenshot.
+   - **No balance sims** (`play_game.py`, `sim_game.js`) unless the GM asks; when a change moves the balance, say that it hasn't been measured.
+   - **Big sweep, when the GM asks for one:** every scenario, the whole of `run_game.py`, and the balance sims. Offer one after a batch of rule changes, and when a change touches code the table app shares.
    - Test the actual feature in a headless browser too: open the GM page and a deck (`#deck`, with a claimed crawler) in the
      same browser context, do the thing, and look at a screenshot. GM and decks talk over BroadcastChannel, so serve the folder
      over `http://localhost` (not `file://`) for two-window tests.
@@ -788,7 +791,7 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
   - Armor is light / medium / heavy, no mail (its art is a second look for heavy). Common, Bronze, Silver, Gold, Legendary: the base bonus always stays, random affixes come on top. Anybody can wear anything.
   - Mobs come in groups (`GAME_GROUPS`); only the easy ones before the first saferoom. A Boss is only slowed by Shield Bash and breaks free of an arrow to the knee after a turn.
 - **Favorites (v.0578, were Fame):** 10 viewers = 1 Favorite, for the class that earned them. Every class has its own tree: Health in the middle, eight branches, four links. Points cost 50, 100 … 350, then +100 each, then +200; resets are free. Old Fame is a pool any class can use.
-- **Difficulty target:** a new crawler nearly always dies to the first Boss, about half win at 6-7 points (a mid-tier talent), casters start weak and finish strong; never hopeless forever. Check a balance change with `python tests/play_game.py` (real maps, a stand-in player) and `node tests/sim_game.js` (quick and rough).
+- **Difficulty target:** a new crawler nearly always dies to the first Boss, about half win at 6-7 points (a mid-tier talent), casters start weak and finish strong; never hopeless forever. Checked in the big sweeps with `python tests/play_game.py` (real maps, a stand-in player) and `node tests/sim_game.js` (quick and rough).
   Measured in v.0579, new → 7 points: Fighter 12 → 42%, Rogue 2 → 25%, Ranger 12 → 42%, Wizard about 7 → 20%.
 - **Claude's calls, open to change:** Levels give +10 Health; a loot box holds one piece of gear (3 in 10 a weapon or shield your class uses) and sometimes a potion; gear sells for a quarter; Mobs you've beaten once show their numbers (the Wizard's Lore shows them all); Mobs notice you within 45 ft; Mobs that
   lose sight of you for three rounds give up; all the tree's nodes beyond what the GM named; the people's names; Gnawtria left out until it has art.
@@ -797,7 +800,7 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
 - **Pinned by the GM (don't build yet):** later classes and how they unlock: Sorcerer (Wizard 3 points), Duelist (Fighter 3 + Rogue 3), Monk (Fighter 3 + Ranger 3), Cleric (Fighter 3 + Wizard 3), Paladin (Fighter 5 + Cleric 3), Warlock (Rogue 5 + Sorcerer 3; keeps a dagger), and odd end-game ones; no characters from the books.
   Skills to Rank 20; achievements; clean animations for everything; more armor variety and looks (late polish); more Spells; a use for the shelved Skills; saving outside the browser; more floors and biomes; the rest of the UI rework.
 - 🐞 in the game copies a report to pass on (v.0578): the table's version sent it to the hidden game master, where nobody would see it.
-- Test it with `python tests/run_game.py` as well as the scenarios.
+- Test it with `python tests/run_game.py PART` (section 1, step 4).
 
 ## 9. Desktop app (v.0478, GM: an installed .exe that doesn't need GitHub)
 

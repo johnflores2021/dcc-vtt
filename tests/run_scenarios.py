@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """Runs every 🧪 Scenario in a headless browser against index.html. Exit code 1 if any fails.
-Usage: python3 tests/run_scenarios.py [path/to/index.html]   (needs Playwright + Chrome)"""
+Usage: python3 tests/run_scenarios.py [--only TEXT] [path/to/index.html]   (needs Playwright + Chrome)
+--only TEXT runs just the scenarios with TEXT in their group or name, e.g. --only "Dungeon Diver"; without it, all of them"""
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
-HTML = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', 'index.html'))
+ARGS = sys.argv[1:]; ONLY = ''
+if '--only' in ARGS: i = ARGS.index('--only'); ONLY = ARGS[i + 1]; del ARGS[i:i + 2]
+HTML = os.path.abspath(ARGS[0] if ARGS else os.path.join(os.path.dirname(__file__), '..', 'index.html'))
 async def main():
     async with async_playwright() as p:
         exe = next((x for x in ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'] if os.path.exists(x)), None)
@@ -13,7 +16,7 @@ async def main():
         pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
         await pg.goto('file://' + HTML); await pg.wait_for_timeout(2500)
         await pg.evaluate("document.querySelector('#tourLayer') && document.querySelector('#tourLayer').remove()")
-        res = await pg.evaluate('scnCheckAll()')
+        res = await pg.evaluate("async q => { const all = SCN.list; if (q) SCN.list = all.filter(s => (s.group + ' ' + s.name).toLowerCase().includes(q)); try { return await scnCheckAll(); } finally { SCN.list = all; } }", ONLY.lower())
         await b.close()
     bad = 0
     for r in res:
@@ -23,5 +26,6 @@ async def main():
         bad += 0 if r['ok'] else 1
     if errs: print('page errors:', errs[:5])
     print(f"\n{len(res) - bad}/{len(res)} scenarios passed.")
-    sys.exit(1 if bad or errs else 0)
+    if not res: print('No scenario matches:', ONLY)
+    sys.exit(1 if bad or errs or not res else 0)
 asyncio.run(main())
