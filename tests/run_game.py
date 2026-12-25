@@ -6,7 +6,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = '8791
 def check(name, ok, got=''):
     print(('ok   ' if ok else 'FAIL ') + name + ('' if ok else f'  got {got}')); ok or bad.append(name)
 GROUPS = """E(`(() => { const keep = JSON.stringify(state), out = [], L = GM.L, had = state.map.gen; for (let k = 0; k < 30; k++) { state.tokens = gameCrew().slice(0, 1); for (let c = 1; c < CREW; c++) state.tokens.push({ ...state.tokens[0], id: 'x' + c });
-  genPopulate({ ...L, seed: 'g' + k }, { rooms: 7, mobZone: GAME_ZONE, groups: gameGroups(gameCrew().length, FIRST), ...(FIRST ? {} : { must: { name: 'Scat Thug', rooms: 2 } }) }, []); const at = L.rooms.map(r => state.tokens.filter(t => t.genMob && t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h).length).filter(Boolean); out.push(at); if (state.tokens.filter(t => t.genMob && t.name === 'Scat Thug').length < 2 && !FIRST) out.push([99]); }
+  genPopulate({ ...L, seed: 'g' + k }, { rooms: 7, mobZone: GAME_ZONE, threat: gameThreat(gameCrew().length, FIRST), ...(FIRST ? { only: GAME_EASY } : {}), ...(FIRST ? {} : { must: { name: 'Scat Thug', rooms: 2 } }) }, []); const at = L.rooms.map(r => state.tokens.filter(t => t.genMob && t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h)).filter(q => q.length).map(q => [q[0].name, q.length]); out.push(at); if (state.tokens.filter(t => t.genMob && t.name === 'Scat Thug').length < 2 && !FIRST) out.push([99]); }
   state = normalize(JSON.parse(keep)); return out; })()`)"""
 def groups(crew, first): return GROUPS.replace('CREW', str(crew)).replace('FIRST', 'true' if first else 'false')
 async def main():
@@ -43,9 +43,10 @@ async def main():
             check('the player is not told where the exit is', await g.evaluate("!state.game.things.some(t => t.k === 'exit')"))
             check('Mobs out of sight stay unknown', await g.evaluate("E('state.tokens.filter(t => t.kind === \"mob\").length') > state.tokens.filter(t => t.kind === 'mob').length"))
             early = await g.evaluate("E(\"JSON.stringify([...new Set(state.tokens.filter(t => t.kind === 'mob').map(t => t.name))])\")"); check('the first area holds only the gentler Mobs', 0 < len(json.loads(early)) and set(json.loads(early)) <= {'Gobblin’ Gators', 'Scat Thug', 'Pack Rat'}, early)
-            first = await g.evaluate(groups(1, True)); check('solo, before the first saferoom: one Mob a room', all(n == 1 for q in first for n in q) and all(first), first)
-            later = [n for q in await g.evaluate(groups(1, False)) for n in q]; pairs = later.count(2) / len(later); check('solo, after it: ones, a pair in about a fifth of the rooms, and the quest Mobs are there', set(later) == {1, 2} and 0.08 < pairs < 0.35, [pairs, sorted(set(later))])
-            four = [n for q in await g.evaluate(groups(4, False)) for n in q]; check('four crawlers meet groups of four or five', sum(n in (4, 5) for n in four) / len(four) > 0.85 and max(four) == 5, sorted(four)); print('pairs', round(pairs, 2), 'of', len(later), 'rooms')
+            first = [n for q in await g.evaluate(groups(1, True)) for n in q]; check('solo, before the first saferoom: Pack Rats in pairs, others alone', len(first) > 60 and all(n == (2 if k == 'Pack Rat' else 1) for k, n in first), first)
+            raw = await g.evaluate(groups(1, False)); later = [n for q in raw for n in q]; check('solo, after it: the hard ones alone, now and then two of the others, and the quest Mobs are there', [99] not in raw and all(n == 1 for k, n in later if k in ('Rayzer', 'Trash Princess', 'Riff Roughers')) and {n for k, n in later} == {1, 2}, later)
+            print('pairs', round(sum(n == 2 for k, n in later) / len(later), 2), 'of', len(later), 'rooms')
+            four = [n for q in await g.evaluate(groups(4, False)) for n in q]; check('four crawlers: 2 hard ones or 4-5 of the others', sum(n == 2 if k in ('Rayzer', 'Trash Princess', 'Riff Roughers') else n in (4, 5) for k, n in four) / len(four) > 0.85, four)
             await g.evaluate("E(\"mutate(() => { state.tokens = gameCrew(); })\")")
             was = await g.evaluate("[dkMe().x, dkMe().y]")
             for k in 'sadw':

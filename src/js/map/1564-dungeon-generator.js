@@ -661,14 +661,17 @@ function genPopulate(L, o, mobs) {
   const group = (cells, n, amb, kind) => {
     const own = new Set(cells.map(c => K(...c))), ok = c => own.has(K(...c)) && !taken.has(K(...c)) && !(L.special && L.special.has(K(...c))) && (state.fog.water || {})[CK(...c)] !== 'deep';
     const parts = away ? [cells.filter(c => !away(...c)), cells.filter(c => away(...c))] : [cells];
-    const place = s => { const spots = [], mine = new Set(); for (const part of parts) { const left = part.slice(); while (left.length && spots.length < n) { const [x, y] = left.splice(Math.floor(R() * left.length), 1)[0], f = foot(x, y, s); if (f.every(c => ok(c) && !mine.has(K(...c)))) { f.forEach(c => mine.add(K(...c))); spots.push([x, y]); } } } return spots; };
-    let e = kind || pool[Math.floor(R() * pool.length)], spots = place(size(e)); for (let k = 0; k < 8 && spots.length < n; k++) { const e2 = pool[Math.floor(R() * pool.length)], s2 = place(size(e2)); if (s2.length > spots.length) { e = e2; spots = s2; } }
-    if (spots.length < n) for (const e2 of pool.slice().sort((a, b) => size(a) - size(b))) { const s2 = place(size(e2)); if (s2.length > spots.length) { e = e2; spots = s2; } if (spots.length >= n) break; }
+    const need = e => typeof n === 'function' ? n(e) : n, place = e => { const spots = [], mine = new Set(), s = size(e), want = need(e); for (const part of parts) { const left = part.slice(); while (left.length && spots.length < want) { const [x, y] = left.splice(Math.floor(R() * left.length), 1)[0], f = foot(x, y, s); if (f.every(c => ok(c) && !mine.has(K(...c)))) { f.forEach(c => mine.add(K(...c))); spots.push([x, y]); } } } return spots; };
+    let e = kind || pool[Math.floor(R() * pool.length)], spots = place(e); const full = () => spots.length >= need(e), better = (e2, s2) => { if (s2.length / need(e2) > spots.length / need(e)) { e = e2; spots = s2; } }; // v.0576: how many depends on the kind, so what counts is how much of its group fits
+    for (let k = 0; k < 8 && !full(); k++) { const e2 = pool[Math.floor(R() * pool.length)]; better(e2, place(e2)); }
+    if (!full()) for (const e2 of pool.slice().sort((a, b) => size(a) - size(b))) { better(e2, place(e2)); if (full()) break; }
     for (const [x, y] of spots) { foot(x, y, size(e)).forEach(c => taken.add(K(...c))); const before = state.tokens.length; spawnFromBestiary(e, 1); const t = state.tokens[state.tokens.length - 1]; if (state.tokens.length === before || !t) continue;
       t.x = x; t.y = y; t.genMob = true; t.unaware = true; if (amb) t.genAmb = true; }
   };
-  // v.0572 (GM, the game only): `groups` says how many Mobs a room holds and how likely, [[how many, weight], …]; `must` says how many rooms hold one kind (a quest's). The table app sends neither.
-  const count = () => { if (!o.groups) return Math.max(1, crew - 1 + Math.floor(R() * 3)); let v = R() * o.groups.reduce((a, q) => a + q[1], 0); for (const [n, w] of o.groups) if ((v -= w) < 0) return n; return o.groups[0][0]; };
+  // v.0576 (GM, the game only): `threat` fills a room by points, so weak kinds come in numbers and hard ones alone: { hard: { name: points }, points: [[how many, weight], …], extra: chance of one more (kinds of 1 or 2 points), most }.
+  // `must` says how many rooms hold one kind (a quest's). The table app sends neither.
+  const count = () => { if (!o.threat) return Math.max(1, crew - 1 + Math.floor(R() * 3)); const T = o.threat; let v = R() * T.points.reduce((a, q) => a + q[1], 0), pts = T.points[0][0]; for (const [p, w] of T.points) if ((v -= w) < 0) { pts = p; break; }
+    const more = R() < T.extra; return e => { const h = T.hard[e.name] || 2; return Math.min(T.most, Math.max(1, Math.floor(pts / h)) + (more && h <= 2 ? 1 : 0)); }; };
   const must = o.must && pool.find(e => e.name === o.must.name);
   if (L.big) group(L.rooms.slice(1).flatMap(cellsOf), count()); else {
     let list = L.rooms.map((r, i) => i).filter(i => i && i !== L.safeRoom); const most = Math.max(1, num(o.rooms, 8) - 1); // caves have no rooms, only 20-odd stretches of open cave: the Rooms slider says how many of those get a group

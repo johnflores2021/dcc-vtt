@@ -4,11 +4,14 @@
    • skips fight Setup, ends a fight once no Mob is left in it (then the crawlers walk freely again), and hands out the loot
    • roguelite (GM: "i'd like to make this a roguelite game"): new maps every run, and when everybody is dead the run is over for good. What stays is Fame, spent between runs on GAME_PERKS
    • saves as you go, so Continue picks up a run that was only closed
-   Every room's group of Mobs follows the number of crawlers (gameGroups), and so do a Boss's Actions; gameReinforce adds Mobs on later laps.
+   Every room's group of Mobs follows the number of crawlers and how hard the Mob is (gameThreat), and so do a Boss's Actions; gameReinforce adds Mobs on later laps.
    Table rules used as they are: +1 Level for a Neighborhood Boss and for a quest (p. 169), Skill Advancement when resting in a saferoom, loot boxes open only in a saferoom. */
 const GAME_ZONE = 'Neighborhood: Bogbricks'; // the first neighborhood: every Mob in it has the GM's own art
 /* v.0575 (GM: "some mobs are brutal compared to others like trash princess rough riders rayzers"): before the first saferoom only the gentler kinds turn up. The Pack Rat is from the next neighborhood over. */
 const GAME_EASY = ['Gobblin’ Gators', 'Scat Thug', 'Pack Rat'];
+/* v.0576 (GM: "assign some difficulty to mobs like pack rats could appear in pairs since they are really weak compared to others"): how hard one Mob is; a room gets 2 points for each crawler. From simulated fights
+   against a new crawler with 10 slots, slots lost to one Mob: Pack Rat 1.0, Scat Thug 2.2, Gator 2.5, Rayzer 2.7 (and it shoots from any distance), Trash Princess 3.9, Riff Rougher 6.6. A Mob that isn't listed is a 2. */
+const GAME_HARD = { 'Pack Rat': 1, 'Scat Thug': 2, 'Gobblin’ Gators': 2, 'Rayzer': 3, 'Trash Princess': 3, 'Riff Roughers': 4 }, gameHard = name => GAME_HARD[name] || 2;
 const GAME_RUN = [
   { k: 'dungeon', name: 'The Bogbricks', sub: 'Alleys of damp brick', goal: 'Find a saferoom', exit: ['Saferoom door', 'Go in'], gen: { w: 30, h: 24, rooms: 5, roomMax: 8, hallLen: 3, water: 20, boxes: 1, traps: 0, only: GAME_EASY } },
   { k: 'safe', name: 'The Leaky Mug', sub: 'Saferoom', goal: 'Rest, trade, open your boxes', exit: ['Back door', 'Head deeper'], gen: { w: 16, h: 12, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', themes: ['mess'] } },
@@ -63,8 +66,9 @@ const gameTorch = t => { if (!t.dead && !(t.buffs || []).some(b => b.light)) (t.
 /* v.0564, Claude's numbers: the table's fights are built for a party of four. Alone you take every hit, so a small party gets more Health Bar slots (1 crawler 20, 2 have 15, 3 have 13, 4 or more the
    usual 10) and everybody catches their breath after a fight (half of what's missing comes back). */
 /* v.0572 (GM: Health Bar "should always be 10 no matter what"; "solo players should mostly only encounter solo mobs and occasionally 2 but probably not 2 before the first safe room"): the party's size changes
-   how many Mobs a room holds instead of how much Health a crawler has. [how many, how likely]. Before the first saferoom: one each, sometimes one fewer (never fewer than one). After it: one each, one more in a fifth of the rooms. */
-const GAME_SLOTS = 10, gameGroups = (n, first) => first ? (n > 1 ? [[n - 1, 1], [n, 3]] : [[1, 1]]) : [[n, 4], [n + 1, 1]];
+   how many Mobs a room holds instead of how much Health a crawler has. v.0576: counted in points of difficulty (GAME_HARD), 2 a crawler: `points` is [how many, how likely]. After the first saferoom a fifth of the rooms (`extra`) get one more Mob, if it's a 1 or a 2.
+   At least one Mob a room, at most six. */
+const GAME_SLOTS = 10, gameThreat = (n, first) => ({ hard: GAME_HARD, points: first && n > 1 ? [[2 * n - 2, 1], [2 * n, 3]] : [[2 * n, 1]], extra: first ? 0 : 0.2, most: 6 });
 const gameWait = ms => new Promise(r => setTimeout(r, ms));
 function gameSpot(x, y) { // the nearest open floor to a place: no wall, prop, person or Mob on it
   const L = GM.L, bad = new Set(); (state.objects || []).forEach(o => { if (!o.flat) objCells(o).forEach(c => bad.add(c.join())); }); state.tokens.forEach(t => { if (!t.dead) for (let j = 0; j < num(t.size, 1); j++) for (let i = 0; i < num(t.size, 1); i++) bad.add((t.x + i) + ',' + (t.y + j)); }); state.game.things.forEach(t => bad.add(t.x + ',' + t.y));
@@ -76,7 +80,7 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
   if (GM.busy) return; GM.busy = true; const A = GAME_RUN[i], g = state.game;
   mutate(() => { g.status = 'loading'; g.area = i; g.name = A.name; g.sub = A.sub; g.kind = A.k; g.goal = A.goal; g.things = []; g.pot = []; if (state.combat.active) { state.combat.active = false; } delete state.combat.quiet; state.roll = null; state.rollQueue = []; state.decls = []; state.pending = []; state.drops = []; state.shops = [];
     state.tokens = gameCrew(); gameCrew().forEach(t => { t.scene = 'combat'; delete t.sneak; delete t.walking; if (t.dying != null) { delete t.dying; t.hb = Math.max(1, t.hb); } }); });
-  const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: A.k === 'dungeon' ? GAME_ZONE : '', ...(A.k === 'dungeon' ? { groups: gameGroups(gameCrew().length, i === 0) } : { mobs: 0 }), ...A.gen };
+  const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: A.k === 'dungeon' ? GAME_ZONE : '', ...(A.k === 'dungeon' ? { threat: gameThreat(gameCrew().length, i === 0) } : { mobs: 0 }), ...A.gen };
   if (A.k === 'dungeon' && g.quest && !g.quest.done) o.must = { name: g.quest.mob, rooms: Math.ceil((g.quest.need - g.quest.have) / gameCrew().length) }; // v.0572: with smaller groups the quest's Mobs could be missing, so enough rooms hold them
   GM.L = await genApply(o); for (let k = 0; k < 200 && (state.map.gen || {}).seed !== seed; k++) await gameWait(50); await gameWait(60);
   mutate(() => {
@@ -103,8 +107,8 @@ function gameClear() { // v.0570: props are solid now, so make sure everything t
       const cut = state.objects.filter(o => objSolid(o) && o.id !== (at || {}).obj && objCells(o).some(q => on.has(CK(...q)) && M.get(CK(...q)) === 'x')); if (!cut.length) break; state.objects = state.objects.filter(o => !cut.includes(o)); gone += cut.length; }
   } finally { state.walls = keep.walls; state.tokens = keep.tokens; } return gone;
 }
-function gameReinforce(L) { // later laps: one more Mob beside a group that's already there (v.0572: one of the smallest, so nobody meets a crowd; one a lap for every two crawlers)
-  const all = state.tokens.filter(t => t.kind === 'mob' && !t.dead); if (!all.length) return; const near = m => all.filter(o => Math.hypot(o.x - m.x, o.y - m.y) <= 7).length, least = Math.min(...all.map(near)), ms = all.filter(m => near(m) === least), m = ms[Math.floor(Math.random() * ms.length)], e = BESTIARY.find(x => x.zone === GAME_ZONE && x.name === m.name); if (!e) return; spawnFromBestiary(e, 1); const t = state.tokens[state.tokens.length - 1], p = gameSpot(m.x, m.y); Object.assign(t, { x: p.x, y: p.y, scene: 'combat', genMob: true, unaware: true });
+function gameReinforce(L) { // later laps: one more Mob beside a group that's already there (v.0572: the easiest one there, so nobody meets a crowd; one a lap for every two crawlers)
+  const all = state.tokens.filter(t => t.kind === 'mob' && !t.dead); if (!all.length) return; const near = m => all.filter(o => Math.hypot(o.x - m.x, o.y - m.y) <= 7).reduce((a, o) => a + gameHard(o.name), 0), least = Math.min(...all.map(near)), ms = all.filter(m => near(m) === least), m = ms[Math.floor(Math.random() * ms.length)], e = BESTIARY.find(x => x.zone === GAME_ZONE && x.name === m.name); if (!e) return; spawnFromBestiary(e, 1); const t = state.tokens[state.tokens.length - 1], p = gameSpot(m.x, m.y); Object.assign(t, { x: p.x, y: p.y, scene: 'combat', genMob: true, unaware: true });
 }
 function gameShop() {
   const f = potion('Healing Potion', 'Heals 5 Health Bar slots.'), m = potion('Mana Potion', 'Full Mana restore.'), S = [], add = (x, price, qty = 1) => S.push({ id: uid(), name: x.name, notes: x.notes || '', price, qty, consumable: !!x.consumable, slot: x.slot || 'none', mods: x.mods, ...(x.armor ? { armor: x.armor, dye: x.dye } : {}) });
