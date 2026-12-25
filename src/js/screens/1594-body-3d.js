@@ -142,7 +142,18 @@ function v25BodyPose(o, p, dt) { // facing, walking, breathing
   gearPose(J, H, s, w, br * i);
   J.spine.rotation.set(0.03 * w + br * 0.008 * i, s * 0.08 * w, Math.sin(t * 0.6) * 0.012 * i); J.head.rotation.set(-0.02 * w - br * 0.006 * i, Math.sin(t * 0.37) * 0.1 * i - s * 0.06 * w, 0);
   J.hips.position.y = J.hips.userData.y + Math.abs(Math.cos(b.step)) * 0.012 * w - 0.008 * w + br * 0.0015 * i;
+  bodyCrouch(b, o.low ? 1 : 0, s, w, dt);
   let kx = 0.25, ky = 0.9, kz = 0.45; for (const [e, f] of o.lit || []) { const q = f * e.l.intensity / 3.2 * 1.6, L = Math.hypot(num(e.src.x) - p.x, num(e.src.y) - p.z) || 1; kx += (num(e.src.x) - p.x) / L * q; kz += (num(e.src.y) - p.z) / L * q; ky += 0.35 * q; } b.uKey.value.set(kx, ky, kz);
+}
+
+/* ---------- v.0581 (GM: "a sneaking animation where the characters kneel down and low walk") ----------
+   Laid over whatever pose the figure is in: standing still it goes down on one knee, moving it walks low on bent legs, leaning forward. The hips sink by exactly as much as the legs fold (thigh and shin are
+   both 0.185 of the figure's height), so a foot or the knee is always on the floor. Eases in and out. The game sets o.low (1612); the table app doesn't. Look only. */
+function bodyCrouch(b, to, s, w, dt) {
+  if (b.low == null) b.low = to; if (Math.abs(to - b.low) > 0.004) { b.low += (to - b.low) * Math.min(1, dt * 8); V25.dirty = true; } else b.low = to; const c = b.low, J = b.bones; if (!c) return;
+  const mix = (x, y, k) => x + (y - x) * k, lift = q => Math.max(0, Math.sin(b.step + 2.2 + q)) * 0.55, B = 0.185, need = [];
+  for (const [k, kneel, sg, q] of [['L', [-1.5, 1.5], -1, 0], ['R', [0.12, 1.62], 1, Math.PI]]) { const th = J['leg' + k].rotation, sh = J['shin' + k].rotation; th.x = mix(th.x, mix(kneel[0], -0.8 + sg * s * 0.42, w), c); sh.x = mix(sh.x, mix(kneel[1], 1.3 + lift(q), w), c); const f = Math.cos(th.x + sh.x); need.push(B * Math.cos(th.x) + B * f + 0.04 * Math.max(0, f), B * Math.cos(th.x) + 0.04); }
+  J.hips.position.y -= (0.41 - Math.max(...need)) * c; J.spine.rotation.x += 0.36 * c; J.head.rotation.x -= 0.28 * c; J.armL.rotation.x -= 0.2 * c; J.armR.rotation.x -= 0.2 * c;
 }
 
 /* ---------- v.0552: choosing a made-up figure ----------

@@ -21,13 +21,15 @@ function gWhy(t, id, m) { // why this can't be used right now ('' = it can)
 const gPotion = (t, id) => t.inventory.find(i => i.gk === id && num(i.qty, 1) > 0);
 if (GAME === 'engine') {
   startCombat = function () {}; // nothing starts the table's kind of fight
-  noticedFight = function (c, noticers, why) { if (GM.busy || !state.game || state.game.status !== 'play') return false; gJoin((noticers || []).map(m => tok(m.id)), why, c); return true; };
+  noticedFight = function (c, noticers, why) { if (GM.busy || !state.game || state.game.status !== 'play') return false; if (c) delete c.sneak; gJoin((noticers || []).map(m => tok(m.id)), why, c); return true; };
   walkSeers = (orig => function (t, pos) { const F = gFight(), far = 45 - (t.g ? gStatsOf(t).z('quiet') : 0); return orig.apply(this, arguments).filter(m => !(F && F.ids.includes(m.id)) && gDist(m, pos) <= far); })(walkSeers); // in the dark, by torchlight: 45 ft
-  stealthVs = function (t, m) { const p = gStatsOf(t).stealthP - gDef(m).eye; return Math.random() * 100 < p; };
-  walkSneakCheck = (orig => function (t, pos) { const far = 45 - gStatsOf(t).z('quiet'), L = orig.apply(this, arguments); return L.filter(m => gDist(m, pos) <= far); })(walkSneakCheck);
+  stealthVs = function (t, m) { const p = gStatsOf(t).stealthP - gDef(m).eye, ok = Math.random() * 100 < p; if (ok) gLearn(t, 'Stealth', 2); return ok; }; // v.0581: getting past somebody is what trains it
+  walkSneakCheck = (orig => function (t, pos) { if (t.g && t.g.at0) { if (t.g.at0 === CK(pos.x, pos.y)) return []; const real = tok(t.id); if (real) delete real.g.at0; } /* v.0581: nobody is spotted before their first step into an area */ const far = 45 - gStatsOf(t).z('quiet'), L = orig.apply(this, arguments); return L.filter(m => gDist(m, pos) <= far); })(walkSneakCheck);
   celebrate = function () {}; addDebuff = function () { return ''; };
   applyDamage = function (t, n) { if (!t || t.dead) return ''; const d = Math.max(1, Math.round(num(n) * 2.5)); gHurt(t, d); floatText(t, `−${d}`, '#ff6b5a'); return `${t.name} takes ${d}.`; }; // traps still come from the table's rules, where 10 is a lot
 }
+/* v.0581 (GM: "lets make rogue sneaking by default"): out of a fight a Rogue sneaks unless told not to; whoever learned it from the tree starts upright. The choice (t.g.quiet) is kept for the run. Nobody sneaks about in a saferoom. */
+const gSneak = t => { delete t.sneak; if (!t.dead && gStatsOf(t).sneaks && (t.g.quiet == null ? t.g.cls === 'rogue' : t.g.quiet) && state.game.kind !== 'safe') t.sneak = {}; };
 const gSay = (text, k = '') => { const g = state.game; (g.news = (g.news || []).slice(-7)).push({ id: uid(), text, k }); log(text); }, gView = n => { const g = state.game; g.views = num(g.views) + Math.round(n * (1 + avgOf(gameCrew().map(t => gStatsOf(t).z('views'))) / 100)); }, avgOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 const gWait = ms => GM.fast ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
 function gHurt(t, n) { // Health lost by anybody
@@ -68,7 +70,7 @@ function gEnd() { // over? (every Mob down; or they've lost you for three rounds
   const F = gFight(); if (!F) return true; if (GM.striking || !gUp().length) return false; const live = gFoes(); if (live.length && F.lost < 3 && F.n - num(F.blow) < 6) return false;
   mutate(() => { const g = state.game, won = !live.length, hurt = gUp().some(t => t.g.f.hurt); g.fight = null; for (const m of live) { m.unaware = true; }
     if (won) { if (!hurt) { gView(100); gSay('👁️ Untouched. The viewers love it.'); } if (gUp().some(t => t.hb <= t.hbSlots * .2)) { gView(200); gSay('👁️ That close to dying? The viewers go wild.'); } }
-    for (const t of gameCrew()) { const S = gStatsOf(t); if (t.dead && gUp().length) { t.dead = false; t.hb = Math.ceil(S.hpMax * .2); } else if (!t.dead && won) { t.hb += Math.ceil((S.hpMax - t.hb) * Math.min(90, 50 + S.z('rest')) / 100); t.g.mp += Math.ceil((S.manaMax - t.g.mp) / 2); } delete t.g.f; }
+    for (const t of gameCrew()) { const S = gStatsOf(t); if (t.dead && gUp().length) { t.dead = false; t.hb = Math.ceil(S.hpMax * .2); } else if (!t.dead && won) { t.hb += Math.ceil((S.hpMax - t.hb) * Math.min(90, 50 + S.z('rest')) / 100); t.g.mp += Math.ceil((S.manaMax - t.g.mp) / 2); } delete t.g.f; gSneak(t); }
     if (won) gameLoot(); else { g.pot = []; gSay('They have lost track of you.'); } }); return true;
 }
 /* ----- crawlers: what a request asks for, checked here ----- */
@@ -99,7 +101,7 @@ async function gStrike(t, id, m, o = {}) { // the attack itself: shown first, fe
 async function gDo(t, m) { // a player's request: { a: 'use' | 'move' | 'end' | 'sneak', ab, target, x, y }
   const F = gFight(), f = t.g.f; if (GM.striking || t.walking) return;
   if (m.a === 'end') { if (F && F.turn === 'crew' && f) { mutate(() => { f.done = 1; gTurnOver(); }); } return; }
-  if (m.a === 'sneak') { if (!F) mutate(() => { if (t.sneak) delete t.sneak; else t.sneak = {}; }); return; }
+  if (m.a === 'sneak') { if (!F && gStatsOf(t).sneaks) mutate(() => { t.g.quiet = !t.sneak; if (t.sneak) delete t.sneak; else t.sneak = {}; }); return; }
   if (m.a === 'move') return gMove(t, Math.round(num(m.x)), Math.round(num(m.y)), m.acts); if (m.a !== 'use') return;
   const id = String(m.ab), q = m.target && tok(m.target), A = Object.hasOwn(GAME_AB, id) && GAME_AB[id]; if (!A) return; const no = gWhy(t, id, q); if (no) { mutate(() => gSay(no, 'no')); return; }
   if (!A.self) { const sneaky = !!(t.sneak || (f && f.hid)); if (id === 'intimidate') { gScare(t, q); } else { const cold = !F; if (cold) { mutate(() => { gJoin([q], `${t.name} strikes first.`, t); t.g.f.opened = 1; }); } await gStrike(t, id, q, { free: cold, sneaky: cold && sneaky }); } }

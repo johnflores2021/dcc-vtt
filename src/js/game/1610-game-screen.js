@@ -35,12 +35,12 @@ if (GAME === 'play') {
       const t = p.thing || (p.pt && (state.game.things || []).find(q => Math.hypot(q.x + .5 - p.pt.x, q.y + .5 - p.pt.y) < 0.8)); if (t) return gameGoUse(t);
       const to = v25Dest(me, p.pt); GP.use = ''; if (to) gameWalkTo(to.x, to.y); return;
     }
-    if (gFight()) { if (!gameMyTurn()) return; const to = !p.id && v25Dest(me, p.pt); if (to && (to.x !== me.x || to.y !== me.y)) { const c = GP.reach && GP.reach.get(to.x + ',' + to.y); if (c == null) return gameNote('Too far for this turn.'); dkSend('gameDo', { a: 'move', x: to.x, y: to.y, acts: Math.ceil(Math.max(0, c - me.g.f.step) / GAME_MOVE) }); } }
+    if (gFight()) { if (!gameMyTurn()) return; if (!GP.moving) { if (!p.id) gameNote('Press Move (M) first, then click where to go.'); return; } const to = !p.id && v25Dest(me, p.pt); if (to && (to.x !== me.x || to.y !== me.y)) { const c = GP.reach && GP.reach.get(to.x + ',' + to.y); if (c == null) return gameNote('Too far for this turn.'); dkSend('gameDo', { a: 'move', x: to.x, y: to.y, acts: Math.ceil(Math.max(0, c - me.g.f.step) / GAME_MOVE) }); GP.moving = false; gameUI(); } }
   })(v25DeckClick);
   document.addEventListener('keydown', e => {
     const f = e.target; if (f && (f.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase();
     if (k === 'escape' && (GP.talk || GP.win)) { GP.talk = null; GP.win = ''; gameUI(); return; } if (gameKey(k, e)) return;
-    if (!gameLive()) return; if (GAME_KEYS[k]) { e.preventDefault(); GP.keys.add(k); GP.path = []; GP.use = ''; return; }
+    if (!gameLive()) return; if (GAME_KEYS[k]) { e.preventDefault(); if (gFight()) return; /* v.0581 (GM: "wasd should not work in combat"): the Move button is for that */ GP.keys.add(k); GP.path = []; GP.use = ''; return; }
     if (k === 'e' && !e.repeat) { const n = gameNext(); if (n) { e.preventDefault(); n.go(); } }
   });
   document.addEventListener('keyup', e => GP.keys.delete(e.key.toLowerCase())); window.addEventListener('blur', () => GP.keys.clear());
@@ -62,13 +62,13 @@ function gameNext() { // what E does right now: the nearest thing in reach, else
   return w ? { label: 'Open the door', go: () => dkSend('deckDoor', { door: w.slice(0, 4), how: 'open' }) } : null;
 }
 function gameStep(now) { // one square at a time, the next one as soon as the last is answered
-  if (gameMyTurn() && GP.keys.size && !GP.win) { if (now - GP.at < 260) return; } else if (!gameFree()) { GP.path = []; return; } if (now - GP.at < 150 || (GP.wait && now - GP.wait < 900)) return; const me = dkMe(); let to = null;
+  if (!gameFree()) { GP.path = []; return; } if (now - GP.at < 150 || (GP.wait && now - GP.wait < 900)) return; const me = dkMe(); let to = null;
   if (GP.keys.size && V25.cam) { let r = 0, f = 0; GP.keys.forEach(k => { const q = GAME_KEYS[k]; if (q) { r += q[0]; f += q[1]; } }); if (!r && !f) return;
     const T = V25.ctl.target, c = V25.cam.position, l = Math.hypot(T.x - c.x, T.z - c.z) || 1, fx = (T.x - c.x) / l, fz = (T.z - c.z) / l, a = Math.atan2(fz * f + fx * r, fx * f - fz * r), dirs = [0, 1, -1].map(q => { const b = Math.round(a / (Math.PI / 4)) + q; return [Math.round(Math.cos(b * Math.PI / 4)), Math.round(Math.sin(b * Math.PI / 4))]; });
     for (const [x, y] of dirs) { const p = findPath(me, { x: me.x, y: me.y }, { x: me.x + x, y: me.y + y }); if (p && p.path && p.path.length === 2) { to = { x: me.x + x, y: me.y + y }; break; } } // slides along a wall instead of stopping dead
   } else if (GP.path.length) { to = GP.path.shift(); if (Math.max(Math.abs(to.x - me.x), Math.abs(to.y - me.y)) > 1) { GP.path = []; return; } }
   if (!to) { if (GP.use && !GP.path.length) { const t = (state.game.things || []).find(q => q.id === GP.use); GP.use = ''; if (t && gameNear(t)) gameUse(t); } if (GP.door && !GP.path.length) { dkSend('deckDoor', { door: GP.door, how: 'open' }); GP.door = null; } return; }
-  GP.at = now; if (gFight()) { const f = me.g.f; if (f.atk && !f.spare && f.step < 5) { GP.keys.clear(); gameNote('Another move would use your attack. Click a square if you want that.'); return; } dkSend('gameDo', { a: 'move', x: to.x, y: to.y }); return; } GP.wait = now; dkPendSet({ id: me.id, start: { x: me.x, y: me.y } }); me.x = to.x; me.y = to.y; dkSend('deckMove', { x: to.x, y: to.y });
+  GP.at = now; GP.wait = now; dkPendSet({ id: me.id, start: { x: me.x, y: me.y } }); me.x = to.x; me.y = to.y; dkSend('deckMove', { x: to.x, y: to.y });
 }
 function gameFrame(now) { // every 3D frame: the camera stays with your crawler, whatever way you've turned it
   if (!gameLive()) return; const me = dkMe(), o = V25.toks.get(me.id); if (!o) return; const p = o.g.position, C = V25.cam.position, T = V25.ctl.target;
@@ -76,6 +76,7 @@ function gameFrame(now) { // every 3D frame: the camera stays with your crawler,
   let ox = 0, oz = 0; if (gFight()) { const m = gFoes().filter(t => !shownDead(t)).sort((a, b) => distFt(me, a) - distFt(me, b))[0]; if (m) { ox = (m.x - me.x) / 2; oz = (m.y - me.y) / 2; const l = Math.hypot(ox, oz); if (l > 2.5) { ox *= 2.5 / l; oz *= 2.5 / l; } } } // in a fight it leans toward the nearest Mob, so both are on screen
   const O = GP.off || (GP.off = { x: 0, z: 0 }); O.x += (ox - O.x) * 0.06; O.z += (oz - O.z) * 0.06; if (Math.hypot(ox - O.x, oz - O.z) < 0.01) { O.x = ox; O.z = oz; }
   const dx = p.x + O.x - GP.cam.x, dz = p.z + O.z - GP.cam.z; if (dx || dz) { T.x += dx; T.z += dz; C.x += dx; C.z += dz; GP.cam.x += dx; GP.cam.z += dz; V25.dirty = true; }
+  for (const [id, q] of V25.toks) if (q.body) { const w = tok(id); q.low = !!w && !w.dead && !!(w.sneak || (w.g && w.g.f && w.g.f.hid)); } // hidden crawlers stay low (1594)
   gameStep(now); gameThings(now); gameBars();
 }
 function gameArch(t) { // an exit: two posts and a beam round a glow, blue for a saferoom, red for the Boss, gold otherwise
@@ -100,7 +101,7 @@ function gameThings(now) { // people and exits on the 3D board, and the name ove
 }
 /* ----- the pages: title, crawler maker, talking, death ----- */
 const GAME_TALK = {
-  guide: g => ({ say: g.rested === g.area + '|' + g.lap ? 'Fed, bandaged and still breathing. That is better than most who come through that door.' : 'Easy. Nothing in here can touch you. Sit down, eat something, and I will tell you how this place works.', tips: ['Mobs that have not seen you are not in the fight yet. Rogues are good at keeping it that way.', 'A turn is an attack and a move, or two moves. An ability or a potion takes the place of a move. Point at a Mob to see your odds.', 'You dodge and block by yourself. Guard with your spare Action if you have nothing better.', 'Boxes only open in here. Look in your bag.', 'Climb a table or a crate: from up there you hit 10% more often.', 'Light armor feeds your magic, leather helps you strike true and stay unseen, and heavy armor stops blows but makes you slow to dodge.', 'Skills climb by being used. Everything starts over next time, except what your viewers paid for.'], opts: [g.rested === g.area + '|' + g.lap ? null : ['rest', '⛺ Rest (full Health, Mana and AI Favor)']] }),
+  guide: g => ({ say: g.rested === g.area + '|' + g.lap ? 'Fed, bandaged and still breathing. That is better than most who come through that door.' : 'Easy. Nothing in here can touch you. Sit down, eat something, and I will tell you how this place works.', tips: ['Mobs that have not seen you are not in the fight yet. A Rogue sneaks by nature; everybody else has to learn it.', 'A turn is an attack and a move, or two moves. Press Move, then click a square inside the lines. An ability or a potion takes the place of a move. Point at a Mob to see your odds.', 'You dodge and block by yourself. Guard with your spare Action if you have nothing better.', 'Boxes only open in here. Look in your bag.', 'Climb a table or a crate: from up there you hit 10% more often.', 'Light armor feeds your magic, leather helps you strike true and stay unseen, and heavy armor stops blows but makes you slow to dodge.', 'Skills climb by being used. Everything starts over next time, except what your viewers paid for.'], opts: [g.rested === g.area + '|' + g.lap ? null : ['rest', '⛺ Rest (full Health, Mana and AI Favor)']] }),
   shop: () => ({ say: 'No refunds, no credit, and no questions about where I got it.', opts: [['shop', '🛒 See what is for sale']] }),
   quest: g => { const q = g.quest; return !q ? { say: 'Those raccoons with the spears took my cart. I want it settled. Bring me the good news and there is a box in it for you.', opts: [['quest', '📜 Take the job']] } : q.paid ? { say: 'I owe you one, and I do not owe many. Watch yourself on the stairs.', opts: [] } : q.done ? { say: 'All of them? Ha! Here, you earned this.', opts: [['claim', '🎁 Collect the reward']] } : { say: `Not done yet. ${q.have} of ${q.need} so far.`, opts: [] }; } };
 const gameMakeNew = () => { const sex = Math.random() < 0.5 ? 'male' : 'female'; return { name: '', cls: 'fighter', figure: dollNew(sex) }; };
