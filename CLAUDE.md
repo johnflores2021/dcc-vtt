@@ -787,6 +787,7 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
   people's names are placeholders (the game's name is the GM's, v.0571).
 - **Party size changes the Mobs, not the Health (v.0572, GM):** every crawler has 10 Health Bar slots however many play. Rooms hold one Mob per crawler (`gameGroups`): never more before the first
   saferoom, one extra in about a fifth of the rooms after it. A solo player should mostly meet one Mob, now and then two.
+- **Gentle start (v.0575, GM):** before the first saferoom only Gobblin' Gators, Scat Thugs and Pack Rats (`GAME_EASY`); Trash Princesses, Riff Roughers and Rayzers wait until after it.
 - **Fame upgrades (v.0572, GM):** all cost the same, 50 × upgrades owned + 50, so each one raises the price of all. Balance every upgrade around +1 Health Bar slot;
   one worth more costs double (v.0573, GM: Welcome gift; Claude added Armored) and counts as two bought (v.0574, GM), so buying order never changes the total.
   ↺ Reset upgrades on the title screen gives all of it back, free, as often as wanted (v.0574, GM).

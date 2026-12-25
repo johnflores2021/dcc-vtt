@@ -648,7 +648,8 @@ function genMobZone() {
 function genPopulate(L, o, mobs) {
   state.tokens = state.tokens.filter(t => !(t.kind === 'mob' && t.genMob)); const keep = mobs.filter(m => !m.genMob);
   const zone = o.mobZone != null ? o.mobZone : genMobZone(); if (!zone || o.mobs === 0) return keep;
-  const pool = BESTIARY.filter(e => String(e.zone) === zone && e.tier !== 'NPC' && !/Boss/.test(e.tier)); if (!pool.length) return keep;
+  const pool = BESTIARY.filter(e => (o.only ? o.only.includes(e.name) : String(e.zone) === zone) && e.tier !== 'NPC' && !/Boss/.test(e.tier)); // v.0575: `only` (the game) names the kinds, from any neighborhood
+  if (!pool.length) return keep;
   /* v.0549 (GM: "every room should include a number of enemies equal to crawlers +- 1"): one kind of Mob per room, as many as there are
      crawlers on the board, one more or one fewer. The room the crawlers start in stays clear (⚔️ Ambush start puts one or two extra
      ones there); an Arena, or the second of Two big rooms, is one room and gets one group. Nobody is made on top of a prop, a chest or

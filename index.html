@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0574</title>
+<title>DCC VTT — Combat Core v.0575</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -27116,7 +27116,8 @@ function genMobZone() {
 function genPopulate(L, o, mobs) {
   state.tokens = state.tokens.filter(t => !(t.kind === 'mob' && t.genMob)); const keep = mobs.filter(m => !m.genMob);
   const zone = o.mobZone != null ? o.mobZone : genMobZone(); if (!zone || o.mobs === 0) return keep;
-  const pool = BESTIARY.filter(e => String(e.zone) === zone && e.tier !== 'NPC' && !/Boss/.test(e.tier)); if (!pool.length) return keep;
+  const pool = BESTIARY.filter(e => (o.only ? o.only.includes(e.name) : String(e.zone) === zone) && e.tier !== 'NPC' && !/Boss/.test(e.tier)); // v.0575: `only` (the game) names the kinds, from any neighborhood
+  if (!pool.length) return keep;
   /* v.0549 (GM: "every room should include a number of enemies equal to crawlers +- 1"): one kind of Mob per room, as many as there are
      crawlers on the board, one more or one fewer. The room the crawlers start in stays clear (⚔️ Ambush start puts one or two extra
      ones there); an Arena, or the second of Two big rooms, is one room and gets one group. Nobody is made on top of a prop, a chest or
@@ -27485,6 +27486,8 @@ scenario('Maps', 'Dungeon Diver Extreme: groups follow the party', 'In the game,
   const most = () => Math.max(...L.rooms.map(r => state.tokens.filter(t => t.genMob && t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h).length));
   const run = (n, first) => { mutate(() => genPopulate(L, { ...o, groups: gameGroups(n, first) }, [])); T.show(); return most(); };
   T.check('alone, before the first saferoom: one Mob a room', run(1, true) === 1); await T.wait(600);
+  const kinds = new Set(); for (let k = 0; k < 25; k++) { mutate(() => genPopulate({ ...L, seed: 'easy' + k }, { ...o, groups: gameGroups(1, true), only: GAME_EASY }, [])); state.tokens.filter(t => t.genMob).forEach(t => kinds.add(t.name)); } T.show();
+  T.check('and only Gobblin’ Gators, Scat Thugs and Pack Rats, all three of them', [...kinds].sort().join() === GAME_EASY.slice().sort().join(), [...kinds].join(', ')); await T.wait(600);
   T.check('alone, after it: never more than two', run(1, false) <= 2); await T.wait(600);
   const four = run(4, false); T.check('a party of four: four or five', four === 4 || four === 5, String(four));
 });
@@ -31754,8 +31757,10 @@ scenario('Crawlers', 'In the game, props block the way and tables are high groun
    Every room's group of Mobs follows the number of crawlers (gameGroups), and so do a Boss's Actions; gameReinforce adds Mobs on later laps.
    Table rules used as they are: +1 Level for a Neighborhood Boss and for a quest (p. 169), Skill Advancement when resting in a saferoom, loot boxes open only in a saferoom. */
 const GAME_ZONE = 'Neighborhood: Bogbricks'; // the first neighborhood: every Mob in it has the GM's own art
+/* v.0575 (GM: "some mobs are brutal compared to others like trash princess rough riders rayzers"): before the first saferoom only the gentler kinds turn up. The Pack Rat is from the next neighborhood over. */
+const GAME_EASY = ['Gobblin’ Gators', 'Scat Thug', 'Pack Rat'];
 const GAME_RUN = [
-  { k: 'dungeon', name: 'The Bogbricks', sub: 'Alleys of damp brick', goal: 'Find a saferoom', exit: ['Saferoom door', 'Go in'], gen: { w: 30, h: 24, rooms: 5, roomMax: 8, hallLen: 3, water: 20, boxes: 1, traps: 0 } },
+  { k: 'dungeon', name: 'The Bogbricks', sub: 'Alleys of damp brick', goal: 'Find a saferoom', exit: ['Saferoom door', 'Go in'], gen: { w: 30, h: 24, rooms: 5, roomMax: 8, hallLen: 3, water: 20, boxes: 1, traps: 0, only: GAME_EASY } },
   { k: 'safe', name: 'The Leaky Mug', sub: 'Saferoom', goal: 'Rest, trade, open your boxes', exit: ['Back door', 'Head deeper'], gen: { w: 16, h: 12, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', themes: ['mess'] } },
   { k: 'dungeon', name: 'The Lower Bogbricks', sub: 'It smells worse down here', goal: 'Find the Boss', exit: ['Rusted gate', 'Face the Boss'], gen: { w: 36, h: 28, rooms: 7, roomMax: 9, hallLen: 3, water: 35, boxes: 2, traps: 2 } },
   { k: 'boss', name: 'The Drum Pit', sub: 'Neighborhood Boss', goal: 'Beat the Boss', exit: ['Stairs down', 'Take the stairs'], gen: { w: 20, h: 18, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena' } } ];
@@ -32119,7 +32124,7 @@ async function gameDoll() { // the crawler turning in front of you while you mak
 }
 if (GAME === 'play') setTimeout(gameUI, 0);
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0574';
+const APP_VERSION = 'v.0575';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

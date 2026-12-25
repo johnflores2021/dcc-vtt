@@ -104,6 +104,8 @@ scenario('Maps', 'Dungeon Diver Extreme: groups follow the party', 'In the game,
   const most = () => Math.max(...L.rooms.map(r => state.tokens.filter(t => t.genMob && t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h).length));
   const run = (n, first) => { mutate(() => genPopulate(L, { ...o, groups: gameGroups(n, first) }, [])); T.show(); return most(); };
   T.check('alone, before the first saferoom: one Mob a room', run(1, true) === 1); await T.wait(600);
+  const kinds = new Set(); for (let k = 0; k < 25; k++) { mutate(() => genPopulate({ ...L, seed: 'easy' + k }, { ...o, groups: gameGroups(1, true), only: GAME_EASY }, [])); state.tokens.filter(t => t.genMob).forEach(t => kinds.add(t.name)); } T.show();
+  T.check('and only Gobblin’ Gators, Scat Thugs and Pack Rats, all three of them', [...kinds].sort().join() === GAME_EASY.slice().sort().join(), [...kinds].join(', ')); await T.wait(600);
   T.check('alone, after it: never more than two', run(1, false) <= 2); await T.wait(600);
   const four = run(4, false); T.check('a party of four: four or five', four === 4 || four === 5, String(four));
 });
