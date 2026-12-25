@@ -82,7 +82,7 @@ function gSwing(t, id, m, k = 1) { // one attack against one Mob, worked out (no
   const S = gStatsOf(t), f = t.g.f || {}, x = gCtx(t, m), O = gOdds(S, id, x); let ok = Math.random() * 100 < O.hit, fav = 0; if (!ok && num(t.g.favor) > 0) { t.g.favor--; fav = 1; ok = true; if (S.z('favHeal')) gHeal(t, S.z('favHeal')); }
   if (t.g.f) t.g.f.first = 0; const crit = ok && Math.random() * 100 < O.crit; if (ok && t.g.f) t.g.f.blood = 0; return { id: m.id, ok, fav, crit, n: ok ? Math.max(1, Math.round(gRoll(O.lo, O.hi) * (crit ? O.x2 : 1) * k)) : 0, O };
 }
-const gVfx = (t, id, m) => { const A = GAME_AB[id], w = t.g ? GAME_CLASSES[t.g.cls].weapon : '', n = id === 'clod' ? 'Dirt Clod' : id === 'bolt' ? 'Lightning Bolt' : id === 'cleave' || id === 'bash' ? 'Longsword slash' : id === 'wyvern' || id === 'knee' ? 'Bow' : w; return A.spell ? { name: n } : { name: n }; };
+const gVfx = (t, id, m) => { const A = GAME_AB[id], w = t.g ? GAME_CLASSES[t.g.cls].weapon : '', n = id === 'clod' ? 'Dirt Clod' : id === 'bolt' ? 'Lightning Bolt' : id === 'cleave' || id === 'bash' ? 'Longsword slash' : id === 'wyvern' || id === 'knee' ? 'Bow' : w; return A.spell || !t.g || S_far(w) ? { name: n } : { name: n, color: '#dfe7f2' }; }, S_far = w => (GAME_WEAPONS[w] || {}).far > 20; // v.0591: a crawler's cut flashes silver on the target too
 /* v.0590 (GM: "when you attack a mob your token should face the mob your attacking"): every screen turns the figure that way and plays the swing, if there is one (1610) */
 const gFace = (t, m, k) => { t.g.sw = { id: uid(), x: m.x + num(m.size, 1) / 2, y: m.y + num(m.size, 1) / 2, k: k || '' }; };
 async function gStrike(t, id, m, o = {}) { // the attack itself: shown first, felt when it lands

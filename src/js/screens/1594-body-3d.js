@@ -159,15 +159,35 @@ function bodyCrouch(b, to, s, w, dt) {
 /* ---------- v.0590 (GM: "add a swing animation for the sword and a double swing for the dagger") ----------
    Laid over the figure's pose like the crouch. A swing is a list of cuts, one hand each: { hand, at (ms it starts), hit (ms the blade lands), end, twist (how far the body turns into it) }. In a cut the forearm goes up with the blade
    back over the shoulder, comes down through the target, follows through across the body and settles. A new weapon is one more line. The game says when (b.swing = { k, t }, 1610); the table app doesn't. Look only. */
-const BODY_SWINGS = { sword: [{ hand: 'R', at: 0, hit: 260, end: 700, twist: .55 }], wide: [{ hand: 'R', at: 0, hit: 260, end: 760, twist: 1.05 }], daggers: [{ hand: 'R', at: 0, hit: 240, end: 560, twist: .5 }, { hand: 'L', at: 210, hit: 470, end: 820, twist: .5 }] };
-const BODY_CUT = { up: [-2.2, .25, -.9, 1.2], hit: [-.85, -.12, -.25, 2.45], past: [-.45, -.5, -.35, 2.3] }; // upper arm forward and out, elbow, wrist
+/* v.0591 (GM: "make cleave do a horizontal slice instead and also when the weapons swing can you add a silver swoosh"): `cut` picks the arm's path (BODY_CUTS): 'over' = over the shoulder and down, 'flat' = straight out to the side
+   and across at shoulder height. The swoosh is the blade's own path over the last BODY_TRAIL ms: the pose is worked out again for a row of moments just gone and a ribbon laid through them, so it's smooth however slow the screen, and fits
+   whatever is in the hand (the tip is the point of the held thing farthest from the fist). White along the tip, silver behind it, gone at the grip. */
+const BODY_SWINGS = { sword: [{ hand: 'R', cut: 'over', at: 0, hit: 260, thru: 110, end: 700, twist: .55 }], wide: [{ hand: 'R', cut: 'flat', at: 0, hit: 270, thru: 150, end: 820, twist: .95 }], daggers: [{ hand: 'R', cut: 'over', at: 0, hit: 240, thru: 110, end: 560, twist: .5 }, { hand: 'L', cut: 'over', at: 210, hit: 470, thru: 110, end: 820, twist: .5 }] };
+const BODY_CUTS = { over: { up: [-2.2, .25, -.9, 1.2], hit: [-.85, -.12, -.25, 2.45], past: [-.45, -.5, -.35, 2.3] }, flat: { up: [-1.42, -1.3, -.15, 3.2], hit: [-1.45, 0, -.12, 3.2], past: [-1.42, 1.05, -.2, 3.25] } }; // upper arm forward and across, elbow, wrist
+const BODY_TRAIL = 150, BODY_TRAIL_N = 28;
+function bodyCut(c, ms, rest) { // where that arm is at a moment of the cut, and how far the body is turned into it
+  const K = BODY_CUTS[c.cut], t1 = c.at + (c.hit - c.at) * .5, t3 = c.hit + c.thru, q = (from, to) => Math.max(0, Math.min(1, (ms - from) / (to - from))), soft = k => k * k * (3 - 2 * k), mix = (A, B, k) => A.map((v, i) => v + (B[i] - v) * k);
+  if (ms < t1) { const k = soft(q(c.at, t1)); return [mix(rest, K.up, k), k]; } if (ms < c.hit) { const k = q(t1, c.hit) ** 1.5; return [mix(K.up, K.hit, k), 1 - 1.7 * k]; }
+  if (ms < t3) { const k = q(c.hit, t3), e = 1 - (1 - k) ** 1.6; return [mix(K.hit, K.past, e), -.7 - .3 * e]; } const k = soft(q(t3, c.end)); return [mix(K.past, rest, k), -(1 - k)];
+}
+function bodyTip(b, hand) { // the held thing's far end, from the hand's own joint
+  const geo = b.m.geometry, K = geo.userData.tips || (geo.userData.tips = {}); if (K[hand]) return K[hand]; const at = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, h = V25.bodySpec.bones['hand' + hand][1], n = Object.keys(V25.bodySpec.bones).indexOf('hand' + hand); let best = [0, 0, 0], d = 0;
+  for (let i = 0; i < at.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (si.getComponent(i, k) === n) w += sw.getComponent(i, k); if (w < .9) continue; const p = [at.getX(i) - h[0], at.getY(i) - h[1], at.getZ(i) - h[2]], l = Math.hypot(...p); if (l > d) { d = l; best = p; } } return (K[hand] = new V25.T.Vector3(...best));
+}
 function bodySwing(b) {
-  const L = BODY_SWINGS[b.swing.k], ms = performance.now() - b.swing.t; if (!L || ms > Math.max(...L.map(c => c.end))) { b.swing = null; V25.dirty = true; return; } V25.dirty = true; let turn = 0, lean = 0;
-  for (const c of L) { if (ms < c.at || ms > c.end) continue; const J = b.bones, sg = c.hand === 'R' ? 1 : -1, len = c.hit - c.at, a = J['arm' + c.hand].rotation, f = J['fore' + c.hand].rotation, h = J['hand' + c.hand].rotation;
-    const t1 = c.at + len * .5, t3 = c.hit + 110, q = (from, to) => Math.max(0, Math.min(1, (ms - from) / (to - from))), soft = k => k * k * (3 - 2 * k), mix = (A, B, k) => A.map((v, i) => v + (B[i] - v) * k), rest = [a.x, sg * a.z, f.x, h.x];
-    let p, body; if (ms < t1) { const k = soft(q(c.at, t1)); p = mix(rest, BODY_CUT.up, k); body = k; } else if (ms < c.hit) { const k = q(t1, c.hit) ** 1.6; p = mix(BODY_CUT.up, BODY_CUT.hit, k); body = 1 - 1.7 * k; } else if (ms < t3) { const k = q(c.hit, t3); p = mix(BODY_CUT.hit, BODY_CUT.past, k); body = -.7 - .3 * k; } else { const k = soft(q(t3, c.end)); p = mix(BODY_CUT.past, rest, k); body = -(1 - k); }
-    a.set(p[0], 0, sg * p[1]); f.x = p[2]; h.x = p[3]; turn -= sg * body * c.twist; lean += Math.max(0, -body) * .16; }
-  b.bones.spine.rotation.y += turn; b.bones.spine.rotation.x += lean; b.bones.head.rotation.y -= turn * .8; // the eyes stay on the target
+  const L = BODY_SWINGS[b.swing.k], ms = performance.now() - b.swing.t, J = b.bones, sp = J.spine.rotation, hd = J.head.rotation, trails = b.trails || (b.trails = {}); V25.dirty = true; if (!L || ms > Math.max(...L.map(c => c.end))) { b.swing = null; for (const k in trails) trails[k].visible = false; return; }
+  const base = [sp.x, sp.y, hd.y], rests = L.map(c => { const sg = c.hand === 'R' ? 1 : -1; return [J['arm' + c.hand].rotation.x, sg * J['arm' + c.hand].rotation.z, J['fore' + c.hand].rotation.x, J['hand' + c.hand].rotation.x]; });
+  const pose = t => { let turn = 0, lean = 0; L.forEach((c, i) => { if (t < c.at || t > c.end) return; const sg = c.hand === 'R' ? 1 : -1, [p, body] = bodyCut(c, t, rests[i]); J['arm' + c.hand].rotation.set(p[0], 0, sg * p[1]); J['fore' + c.hand].rotation.x = p[2]; J['hand' + c.hand].rotation.x = p[3]; turn -= sg * body * c.twist; lean += Math.max(0, -body) * .16; });
+    sp.x = base[0] + lean; sp.y = base[1] + turn; hd.y = base[2] - turn * .8; }; // the eyes stay on the target
+  const box = b.m.parent; if (box) box.updateWorldMatrix(true, false);
+  for (const c of L) { const t0 = c.at + (c.hit - c.at) * .5, t9 = c.hit + c.thru, to = Math.min(ms, t9), from = Math.max(t0, ms - BODY_TRAIL), on = box && to - from > 4; let m = trails[c.hand]; if (!on) { if (m) m.visible = false; continue; }
+    if (!m) { const T = V25.T, g = new T.BufferGeometry(), n = (BODY_TRAIL_N + 1) * 3, ix = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 4), 4)); for (let i = 0; i < BODY_TRAIL_N; i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k; ix.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } g.setIndex(ix);
+      m = trails[c.hand] = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false })); m.frustumCulled = false; m.renderOrder = 6; m.raycast = () => {}; } if (m.parent !== box) box.add(m); m.visible = true;
+    const tip = bodyTip(b, c.hand), P = m.geometry.attributes.position, C = m.geometry.attributes.color, v = b.tv || (b.tv = new V25.T.Vector3());
+    for (let i = 0; i <= BODY_TRAIL_N; i++) { const t = from + (to - from) * i / BODY_TRAIL_N, a = Math.max(0, 1 - (ms - t) / BODY_TRAIL) ** 1.3; pose(t); b.m.updateMatrixWorld(true); const H = J['hand' + c.hand].matrixWorld;
+      [[.3, .74, .79, .88, 0], [.72, .82, .87, .95, .5], [1.04, 1, 1, 1, .95]].forEach(([f, r, g, bl, o], k) => { v.copy(tip).multiplyScalar(f).applyMatrix4(H); box.worldToLocal(v); P.setXYZ(i * 3 + k, v.x, v.y, v.z); C.setXYZW(i * 3 + k, r, g, bl, o * a); }); }
+    P.needsUpdate = C.needsUpdate = true; }
+  pose(ms);
 }
 
 /* ---------- v.0552: choosing a made-up figure ----------
