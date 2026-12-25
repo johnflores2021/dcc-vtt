@@ -69,7 +69,7 @@ async function gLoop(id) { // the whole fight, turn by turn
 function gCrewTurn() {
   const F = gFight(); F.turn = 'crew'; if (F.play > 0) F.play--;
   for (const t of gUp()) { const S = gStatsOf(t), f = t.g.f; f.atk = 1; f.spare = 1; f.step = 0; f.moved = 0; f.guard = 0; f.done = 0; for (const k in f.cd) if (f.cd[k] > 0) f.cd[k]--; if (f.hid > 0) f.hid--; if (f.hid === 0) delete f.hid;
-    f.mfl = num(f.mfl) + S.manaBack; const w = Math.floor(f.mfl); f.mfl -= w; if (F.n > 0) t.g.mp = Math.min(S.manaMax, num(t.g.mp) + w); if (S.z('regen') && t.hb < S.hpMax) t.hb = Math.min(S.hpMax, t.hb + S.z('regen')); }
+    f.mfl = num(f.mfl) + S.manaBack; const w = Math.floor(f.mfl); f.mfl -= w; if (F.n > 0) t.g.mp = Math.min(S.manaMax, num(t.g.mp) + w); }
 }
 function gEnd() { // over? (every Mob down; or they've lost you for three rounds, or nobody has got a blow in for six: neither side can get at the other)
   const F = gFight(); if (!F) return true; if (GM.striking || !gUp().length) return false; const live = gFoes(); if (live.length && F.lost < 3 && F.n - num(F.blow) < 6) return false;

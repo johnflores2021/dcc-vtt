@@ -35,7 +35,7 @@ function fight(c, names, o = {}) {
       const a = m.D.atk[0], D = G.gDefend(S, G.gRoll(a[1], a[2]) * half, { acc: m.D.acc, guard, low: c.hp < S.hpMax / 2, fear: m.fear > 0, pin: m.pin > 0, far: rng }); if (m.fear > 0) m.fear--; G.gUse(c, 'Dodge'); if (S.shield) G.gUse(c, 'Shield Block');
       const s = Math.min(soak, D.n); soak -= s; c.hp -= D.n - s; if (D.n && z('thorns') && !rng) m.hp -= 5; if (c.hp <= 0 && z('last') && last) { last = 0; c.hp = 1; } if (c.hp <= 0) break;
       if (c.cls === 'fighter' && wind && c.hp <= S.hpMax * .3) { wind = 0; heal(30); } if (z('dose') && dose && c.hp <= S.hpMax * .25) { dose = 0; heal(50); } if (z('smoke') && smoke && c.hp <= S.hpMax * .4) { smoke = 0; hid = true; } }
-    if (c.hp <= 0) break; for (const k in cd) cd[k]--; c.mp = Math.min(S.manaMax, c.mp + S.manaBack); if (z('regen')) c.hp = Math.min(S.hpMax, c.hp + z('regen')); if (play > 0) play--; attack(); spare(); }
+    if (c.hp <= 0) break; for (const k in cd) cd[k]--; c.mp = Math.min(S.manaMax, c.mp + S.manaBack); if (play > 0) play--; attack(); spare(); }
   c.S = S; log.r = r; log.dead = c.hp <= 0; log.hurt = Math.max(0, log.crew0 - Math.max(0, c.hp)); return log;
 }
 const back = c => { const S = c.S; c.hp += Math.ceil((S.hpMax - c.hp) * (50 + S.z('rest')) / 100); c.mp += Math.ceil((S.manaMax - c.mp) / 2); };
@@ -45,8 +45,8 @@ const SPEC = { fighter: ['health*2', 'tough.root*3', 'melee.root*3', 'tough.b*3'
 function treeAt(cls, n) { const t = {}; for (const s of SPEC[cls]) { const [k, m] = s.split('*'); for (let i = G.gLv(t, k); i < (+m || 1); i++) { if (G.gPoints(t) + (G.GAME_NODES[k].two ? 2 : 1) > n) return t; t[k] = i + 1; } } return t; }
 const pick = L => L[Math.floor(R() * L.length)];
 function run(cls, tree) { const c = crew(cls, tree); let v = 0, k = 0, f = 0; c.favor = 1 + c.S.z('favor'); const fightIn = (names, o) => { const L = fight(c, names, o); f++; v += L.crits * 50; if (!L.dead) { v += names.length * 100; k += names.length; if (!L.hurt) v += 100; if (c.hp <= c.S.hpMax * .2) v += 200; back(c); } else v += 50; return !L.dead; }, out = w => ({ w, v, k, f, fav: Math.round(v * (1 + c.S.z('views') / 100) / 10), wr: c.sk[c.S.weapon].r }); let boxes = c.S.z('box'), gold = 0;
-  for (let i = 0; i < 4; i++) { if (!fightIn(pick(G.GAME_GROUPS.easy))) return out('first'); gold += 9; if (R() < .5) boxes++; } v += 400; boxes++; for (; boxes > 0; boxes--) loot(c, 1); c.pots += Math.floor(gold / 12 / 1.3); ready(c); c.hp = c.S.hpMax; c.mp = c.S.manaMax; c.favor = 1 + c.S.z('favor');
-  c.level = 2; ready(c); for (let i = 0; i < 6; i++) { if (!fightIn(pick(G.GAME_GROUPS.deep))) return out('second'); } v += 400; const hp = c.hp; if (!fightIn([BOSS], { boss: 1 })) return out('boss'); v += 2000; return out('won'); }
+  for (let i = 0; i < 4; i++) { if (!fightIn(pick(G.GAME_GROUPS.easy))) return out('first'); gold += 9; if (R() < .5) boxes++; } v += 400; boxes++; for (; boxes > 0; boxes--) loot(c, 1); c.pots += Math.floor(gold / 12 / 1.3); let beds = 1 + (c.S.z('bed') ? 1 : 0); const rest = () => { beds--; ready(c); c.hp = c.S.hpMax; c.mp = c.S.manaMax; c.favor = 1 + c.S.z('favor') + (c.S.z('bed') > 1 ? 1 : 0); }; ready(c); if (beds > 1 || c.hp < c.S.hpMax * .4) rest();
+  c.level = 2; ready(c); for (let i = 0; i < 6; i++) { if (!fightIn(pick(G.GAME_GROUPS.deep))) return out('second'); if (R() < .5) boxes++; } v += 400; for (; boxes > 0; boxes--) loot(c, 2); if (beds > 0) rest(); if (!fightIn([BOSS], { boss: 1 })) return out('boss'); v += 2000; return out('won'); }
 if (process.env.TWEAK) new Function('G', 'M', process.env.TWEAK)(G, G.GAME_MOBS);
 module.exports = { G, crew, fight, run, treeAt, SPEC }; if (require.main !== module) return;
 const E = process.env, CL = Object.keys(G.GAME_CLASSES), T = +E.T || 1200, table = (h, rows) => { console.log('\n' + h); for (const r of rows) console.log(r.map((x, i) => String(x).padEnd(i ? 13 : 24)).join('')); };

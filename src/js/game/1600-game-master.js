@@ -9,7 +9,9 @@ const GAME_ZONE = 'Neighborhood: Bogbricks'; // the first neighborhood: every Mo
 const GAME_RUN = [
   { k: 'dungeon', name: 'The Bogbricks', sub: 'Alleys of damp brick', goal: 'Find a saferoom', exit: ['Saferoom door', 'Go in'], gen: { w: 30, h: 24, rooms: 5, roomMax: 8, hallLen: 3, water: 20, boxes: 1, traps: 0 } },
   { k: 'safe', name: 'The Leaky Mug', sub: 'Saferoom', goal: 'Rest, trade, open your boxes', exit: ['Back door', 'Head deeper'], gen: { w: 16, h: 12, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', themes: ['mess'] } },
-  { k: 'dungeon', name: 'The Lower Bogbricks', sub: 'It smells worse down here', goal: 'Find the Boss', exit: ['Rusted gate', 'Face the Boss'], gen: { w: 36, h: 28, rooms: 7, roomMax: 9, hallLen: 3, water: 35, boxes: 2, traps: 2 } },
+  { k: 'dungeon', name: 'The Lower Bogbricks', sub: 'It smells worse down here', goal: 'Find the next saferoom', exit: ['Saferoom door', 'Go in'], gen: { w: 36, h: 28, rooms: 7, roomMax: 9, hallLen: 3, water: 35, boxes: 2, traps: 2 } },
+  /* v.0596 (GM: "can we do a safe room before the boss room but healing in a safe room should be limited to once per floor") */
+  { k: 'safe', name: 'The Last Drop', sub: 'Saferoom', goal: 'Get ready. The Boss is next', exit: ['Rusted gate', 'Face the Boss'], gen: { w: 16, h: 12, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', themes: ['mess'] } },
   { k: 'boss', name: 'The Drum Pit', sub: 'Neighborhood Boss', goal: 'Beat the Boss', exit: ['Stairs down', 'Take the stairs'], gen: { w: 20, h: 18, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena' } } ];
 const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and where in the room (share of its width and height)
   { npc: 'guide', name: 'Marlo', at: [0.28, 0.3], figure: { sex: 'male', head: 4, skin: 2, hair: 0, beard: 5, hc: 7, top: 4, tc: 0, bottom: 3, bc: 0, shoes: 2 } },
@@ -21,7 +23,8 @@ const GAME_OLD_COST = { health: 60, potion: 40, gold: 30, box: 80, armor: 80 }, 
 const gameMeta = () => { let m = null; try { m = JSON.parse(localStorage.getItem('meta') || 'null'); } catch (e) {}
   if (!m) m = { v: 3 }; else if (num(m.v) < 3) { let pool = num(m.fame), n = 0, dbl = 0; for (const k in GAME_OLD_COST) { const l = num((m.perks || {})[k]); if (num(m.v) < 2) pool += GAME_OLD_COST[k] * l * (l + 1) / 2; else { const two = k === 'box' || k === 'armor' ? 2 : 1; n += l * two; if (two > 1) dbl += 50 * l; } } pool += 25 * n * (n + 1) - dbl; m = { v: 3, pool, runs: num(m.runs), best: num(m.best) }; }
   m = { pool: 0, runs: 0, best: 0, cls: {}, ...m }; for (const k in GAME_CLASSES) m.cls[k] = { fav: 0, runs: 0, best: 0, boss: 0, ...(m.cls[k] || {}), tree: { ...((m.cls[k] || {}).tree || {}) } }; return m; };
-const gameDeep = g => num(g.lap) * 3 + num(g.area), gameFavs = g => gFavs(num(g.hype, num(g.views)));
+const GAME_DEEP = [0, 1, 2, 2, 3], gameDeep = g => num(g.lap) * 3 + GAME_DEEP[num(g.area)], /* how good loot is, and the record: the second saferoom doesn't count as deeper */
+  gRests = g => 1 + (gameCrew().some(t => t.g && gStatsOf(t).z('bed')) ? 1 : 0) - ((g.rests || {}).lap === num(g.lap) ? num(g.rests.n) : 0), /* rests left on this floor */ gameFavs = g => gFavs(num(g.hype, num(g.views)));
 function gameNode(cls, k) { // buy one level of a node; the class's own Favorites go first, then the shared pool. Returns false if it can't be
   const m = gameMeta(), c = Object.hasOwn(GAME_CLASSES, cls) && m.cls[cls]; if (!c || !Object.hasOwn(GAME_NODES, k) || gFull(c.tree, k) || !gOpen(c.tree, k)) return false; const p = gNodePrice(c.tree, k); if (c.fav + m.pool < p) return false; const own = Math.min(c.fav, p); c.fav -= own; m.pool -= p - own; c.tree[k] = gLv(c.tree, k) + 1; gameSave(m); return true; }
 function gameUnspend(cls) { const m = gameMeta(), c = Object.hasOwn(GAME_CLASSES, cls) && m.cls[cls]; if (!c) return; c.fav += gSpent(c.tree); c.tree = {}; gameSave(m); } // free, as often as wanted (GM)
@@ -88,7 +91,7 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
     }
     gameClear(); state.fog.on = A.k !== 'safe'; state.fog.explored = []; crew.forEach(gameTorch); crew.forEach(gSneak); crew.forEach(t => { t.g.at0 = CK(t.x, t.y); }); if (i > 0) gView(400); g.status = 'play'; g.at = Date.now();
   });
-  broadcast({ t: 'map', img: mapImage }); g.v = 2; GM.cp = JSON.stringify(state); try { localStorage.setItem('checkpoint', GM.cp); } catch (e) {} saveMap(); GM.busy = false;
+  broadcast({ t: 'map', img: mapImage }); g.v = 3; GM.cp = JSON.stringify(state); try { localStorage.setItem('checkpoint', GM.cp); } catch (e) {} saveMap(); GM.busy = false;
 }
 function gameClear() { // v.0570: props are solid now, so make sure everything that matters can be walked to; whatever solid stands in the only way goes
   const c = gameCrew()[0]; if (!c) return; const keep = { walls: state.walls, tokens: state.tokens }; let gone = 0; state.walls = state.walls.map(w => w[4] === 'door' ? [...w.slice(0, 4), 'open', ...w.slice(5)] : w); state.tokens = gameCrew();
@@ -148,14 +151,14 @@ function gameCrawler(w) { // { name, cls, figure }
 const GAME_NAMES = ['Ash', 'Bix', 'Cass', 'Dell', 'Ember', 'Finch', 'Gale', 'Harlow', 'Indy', 'Juno', 'Knox', 'Lux', 'Moss', 'Nell', 'Odd', 'Pike', 'Quill', 'Reed', 'Sable', 'Tamsin', 'Vesper', 'Wren'];
 function gameNew(crew, m) { // a fresh run with these crawlers
   GM.busy = false; GM.striking = 0; mutate(() => {
-    state = normalize({ mode: 'combat' }); state.mode = 'combat'; state.floor = 1; state.tokens = []; state.game = { v: 2, status: 'loading', run: uid(), lap: 0, area: 0, things: [], kills: 0, views: 0, known: {}, news: [], began: Date.now(), quest: null, fight: null };
+    state = normalize({ mode: 'combat' }); state.mode = 'combat'; state.floor = 1; state.tokens = []; state.game = { v: 3, status: 'loading', run: uid(), lap: 0, area: 0, things: [], kills: 0, views: 0, known: {}, news: [], began: Date.now(), quest: null, fight: null };
     for (const w of crew) { const t = gameCrawler(w); state.tokens.push(t); for (let n = gStatsOf(t).z('box'); n > 0; n--) gameBox(t, { name: 'Welcome Gift' }); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
   });
   return gameArea(0);
 }
 function gameTalk(t, how) { // what an NPC does for you; what they say is on the player's screen (1610)
   const g = state.game, q = g.quest;
-  if (how === 'rest') { if (g.rested === g.area + '|' + g.lap) return; g.rested = g.area + '|' + g.lap; for (const c of gUp()) { const S = gStatsOf(c); c.hb = S.hpMax; c.g.mp = S.manaMax; c.g.favor = Math.max(num(c.g.favor), 1 + S.z('favor')); } gSay('⛺ Rested: full Health and Mana, and the AI likes you again.'); }
+  if (how === 'rest') { if (gRests(g) < 1) return; if (!gUp().some(c => { const S = gStatsOf(c); return c.hb < S.hpMax || num(c.g.mp) < S.manaMax || num(c.g.favor) < 1 + S.z('favor'); })) return gSay('You don’t need a rest yet. Save it.', 'no'); g.rests = { lap: num(g.lap), n: ((g.rests || {}).lap === num(g.lap) ? num(g.rests.n) : 0) + 1 }; for (const c of gUp()) { const S = gStatsOf(c); c.hb = S.hpMax; c.g.mp = S.manaMax; c.g.favor = Math.max(num(c.g.favor), 1 + S.z('favor') + (S.z('bed') > 1 ? 1 : 0)); } gSay('⛺ Rested: full Health and Mana, and the AI likes you again.'); }
   if (how === 'quest' && !q) g.quest = { on: true, name: 'Pest Control', mob: 'Scat Thug', need: 1 + gameCrew().length, have: 0 };
   if (how === 'claim' && q && q.done && !q.paid) { q.paid = true; for (const c of gUp()) { gameBox(c, { name: 'Quest Box', least: 1, up: 1 }); gameLevel(c, 'quest complete'); } }
 }
@@ -184,7 +187,7 @@ handleRequest = (orig => function (m) {
 function gameClaim(m) { if (m && m.dev) for (const c of gameCrew()) (state.claims = state.claims || {})[c.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
 { let s = null; try { s = GAME && localStorage.getItem('checkpoint'); if (s && !((JSON.parse(s).game || {}).v >= 2)) localStorage.removeItem('checkpoint'); } catch (e) {} } // a run saved under the old rules can't go on under these
 function gameContinue(m) { // back into the saved run: where it was left, or the start of the area if it stopped halfway through a map
-  const s = localStorage.getItem('checkpoint'); if (!s) return; GM.cp = s; if (!state.game || state.game.status !== 'play') state = normalize(JSON.parse(s)); GM.busy = false; mapImage = loadMapFor('combat'); mutate(() => { gameClaim(m); state.game.status = 'play'; state.game.fight = null; for (const t of state.tokens) { if (t.g) { delete t.g.f; delete t.g.sw; gSneak(t); } if (t.kind === 'mob') t.unaware = true; } }); GM.L = { cols: num(state.map.cols), rows: num(state.map.rows), cell: gameFloorCells() }; sendAll(); }
+  const s = localStorage.getItem('checkpoint'); if (!s) return; GM.cp = s; if (!state.game || state.game.status !== 'play') state = normalize(JSON.parse(s)); GM.busy = false; { const g = state.game; if (num(g.v) < 3) { g.v = 3; if (num(g.area) === 3) g.area = 4; if (String(g.rested || '').endsWith('|' + num(g.lap))) g.rests = { lap: num(g.lap), n: 1 }; } } /* v.0596: a run saved before there were two saferooms */ mapImage = loadMapFor('combat'); mutate(() => { gameClaim(m); state.game.status = 'play'; state.game.fight = null; for (const t of state.tokens) { if (t.g) { delete t.g.f; delete t.g.sw; gSneak(t); } if (t.kind === 'mob') t.unaware = true; } }); GM.L = { cols: num(state.map.cols), rows: num(state.map.rows), cell: gameFloorCells() }; sendAll(); }
 function gameFloorCells() { const c = num(state.map.cols), r = num(state.map.rows), out = new Array(c * r).fill(0), S = gameCrew()[0]; if (!S) return out; const q = [[S.x, S.y]], W = sightWalls().concat((state.walls || []).filter(w => w[4] === 'door')); out[S.y * c + S.x] = 1; const shut = (state.walls || []).filter(w => w[4] !== 'door' && w[4] !== 'open'); // a saved area: floor is what the crawlers can reach, doors or not
   while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy; if (a < 0 || b < 0 || a >= c || b >= r || out[b * c + a] || !clearSight(x + .5, y + .5, a + .5, b + .5, shut)) continue; out[b * c + a] = 1; q.push([a, b]); } } return out; }
 if (GAME === 'engine') setInterval(() => { try { gameTick(); } catch (e) { console.warn('game master', e); } }, 350);

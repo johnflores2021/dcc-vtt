@@ -2,7 +2,7 @@
    Thin lines where the walls are, only along ground a crawler has seen (information rule: unexplored rooms don't show). Red dots are the Mobs this screen has been told about, which is the ones in sight; blue is the party, yours the brighter one.
    The whole area fits and it's always the same way up. Redrawn only when something on it changed. */
 function gameMiniDraw() {
-  const cv = $('#gameMini'); if (!cv) return; const live = gameLive() && GP.view === 'play' && state.game.status === 'play', me = live && dkMe(); if (!me) { cv.hidden = true; return; } cv.hidden = false;
+  const cv = $('#gameMini'); if (!cv) return; const live = gameLive() && GP.view === 'play' && state.game.status === 'play', me = live && !GP.win && $('#gameWin').hidden && dkMe(); /* v.0596: out of the way of an open window */ if (!me) { cv.hidden = true; return; } cv.hidden = false;
   const cols = num(state.map.cols), rows = num(state.map.rows), ex = (state.fog || {}).explored || [], all = !(state.fog || {}).on, dots = state.tokens.filter(t => !t.dead && t.x != null && (t.kind === 'crawler' || t.kind === 'mob')).map(t => [t.x + num(t.size, 1) / 2, t.y + num(t.size, 1) / 2, t.kind === 'mob' ? (gDef(t).boss ? 'boss' : 'mob') : t.id === me.id ? 'me' : 'pal']);
   const key = [state.game.run, state.game.lap, state.game.area, ex.length, all, v25WallsKey(), dots.join(';')].join('|'); if (key === GP.miniK || !cols || !rows) return; GP.miniK = key;
   const seen = new Set(ex); if (!all) try { litCells().forEach(k => seen.add(k)); } catch (e) {}

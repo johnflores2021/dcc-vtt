@@ -793,6 +793,7 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
   - Mobs come in groups (`GAME_GROUPS`); only the easy ones before the first saferoom. A Boss is only slowed by Shield Bash and breaks free of an arrow to the knee after a turn.
 - **Attacks always wait for a target (v.0586, GM):** a button only readies the attack, even with one Mob in reach; the chance to hit stands over every Mob it reaches. Pointing at a Mob puts a gold ring round its base: that is who a click hits. Only the painted part of a figure can be clicked (`v25Painted`, 1579).
 - **Character screen (v.0586, GM):** every number a crawler has (`gameCharHTML`, 1612; key P). A new stat goes on it in the same change.
+- **Two saferooms a floor (v.0596, GM):** one halfway, one right before the Boss; you can rest once a floor (`gRests`, 1600), and the talent Room Service (Healing, was Regrowth) makes it twice. A floor is one time through GAME_RUN; the second saferoom doesn't count as deeper for loot (`GAME_DEEP`).
 - **Second Wind** works once a floor, not once a fight (v.0586, GM; `t.g.wind`).
 - **Exits are in walls (v.0586, GM):** `gameExit()` (1600) puts every door, gate and stairs in a flat stretch of wall, never out on the floor.
 - **Doors (v.0588, GM), game only:** wall-high, on hinges, swinging open and staying there (`1611-game-doors.js`). The table keeps its low doors under stone.
