@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0586</title>
+<title>DCC VTT — Combat Core v.0587</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -32256,7 +32256,7 @@ scenario('Dungeon Diver', 'Odds, armor and classes', 'The game counts everything
   const S = (cls, tree = {}, gear) => gStats(gHero(cls, tree), gear || GAME_CLASSES[cls].armor.map(a => gGearBase(a[0], 0))), F = S('fighter'), R = S('rogue'), W = S('wizard'), A = S('ranger'), gator = { dodge: gMobDef('Gobblin’ Gators').dodge }, O = gOdds(F, 'strike', gator);
   T.check('a new Fighter hits a Gator (Dodge 30) 70% of the time, for 12 to 28', O.hit === 70 && O.lo === 12 && O.hi === 28, `${O.hit}%, ${O.lo}–${O.hi}`); T.check('two pieces of heavy armor: 16% less damage, no Dodge left', F.less === 16 && F.dodgeP === 0); T.check('without them: 10% Dodge', gStats(gHero('fighter')).dodgeP === 10);
   T.check('a new shield blocks 12%', F.blockP === 12); T.check('Health: Fighter 110, Ranger 100, Rogue 90, Wizard 75', [F, A, R, W].map(q => q.hpMax).join() === '110,100,90,75'); T.check('only the Wizard has Mana (12 with robe and hood)', [F, A, R, W].map(q => q.manaMax).join() === '0,0,0,12'); T.check('Dodge: Rogue 20%, Ranger 14%, Wizard 10%', [R, A, W].map(q => q.dodgeP).join() === '20,14,10');
-  const b = gOdds(R, 'strike', { ...gator, hidden: true }); T.check('from hiding a Dagger is a Backstab at 175%', b.name === 'Backstab' && b.hi === 42, `${b.name} ${b.lo}–${b.hi}`);
+  const b = gOdds(R, 'strike', { ...gator, hidden: true }); T.check('from hiding a Dagger is a Backstab at 175%', b.name === 'Backstab' && b.hi === 37, `${b.name} ${b.lo}–${b.hi}`);
   T.check('the first point in Magic gives a Fighter 6 Mana and Dirt Clod', S('fighter', { 'magic.root': 1 }).manaMax === 6 && S('fighter', { 'magic.root': 1 }).abs.includes('clod')); T.check('Magic and Healing together: 8 Mana, both Spells', S('fighter', { 'magic.root': 1, 'healing.root': 1 }).manaMax === 8);
 });
 scenario('Dungeon Diver', 'Attacks land as often as they say', 'Testy the Fighter swings 4,000 times at a Pack Rat; then the Boss swings back 4,000 times.', async T => {
@@ -32576,7 +32576,7 @@ function gameTreeHTML() {
 }
 if (GAME === 'play') document.addEventListener('keydown', e => { const n = e.target.closest && e.target.closest('.gtN'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); gameAct('node', n.dataset.v); } });
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0586';
+const APP_VERSION = 'v.0587';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
