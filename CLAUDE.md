@@ -816,6 +816,11 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
   Skills to Rank 20; achievements; clean animations for everything; more armor variety and looks (late polish); more Spells; a use for the shelved Skills; saving outside the browser; more floors and biomes; the rest of the UI rework.
   **Bigger talent trees (GM, Dec 2026):** the GM plans to expand the trees a lot further. Pinned for Fortune: a talent that adds more items to the shop with each point, and a one-point talent that lets you reroll the shop's stock for gold: 20 the first time, doubling with each use at that shop (20, 40, 80 …), back to 20 at the next shop (GM).
   Every tile on the star is taken today (`GAME_SPOTS`), so new talents need new spots; the GM will make new art for the page once the talents are settled.
+  **Tree plan so far (being designed with the GM, Dec 25; not built).** GM's decisions: abilities are single-point talents, the basics (Dirt Clod, Heal) low in their branch and the better ones later; a class that already has a spot's ability gets
+  a different one there (the Wizard new Spells). Three weapon trees: Finesse (daggers, rapiers: Dodge, crit, Parry), One-Handed (today's Melee, Fighter-focused), Heavy (two-handed). Brace gives Block only; its Dodge goes to Finesse. Off-hand
+  daggers drop to 1% Parry, 5% on a Legendary, and Finesse gives the rest. Skills are only for weapons and Spells: Dodge, Block, Stealth and the like stop being Skills and become plain stats raised in the tree.
+  Claude's suggestions, not agreed yet: 8 branches a class, six shared (Toughness, Healing, Magic, Charm, Fortune, Stealth) plus two that fit it; at most 3 tree abilities taken into a run; the Spell comes first with 6 Mana, more Mana after.
+  Finesse abilities (GM likes them): Lunge, Riposte, Flurry of Blades.
 - 🐞 in the game copies a report to pass on (v.0578): the table's version sent it to the hidden game master, where nobody would see it.
 - Test it with `python tests/run_game.py PART` (section 1, step 4).
 
