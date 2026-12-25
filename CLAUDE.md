@@ -774,33 +774,28 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
 
 **The game is the main focus now.** The table app stays online and working as it is (tag `vtt-v0563`); a separate simple combat map for play sessions comes
 before the mid-January 2027 session. This replaces the older "GM-less play" and Explore-mode plans in section 8.
-- `play/` opens `index.html#play`: a player deck (`IS_DECK`) with `src/js/game/1610-game-screen.js` on top. It makes an unseen frame of the same app,
-  `#engine-ID`, where `1600-game-master.js` is the GM with nobody at it. `GAME` is 'play', 'engine' or '' (the table app). Same rules, same requests, same
-  `playerState()` limits. Game saves start with `dccgame.` and use their own channel: the game must never touch a table's saves.
-- **GM's decisions:** free walking with turn-based fights (Baldur's Gate 3 style); player crawlers only (bots later); scaled to the number of players;
-  **a roguelite**. How it works in detail is to be tweaked later.
-- **Game changes stay in the game (v.0571, GM: "all these changes should just stick with the new dungeon diver extreme"):** a rule, balance or gear change asked for while working on the game applies there
-  only (behind `GAME` or `state.game`); the table app keeps its own rules. Only plain bug fixes in shared code reach both.
-- `GAME_RUN` is the run (dungeon, saferoom, deeper dungeon, Boss, then round again a little harder), `GAME_PEOPLE` / `GAME_TALK` the people in it.
-- **Claude's calls, open to change:** death ends the run and pays Fame, which buys permanent perks (`GAME_PERKS`); half the
-  missing Health back after a fight; everybody carries a light; Gnawtria left out until it has art; the
-  people's names are placeholders (the game's name is the GM's, v.0571).
-- **Party size changes the Mobs, not the Health (v.0572, GM):** every crawler has 10 Health Bar slots however many play. A solo player should mostly meet one Mob, now and then two.
-- **Mob difficulty (v.0576, GM: "pack rats could appear in pairs since they are really weak"):** rooms are filled by points, 2 per crawler (`GAME_HARD`, `gameThreat`): Pack Rat 1, Scat Thug and Gator 2, Rayzer and
-  Trash Princess 3, Riff Rougher 4. After the first saferoom a fifth of the rooms get one more, never of a 3 or 4. At least one, at most six. A new Mob needs a number there (Claude's numbers, from simulated fights).
-- **Never hopeless (v.0577, GM: "dieing is ok since its a roguelite just cant be hopeles forever"):** a new crawler may well die, but upgrades must clearly raise the odds. The Boss has 4 + 2 Health Bar slots per crawler, up to his own 11
-  (`gameBossSlots`); Fame pays 10 a Mob, 40 an area, 200 a Boss. Check any balance change against a new crawler alone.
-- **Gentle start (v.0575, GM):** before the first saferoom only Gobblin' Gators, Scat Thugs and Pack Rats (`GAME_EASY`); Trash Princesses, Riff Roughers and Rayzers wait until after it.
-- **Fame upgrades (v.0572, GM):** all cost the same, 50 × upgrades owned + 50, so each one raises the price of all. Balance every upgrade around +1 Health Bar slot;
-  one worth more costs double (v.0573, GM: Welcome gift; Claude added Armored) and counts as two bought (v.0574, GM), so buying order never changes the total.
-  ↺ Reset upgrades on the title screen gives all of it back, free, as often as wanted (v.0574, GM).
-- **Starting gear shows while making a crawler (v.0566, GM):** the weapon, style or Spell is picked there (`GAME_STARTS`; no Warhammer, GM: too powerful to start with). **No armor at the start (v.0567, GM):** it's a Fame perk, one piece a level (`GAME_ARMOR`); Spellcasters start with a staff and cape (`GAME_KIT`). `gameCrawler()` makes both
-  the preview and the real crawler, so they can't differ: change starting gear only there.
-- **Armor types (v.0568, GM), game only, per piece (`GAME_MATS`):** cloth +1 Mana; leather +4% Critical Hits; mail +2 Health Bar slots, chest and legs −1 Evade; plate +1 DR, −1 Evade.
-  Cloth and leather give no DR. At the table armor's look still changes no rule.
-- **Props are solid (v.0570, GM), game only (`map/1597-solid-props.js`):** they block everybody, except low ones (`PROP_STAND`: tables, chairs, crates, barrels, closed coffins…), which can be climbed
-  (+5 ft) and give high ground (Advantage). A new prop is solid unless listed there. `gameClear()` takes away whatever blocks the only way to something. 3D: longer moves walk their route on every screen.
-- **Ranged Mobs (v.0565, GM: "brutal on melee characters"):** in the game they hold their ground; with a crawler beside them they back off one 10 ft Step at most, every other round.
+- `play/` opens `index.html#play`: the player's screen (`1610-game-screen.js`, `1612-game-hud.js`). It makes an unseen frame of the same app, `#engine-ID`, where `1600-game-master.js` is the GM with nobody at it
+  and `1602-game-fight.js` runs the fights. `GAME` is 'play', 'engine' or '' (the table app). Same maps, light, sight, walking and `playerState()` limits. Saves start with `dccgame.` and use their own channel: never touch a table's saves.
+- **Game changes stay in the game (v.0571, GM):** a rule, balance or gear change asked for while working on the game applies there only; the table app keeps its own rules. Only plain bug fixes in shared code reach both.
+- **GM's decisions:** free walking with turn-based fights; player crawlers only (bots later); a roguelite. Numbers will be tuned as we go.
+- **Its own rules since v.0578** (designed with the GM on Christmas 2026), all in `1601-game-rules.js`; the table's dice, Commit, Evade choices, Skills, Levels and 10-slot Health Bars aren't used in the game:
+  - Out of 100: chance to hit = Accuracy − the Mob's Dodge. Instant, no dice shown; the odds on screen are the odds rolled (`gOdds`). No critical fails. AI Favor is automatic: the next miss becomes a hit.
+  - A turn is one attack + one spare Action + 10 ft of free steps (moving 30 ft more is the spare Action). Only special features give a second attack.
+  - Defending is automatic and free: Dodge, then Shield Block, then armor. Guard is a spare Action. Health is a number (110 / 100 / 90 / 75); half of what's missing (Mana too) comes back after a fight. Fights last about 5-6 rounds.
+  - Four classes with **fixed kits, no picking weapons or Spells**: Fighter, Rogue, Ranger, Wizard (staff; Dirt Clod to spam, Lightning Bolt as the nuke, Shield as the utility Spell; every caster gets one of each). Only casters have Mana;
+    anybody else unlocks it with the first point in Magic or Healing. 0 gold to start, the Rogue 15. Skills run from Rank 1 to 15, climb by use, start over each run. **No Skill that does nothing** (Endurance, Tracking, Investigation, Sleight of Hand, Perception are shelved until they have a use).
+  - Armor is light / medium / heavy, no mail (its art is a second look for heavy). Common, Bronze, Silver, Gold, Legendary: the base bonus always stays, random affixes come on top. Anybody can wear anything.
+  - Mobs come in groups (`GAME_GROUPS`); only the easy ones before the first saferoom. A Boss is only slowed by Shield Bash and breaks free of an arrow to the knee after a turn.
+- **Favorites (v.0578, were Fame):** 10 viewers = 1 Favorite, for the class that earned them. Every class has its own tree: Health in the middle, eight branches, four links. Points cost 50, 100 … 350, then +100 each, then +200; resets are free. Old Fame is a pool any class can use.
+- **Difficulty target:** a new crawler nearly always dies to the first Boss, about half win at 6-7 points (a mid-tier talent), casters start weak and finish strong; never hopeless forever. Check a balance change with `python tests/play_game.py` (real maps, a stand-in player) and `node tests/sim_game.js` (quick and rough).
+  Measured in v.0578, new → 7 points: Fighter 5 → 58%, Rogue 8 → 40%, Ranger 2 → 45%, Wizard 0% new.
+- **Claude's calls, open to change:** Levels give +10 Health; a loot box holds one piece of gear (3 in 10 a weapon or shield your class uses) and sometimes a potion; gear sells for a quarter; Mobs you've beaten once show their numbers (the Wizard's Lore shows them all); Mobs notice you within 45 ft; Mobs that
+  lose sight of you for three rounds give up; all the tree's nodes beyond what the GM named; the people's names; Gnawtria left out until it has art.
+- **What a crawler starts with shows while making them (v.0566, GM):** `gameCrawler()` makes both the preview and the real crawler; change starting gear only there.
+- **Props are solid (v.0570, GM), game only (`map/1597-solid-props.js`):** they block everybody, except low ones (`PROP_STAND`), which can be climbed and give +10% Accuracy against anybody lower. A new prop is solid unless listed there. `gameClear()` takes away whatever blocks the only way to something.
+- **Pinned by the GM (don't build yet):** later classes and how they unlock: Sorcerer (Wizard 3 points), Duelist (Fighter 3 + Rogue 3), Monk (Fighter 3 + Ranger 3), Cleric (Fighter 3 + Wizard 3), Paladin (Fighter 5 + Cleric 3), Warlock (Rogue 5 + Sorcerer 3; keeps a dagger), and odd end-game ones; no characters from the books.
+  Skills to Rank 20; achievements; clean animations for everything; more armor variety and looks (late polish); more Spells; a use for the shelved Skills; saving outside the browser; more floors and biomes; the rest of the UI rework.
+- 🐞 in the game copies a report to pass on (v.0578): the table's version sent it to the hidden game master, where nobody would see it.
 - Test it with `python tests/run_game.py` as well as the scenarios.
 
 ## 9. Desktop app (v.0478, GM: an installed .exe that doesn't need GitHub)

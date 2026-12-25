@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0577</title>
+<title>DCC VTT — Combat Core v.0578</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1237,13 +1237,39 @@ body.game:not(.gameOn) #deckApp,body.game:not(.gameOn) #announce{visibility:hidd
 .gameTag{position:absolute;left:0;top:0;padding:4px 10px;border-radius:7px;border:1px solid #6b5a3c;background:#14100ecc;color:#f3e6c8;font:700 13px Inter,sans-serif;white-space:nowrap;cursor:pointer} .gameTag.exit{border-color:#d8ae62;color:#ffd98a}
 #gameWon{position:fixed;left:0;right:var(--dkw,0px);top:18%;display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff3d8;font:600 17px Inter,sans-serif;text-shadow:0 2px 6px #000,0 0 14px #000;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s} #gameWon.on{opacity:1;transform:none} #gameWon b{font:900 34px Cinzel,serif;color:#f3c76f}
 @media (max-width:820px){.gmMake{grid-template-columns:1fr} #gameDoll{min-height:260px} .gmRows{grid-template-columns:1fr}} @media (prefers-reduced-motion:reduce){#gameWon{transition:none}}
-body.game #deckApp{display:flex;flex-direction:column} body.game #deckApp>*{flex:none} body.game #deckApp>.dkRollBox{order:9} /* what you can do comes before what was rolled */
-.gmFame{font-size:22px!important;color:#ffd98a!important} .gmPerks{margin-top:14px} .gmPerks>div{display:grid;grid-template-columns:1fr 1fr;gap:8px} #gamePage .gmPerks button{display:grid;grid-template-columns:auto 1fr auto;column-gap:10px;align-items:center;text-align:left;padding:10px 14px;min-width:250px} .gmPerks i{font-style:normal;font-size:22px;grid-row:span 2} .gmPerks em{font-style:normal;grid-column:3;grid-row:1/3;color:#ffd98a} .gmPerks span{font-weight:400;font-size:13px;color:#bdb3a2;grid-column:2}
-@media (max-width:620px){.gmPerks>div{grid-template-columns:1fr}}
+.gmFame{font-size:22px!important;color:#ffd98a!important}
 body.game:not(.gameOn) :is(#gameTags,#celebBanner,#celebFlash,#announce){visibility:hidden}
-.gmKit{display:flex;flex-direction:column;gap:2px} #gamePage .gmKit p{margin:0;font-size:13px;color:#bdb3a2} .gmKit .gmRow{max-width:360px}
 .gmVer{color:#8d8373;font-size:13px}
 #gamePage .gmTitle h1{text-wrap:balance}
+/* ---------- v.0578: the game's bar, windows and tree (1612) ---------- */
+body.game{--dkw:0px!important;overflow:hidden!important} body.game #deckApp,body.game #dkEvadePop{display:none!important} body.game.deck #app{display:flex!important;position:fixed;inset:0!important;height:auto}
+#gamePrompt{bottom:158px} #gameHud[hidden],#gameWin[hidden],#gameTip[hidden]{display:none!important}
+#gameHud{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-end;gap:22px;padding:44px 18px 14px;background:linear-gradient(transparent,#0b0908cc 45%,#0b0908f2);color:#e9e4d8;font-family:Inter,sans-serif;pointer-events:none} #gameHud>*{pointer-events:auto}
+.ghMe{width:230px;display:flex;flex-direction:column;gap:5px} .ghName{display:flex;justify-content:space-between;align-items:baseline;gap:8px} .ghName b{font:700 17px Cinzel,serif;color:#f3d9a0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .ghName span{font-size:12px;color:#bdb3a2;white-space:nowrap}
+.ghBar{position:relative;height:22px;border-radius:5px;background:#1a1311;border:1px solid #57442f;overflow:hidden} .ghBar i{position:absolute;inset:0;transform-origin:left;transition:transform .3s;background:linear-gradient(#5fb85f,#2f7a3a)} .ghBar.low i{background:linear-gradient(#e2604a,#962a1f)} .ghBar.mp{height:18px} .ghBar.mp i{background:linear-gradient(#5a93e6,#2b539c)} .ghBar b{position:relative;display:block;text-align:center;font:700 13px/20px Inter,sans-serif;color:#fff;text-shadow:0 1px 2px #000;font-variant-numeric:tabular-nums} .ghBar.mp b{line-height:16px;font-size:12px}
+.ghChips{display:flex;flex-wrap:wrap;gap:4px;min-height:20px} .ghChips span{font-size:12px;font-weight:600;padding:2px 7px;border-radius:5px;background:#33261a;color:#ffd98a}
+.ghLabs{display:flex;gap:14px;font-size:12px;font-weight:600;color:#8d8373;margin:0 0 5px 2px} .ghLabs .on{color:#ffd98a} .ghRow{display:flex;gap:6px;align-items:stretch} .ghRow s{width:1px;background:#6b5a3c;margin:4px 5px}
+#gameUI .ghRow button{position:relative;width:78px;height:78px;padding:16px 3px 5px;border-radius:9px;border:1px solid #6b5a3c;background:linear-gradient(#33281f,#1d1714);color:#f3e6c8;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-family:Inter,sans-serif} #gameUI .ghRow button:hover{border-color:#f3c76f} #gameUI .ghRow button.arm{border-color:#ffb347;box-shadow:0 0 0 1px #ffb347,inset 0 0 16px #a8541d99} #gameUI .ghRow button.off>:not(.ghTip){opacity:.42}
+.ghRow em{font-style:normal;font-size:25px;line-height:1} .ghRow small{font-size:11px;line-height:1.1;font-weight:600;text-align:center} .ghRow kbd,.ghEnd kbd{font:700 11px Inter,sans-serif;color:#cdbf9f} .ghRow kbd{position:absolute;left:6px;top:4px} .ghRow q{quotes:none;position:absolute;right:6px;top:4px;font:700 12px Inter,sans-serif;color:#fff} .ghRow q.m{color:#8fbcff} .ghRow u{position:absolute;inset:0;display:grid;place-items:center;text-decoration:none;font:900 30px Inter,sans-serif;color:#fff;text-shadow:0 2px 6px #000;opacity:1!important}
+.ghTip{display:none;position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);width:210px;padding:9px 11px;border-radius:8px;background:#14100ef5;border:1px solid #6b5a3c;font:500 13px/1.4 Inter,sans-serif;color:#d9d0c0;text-align:left;pointer-events:none} .ghTip b{display:block;color:#f3d9a0;font-size:14px} .ghTip i{display:block;font-style:normal;font-size:12px;color:#a99f8e;margin:2px 0 4px} .ghRow button:hover .ghTip,.ghRow button:focus-visible .ghTip{display:block}
+.ghEnd{display:flex;flex-direction:column;gap:5px;width:150px} #gameUI .ghEnd button{display:flex;justify-content:space-between;align-items:center;min-height:32px;padding:0 10px;border-radius:7px;border:1px solid #6b5a3c;background:#231d19;color:#e9e4d8;font:600 14px Inter,sans-serif;cursor:pointer} #gameUI .ghEnd button.on{border-color:#f3c76f;background:#3b2d1c} #gameUI .ghEnd button.end:not(:disabled){background:#a8541d;border-color:#e08a43;color:#fff8ec} #gameUI .ghEnd button:disabled{opacity:.5;cursor:default}
+#gameRight{position:fixed;right:18px;top:14px;display:flex;gap:16px;color:#e9e4d8;font:500 15px Inter,sans-serif;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:auto;font-variant-numeric:tabular-nums}
+#gameNews{position:fixed;left:18px;bottom:170px;display:flex;flex-direction:column;gap:5px;max-width:330px;font:600 14px/1.35 Inter,sans-serif;color:#f3e6c8;text-shadow:0 1px 3px #000,0 0 8px #000} #gameNews div{transition:opacity .5s;padding:3px 0} #gameNews .no{color:#ffb39a} #gameNews .up{color:#a9ec9d} #gameNews .off{opacity:0}
+#gameTip{position:fixed;left:0;top:0;width:210px;padding:9px 12px;border-radius:8px;background:#14100ef2;border:1px solid #8a7148;color:#d9d0c0;font:500 13px/1.45 Inter,sans-serif;display:flex;flex-direction:column} #gameTip b{color:#f3d9a0;font:700 16px Cinzel,serif} #gameTip em{font-style:normal;color:#a99f8e} #gameTip strong{font-size:20px;color:#fff} #gameTip i{font-style:normal;color:#ffb39a} #gameTip small{color:#a99f8e;font-size:12px}
+#gameBars{position:fixed;inset:0;pointer-events:none} .gbar{position:absolute;left:0;top:0;width:58px;height:8px;border-radius:3px;background:#1a0f0d;border:1px solid #000;box-shadow:0 0 0 1px #6b3a30} .gbar.boss{width:110px;height:11px} .gbar i{display:block;height:100%;border-radius:2px;background:linear-gradient(#ff7a5c,#b8331f);transform-origin:left;transition:transform .3s} .gbar span{position:absolute;left:0;right:0;bottom:calc(100% + 2px);text-align:center;font-size:14px}
+#gameWin{position:fixed;inset:0;display:grid;place-items:center;padding:20px 20px 150px;pointer-events:none;color:#e9e4d8;font-family:Inter,sans-serif} #gameWin>*{pointer-events:auto;background:#1b1613f7;border:1px solid #6b5a3c;border-radius:12px;box-shadow:0 14px 50px #000b;padding:20px 24px;max-height:100%;overflow:auto;position:relative} .gwPage{width:min(900px,100%)} .gwPage.slim{width:min(520px,100%)} .gwBox{width:min(420px,100%);display:flex;flex-direction:column;gap:8px}
+#gameWin h2{font:700 24px Cinzel,serif;color:#f3d9a0;margin:0 0 6px} #gameWin h3{font:700 15px Inter,sans-serif;color:#d8ae62;margin:10px 0 4px} #gameWin p{margin:0 0 6px;color:#c9c0b0;font-size:14px;line-height:1.5} .gwCols{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+#gameUI #gameWin button{min-height:34px;padding:0 12px;border-radius:7px;border:1px solid #6b5a3c;background:#2a221c;color:#e9e4d8;font:600 13px Inter,sans-serif;cursor:pointer;white-space:nowrap} #gameUI #gameWin button.big{background:#a8541d;border-color:#e08a43;color:#fff8ec} #gameUI #gameWin button:disabled{opacity:.5;cursor:default} #gameUI #gameWin .gwX{position:absolute;right:14px;top:14px;width:34px;padding:0}
+.gwItem{flex:1;display:grid;grid-template-columns:1fr auto auto;gap:0 6px;align-items:center;padding:7px 0;border-top:1px solid #362b22} .gwItem b{font-size:14px;grid-column:1} .gwItem span{font-size:12.5px;color:#a99f8e;grid-column:1;line-height:1.4} .gwItem button{grid-column:2;grid-row:1/3} .gwItem.none b{display:none} .gwSlot{display:flex;gap:10px;align-items:center} .gwSlot em{font-style:normal;width:62px;font-size:12.5px;color:#8d8373}
+.gwSk{display:grid;grid-template-columns:1fr auto 120px;gap:12px;align-items:center;padding:6px 0;border-top:1px solid #362b22;font-size:14px} .gwSk span{color:#ffd98a} .gwSk i{height:7px;border-radius:4px;background:#0f0c0b;overflow:hidden} .gwSk u{display:block;height:100%;background:#d8ae62;transform-origin:left}
+.gmNums{display:flex;flex-wrap:wrap;gap:4px 14px} .gmNums b{color:#fff} #gamePage .gmKit p{margin:0 0 6px;font-size:14px;color:#c9c0b0} .gmKit ul{margin:0 0 8px;padding:0;list-style:none;font-size:14px;line-height:1.5;color:#c9c0b0} .gmKit li b{color:#f3d9a0} .gmFace summary{cursor:pointer;min-height:36px;display:flex;align-items:center;color:#d8ae62;font-weight:600;font-size:15px} .gmFace[open] .gmSex{margin:4px 0 8px}
+.gmTree{display:grid;grid-template-columns:minmax(0,860px) 290px;gap:10px 26px;align-items:center;width:min(1180px,100%)} .gtHead{grid-column:1/3;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px} .gtCls{display:flex;gap:6px;flex-wrap:wrap} .gmTree svg{width:100%;max-height:calc(100vh - 130px)} .gmTree aside{display:flex;flex-direction:column;gap:12px} .gmTree p{margin:0;line-height:1.5} .gmTree small{color:#a99f8e;font-size:13px} .gtFav{font-size:18px;color:#ffd98a} .gtFav b{font-size:28px}
+.gmTree line{stroke:#3d3228;stroke-width:3} .gmTree line.open{stroke:#8a7148} .gmTree line.got{stroke:var(--c)} .gtN{cursor:pointer;outline:none} .gtN circle{fill:#1d1714;stroke:#4a3d30;stroke-width:2.5} .gtN .hit{fill:transparent;stroke:none} .gtN text{text-anchor:middle;font:700 12px Inter,sans-serif;fill:#7d7364;pointer-events:none} .gtN.open circle:not(.hit){stroke:var(--c)} .gtN.open text{fill:#e9e4d8} .gtN.has circle:not(.hit){fill:color-mix(in srgb,var(--c) 38%,#1d1714);stroke:var(--c)} .gtN.full circle:not(.hit){fill:color-mix(in srgb,var(--c) 72%,#1d1714)} .gtN.full text{fill:#fff} .gtN.home circle:not(.hit){stroke-width:4.5} .gtN.sel .hit,.gtN:focus-visible .hit{stroke:#fff;stroke-width:2} .gtN:hover circle:not(.hit){filter:brightness(1.35)} .gtB{text-anchor:middle;font:700 17px Cinzel,serif}
+.gtNode{border-left:0;background:#1f1915;border:1px solid var(--c);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:7px;min-height:170px} .gtNode h3{margin:0;font:700 19px Cinzel,serif;color:var(--c)} .gtNode em{font-style:normal;font-size:13px;color:#a99f8e} .gtNode .no{color:#ffb39a;font-size:14px}
+@media (max-width:1100px){#gameHud{gap:12px;padding-left:10px;padding-right:10px} #gameUI .ghRow button{width:64px;height:72px} .ghMe{width:180px} .ghEnd{width:126px}} @media (max-width:900px){.gmTree{grid-template-columns:1fr} .gtHead{grid-column:1} .gwCols{grid-template-columns:1fr} #gameHud{flex-wrap:wrap} .ghRow{flex-wrap:wrap}} @media (prefers-reduced-motion:reduce){.ghBar i,.gbar i,#gameNews div{transition:none}}
+body.gameWinOn #gameTags,body.gameWinOn #gameBars,body.gameWinOn #gameWon,body.gameWinOn #gamePrompt{visibility:hidden}
+#gameUI #gameRight button{min-height:30px;min-width:34px;margin-top:-5px;padding:0 6px;cursor:pointer;font-size:15px} #gameBug{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #6b5a3c;background:#0f0c0c;color:#fff;font:500 15px/1.4 Inter,sans-serif;resize:vertical}
+body.gameFight #gameTags{visibility:hidden}
 </style>
 </head>
 <body>
@@ -2812,6 +2838,9 @@ function playerState() {
   // the GM inbox (1411), door listening (1422), start spots (1431), hidden rolls (1435), bug reports (1468)
   // 1600: the game's exits, chests and people only once a crawler has seen their square; what's still to come stays with the game master
   if (s.game && state.fog.on) { const seen = new Set(state.fog.explored || []); try { litCells().forEach(k => seen.add(k)); } catch (e) {} s.game.things = (s.game.things || []).filter(t => seen.has(CK(t.x, t.y))); delete s.game.next; }
+  if (s.game) { // v.0578: a sealed box's contents, and Mobs in the fight nobody can see, stay with the game master too
+    s.tokens.forEach(t => { if (t.inventory) t.inventory = t.inventory.map(i => i.gbox ? { ...i, gbox: { tier: i.gbox.tier } } : i); }); if (s.game.fight) { const seen = new Set(s.tokens.map(t => t.id)); s.game.fight.ids = s.game.fight.ids.filter(q => seen.has(q)); s.game.fight.fx = Object.fromEntries(Object.entries(s.game.fight.fx).filter(([k]) => seen.has(k))); } delete s.game.pot;
+  }
   delete s.crawlerReqs; delete s.edit; delete s.resolveQ; delete s.gmInbox; delete s.gmInboxRead; delete s.listenHeard;
   delete s.startSpots; delete s.startMeta; delete s.gmTrapRolls; delete s.gmTrapRead; delete s.gmHidden; delete s.gmHiddenRead; delete s.bugInbox;
   // 1215: the TV cover screen shows no map details at all
@@ -27116,7 +27145,7 @@ function genMobZone() {
 function genPopulate(L, o, mobs) {
   state.tokens = state.tokens.filter(t => !(t.kind === 'mob' && t.genMob)); const keep = mobs.filter(m => !m.genMob);
   const zone = o.mobZone != null ? o.mobZone : genMobZone(); if (!zone || o.mobs === 0) return keep;
-  const pool = BESTIARY.filter(e => (o.only ? o.only.includes(e.name) : String(e.zone) === zone) && e.tier !== 'NPC' && !/Boss/.test(e.tier)); // v.0575: `only` (the game) names the kinds, from any neighborhood
+  const pool = BESTIARY.filter(e => String(e.zone) === zone && e.tier !== 'NPC' && !/Boss/.test(e.tier));
   if (!pool.length) return keep;
   /* v.0549 (GM: "every room should include a number of enemies equal to crawlers +- 1"): one kind of Mob per room, as many as there are
      crawlers on the board, one more or one fewer. The room the crawlers start in stays clear (⚔️ Ambush start puts one or two extra
@@ -27126,26 +27155,21 @@ function genPopulate(L, o, mobs) {
   (state.objects || []).forEach(q => { if (!q.trap && !q.flat) objCells(q).forEach(c => taken.add(K(...c))); }); state.tokens.filter(t => t.kind === 'crawler' && inScene(t)).forEach(t => taken.add(K(t.x, t.y)));
   const cellsOf = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y)) out.push([x, y]); return out; }, foot = (x, y, n) => { const out = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) out.push([x + i, y + j]); return out; };
   const S = state.tokens.filter(t => t.kind === 'crawler' && inScene(t)).map(t => [t.x + .5, t.y + .5]), W = sightWalls(), away = L.big ? null : (x, y) => S.some(([a, b]) => clearSight(a, b, x + .5, y + .5, W)); // squares in view of where the crawlers stand are used last, so a new map doesn't open with a fight through a doorway
-  const group = (cells, n, amb, kind) => {
+  const group = (cells, n, amb) => {
     const own = new Set(cells.map(c => K(...c))), ok = c => own.has(K(...c)) && !taken.has(K(...c)) && !(L.special && L.special.has(K(...c))) && (state.fog.water || {})[CK(...c)] !== 'deep';
     const parts = away ? [cells.filter(c => !away(...c)), cells.filter(c => away(...c))] : [cells];
-    const need = e => typeof n === 'function' ? n(e) : n, place = e => { const spots = [], mine = new Set(), s = size(e), want = need(e); for (const part of parts) { const left = part.slice(); while (left.length && spots.length < want) { const [x, y] = left.splice(Math.floor(R() * left.length), 1)[0], f = foot(x, y, s); if (f.every(c => ok(c) && !mine.has(K(...c)))) { f.forEach(c => mine.add(K(...c))); spots.push([x, y]); } } } return spots; };
-    let e = kind || pool[Math.floor(R() * pool.length)], spots = place(e); const full = () => spots.length >= need(e), better = (e2, s2) => { if (s2.length / need(e2) > spots.length / need(e)) { e = e2; spots = s2; } }; // v.0576: how many depends on the kind, so what counts is how much of its group fits
+    const place = e => { const spots = [], mine = new Set(), s = size(e), want = n; for (const part of parts) { const left = part.slice(); while (left.length && spots.length < want) { const [x, y] = left.splice(Math.floor(R() * left.length), 1)[0], f = foot(x, y, s); if (f.every(c => ok(c) && !mine.has(K(...c)))) { f.forEach(c => mine.add(K(...c))); spots.push([x, y]); } } } return spots; };
+    let e = pool[Math.floor(R() * pool.length)], spots = place(e); const full = () => spots.length >= n, better = (e2, s2) => { if (s2.length > spots.length) { e = e2; spots = s2; } };
     for (let k = 0; k < 8 && !full(); k++) { const e2 = pool[Math.floor(R() * pool.length)]; better(e2, place(e2)); }
     if (!full()) for (const e2 of pool.slice().sort((a, b) => size(a) - size(b))) { better(e2, place(e2)); if (full()) break; }
     for (const [x, y] of spots) { foot(x, y, size(e)).forEach(c => taken.add(K(...c))); const before = state.tokens.length; spawnFromBestiary(e, 1); const t = state.tokens[state.tokens.length - 1]; if (state.tokens.length === before || !t) continue;
       t.x = x; t.y = y; t.genMob = true; t.unaware = true; if (amb) t.genAmb = true; }
   };
-  // v.0576 (GM, the game only): `threat` fills a room by points, so weak kinds come in numbers and hard ones alone: { hard: { name: points }, points: [[how many, weight], …], extra: chance of one more (kinds of 1 or 2 points), most }.
-  // `must` says how many rooms hold one kind (a quest's). The table app sends neither.
-  const count = () => { if (!o.threat) return Math.max(1, crew - 1 + Math.floor(R() * 3)); const T = o.threat; let v = R() * T.points.reduce((a, q) => a + q[1], 0), pts = T.points[0][0]; for (const [p, w] of T.points) if ((v -= w) < 0) { pts = p; break; }
-    const more = R() < T.extra; return e => { const h = T.hard[e.name] || 2; return Math.min(T.most, Math.max(1, Math.floor(pts / h)) + (more && h <= 2 ? 1 : 0)); }; };
-  const must = o.must && pool.find(e => e.name === o.must.name);
+  const count = () => Math.max(1, crew - 1 + Math.floor(R() * 3));
   if (L.big) group(L.rooms.slice(1).flatMap(cellsOf), count()); else {
     let list = L.rooms.map((r, i) => i).filter(i => i && i !== L.safeRoom); const most = Math.max(1, num(o.rooms, 8) - 1); // caves have no rooms, only 20-odd stretches of open cave: the Rooms slider says how many of those get a group
     if (L.layout === 'caves' && list.length > most) list = list.filter((v, k) => Math.floor(k * most / list.length) !== Math.floor((k - 1) * most / list.length));
-    const sure = new Set(); if (must) { const l = list.slice(); while (l.length && sure.size < o.must.rooms) sure.add(l.splice(Math.floor(R() * l.length), 1)[0]); }
-    list.forEach(i => group(cellsOf(L.rooms[i]), count(), false, sure.has(i) ? must : null)); }
+    list.forEach(i => group(cellsOf(L.rooms[i]), count())); }
   if (o.ambush) group(cellsOf(L.rooms[0]), crew > 3 ? 2 : 1, true);
   return keep;
 }
@@ -27481,18 +27505,6 @@ scenario('Maps', 'Mobs from a neighborhood fill the rooms', 'From the First Floo
   mutate(() => { kept = genPopulate(L, o, [mine]); });
   T.check('generating again swaps them (same seed, same places), and the hand-placed Mob stays', state.tokens.filter(t => t.genMob).map(t => t.x + ',' + t.y).join(' ') === first && state.tokens.includes(mine) && kept.includes(mine));
   mutate(() => { genPopulate(L, { ...o, mobs: 0 }, [mine]); }); T.check('switched off: no made Mobs', !state.tokens.some(t => t.genMob));
-});
-/* ---------- v.0572, v.0576 (GM, the game only): groups follow the party and how hard the Mob is ---------- */
-scenario('Maps', 'Dungeon Diver Extreme: groups follow the party', 'In the game, Testy alone meets one Mob a room before the first saferoom, or a pair of Pack Rats, since they are so weak. The hardest Mobs wait until after it, and never come with a friend for a lone crawler. With three friends along, groups grow.', async T => {
-  const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed: 'solo', theme: 'stone', layout: 'dungeon', safe: false, stairs: true, mobZone: GAME_ZONE }, L = genLayout(o), r0 = L.rooms[0];
-  T.board({ cols: L.cols, rows: L.rows }); T.crawler({ name: 'Testy', x: r0.x + 1, y: r0.y + 1 }); mutate(() => { state.walls = genWalls(L); });
-  const run = (n, first) => { const out = {}; for (let k = 0; k < 40; k++) { mutate(() => genPopulate({ ...L, seed: 'try' + k }, { ...o, threat: gameThreat(n, first), ...(first ? { only: GAME_EASY } : {}) }, []));
-    for (const r of L.rooms) { const g = state.tokens.filter(t => t.genMob && t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h); if (g.length) (out[g[0].name] = out[g[0].name] || new Set()).add(g.length); } } T.show(); return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].sort().join('/')])); };
-  const a = run(1, true), say = q => JSON.stringify(q);
-  T.check('alone, before the first saferoom: only Gators, Scat Thugs and Pack Rats', Object.keys(a).sort().join() === GAME_EASY.slice().sort().join(), say(a));
-  T.check('Pack Rats in pairs, the others one at a time', a['Pack Rat'] === '2' && a['Scat Thug'] === '1' && a['Gobblin’ Gators'] === '1', say(a)); await T.wait(600);
-  const b = run(1, false); T.check('after it: a Scat Thug or Gator may bring a friend, the hard ones never do', b['Scat Thug'] === '1/2' && ['Rayzer', 'Trash Princess', 'Riff Roughers'].every(k => b[k] === '1'), say(b)); await T.wait(600);
-  const c = run(4, false); T.check('a party of four: four or five Scat Thugs, two of the hard ones', /4/.test(c['Scat Thug']) && c['Riff Roughers'] === '2' && c['Rayzer'] === '2', say(c));
 });
 /* ---------- v.0448 (GM request): a blank canvas clears the Mobs too ---------- */
 scenario('Maps', 'Blank canvas clears the Mobs too', 'The GM wipes the battle map with 🗑️ Blank canvas: walls, lights and the Goblins go; Testy stays.', async T => {
@@ -31752,21 +31764,15 @@ scenario('Crawlers', 'In the game, props block the way and tables are high groun
   } finally { state.game = was; if (!was) delete state.game; }
 });
 /* ---------- v.0564 (GM: "a fully playable experience that could be done by 1 person"; "scale the game to the number of players"): 🎮 the hidden game master ----------
-   Runs only in the game's unseen frame (#engine-ID). It is the GM screen with nobody at it: the same state, rules, Mob AI and 🤖 Auto. What a person did is done here:
-   • lays out each area of the run (GAME_RUN), puts the exit, chests and people in it, and moves the party on when they take the exit
-   • skips fight Setup, ends a fight once no Mob is left in it (then the crawlers walk freely again), and hands out the loot
-   • roguelite (GM: "i'd like to make this a roguelite game"): new maps every run, and when everybody is dead the run is over for good. What stays is Fame, spent between runs on GAME_PERKS
+   Runs only in the game's unseen frame (#engine-ID): the same map, light, sight and walking rules as the table, with nobody at the GM screen. What a person did is done here:
+   • lays out each area of the run (GAME_RUN), fills its rooms, puts the exit, chests and people in it, and moves the party on when they take the exit
+   • hands out gold and boxes, runs the shop, and pays Favorites when a run is over. Fights are in 1602, every number in 1601
+   • roguelite (GM: "i'd like to make this a roguelite game"): new maps every run, and when everybody is dead the run is over for good. What stays is each class's Favorites and tree
    • saves as you go, so Continue picks up a run that was only closed
-   Every room's group of Mobs follows the number of crawlers and how hard the Mob is (gameThreat), and so do a Boss's Actions; gameReinforce adds Mobs on later laps.
-   Table rules used as they are: +1 Level for a Neighborhood Boss and for a quest (p. 169), Skill Advancement when resting in a saferoom, loot boxes open only in a saferoom. */
+   v.0578: the table's Skills, Levels, loot tables and 10-slot Health Bars aren't used in the game any more; everybody has Health in numbers and one of the classes in 1601. */
 const GAME_ZONE = 'Neighborhood: Bogbricks'; // the first neighborhood: every Mob in it has the GM's own art
-/* v.0575 (GM: "some mobs are brutal compared to others like trash princess rough riders rayzers"): before the first saferoom only the gentler kinds turn up. The Pack Rat is from the next neighborhood over. */
-const GAME_EASY = ['Gobblin’ Gators', 'Scat Thug', 'Pack Rat'];
-/* v.0576 (GM: "assign some difficulty to mobs like pack rats could appear in pairs since they are really weak compared to others"): how hard one Mob is; a room gets 2 points for each crawler. From simulated fights
-   against a new crawler with 10 slots, slots lost to one Mob: Pack Rat 1.0, Scat Thug 2.2, Gator 2.5, Rayzer 2.7 (and it shoots from any distance), Trash Princess 3.9, Riff Rougher 6.6. A Mob that isn't listed is a 2. */
-const GAME_HARD = { 'Pack Rat': 1, 'Scat Thug': 2, 'Gobblin’ Gators': 2, 'Rayzer': 3, 'Trash Princess': 3, 'Riff Roughers': 4 }, gameHard = name => GAME_HARD[name] || 2;
 const GAME_RUN = [
-  { k: 'dungeon', name: 'The Bogbricks', sub: 'Alleys of damp brick', goal: 'Find a saferoom', exit: ['Saferoom door', 'Go in'], gen: { w: 30, h: 24, rooms: 5, roomMax: 8, hallLen: 3, water: 20, boxes: 1, traps: 0, only: GAME_EASY } },
+  { k: 'dungeon', name: 'The Bogbricks', sub: 'Alleys of damp brick', goal: 'Find a saferoom', exit: ['Saferoom door', 'Go in'], gen: { w: 30, h: 24, rooms: 5, roomMax: 8, hallLen: 3, water: 20, boxes: 1, traps: 0 } },
   { k: 'safe', name: 'The Leaky Mug', sub: 'Saferoom', goal: 'Rest, trade, open your boxes', exit: ['Back door', 'Head deeper'], gen: { w: 16, h: 12, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', themes: ['mess'] } },
   { k: 'dungeon', name: 'The Lower Bogbricks', sub: 'It smells worse down here', goal: 'Find the Boss', exit: ['Rusted gate', 'Face the Boss'], gen: { w: 36, h: 28, rooms: 7, roomMax: 9, hallLen: 3, water: 35, boxes: 2, traps: 2 } },
   { k: 'boss', name: 'The Drum Pit', sub: 'Neighborhood Boss', goal: 'Beat the Boss', exit: ['Stairs down', 'Take the stairs'], gen: { w: 20, h: 18, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena' } } ];
@@ -31774,57 +31780,41 @@ const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and wher
   { npc: 'guide', name: 'Marlo', at: [0.28, 0.3], figure: { sex: 'male', head: 4, skin: 2, hair: 0, beard: 5, hc: 7, top: 4, tc: 0, bottom: 3, bc: 0, shoes: 2 } },
   { npc: 'shop', name: 'Pinch', at: [0.72, 0.3], figure: { sex: 'female', head: 3, skin: 3, hair: 4, beard: 0, hc: 0, top: 3, tc: 0, bottom: 2, bc: 0, shoes: 3 } },
   { npc: 'quest', name: 'Old Greta', at: [0.5, 0.72], figure: { sex: 'female', head: 4, skin: 1, hair: 3, beard: 0, hc: 6, top: 2, tc: 8, bottom: 1, bc: 0, shoes: 1 } } ];
-/* v.0564 (GM: roguelite): what a run leaves behind. Fame is paid when a run ends (10 a Mob, 40 an area, 200 a Boss; doubled in v.0577, when upgrades got dearer) and buys these for every crawler after it. Claude's first list and numbers. */
-const GAME_PERKS = { health: ['❤️', 'Tougher', '+1 Health Bar slot', 5], potion: ['🧪', 'Well stocked', '+1 Healing Potion to start', 3], gold: ['🪙', 'Savings', '+15 gold to start', 5], box: ['🎁', 'Welcome gift', 'Start with a loot box', 2, 2], armor: ['🛡️', 'Armored', '+1 piece of armor that suits your build', 3, 2] }; // [icon, name, what it does, most levels, price times this, and counts as this many bought (1 if left out)]
-/* v.0572 (GM: "50 x number of upgrades purchased + 50"): every upgrade costs the same, and each one bought raises the price of all of them. They're balanced around +1 Health Bar slot (GM), so Savings is
-   about one potion's worth. v.0573 (GM: "(upgrades x 2)x50 + 100" for the likes of the Welcome gift): the ones worth more than a slot cost double. v.0574 (GM: "keep it balanced"): those count as two bought, so the total is the same whatever order they're bought in. Upgrades bought at the old prices are paid back in full, once (`v: 2` marks it done). */
-const GAME_OLD_COST = { health: 60, potion: 40, gold: 30, box: 80, armor: 80 };
-const gameMeta = () => { let m = null; try { m = JSON.parse(localStorage.getItem('meta') || 'null'); } catch (e) {} m = { fame: 0, runs: 0, best: 0, perks: {}, ...(m || { v: 2 }) };
-  if (num(m.v) < 2) { for (const k in GAME_OLD_COST) { const l = num(m.perks[k]); m.fame += GAME_OLD_COST[k] * l * (l + 1) / 2; } m.perks = {}; m.v = 2; } return m; };
-const gamePerk = k => clamp(num(gameMeta().perks[k]), 0, GAME_PERKS[k][3]), gamePerksOwned = () => Object.keys(GAME_PERKS).reduce((n, k) => n + gamePerk(k) * (GAME_PERKS[k][4] || 1), 0), gamePerkPrice = () => 50 * gamePerksOwned() + 50, gamePerkCost = k => gamePerk(k) >= GAME_PERKS[k][3] ? 0 : gamePerkPrice() * (GAME_PERKS[k][4] || 1);
-// v.0574 (GM: "reset to get all your fame back"): what the upgrades owned cost altogether; the buying order never changes it, so it needn't be remembered
-const gamePerkSpent = () => { const n = gamePerksOwned(); return 25 * n * (n + 1) - Object.keys(GAME_PERKS).reduce((a, k) => a + ((GAME_PERKS[k][4] || 1) > 1 ? 50 * gamePerk(k) : 0), 0); };
-const gameDeep = g => num(g.lap) * 3 + num(g.area), gameFame = g => num(g.kills) * 10 + gameDeep(g) * 40 + num(g.bosses) * 200;
-const GM = { busy: false, L: null, cp: null, quiet: 0 };
+/* v.0578 (GM: "change Fame to Favorites … more viewers equal more favs which gets you more perma unlocks"; "roguelite mechanics for each class … own list of upgrades"): what stays between runs, in this browser.
+   Every class has its own Favorites, tree and records. A run pays 1 Favorite for every 10 viewers, to the class that earned them. Fame from before (with what its old upgrades cost paid back) is `pool`: any class can spend it. */
+const GAME_OLD_COST = { health: 60, potion: 40, gold: 30, box: 80, armor: 80 }, gameSave = m => { try { localStorage.setItem('meta', JSON.stringify(m)); } catch (e) {} };
+const gameMeta = () => { let m = null; try { m = JSON.parse(localStorage.getItem('meta') || 'null'); } catch (e) {}
+  if (!m) m = { v: 3 }; else if (num(m.v) < 3) { let pool = num(m.fame), n = 0, dbl = 0; for (const k in GAME_OLD_COST) { const l = num((m.perks || {})[k]); if (num(m.v) < 2) pool += GAME_OLD_COST[k] * l * (l + 1) / 2; else { const two = k === 'box' || k === 'armor' ? 2 : 1; n += l * two; if (two > 1) dbl += 50 * l; } } pool += 25 * n * (n + 1) - dbl; m = { v: 3, pool, runs: num(m.runs), best: num(m.best) }; }
+  m = { pool: 0, runs: 0, best: 0, cls: {}, ...m }; for (const k in GAME_CLASSES) m.cls[k] = { fav: 0, runs: 0, best: 0, boss: 0, ...(m.cls[k] || {}), tree: { ...((m.cls[k] || {}).tree || {}) } }; return m; };
+const gameDeep = g => num(g.lap) * 3 + num(g.area), gameFavs = g => Math.floor(num(g.views) / 10);
+function gameNode(cls, k) { // buy one level of a node; the class's own Favorites go first, then the shared pool. Returns false if it can't be
+  const m = gameMeta(), c = Object.hasOwn(GAME_CLASSES, cls) && m.cls[cls]; if (!c || !Object.hasOwn(GAME_NODES, k) || gFull(c.tree, k) || !gOpen(c.tree, k)) return false; const p = gNodePrice(c.tree, k); if (c.fav + m.pool < p) return false; const own = Math.min(c.fav, p); c.fav -= own; m.pool -= p - own; c.tree[k] = gLv(c.tree, k) + 1; gameSave(m); return true; }
+function gameUnspend(cls) { const m = gameMeta(), c = Object.hasOwn(GAME_CLASSES, cls) && m.cls[cls]; if (!c) return; c.fav += gSpent(c.tree); c.tree = {}; gameSave(m); } // free, as often as wanted (GM)
+const GM = { busy: false, L: null, cp: null, striking: 0, fast: false, downAt: 0 };
 const gameCrew = () => state.tokens.filter(t => t.kind === 'crawler');
 if (GAME === 'engine') {
   { const i = BESTIARY.findIndex(e => e.zone === GAME_ZONE && e.name === 'Gnawtria'); if (i >= 0) BESTIARY.splice(i, 1); } // no art of its own yet, so it stays out of the game
   window.confirm = () => true; window.alert = () => {}; // nobody is here to answer
   openModal = function () {}; v25Follow = function () {}; v25Set = async function () {}; // never drawn in 3D: the player's screen does that
-  editFreeze = function () {}; setupEditEnter = function () {}; // Setup is skipped, so the player's screen is never held back for it
-  swapScene = (orig => function (to) { if (to === 'combat') return orig.apply(this, arguments); })(swapScene); // ending a fight used to go back to the Explore map: the game stays where it is
-  noticedFight = (orig => function () { return GM.busy ? false : orig.apply(this, arguments); })(noticedFight);
-  /* v.0565 (GM: "tone down the range mobs from just running to max distance it feels brutal on melee characters"): a ranged Mob used to spend its whole Move every round getting as far away as
-     it could still shoot from. In the game it now holds its ground and shoots, moving only as far as it must for a shot. With a crawler right next to it, it may back off one 10 ft Step (a
-     crawler's own free Step catches it), and the round after that it stands and fights. Bosses and swarms as before; the table app keeps the old way. */
-  aiBestSpot = (orig => function (m, c, a, spots, reserved, prefFar) {
-    if (!prefFar || isBoss(m) || num(m.swarm, 1) > 1) return orig.apply(this, arguments);
-    const r = num(state.combat.round), beside = state.tokens.some(o => o.kind === 'crawler' && !o.dead && inScene(o) && distFt(m, o) <= 5), here = orig.call(this, m, c, a, spots.filter(s => !s.cost), reserved, false);
-    if (beside && m.aiBacked !== r - 1) { const s = orig.call(this, m, c, a, spots.filter(q => q.cost <= 10), reserved, true); if (s && s.cost) m.aiBacked = r; if (s) return s; }
-    return here || orig.call(this, m, c, a, spots, reserved, false);
-  })(aiBestSpot);
-  revealRoll = (orig => function () { // v.0568: leather: a hit may turn out to be a Critical Hit
-    const r = state.roll, c = r && tok(r.crawlerId), p = c && r.kind === 'attack' && !r.revealed ? gearMod(c, 'crit') : 0; GM.crit = p > 0 && Math.random() * 100 < p;
-    try { const x = orig.apply(this, arguments); if (GM.crit === 'used') log(`🥾 ${c.name}'s leather armor pays off: that hit is a Critical Hit.`); return x; } finally { GM.crit = false; }
-  })(revealRoll);
-  tierOf = (orig => function () { const t = orig.apply(this, arguments); if (GM.crit === true && /^(Amazing|Standard) Success$/.test(t)) { GM.crit = 'used'; return 'Critical Hit'; } return t; })(tierOf);
-  tidy = (orig => function () { // a quest kill counts when the Mob goes down
+  editFreeze = function () {}; setupEditEnter = function () {}; swapScene = function () {};
+  tidy = (orig => function () { // counted as they fall: bodies are cleared away before the fight is over
     const r = orig.apply(this, arguments), g = state.game; if (!g) return r;
-    gameCrew().forEach(gameWorn);
-    for (const m of state.tokens) if (m.kind === 'mob' && m.dead && !m.gameCounted) { m.gameCounted = 1; g.kills = num(g.kills) + 1; (g.pot = g.pot || []).push({ id: m.id, x: Math.round(m.x), y: Math.round(m.y) }); const q = g.quest; if (q && q.on && !q.done && m.name === q.mob) { q.have++; if (q.have >= q.need) { q.done = true; log(`📜 Quest done: ${q.name}. Go back to a saferoom to collect.`); } } }
+    for (const m of state.tokens) if (m.kind === 'mob' && m.dead && !m.gameCounted) { m.gameCounted = 1; g.kills = num(g.kills) + 1; (g.known = g.known || {})[m.name] = 1; (g.pot = g.pot || []).push({ id: m.id, name: m.name, x: Math.round(m.x), y: Math.round(m.y) }); const q = g.quest; if (q && q.on && !q.done && m.name === q.mob) { q.have++; if (q.have >= q.need) { q.done = true; gSay(`📜 Quest done: ${q.name}. Go back to a saferoom to collect.`); } } }
     return r;
   })(tidy);
 }
 const gameTorch = t => { if (!t.dead && !(t.buffs || []).some(b => b.light)) (t.buffs = t.buffs || []).push({ name: 'Lit torch', mods: {}, light: 20 }); }; // the dungeon is dark and this is a game to look at: everybody always carries a light (bright 20 ft, dim 20 more)
-/* v.0564, Claude's numbers: the table's fights are built for a party of four. Alone you take every hit, so a small party gets more Health Bar slots (1 crawler 20, 2 have 15, 3 have 13, 4 or more the
-   usual 10) and everybody catches their breath after a fight (half of what's missing comes back). */
-/* v.0572 (GM: Health Bar "should always be 10 no matter what"; "solo players should mostly only encounter solo mobs and occasionally 2 but probably not 2 before the first safe room"): the party's size changes
-   how many Mobs a room holds instead of how much Health a crawler has. v.0576: counted in points of difficulty (GAME_HARD), 2 a crawler: `points` is [how many, how likely]. After the first saferoom a fifth of the rooms (`extra`) get one more Mob, if it's a 1 or a 2.
-   At least one Mob a room, at most six. */
-/* v.0577 (GM: "dieing is ok since its a roguelite just cant be hopeles forever"): the Boss had Actions for each crawler but always a full group's Health Bar, so a new crawler alone beat him about 1 time in 50.
-   Alone he has 6 slots, 2 more for each crawler after that, up to his own 11. Simulated wins alone once he's reached: new about 13%, seven upgrades about 40%, everything about 85%. */
-const gameBossSlots = (n, full) => Math.min(full, 4 + 2 * Math.max(1, n));
-const GAME_SLOTS = 10, gameThreat = (n, first) => ({ hard: GAME_HARD, points: first && n > 1 ? [[2 * n - 2, 1], [2 * n, 3]] : [[2 * n, 1]], extra: first ? 0 : 0.2, most: 6 });
+/* v.0578 (GM: "is there maybe some room to add more than 1 mob per encounter now"): each room gets one group from GAME_GROUPS for every crawler. Before the first saferoom only the easy ones (GM, v.0575). */
+function gamePeople(L, g, crew) {
+  const S = crew[0], K = (x, y) => L.cell[y * L.cols + x] === 1, rooms = (L.rooms || []).filter(r => !(S.x >= r.x - 1 && S.x <= r.x + r.w && S.y >= r.y - 1 && S.y <= r.y + r.h)), first = g.area === 0 && !num(g.lap), pool = first ? GAME_GROUPS.easy : GAME_GROUPS.deep, W = sightWalls(); let need = g.quest && !g.quest.done ? g.quest.need - g.quest.have : 0;
+  for (const r of rooms) { const names = []; for (let n = 0; n < crew.length && names.length < 7; n++) { const T = need > 0 ? pool.filter(q => q.includes(g.quest.mob)) : [], from = T.length ? T : pool, q = from[Math.floor(Math.random() * from.length)]; names.push(...q); need -= q.filter(x => g.quest && x === g.quest.mob).length; }
+    const cells = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (K(x, y)) cells.push([x, y]); if (!cells.length) continue; const away = cells.filter(([x, y]) => !clearSight(S.x + .5, S.y + .5, x + .5, y + .5, W)), from = away.length > 3 ? away : cells, at = from[Math.floor(Math.random() * from.length)], grp = uid();
+    for (const n of names) gameMob(n, at[0], at[1], grp); }
+}
+function gameMob(name, x, y, grp) { // one Mob from the bestiary (its look), with the game's own numbers
+  const e = BESTIARY.find(q => q.name === name && (q.zone === GAME_ZONE || name === 'Pack Rat')) || BESTIARY.find(q => q.name === name); if (!e) return null; const n = state.tokens.length; spawnFromBestiary(e, 1); const t = state.tokens[n]; if (!t) return null; const p = gameSpot(x, y), D = gMobDef(name, num(state.game.lap), gameCrew().length);
+  Object.assign(t, { x: p.x, y: p.y, scene: 'combat', genMob: true, unaware: true, grp, hbSlots: D.hp, hb: D.hp, swarm: 1 }); return t;
+}
 const gameWait = ms => new Promise(r => setTimeout(r, ms));
 function gameSpot(x, y) { // the nearest open floor to a place: no wall, prop, person or Mob on it
   const L = GM.L, bad = new Set(); (state.objects || []).forEach(o => { if (!o.flat) objCells(o).forEach(c => bad.add(c.join())); }); state.tokens.forEach(t => { if (!t.dead) for (let j = 0; j < num(t.size, 1); j++) for (let i = 0; i < num(t.size, 1); i++) bad.add((t.x + i) + ',' + (t.y + j)); }); state.game.things.forEach(t => bad.add(t.x + ',' + t.y));
@@ -31834,26 +31824,25 @@ function gameSpot(x, y) { // the nearest open floor to a place: no wall, prop, p
 const gameThing = (k, x, y, o = {}) => { const p = gameSpot(x, y), t = { id: uid(), k, x: p.x, y: p.y, ...o }; state.game.things.push(t); return t; };
 async function gameArea(i) { // lay out area i of the run and put everybody in it
   if (GM.busy) return; GM.busy = true; const A = GAME_RUN[i], g = state.game;
-  mutate(() => { g.status = 'loading'; g.area = i; g.name = A.name; g.sub = A.sub; g.kind = A.k; g.goal = A.goal; g.things = []; g.pot = []; if (state.combat.active) { state.combat.active = false; } delete state.combat.quiet; state.roll = null; state.rollQueue = []; state.decls = []; state.pending = []; state.drops = []; state.shops = [];
-    state.tokens = gameCrew(); gameCrew().forEach(t => { t.scene = 'combat'; delete t.sneak; delete t.walking; if (t.dying != null) { delete t.dying; t.hb = Math.max(1, t.hb); } }); });
-  const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: A.k === 'dungeon' ? GAME_ZONE : '', ...(A.k === 'dungeon' ? { threat: gameThreat(gameCrew().length, i === 0) } : { mobs: 0 }), ...A.gen };
-  if (A.k === 'dungeon' && g.quest && !g.quest.done) o.must = { name: g.quest.mob, rooms: Math.ceil((g.quest.need - g.quest.have) / gameCrew().length) }; // v.0572: with smaller groups the quest's Mobs could be missing, so enough rooms hold them
+  mutate(() => { g.status = 'loading'; g.area = i; g.name = A.name; g.sub = A.sub; g.kind = A.k; g.goal = A.goal; g.things = []; g.pot = []; g.fight = null; state.combat.active = false; state.roll = null; state.rollQueue = []; state.decls = []; state.pending = []; state.drops = []; state.shops = [];
+    state.tokens = gameCrew(); gameCrew().forEach(t => { t.scene = 'combat'; delete t.sneak; delete t.walking; delete t.g.f; if (t.dead) { t.dead = false; t.hb = 1; } gFit(t); }); });
+  const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: '', mobs: 0, ...A.gen };
   GM.L = await genApply(o); for (let k = 0; k < 200 && (state.map.gen || {}).seed !== seed; k++) await gameWait(50); await gameWait(60);
   mutate(() => {
     genSetDark(A.k === 'safe' ? 0 : 100); const L = GM.L, c = num(L.cols), r = num(L.rows), crew = gameCrew(); state.objects = state.objects.filter(x => x.name !== 'Stairwell down');
     for (const ch of state.objects.filter(x => x.name === 'Treasure Chest')) { const p = gameThing('chest', num(ch.x), num(ch.y), { name: 'Treasure Chest', obj: ch.id }); p.x = Math.floor(num(ch.x)); p.y = Math.floor(num(ch.y)); }
-    if (A.k === 'dungeon') { const s = L.stairsAt || [c - 3, r - 3]; gameThing('exit', s[0], s[1], { name: A.exit[0], label: A.exit[1] }); for (let n = 0; n < num(g.lap) * Math.ceil(crew.length / 2); n++) gameReinforce(L); }
+    if (A.k === 'dungeon') { const s = L.stairsAt || [c - 3, r - 3]; gameThing('exit', s[0], s[1], { name: A.exit[0], label: A.exit[1] }); gamePeople(L, g, crew); }
     if (A.k === 'safe') {
       state.safe = []; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) if (L.cell[y * c + x] === 1) state.safe.push(CK(x, y));
       for (const p of GAME_PEOPLE) gameThing('npc', c * p.at[0], r * p.at[1], { npc: p.npc, name: p.name, figure: p.figure }); gameThing('exit', c * 0.93, r * 0.5, { name: A.exit[0], label: A.exit[1] });
       crew.forEach((t, n) => { const p = gameSpot(c * 0.12, r * 0.5 + n); t.x = p.x; t.y = p.y; }); gameShop();
     }
     if (A.k === 'boss') {
-      crew.forEach((t, n) => { const p = gameSpot(c * 0.12, r * 0.5 + n); t.x = p.x; t.y = p.y; }); const e = BESTIARY.find(x => x.zone === GAME_ZONE && /Boss/.test(x.tier)); spawnFromBestiary(e, 1); const b = state.tokens[state.tokens.length - 1], p = gameSpot(c * 0.8, r * 0.5); b.x = p.x; b.y = p.y; b.scene = 'combat'; b.hb = b.hbSlots = gameBossSlots(crew.length, b.hbSlots); g.boss = b.id;
+      crew.forEach((t, n) => { const p = gameSpot(c * 0.12, r * 0.5 + n); t.x = p.x; t.y = p.y; }); const b = gameMob('Hide-Hitter Crib Daddy', c * 0.8, r * 0.5, 'boss'); g.boss = b.id;
     }
-    gameClear(); state.fog.on = A.k !== 'safe'; state.fog.explored = []; crew.forEach(t => { t.actions = actionsMax(t); gameTorch(t); }); g.status = 'play'; g.at = Date.now(); state.autoPhases = true;
+    gameClear(); state.fog.on = A.k !== 'safe'; state.fog.explored = []; crew.forEach(gameTorch); if (i > 0) gView(400); g.status = 'play'; g.at = Date.now();
   });
-  broadcast({ t: 'map', img: mapImage }); GM.cp = JSON.stringify(state); try { localStorage.setItem('checkpoint', GM.cp); } catch (e) {} saveMap(); GM.busy = false;
+  broadcast({ t: 'map', img: mapImage }); g.v = 2; GM.cp = JSON.stringify(state); try { localStorage.setItem('checkpoint', GM.cp); } catch (e) {} saveMap(); GM.busy = false;
 }
 function gameClear() { // v.0570: props are solid now, so make sure everything that matters can be walked to; whatever solid stands in the only way goes
   const c = gameCrew()[0]; if (!c) return; const keep = { walls: state.walls, tokens: state.tokens }; let gone = 0; state.walls = state.walls.map(w => w[4] === 'door' ? [...w.slice(0, 4), 'open', ...w.slice(5)] : w); state.tokens = gameCrew();
@@ -31863,117 +31852,383 @@ function gameClear() { // v.0570: props are solid now, so make sure everything t
       const cut = state.objects.filter(o => objSolid(o) && o.id !== (at || {}).obj && objCells(o).some(q => on.has(CK(...q)) && M.get(CK(...q)) === 'x')); if (!cut.length) break; state.objects = state.objects.filter(o => !cut.includes(o)); gone += cut.length; }
   } finally { state.walls = keep.walls; state.tokens = keep.tokens; } return gone;
 }
-function gameReinforce(L) { // later laps: one more Mob beside a group that's already there (v.0572: the easiest one there, so nobody meets a crowd; one a lap for every two crawlers)
-  const all = state.tokens.filter(t => t.kind === 'mob' && !t.dead); if (!all.length) return; const near = m => all.filter(o => Math.hypot(o.x - m.x, o.y - m.y) <= 7).reduce((a, o) => a + gameHard(o.name), 0), least = Math.min(...all.map(near)), ms = all.filter(m => near(m) === least), m = ms[Math.floor(Math.random() * ms.length)], e = BESTIARY.find(x => x.zone === GAME_ZONE && x.name === m.name); if (!e) return; spawnFromBestiary(e, 1); const t = state.tokens[state.tokens.length - 1], p = gameSpot(m.x, m.y); Object.assign(t, { x: p.x, y: p.y, scene: 'combat', genMob: true, unaware: true });
+const gamePotion = (id, qty) => normItem({ id: uid(), gk: id, name: id === 'potion' ? 'Healing Potion' : 'Mana Potion', slot: 'none', consumable: true, qty, notes: id === 'potion' ? 'Heals 50 Health.' : 'Fills your Mana.' });
+function gameGivePotion(t, id, qty = 1) { const i = t.inventory.find(q => q.gk === id); if (i) i.qty = num(i.qty, 1) + qty; else t.inventory.push(gamePotion(id, qty)); }
+/* ---------- v.0578 (GM: "just have light / medium / heavy"; "those base bonuses remain present and additional affixes are just added on top") ---------- Light: Mana and Spell damage. Medium (leather): a little crit and Stealth. Heavy (plate, or mail as a second look): a share off
+   every hit, for some Dodge. Anybody can wear anything. The numbers are in GAME_TIERS (1601); this gives a piece its look, name and place in the bag. */
+const GAME_LOOK = { light: ['cloth'], medium: ['leather'], heavy: ['plate', 'mail'] };
+function gameGear(kind, slot, tier = 0, plain = false) { // kind: light / medium / heavy, 'shield', or a weapon's name
+  const T = GAME_TIERS[tier], pk = a => a[Math.floor(Math.random() * a.length)], wt = GAME_LOOK[kind], c = plain || !wt ? 0 : pk([0, 0, ...ARMOR_DYES.keys()]), look = wt ? plain ? wt[0] : pk(wt) : '', base = wt ? RANDOM_ARMOR[look][ARMOR_SLOTS.indexOf(slot)] : kind === 'shield' ? 'Round Shield' : kind, R = plain ? { mods: gGearBase(wt || kind === 'shield' ? kind : 'weapon', 0), word: '' } : gGearRoll(wt || kind === 'shield' ? kind : 'weapon', tier);
+  return normItem({ id: uid(), name: [tier ? T.n : '', R.word, base].filter(Boolean).join(' '), slot: wt ? slot : 'hand', ...(wt ? { armor: look, ...(c ? { dye: String(c) } : {}) } : kind === 'shield' ? { shield: true, armor: 'shield' } : { skill: kind, hands: /Bow|staff/i.test(kind) ? 2 : 1 }), wt: kind, tier, gm: R.mods, mods: {} });
 }
-function gameShop() {
-  const f = potion('Healing Potion', 'Heals 5 Health Bar slots.'), m = potion('Mana Potion', 'Full Mana restore.'), S = [], add = (x, price, qty = 1) => S.push({ id: uid(), name: x.name, notes: x.notes || '', price, qty, consumable: !!x.consumable, slot: x.slot || 'none', mods: x.mods, ...(x.armor ? { armor: x.armor, dye: x.dye } : {}) });
-  add(f, 12, 4); add(m, 12, 2); for (let k = 0; k < 4; k++) add(gameArmor(), 30 + Math.floor(Math.random() * 4) * 5); state.shops = [{ id: uid(), name: 'Pinch’s Odds & Ends', open: true, stock: S }];
+function gameLootItem(t, tier) { // seven in ten are armor, the rest a weapon (or shield) this crawler can use
+  const C = GAME_CLASSES[t.g.cls], pk = a => a[Math.floor(Math.random() * a.length)]; if (Math.random() < .3) return gameGear(C.shield && Math.random() < .4 ? 'shield' : C.weapon, 'hand', Math.max(1, tier)); /* a Common one is what you already carry */ return gameGear(pk(['light', 'medium', 'heavy']), pk(ARMOR_SLOTS), tier); }
+function gameBox(t, o = {}) { // a sealed box in the pack, opened in a saferoom. o.up: grades better than rolled; o.least: at least this grade
+  const g = state.game, S = gStatsOf(t), tier = Math.min(4, Math.max(num(o.least), gTierRoll(gameDeep(g), S.z('luck')) + num(o.up))), T = GAME_TIERS[tier], items = [gameLootItem(t, tier)]; if (Math.random() < .5) items.push(gamePotion(gStatsOf(t).manaMax && Math.random() < .4 ? 'mpotion' : 'potion', 1));
+  t.inventory.push(normItem({ id: uid(), name: `${T.n} ${o.name || 'Loot Box'}`, slot: 'none', gbox: { tier, items, gold: gGold(t, 3 + tier * 4) } }));
 }
-/* ---------- v.0568 (GM: "all the different types of armor have small bonuses and setbacks maybe like leather gives a small chance to crit and plate comes with DR standard. Cloth armor could give additional mana") ----------
-   In the game only (at the table armor's look still changes no rule). Per piece worn, and they add up, so sets can be mixed:
-   • 🧵 Cloth: +1 Mana; stops nothing.   • 🥾 Leather: +4% chance that an Attack that hits is a Critical Hit; stops nothing.
-   • ⛓️ Mail: +2 Health Bar slots; the heavy pieces (chest, legs) cost 1 Evade each.   • 🛡️ Plate: +1 DR; every piece costs 1 Evade.
-   Cloth, leather and plate's bonuses are the GM's, mail and all the numbers Claude's. Before this every piece of loot was +1 DR. */
-const GAME_MATS = { cloth: { mods: () => ({ mp: 1 }), note: 'Cloth: +1 Mana. Stops no damage.' }, leather: { mods: () => ({ crit: 4 }), note: 'Leather: 4% more of your hits are Critical Hits. Stops no damage.' },
-  mail: { mods: k => ({ hbs: 2, ...(/torso|legs/.test(k) ? { evade: -1 } : {}) }), note: 'Mail: +2 Health Bar slots. Chest and leg pieces cost 1 Evade.' }, plate: { mods: () => ({ dr: 1, evade: -1 }), note: 'Plate: +1 Damage Resistance, but costs 1 Evade.' } };
-if (GAME) MOD_KEYS.push(['crit', '% Crit'], ['hbs', 'Health slots']);
-function gameArmorPiece(mat, slot, c = 0) { return { name: (c ? ARMOR_DYES[c][0] + ' ' : '') + RANDOM_ARMOR[mat][ARMOR_SLOTS.indexOf(slot)], slot, armor: mat, ...(c ? { dye: String(c) } : {}), mods: GAME_MATS[mat].mods(slot), notes: GAME_MATS[mat].note }; }
-function gameArmor() { const pk = a => a[Math.floor(Math.random() * a.length)]; return gameArmorPiece(pk(Object.keys(ARMOR_NAMES)), pk(ARMOR_SLOTS), Math.floor(Math.random() * ARMOR_DYES.length)); }
-function gameWorn(t) { // mail's Health Bar slots come and go with the mail (new ones start empty, so swapping armor never heals); Mana never tops its new maximum
-  const n = gearMod(t, 'hbs'), d = n - num(t.hbGear); if (d) { t.hbGear = n; t.hbSlots += d; t.hb = Math.min(t.hb, t.hbSlots); } t.mp = Math.min(num(t.mp), mpMax(t));
+const gGold = (t, n) => Math.max(1, Math.round(n * (1 + gStatsOf(t).z('gold') / 100)));
+function gameLoot() { // the fight is won: gold, and a box for the work
+  const g = state.game, dead = g.pot || [], crew = gUp(); g.pot = [];
+  if (!dead.length || !crew.length) return; const got = { gold: 0, boxes: 0 }, boss = dead.some(m => m.id === g.boss); for (const m of dead) { const to = crew[Math.floor(Math.random() * crew.length)], n = gGold(to, dN(1, 6) + 1); to.gold = num(to.gold) + n; got.gold += n; }
+  if (boss) { g.bosses = num(g.bosses) + 1; gView(2000); for (const c of crew) { gameBox(c, { name: 'Boss Box', least: 2, up: gStatsOf(c).z('jackpot') }); gameLevel(c, 'the Boss is dead'); got.boxes++; } } else for (const c of crew) if (Math.random() < 0.5) { gameBox(c); got.boxes++; }
+  g.won = { id: uid(), at: Date.now(), ...got, mobs: dead.length };
+  if (boss) { const b = dead.find(m => m.id === g.boss); g.goal = 'Take the stairs'; const A = GAME_RUN[g.area]; gameThing('exit', b.x + 1, b.y, { name: A.exit[0], label: A.exit[1] }); }
 }
-function gameBox(t, tier, o = {}) { // a sealed box in the pack, opened in a saferoom
-  const b = rollLootBox(tier, t, o); b.items = b.items.map(i => /^(Random|Cheap) (Helmet|Chest Plate|Arm Guards|Shin Guards|Boots)$/.test(i.name) ? gameArmor() : i).filter(i => !/GM decides|Bicycle|Hang glider|Canoe/.test(`${i.name} ${i.notes || ''}`)); if (o.armor || !b.items.length) b.items.push(gameArmor());
-  t.inventory.push(normItem({ id: uid(), name: b.name, slot: 'none', notes: 'Open it in a saferoom.', lootBox: b })); log(`🎁 ${t.name} earns a ${b.name}.`); return b;
+function gameLevel(t, why) { t.g.level = num(t.g.level, 1) + 1; const up = gFit(t); if (!t.dead) t.hb = Math.min(t.hbSlots, t.hb + up); gSay(`⬆️ Level ${t.g.level}: +10 Health (${why}).`, 'up'); }
+function gameShop() { // four pieces of gear and potions; better the deeper you are
+  const g = state.game, crew = gameCrew(), S = [{ id: uid(), item: gamePotion('potion', 1), price: 12, qty: 4 }]; if (crew.some(t => gStatsOf(t).manaMax)) S.push({ id: uid(), item: gamePotion('mpotion', 1), price: 12, qty: 3 });
+  for (let k = 0; k < 4; k++) { const tier = Math.max(0, Math.min(3, gTierRoll(gameDeep(g)))), i = gameLootItem(crew[k % crew.length], tier); S.push({ id: uid(), item: i, price: GAME_TIERS[num(i.tier)].gold + Math.floor(Math.random() * 4) * 2, qty: 1 }); } g.shop = S;
 }
-function gameLoot() { // the fight is over: gold and junk shared out, and a box for the work
-  const g = state.game, dead = g.pot || [], crew = gameCrew().filter(t => !t.dead); // counted as they fall: bodies are cleared away before the fight is over if (!dead.length || !crew.length) return;
-  const got = { gold: 0, junk: 0, boxes: 0 }; for (const m of dead) { const to = crew[Math.floor(Math.random() * crew.length)], gold = dN(1, 6) + 1, junk = dN(1, 4); to.gold = num(to.gold) + gold; to.junk = num(to.junk) + junk; got.gold += gold; got.junk += junk; if (m.id === g.boss) g.bosses = num(g.bosses) + 1; if (m.id === g.boss) for (const c of crew) { gameBox(c, 'bronze', { boss: true, armor: true }); gainLevels(c, 1, 'Neighborhood Boss killed'); got.boxes++; } }
-  if (!dead.some(m => m.id === g.boss)) for (const c of crew) if (Math.random() < 0.5) { gameBox(c, 'bronze', { armor: Math.random() < 0.6 }); got.boxes++; }
-  g.pot = []; g.won = { id: uid(), at: Date.now(), ...got, mobs: dead.length };
-  if (g.kind === 'boss' && dead.some(m => m.id === g.boss)) { const b = dead.find(m => m.id === g.boss); g.goal = 'Take the stairs'; const A = GAME_RUN[g.area]; gameThing('exit', b.x + 1, b.y, { name: A.exit[0], label: A.exit[1] }); }
+const gameCost = (t, n) => Math.max(1, Math.round(n * (1 - gStatsOf(t).z('haggle') / 100))), gameWorth = i => i.gm ? Math.max(2, Math.round(GAME_TIERS[num(i.tier)].gold / 4)) : 0;
+function gameTick() { // is anybody left?
+  const g = state.game; if (!g || GM.busy || GM.striking || g.status !== 'play') return; const crew = gameCrew(); if (!crew.length || !crew.every(t => t.dead)) { GM.downAt = 0; return; }
+  if (!GM.downAt) { GM.downAt = Date.now(); return; } if (Date.now() - GM.downAt < (GM.fast ? 0 : 1600)) return; GM.downAt = 0; mutate(() => { g.status = 'dead'; g.fight = null; g.favs = gameFavs(g); }); gamePay(g);
+  try { localStorage.removeItem('checkpoint'); } catch (e) {} GM.cp = null; sendAll();
 }
-function gameTick() { // what a person at the GM screen would keep an eye on
-  const g = state.game, c = state.combat; if (!g || GM.busy || g.status !== 'play') return; if (!state.autoPhases && gameCrew().some(t => !t.dead)) state.autoPhases = true;
-  const crew = gameCrew(); if (crew.length && crew.every(t => t.dead)) { mutate(() => { g.status = 'dead'; g.fame = gameFame(g); state.autoPhases = false; }); const m = gameMeta(); m.fame += g.fame; m.runs++; m.best = Math.max(m.best, gameDeep(g) + 1); try { localStorage.setItem('meta', JSON.stringify(m)); localStorage.removeItem('checkpoint'); } catch (e) {} GM.cp = null; sendAll(); return; }
-  for (const r of [state.roll, ...(state.rollQueue || [])]) if (r && r.ctx && r.ctx.retarget) { // v.0570: a second attack at a Mob the first one just dropped used to wait for a GM to pick a new target, and the fight froze
-    const a = tok(r.crawlerId), n = a && retargets(a, r).sort((x, y) => distFt(a, x) - distFt(a, y))[0]; mutate(() => { if (n) retargetRoll(r, n.id); else loseRoll(r, 'nothing else is in reach: the attack is lost.'); }); return; }
-  if (c.active && c.setup) { act('nextStep'); return; }
-  if (c.active && c.step === 1 && !state.roll) for (const t of crew) if (!t.dead && t.dying == null && !isLocked(t) && !incomingFor(t).length) { act('lockToggle', t.id); break; } // nothing is coming at them, so there's nothing to react to
-  if (c.active && !fightingMobs().length && !state.roll && !(typeof dmgHolding === 'function' && dmgHolding()) && !state.tokens.some(t => t.walking)) { // nobody left in the fight: back to walking about
-    if (!GM.quiet) { GM.quiet = Date.now(); return; } if (Date.now() - GM.quiet < 900) return; GM.quiet = 0;
-    act('endCombat'); mutate(() => { crew.forEach(t => { t.actions = actionsMax(t); if (!t.dead && t.dying == null) t.hb += Math.ceil((t.hbSlots - t.hb) / 2); }); gameLoot(); }); return;
-  }
-  GM.quiet = 0;
-  if (!c.active && crew.some(t => t.dying != null && !t.dead) && Date.now() - num(GM.dieAt) > 6000) { GM.dieAt = Date.now(); mutate(() => { for (const t of crew) if (t.dying != null && !t.dead) { t.dying--; if (t.dying <= 0) { t.dead = true; log(`${t.name} has died.`); } } }); } // still Dying after the fight (p. 94): the countdown runs on
+function gamePay(g) { const m = gameMeta(); m.runs++; m.best = Math.max(m.best, gameDeep(g) + 1); for (const k of new Set(gameCrew().map(t => t.g.cls))) { const c = m.cls[k]; c.fav += gameFavs(g); c.runs++; c.best = Math.max(c.best, gameDeep(g) + 1); c.boss += num(g.bosses); } gameSave(m); }
+/* ---------- v.0578 (GM: "no more picking your weapons or spells the classes each have a pre set kit"): gameCrawler() makes the crawler for both the creation screen and the run, so what's shown is what you get ---------- */
+function gameCrawler(w) { // { name, cls, figure }
+  const cls = Object.hasOwn(GAME_CLASSES, String(w.cls)) ? w.cls : 'fighter', C = GAME_CLASSES[cls], t = normalize({ tokens: [{ id: uid(), kind: 'crawler', x: 0, y: 0, size: 1 }] }).tokens[0], tree = gameMeta().cls[cls].tree;
+  t.name = String(w.name || '').trim().slice(0, 24) || GAME_NAMES[Math.floor(Math.random() * GAME_NAMES.length)]; t.figure = w.figure && dollName(w.figure) ? { ...w.figure, wear: [] } : dollNew('male'); t.art = 'none'; t.scene = 'combat'; t.move = 30; t.cls = C.name; t.g = gHero(cls, tree); t.skills = cls === 'rogue' ? [{ name: 'Detect Trap', rank: 6 }] : []; t.spells = []; t.inventory = []; t.attacks = [];
+  for (const [k, slot] of C.armor) t.inventory.push(gameGear(k, slot, 0, true)); t.inventory.push(gameGear(C.weapon, 'hand', 0, true)); if (C.off) t.inventory.push(gameGear(C.off, 'hand', 0, true)); if (C.shield) t.inventory.push(gameGear('shield', 'hand', 0, true)); for (const i of [...t.inventory]) equipItem(t, i.id);
+  const S = gStatsOf(t); t.gold = C.gold + S.z('gold0'); t.g.favor = 1 + S.z('favor'); t.g.mp = S.manaMax; gFit(t); t.hb = t.hbSlots; gameGivePotion(t, 'potion', 2 + S.z('potion')); return t;
 }
-/* ---------- v.0566 (GM: "make the starting character have gear that is visible at selection … if you choose spellcaster or fighter they have there weapons or starting gear visible") ----------
-   What a crawler starts with is picked on the creation screen, and gameCrawler() makes the crawler for both: the figure there wears what this returns, and the hidden game master runs the very same
-   code when the run starts. So what's shown is what you get. Weapons the figures have no shape for yet (Shuriken, Slingshot) and Improvised Weapons aren't offered, nor is the Warhammer (v.0570, GM: "way too powerful" to start with). A Spellcaster also
-   starts with a staff and a cape (looks only), and knows the Quarterstaff at Rank 1, for when the Mana runs out. */
-const GAME_STARTS = { melee: ['Weapon', () => START_WEAPONS.filter(n => !RANGED_WEAPONS.includes(n) && !/^(Improvised Weapons|Warhammer)$/.test(n))], brawler: ['Style', () => START_H2H.map(x => x[0])], ranged: ['Weapon', () => RANGED_WEAPONS.filter(n => !/shuriken|slingshot/i.test(n))], caster: ['Spell', () => START_SPELLS] };
-const GAME_KIT = { caster: [{ name: 'Quarterstaff', slot: 'hand', skill: 'Quarterstaff', hands: 2 }, { name: 'Traveler’s Cape', slot: 'cape' }] };
-/* v.0567 (GM: "no need to include armor right off the rip for a new character … have that be a fame upgrade"): nobody starts in armor. The 🛡️ perk adds one piece a level, in this order, each as good as the loot. */
-const GAME_ARMOR = { melee: ['plate', 'arms', 'torso', 'legs'], brawler: ['mail', 'gloves', 'arms', 'torso'], ranged: ['leather', 'gloves', 'head', 'torso'], caster: ['cloth', 'head', 'torso', 'feet'] }; // [material (v.0568: one that suits the build), then the slots]
-let gameWant = ''; // the starting weapon, style or Spell that was picked
-randomChoicesFor = (orig => function () { let c = orig.apply(this, arguments); for (let n = 0; gameWant && c.combat.choice !== gameWant && n < 2000; n++) c = orig.apply(this, arguments); return c; })(randomChoicesFor); // roll the rest until it goes with it (a background can already know that Skill)
-function gameCrawler(w) { // a Level 1 crawler from what was picked: { name, focus, start, figure }
-  const f = GAME_STARTS[w.focus] ? w.focus : 'melee', L = GAME_STARTS[f][1](); let t; gameWant = L.includes(w.start) ? w.start : L[Math.floor(Math.random() * L.length)]; try { t = makeRandom(1, f); } finally { gameWant = ''; }
-  t.name = String(w.name || '').trim().slice(0, 24) || t.name; t.figure = w.figure && dollName(w.figure) ? { ...w.figure, wear: [] } : dollNew('male'); t.art = 'none'; t.scene = 'combat';
-  const [mat, ...sl] = GAME_ARMOR[f], worn = sl.slice(0, gamePerk('armor')).map(k => gameArmorPiece(mat, k));
-  for (const k of [...(GAME_KIT[f] || []), ...worn]) t.inventory.push(normItem({ id: uid(), mods: {}, notes: k.slot === 'hand' ? '' : 'Starting gear. Looks only.', ...k })); if (f === 'caster' && !t.skills.some(s => s.name === 'Quarterstaff')) t.skills.push({ name: 'Quarterstaff', rank: 1 });
-  gameSlots(t); return t;
-}
+const GAME_NAMES = ['Ash', 'Bix', 'Cass', 'Dell', 'Ember', 'Finch', 'Gale', 'Harlow', 'Indy', 'Juno', 'Knox', 'Lux', 'Moss', 'Nell', 'Odd', 'Pike', 'Quill', 'Reed', 'Sable', 'Tamsin', 'Vesper', 'Wren'];
 function gameNew(crew, m) { // a fresh run with these crawlers
-  GM.busy = false; mutate(() => {
-    state = normalize({ mode: 'combat' }); state.mode = 'combat'; state.floor = 1; state.tokens = []; state.game = { status: 'loading', run: uid(), lap: 0, area: 0, things: [], kills: 0, began: Date.now(), quest: null };
-    for (const w of crew) { const t = gameCrawler(w); t.gold = 25 + 15 * gamePerk('gold'); t.inventory.push(normItem({ id: uid(), name: 'Healing Potion', slot: 'none', consumable: true, qty: 2 + gamePerk('potion'), notes: 'Heals 5 Health Bar slots.' })); t.hbSlots = GAME_SLOTS + gamePerk('health'); t.mp = 99; gameWorn(t); t.hb = t.hbSlots; for (let n = 0; n < gamePerk('box'); n++) gameBox(t, 'bronze', { armor: true }); gameSlots(t); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
+  GM.busy = false; GM.striking = 0; mutate(() => {
+    state = normalize({ mode: 'combat' }); state.mode = 'combat'; state.floor = 1; state.tokens = []; state.game = { v: 2, status: 'loading', run: uid(), lap: 0, area: 0, things: [], kills: 0, views: 0, known: {}, news: [], began: Date.now(), quest: null, fight: null };
+    for (const w of crew) { const t = gameCrawler(w); state.tokens.push(t); for (let n = gStatsOf(t).z('box'); n > 0; n--) gameBox(t, { name: 'Welcome Gift' }); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
   });
   return gameArea(0);
 }
-function gameSlots(t) { // what it can hold or use goes in hand and on the Hotlist, so a new player can just start
-  for (const i of t.inventory) if (i.slot && i.slot !== 'none' && !equippedIds(t).includes(i.id)) try { equipItem(t, i.id); } catch (e) {}
-  const p = t.inventory.find(i => /healing potion/i.test(i.name)); if (p && !t.hotbar.some(x => x && x.ref === p.id)) { const k = t.hotbar.findIndex(x => !x); if (k >= 0) t.hotbar[k] = { type: 'item', ref: p.id }; else if (t.hotbar.length < 10) t.hotbar.push({ type: 'item', ref: p.id }); }
-}
 function gameTalk(t, how) { // what an NPC does for you; what they say is on the player's screen (1610)
   const g = state.game, q = g.quest;
-  if (how === 'rest') { if (g.rested === g.area + '|' + g.lap) return; g.rested = g.area + '|' + g.lap; for (const c of gameCrew()) if (!c.dead) { c.hb = c.hbSlots; c.mp = mpMax(c); c.debuffs = []; delete c.dying; } g.adv = advChecks('two').filter(x => /🎉/.test(x)); log('⛺ The party rests: full Health and Mana.'); }
+  if (how === 'rest') { if (g.rested === g.area + '|' + g.lap) return; g.rested = g.area + '|' + g.lap; for (const c of gUp()) { const S = gStatsOf(c); c.hb = S.hpMax; c.g.mp = S.manaMax; c.g.favor = Math.max(num(c.g.favor), 1 + S.z('favor')); } gSay('⛺ Rested: full Health and Mana, and the AI likes you again.'); }
   if (how === 'quest' && !q) g.quest = { on: true, name: 'Pest Control', mob: 'Scat Thug', need: 1 + gameCrew().length, have: 0 };
-  if (how === 'claim' && q && q.done && !q.paid) { q.paid = true; for (const c of gameCrew()) if (!c.dead) { gameBox(c, 'silver', { theme: 'quest', armor: true }); gainLevels(c, 1, 'Quest complete'); } }
+  if (how === 'claim' && q && q.done && !q.paid) { q.paid = true; for (const c of gUp()) { gameBox(c, { name: 'Quest Box', least: 1, up: 1 }); gameLevel(c, 'quest complete'); } }
 }
+function gameBag(t, m) { // wearing, taking off, opening boxes, buying and selling
+  const i = t.inventory.find(q => q.id === m.id), safe = state.game.kind === 'safe';
+  if (m.a === 'wear' && i && i.gm) { if (gFight()) return gSay('Not in the middle of a fight.', 'no'); if (i.skill && i.skill !== GAME_CLASSES[t.g.cls].weapon) return gSay('Your class doesn’t use that.', 'no'); if (i.shield && !GAME_CLASSES[t.g.cls].shield) return gSay('Your class doesn’t use a shield.', 'no');
+    const e = t.equip; if (i.shield) { if (e.handL) unequip(t, e.handL); e.handL = i.id; } else if (i.skill && num(i.hands) < 2) { if (e.handR) unequip(t, e.handR); e.handR = i.id; } else equipItem(t, i.id); gFit(t); }
+  if (m.a === 'off' && i && !i.skill && !gFight()) { unequip(t, i.id); gFit(t); }
+  if (m.a === 'open' && i && i.gbox) { if (!safe) return gSay('Boxes only open in a saferoom.', 'no'); t.inventory = t.inventory.filter(q => q !== i); t.gold = num(t.gold) + i.gbox.gold; for (const q of i.gbox.items) q.gk ? gameGivePotion(t, q.gk, num(q.qty, 1)) : t.inventory.push(normItem(q)); state.game.opened = { id: uid(), name: i.name, tier: i.gbox.tier, gold: i.gbox.gold, items: i.gbox.items.map(q => ({ name: q.name, tier: num(q.tier), text: q.gm ? gGearText(q) : q.notes })) }; }
+  if (m.a === 'buy' && safe) { const s = (state.game.shop || []).find(q => q.id === m.id); if (!s || s.qty < 1) return; const c = gameCost(t, s.price); if (num(t.gold) < c) return gSay('Not enough gold.', 'no'); t.gold -= c; s.qty--; s.item.gk ? gameGivePotion(t, s.item.gk) : t.inventory.push(normItem({ ...s.item, id: uid() })); state.game.shop = state.game.shop.filter(q => q.qty > 0); }
+  if (m.a === 'sell' && safe && i && i.gm && !equippedIds(t).includes(i.id)) { t.inventory = t.inventory.filter(q => q !== i); t.gold = num(t.gold) + gameWorth(i); }
+}
+const GAME_OK = ['deckMove', 'deckDoor', 'claim', 'hello', 'deckBug']; // the only table requests the game still answers (doors and walking about are the table's rules)
 handleRequest = (orig => function (m) {
-  if (GAME !== 'engine' || !m || !/^game/.test(m.kind || '')) return orig.apply(this, arguments);
-  if (m.kind === 'gameNew') { gameNew((m.crew || []).slice(0, 6), m); return; }
-  if (m.kind === 'gameReset') { const M = gameMeta(); M.fame += gamePerkSpent(); M.perks = {}; try { localStorage.setItem('meta', JSON.stringify(M)); } catch (e) {} sendAll(); return; }
-  if (m.kind === 'gamePerk') { const k = String(m.k), c = Object.hasOwn(GAME_PERKS, k) ? gamePerkCost(k) : 0, M = gameMeta(); if (c && M.fame >= c) { M.fame -= c; M.perks[k] = gamePerk(k) + 1; try { localStorage.setItem('meta', JSON.stringify(M)); } catch (e) {} } sendAll(); return; }
-  if (m.kind === 'gameLoad') { gameContinue(m); return; }
-  const g = state.game, t = deckClaimOK(m); if (!g || !t || GM.busy) return;
-  if (g.status !== 'play' || state.combat.active || t.dead) return;
-  if (m.kind === 'gameUse') {
+  if (GAME !== 'engine' || !m) return orig.apply(this, arguments); const kind = String(m.kind || '');
+  if (!/^game/.test(kind)) { if (GAME_OK.includes(kind) && !gFight() && !GM.striking) return orig.apply(this, arguments); return; }
+  if (kind === 'gameNew') { gameNew((m.crew || []).slice(0, 6), m); return; } if (kind === 'gameLoad') { gameContinue(m); return; } if (kind === 'gameReset') { gameUnspend(m.cls); sendAll(); return; } if (kind === 'gameNode') { gameNode(m.cls, String(m.k)); sendAll(); return; }
+  const g = state.game, t = deckClaimOK(m); if (!g || !t || GM.busy || g.status !== 'play' || t.dead) return; if (kind === 'gameDo') { gDo(t, m); return; } if (kind === 'gameBag') { mutate(() => { gameBag(t, m); }); return; } if (g.fight) return;
+  if (kind === 'gameUse') {
     const x = g.things.find(q => q.id === m.id); if (!x || distFt(t, { x: x.x, y: x.y, size: 1 }) > 10) return;
-    if (x.k === 'chest' && !x.open) mutate(() => { x.open = true; state.objects = state.objects.filter(q => q.id !== x.obj); gameBox(t, 'bronze', { theme: 'adventurer', armor: true }); g.won = { id: uid(), at: Date.now(), chest: 1, boxes: 1 }; });
-    if (x.k === 'exit') { if (g.area + 1 < GAME_RUN.length) gameArea(g.area + 1); else { mutate(() => { g.lap = num(g.lap) + 1; }); gameArea(1); } }
-    return;
+    if (x.k === 'chest' && !x.open) mutate(() => { x.open = true; state.objects = state.objects.filter(q => q.id !== x.obj); gameBox(t, { name: 'Adventurer Box', least: 1, up: gStatsOf(t).z('jackpot') }); g.won = { id: uid(), at: Date.now(), chest: 1, boxes: 1 }; });
+    if (x.k === 'exit') { if (g.area + 1 < GAME_RUN.length) gameArea(g.area + 1); else { mutate(() => { g.lap = num(g.lap) + 1; }); gameArea(1); } } return;
   }
-  if (m.kind === 'gameTalk') { if (!g.things.some(q => q.k === 'npc' && distFt(t, { x: q.x, y: q.y, size: 1 }) <= 10)) return; mutate(() => gameTalk(t, m.how)); }
+  if (kind === 'gameTalk') { if (!g.things.some(q => q.k === 'npc' && distFt(t, { x: q.x, y: q.y, size: 1 }) <= 10)) return; mutate(() => gameTalk(t, m.how)); }
 })(handleRequest);
-function gameClaim(m) { const t = gameCrew()[0]; if (t && m && m.dev) for (const c of gameCrew()) (state.claims = state.claims || {})[c.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
+function gameClaim(m) { if (m && m.dev) for (const c of gameCrew()) (state.claims = state.claims || {})[c.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
+{ let s = null; try { s = GAME && localStorage.getItem('checkpoint'); if (s && !((JSON.parse(s).game || {}).v >= 2)) localStorage.removeItem('checkpoint'); } catch (e) {} } // a run saved under the old rules can't go on under these
 function gameContinue(m) { // back into the saved run: where it was left, or the start of the area if it stopped halfway through a map
-  const s = localStorage.getItem('checkpoint'); if (!s) return; GM.cp = s; if (!state.game || state.game.status !== 'play') state = normalize(JSON.parse(s)); GM.busy = false; mapImage = loadMapFor('combat'); mutate(() => { gameClaim(m); state.game.status = 'play'; state.autoPhases = true; }); GM.L = { cols: num(state.map.cols), rows: num(state.map.rows), cell: gameFloorCells() }; sendAll(); }
+  const s = localStorage.getItem('checkpoint'); if (!s) return; GM.cp = s; if (!state.game || state.game.status !== 'play') state = normalize(JSON.parse(s)); GM.busy = false; mapImage = loadMapFor('combat'); mutate(() => { gameClaim(m); state.game.status = 'play'; state.game.fight = null; for (const t of state.tokens) { if (t.g) delete t.g.f; if (t.kind === 'mob') t.unaware = true; } }); GM.L = { cols: num(state.map.cols), rows: num(state.map.rows), cell: gameFloorCells() }; sendAll(); }
 function gameFloorCells() { const c = num(state.map.cols), r = num(state.map.rows), out = new Array(c * r).fill(0), S = gameCrew()[0]; if (!S) return out; const q = [[S.x, S.y]], W = sightWalls().concat((state.walls || []).filter(w => w[4] === 'door')); out[S.y * c + S.x] = 1; const shut = (state.walls || []).filter(w => w[4] !== 'door' && w[4] !== 'open'); // a saved area: floor is what the crawlers can reach, doors or not
   while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy; if (a < 0 || b < 0 || a >= c || b >= r || out[b * c + a] || !clearSight(x + .5, y + .5, a + .5, b + .5, shut)) continue; out[b * c + a] = 1; q.push([a, b]); } } return out; }
 if (GAME === 'engine') setInterval(() => { try { gameTick(); } catch (e) { console.warn('game master', e); } }, 350);
+/* ---------- v.0578 (GM: "blow out the numbers into a full 100 instead of 20 … it will just be an instant attack … display the odds to hit or crit"; "safely abandon health pips"): 🎮 the game's own rules ----------
+   Only the game reads this file; the table app keeps the book's rules. No page, no board: just numbers and sums, so the simulations (tests/sim_game.js) run the very same code as the game.
+   • Everything is out of 100. Chance to hit = your Accuracy with that Skill − the Mob's Dodge. The odds a player is shown come from gOdds(), which is also what the fight rolls against.
+   • A turn is one attack and one spare Action (move further, an ability, a potion, Guard).
+   • Defending is automatic and free: Dodge, then Shield Block, then armor (a share of the damage, never a flat number, so nobody becomes immune to small Mobs).
+   • Skills go from Rank 1 to 15, climb by being used, and start again each run. Every Rank is +2% Accuracy.
+   • Fixed kits (GM: "no more picking your weapons or spells"). Mana only comes with magic: a Wizard has it, anybody else gets it from the tree's Magic or Healing branch. */
+const gAt = (r, a) => { // a value that's set at Ranks 1, 5, 10 and 15 and climbs evenly in between
+  const P = [1, 5, 10, 15]; r = Math.max(1, Math.min(15, r)); for (let i = 1; i < 4; i++) if (r <= P[i]) return a[i - 1] + (a[i] - a[i - 1]) * (r - P[i - 1]) / (P[i] - P[i - 1]); return a[3]; };
+const gStep = (r, a) => a[r >= 15 ? 3 : r >= 10 ? 2 : r >= 5 ? 1 : 0]; // a value that jumps at Ranks 5, 10 and 15
+const GAME_WEAPONS = { Longsword: { lo: 12, hi: 28, far: 5 }, Dagger: { lo: 11, hi: 24, far: 5 }, Bow: { lo: 12, hi: 26, far: 100 }, Quarterstaff: { lo: 8, hi: 16, far: 5 } }, GAME_SPELL_BASE = { lo: 12, hi: 28 };
+const GAME_CLASSES = {
+  fighter: { icon: '⚔️', name: 'Fighter', say: 'Sword, shield and plate. Outlasts everything.', hp: 110, mana: 0, crit: 5, weapon: 'Longsword', shield: 1, armor: [['heavy', 'torso'], ['heavy', 'arms']], attacks: ['strike', 'cleave'], spare: ['bash', 'intimidate'], passive: ['Second Wind', 'Once a fight, dropping to 30% Health or less heals you for 30.'], skills: { Longsword: 1, Cleave: 1, 'Shield Bash': 1, 'Shield Block': 1, Dodge: 1, Intimidate: 1, Taunt: 1 }, gold: 0, home: ['melee', 'tough'] },
+  rogue: { icon: '🗡️', name: 'Rogue', say: 'Picks a target, strikes from hiding, vanishes.', hp: 90, mana: 0, crit: 7, weapon: 'Dagger', off: 'Dagger', armor: [['medium', 'torso'], ['medium', 'head']], attacks: ['strike'], spare: ['vanish'], passive: ['Backstab', 'Attacks from hiding, or on a Mob that is off balance, hit much harder.'], skills: { Dagger: 1, Backstab: 1, Vanish: 1, Stealth: 1, Dodge: 6, 'Detect Trap': 1 }, gold: 15, home: ['stealth', 'melee'] },
+  ranger: { icon: '🏹', name: 'Ranger', say: 'Keeps its distance and controls the fight.', hp: 100, mana: 0, crit: 5, weapon: 'Bow', armor: [['medium', 'torso'], ['medium', 'gloves']], attacks: ['strike', 'wyvern'], spare: ['knee'], passive: ['Opening Shot', 'When a fight starts you get one free shot before anybody moves.'], skills: { Bow: 1, 'Wyvern Shot': 1, 'Arrow to the Knee': 1, Aiming: 1, Dodge: 3 }, gold: 0, home: ['ranged', 'stealth'] },
+  wizard: { icon: '🔮', name: 'Wizard', say: 'The hardest start, and the strongest finish.', hp: 75, mana: 10, crit: 5, weapon: 'Quarterstaff', armor: [['light', 'torso'], ['light', 'head']], attacks: ['clod', 'bolt', 'strike'], spare: ['ward'], passive: ['Staff', 'Gives back 1 Mana every turn of a fight.'], skills: { Quarterstaff: 1, 'Dirt Clod': 1, 'Lightning Bolt': 1, Shield: 1, Lore: 1, Dodge: 1 }, gold: 0, home: ['magic', 'healing'] } };
+/* What each button does. use: 'atk' (your one attack) or 'spare' (the spare Action). k = share of the weapon's (or a Spell's) damage at Ranks 1 / 5 / 10 / 15; cd = turns until it's ready again. */
+const GAME_AB = {
+  strike: { use: 'atk', icon: '⚔️' },
+  cleave: { use: 'atk', name: 'Cleave', icon: '🌀', skill: 'Cleave', k: [.7, .8, .9, 1], acc: -5, cd: [3, 3, 2, 2], many: [2, 3, 3, 9], say: 'One swing through every Mob beside you.' },
+  wyvern: { use: 'atk', name: 'Wyvern Shot', icon: '🐉', skill: 'Wyvern Shot', k: [.8, .9, 1, 1.1], acc: -5, cd: [3, 3, 2, 2], many: [2, 3, 3, 9], line: 1, say: 'One arrow through several Mobs in a row.' },
+  clod: { use: 'atk', name: 'Dirt Clod', icon: '🪨', skill: 'Dirt Clod', spell: 1, mana: 1, far: 100, k: [.9, .95, 1, 1.1], cd: [0, 0, 0, 0], say: 'Cheap and dependable.' },
+  bolt: { use: 'atk', name: 'Lightning Bolt', icon: '⚡', skill: 'Lightning Bolt', spell: 1, mana: 5, far: 100, k: [2, 2.15, 2.3, 2.5], cd: [3, 3, 3, 3], arc: [0, 0, .25, .4], say: 'Your big one.' },
+  bash: { use: 'spare', name: 'Shield Bash', icon: '🛡️', skill: 'Shield Bash', k: [.3, .4, .5, .6], acc: 5, cd: [3, 3, 3, 2], stag: 1, say: 'The Mob loses its next attack.' },
+  knee: { use: 'spare', name: 'Arrow to the Knee', icon: '🦵', skill: 'Arrow to the Knee', k: [.3, .4, .5, .6], acc: 5, cd: [4, 4, 3, 3], pin: 2, say: 'The Mob can’t move for 2 turns, and shoots badly.' },
+  vanish: { use: 'spare', name: 'Vanish', icon: '💨', skill: 'Vanish', self: 1, cd: [4, 4, 3, 3], say: 'Mobs lose track of you, and your next attack is a Backstab.' },
+  ward: { use: 'spare', name: 'Shield', icon: '🔷', skill: 'Shield', spell: 1, self: 1, mana: 3, soak: [15, 20, 25, 30], cd: [3, 3, 3, 3], say: 'Soaks up damage for you.' },
+  heal: { use: 'spare', name: 'Heal', icon: '💚', skill: 'Heal', spell: 1, self: 1, mana: 4, heal: [22, 28, 34, 40], cd: [2, 2, 2, 2], say: 'Heals you.' },
+  intimidate: { use: 'spare', name: 'Intimidate', icon: '😠', skill: 'Intimidate', far: 30, cd: [4, 4, 3, 3], fear: 3, say: 'The Mob hits 25% less hard for 3 turns.' },
+  play: { use: 'spare', name: 'Call a Play', icon: '📣', skill: 'Call a Play', self: 1, cd: [5, 5, 4, 4], say: '+10% Accuracy and +10% damage for the whole party.' },
+  taunt: { use: 'spare', name: 'Taunt', icon: '🤬', skill: 'Taunt', self: 1, cd: [3, 3, 3, 3], party: 1, say: 'Mobs near you go for you instead of the others.' },
+  potion: { use: 'spare', name: 'Healing Potion', icon: '🧪', self: 1, say: 'Heals 50 Health.' }, mpotion: { use: 'spare', name: 'Mana Potion', icon: '💧', self: 1, say: 'Fills your Mana.' },
+  guard: { use: 'spare', name: 'Guard', icon: '🙅', self: 1, say: '+10% to Block with a shield, or to Dodge without, until your next turn.' } };
+/* The Mobs: Health, Dodge, Awareness (what your Stealth is up against), Nerve (against Intimidate), ft a turn, and their attacks [name, lowest, highest, reach in ft]. Claude's numbers, from the simulations.
+   The first attack that reaches is used. A room is filled from GAME_GROUPS: groups worth about the same to one crawler; one group is picked for each crawler. */
+const GAME_MOBS = {
+  'Pack Rat': { hp: 26, dodge: 35, eye: 20, nerve: 20, move: 30, atk: [['Bite', 4, 8, 5]] }, 'Scat Thug': { hp: 38, dodge: 40, eye: 25, nerve: 35, move: 30, atk: [['Spear', 6, 12, 10], ['Scat Pellet', 5, 9, 30]] },
+  'Gobblin’ Gators': { hp: 44, dodge: 30, eye: 20, nerve: 30, move: 20, atk: [['Bite', 6, 14, 5]] }, Rayzer: { hp: 38, dodge: 40, eye: 20, nerve: 30, move: 25, atk: [['Magic Missile', 7, 11, 60]] },
+  'Trash Princess': { hp: 44, dodge: 35, eye: 25, nerve: 45, move: 25, atk: [['Eat Trash and Die', 7, 13, 30]] }, 'Riff Roughers': { hp: 86, dodge: 35, eye: 20, nerve: 40, move: 25, atk: [['Cutlass', 11, 24, 5]] },
+  'Hide-Hitter Crib Daddy': { boss: 1, hp: 560, dodge: 45, eye: 30, nerve: 60, move: 35, atk: [['Pocket Groove', 15, 30, 5], ['Downbeat', 12, 23, 40]] } };
+const GAME_GROUPS = { easy: [['Gobblin’ Gators', 'Pack Rat'], ['Pack Rat', 'Pack Rat', 'Pack Rat'], ['Pack Rat', 'Pack Rat'], ['Scat Thug', 'Pack Rat']], deep: [['Scat Thug', 'Scat Thug'], ['Trash Princess', 'Pack Rat', 'Pack Rat'], ['Riff Roughers'], ['Rayzer', 'Pack Rat'], ['Gobblin’ Gators', 'Scat Thug'], ['Pack Rat', 'Pack Rat', 'Pack Rat']] };
+const gMobDef = (name, lap = 0, crew = 1) => { const M = GAME_MOBS[name] || GAME_MOBS['Scat Thug'], h = 1 + .3 * lap, d = 1 + .15 * lap; return { ...M, hp: Math.round(M.hp * h * (M.boss ? .4 + .6 * crew : 1)), dodge: M.dodge + 3 * lap, acc: 100 + 5 * lap, atk: M.atk.map(a => [a[0], Math.round(a[1] * d), Math.round(a[2] * d), a[3]]) }; };
+/* ----- armor and loot: Common, Bronze, Silver, Gold, Legendary. The base bonus always stays; random affixes come on top (GM). Any affix can be on anything. Each row: light [Mana, % Spell damage], medium [% crit, Stealth], heavy [% less damage, −Dodge], how many affixes, weapon % damage, shield % block */
+const GAME_TIERS = [ { n: 'Common', c: '#c9c2b4', light: [1, 2], medium: [1, 1], heavy: [8, 5], fx: [0, 0], w: 0, s: 0, gold: 12 }, { n: 'Bronze', c: '#d08a4e', light: [1, 3], medium: [1, 2], heavy: [8, 5], fx: [1, 1], w: 5, s: 1, gold: 30 },
+  { n: 'Silver', c: '#c4d4e4', light: [2, 3], medium: [2, 2], heavy: [9, 5], fx: [1, 2], w: 10, s: 2, gold: 55 }, { n: 'Gold', c: '#ffd45e', light: [2, 4], medium: [2, 3], heavy: [9, 5], fx: [2, 3], w: 15, s: 3, gold: 95 }, { n: 'Legendary', c: '#ff8a3d', light: [3, 5], medium: [3, 4], heavy: [10, 5], fx: [3, 3], w: 22, s: 5, gold: 180 } ];
+const GAME_FX = { hp: ['+# Health', 4, 15, 'Stout'], acc: ['+#% Accuracy', 1, 5, 'Steady'], dodge: ['+#% Dodge', 1, 4, 'Nimble'], dmg: ['+#% damage', 2, 10, 'Brutal'], crit: ['+#% crit', 1, 4, 'Keen'], mana: ['+# Mana', 1, 3, 'Humming'], gold: ['+#% gold', 5, 25, 'Greedy'], views: ['+#% Viewers', 3, 15, 'Flashy'], rank: ['+1 to every Skill Rank', 1, 1, 'Masterful'] };
+const GAME_UNIQUE = [['first', 'Your first attack in a fight always hits', 'Opener'], ['leech', 'Killing a Mob heals you for 10', 'Leech'], ['thorns', 'Mobs that hit you up close take 5', 'Spite'], ['cheer', 'Every Critical Hit doubles its Viewers', 'Encore']];
+const gGearText = i => { const M = i.gm || {}, out = []; for (const k in M) { const v = M[k]; if (!v) continue; const u = GAME_UNIQUE.find(q => q[0] === k); out.push(u ? '★ ' + u[1] : k === 'red' ? v + '% less damage' : k === 'spell' ? `+${v}% Spell damage` : k === 'stealth' ? `+${v} Stealth` : k === 'block' ? `+${v}% Block` : k === 'wdmg' ? `+${v}% weapon${i.skill === 'Quarterstaff' ? ' and Spell' : ''} damage` : k === 'dodge' && v < 0 ? `−${-v}% Dodge` : (GAME_FX[k] || ['+# ' + k])[0].replace('#', v)); } return out.join(' · '); };
+function gGearBase(kind, tier) { const T = GAME_TIERS[tier]; return kind === 'light' ? { mana: T.light[0], spell: T.light[1] } : kind === 'medium' ? { crit: T.medium[0], stealth: T.medium[1] } : kind === 'heavy' ? { red: T.heavy[0], dodge: -T.heavy[1] } : kind === 'shield' ? (T.s ? { block: T.s } : {}) : T.w ? { wdmg: T.w } : {}; }
+function gGearRoll(kind, tier, rnd = Math.random) { // the bonuses of one new piece
+  const T = GAME_TIERS[tier], m = gGearBase(kind, tier), keys = Object.keys(GAME_FX).filter(k => k !== 'rank' || tier >= 3), n = T.fx[0] + Math.floor(rnd() * (T.fx[1] - T.fx[0] + 1)), names = [];
+  for (let i = 0; i < n && keys.length; i++) { const k = keys.splice(Math.floor(rnd() * keys.length), 1)[0], [, lo, hi, word] = GAME_FX[k], q = Math.min(1, (tier - 1 + rnd() * 2) / 4), v = Math.round(lo + (hi - lo) * q); m[k] = (m[k] || 0) + v; names.push(word); }
+  if (tier === 4) { const u = GAME_UNIQUE[Math.floor(rnd() * GAME_UNIQUE.length)]; m[u[0]] = 1; names.unshift(u[2]); } return { mods: m, word: names[0] || '' };
+}
+const gTierRoll = (deep, luck = 0, rnd = Math.random) => { const x = rnd() * 100 - luck * 10 - deep * 7; return x > 62 ? 0 : x > 22 ? 1 : x > -2 ? 2 : x > -30 ? 3 : 4; }; // deep: areas gone through this run
+/* ----- the tree (GM: "convert the unlocks into leveling a tree … branch out in 6-8 directions from the middle"; the four links are "above halfway up"). One for each class, paid with that class's own Favorites.
+   In the middle +10 Health. Eight branches of the same shape: root → two forks → two outer nodes → a side capstone (one path) and the main capstone (both paths). A node opens when the one before it is full.
+   Everything a node gives is a number added to the crawler (gStats), so a new one is one more line. Capstones and gifts worth more than +10 Health count as two points. `sig`: what the main capstone adds for a class at home in that branch. */
+const GAME_BRANCH = [['melee', 'Melee', '⚔️', '#e2604a'], ['tough', 'Toughness', '🛡️', '#d9a441'], ['healing', 'Healing', '💚', '#4fbf7a'], ['magic', 'Magic', '🔮', '#6d8cff'], ['charm', 'Charisma', '🎤', '#e06bc0'], ['fortune', 'Fortune', '🍀', '#b9d34a'], ['stealth', 'Stealth', '🌑', '#9a86d8'], ['ranged', 'Ranged', '🏹', '#46b8c9']];
+const GAME_NODES = (() => {
+  const N = { health: { n: 'Tougher', max: 5, d: '+10 Health', g: { hp: 10 }, need: [] } }, add = (b, L) => ['root', 'a', 'b', 'c', 'd', 'e', 'f'].forEach((k, i) => { const [n, max, d, g, x = {}] = L[i]; N[b + '.' + k] = { b, k, n, max, d, g, need: k === 'root' ? [] : k === 'a' || k === 'b' ? [b + '.root'] : k === 'c' ? [b + '.a'] : k === 'd' ? [b + '.b'] : k === 'e' ? [b + '.c'] : [b + '.c', b + '.d'], two: k === 'e' || k === 'f', ...x }; });
+  add('melee', [['Sword Arm', 3, '+3% Accuracy up close', { mAcc: 3 }], ['Heavy Hands', 3, '+5% damage up close', { mDmg: 5 }], ['Keen Edge', 3, '+2% crit up close', { mCrit: 2 }], ['Practiced', 2, 'Cleave and Backstab hit 10% harder', { atkAb: 10 }], ['Finish It', 2, '+10% damage to Mobs under half Health', { exec: 10 }], ['Open Wounds', 1, 'Critical Hits up close bleed for 6 a turn, 3 turns', { bleed: 6 }], ['Flurry', 1, 'Every 3rd attack up close strikes again at half damage', { flurry: 1 }, { sig: { fighter: ['Whirlwind', 'and Cleave is ready 1 turn sooner', { cdCleave: 1 }], rogue: ['Twin Fangs', 'and Backstab hits 20% harder', { atkAb: 20 }] } }]]);
+  add('tough', [['Thick Skin', 3, '2% less damage', { red: 2 }], ['Hard to Kill', 3, '+10 Health', { hp: 10 }], ['Brace', 3, '+3% Block with a shield, +2% Dodge without', { brace: 1 }], ['Grit', 2, '5% less damage while under half Health', { grit: 5 }], ['Set Your Feet', 2, 'Guard gives 5% more', { guard: 5 }], ['Last Stand', 1, 'Once a fight, a killing blow leaves you at 1 Health', { last: 1 }], ['Bulwark', 1, '8% less damage', { red: 8 }, { sig: { fighter: ['Living Wall', 'and Shield Bash is ready 1 turn sooner', { cdBash: 1 }] } }]]);
+  add('healing', [['Mending', 3, 'First: 6 Mana and the Heal Spell. Then +2 Mana', { heal: 1 }], ['Field Medicine', 3, 'Potions and Heal give 10% more', { healUp: 10 }], ['Catch Your Breath', 3, '5% more Health back after a fight', { rest: 5 }], ['Regrowth', 2, 'Heal 1 Health every turn', { regen: 1 }], ['Well Stocked', 2, '+1 Healing Potion to start', { potion: 1 }], ['Emergency Dose', 1, 'Once a fight, at 25% Health or less, you drink a potion for free', { dose: 1 }], ['Overflow', 1, 'Healing also gives a shield for 30% of it', { over: 30 }, { sig: { wizard: ['Aegis', 'and the Shield Spell soaks 10 more', { soak: 10 }] } }]]);
+  add('magic', [['Spark', 3, 'First: 6 Mana and Dirt Clod. Then +2 Mana', { magic: 1 }], ['Focus', 3, '+4% Spell damage', { spell: 4 }], ['Clear Mind', 3, '+3% Accuracy with Spells', { sAcc: 3 }], ['Flow', 2, 'Mana comes back faster in fights', { flow: .5 }], ['Storm Student', 2, 'First: learn Lightning Bolt (+10% if you know it). Then +10%', { storm: 1 }], ['Echo', 1, 'Every 4th Spell is free', { echo: 1 }], ['Overload', 1, '+12% Spell damage', { spell: 12 }, { sig: { wizard: ['Archmage', 'and Lightning Bolt is ready 1 turn sooner', { cdBolt: 1 }] } }]]);
+  add('charm', [['Showmanship', 3, '+8% Viewers', { views: 8 }], ['Stare Down', 3, 'First: learn Intimidate. +5% to it each time', { scare: 5 }], ['AI’s Pet', 3, '+1 AI Favor', { favor: 1 }], ['Call a Play', 2, 'First: learn Call a Play. Then it lasts 1 round longer', { play: 1 }], ['Haggler', 2, 'Shops are 10% cheaper', { haggle: 10 }], ['Big Entrance', 1, 'Each Mob has a 35% chance to waste its first turn', { entrance: 35 }], ['Headliner', 1, '+25% Viewers, and AI Favor also heals 15', { views: 25, favHeal: 15 }]]);
+  add('fortune', [['Savings', 3, '+10 gold to start', { gold0: 10 }], ['Finders Keepers', 3, '+10% gold', { gold: 10 }], ['Lucky', 3, '+1% crit', { crit: 1 }], ['Welcome Gift', 2, 'Start with a loot box', { box: 1 }, { two: true }], ['Good Eye', 2, 'Better loot turns up more often', { luck: 1 }], ['Lucky Break', 1, '8% of the hits on you miss after all', { luckyMiss: 8 }], ['Jackpot', 1, 'Boss Boxes and chests are one grade better', { jackpot: 1 }]]);
+  add('stealth', [['Soft Steps', 3, '+3 Stealth', { stealth: 3 }], ['Ambusher', 3, '+8% damage from hiding', { hide: 8 }], ['Slippery', 3, '+2% Dodge', { dodge: 2 }], ['Light Feet', 2, 'Mobs only notice you 5 ft closer', { quiet: 5 }], ['Cheap Shot', 2, '+10% damage to Mobs that are off balance, pinned or bleeding', { cheap: 10 }], ['Smoke Trick', 1, 'Once a fight, at 40% Health or less, you Vanish for free', { smoke: 1 }], ['First Blood', 1, 'Your first hit in a fight is a Critical Hit', { blood: 1 }, { sig: { rogue: ['Assassin', 'and Vanish is ready 1 turn sooner', { cdVanish: 1 }], ranger: ['Ghost Shot', 'and it hits 15% harder', { hide: 15 }] } }]]);
+  add('ranged', [['Steady Aim', 3, '+3% Accuracy at range', { rAcc: 3 }], ['Strong Draw', 3, '+5% damage at range', { rDmg: 5 }], ['Sharp Eye', 3, '+2% crit at range', { rCrit: 2 }], ['Long Shot', 2, '+8% damage to Mobs more than 20 ft away', { long: 8 }], ['Trick Shots', 2, 'Wyvern Shot and Arrow to the Knee hit 10% harder', { shotAb: 10 }], ['Double Shot', 1, 'Every 4th shot fires twice', { twin: 1 }], ['Deadeye', 1, 'Critical Hits at range do 2.5 times the damage', { deadeye: .5 }, { sig: { ranger: ['Hawkeye', 'and Arrow to the Knee is ready 1 turn sooner', { cdKnee: 1 }] } }]]);
+  const link = (id, x, y, n, d, g) => { N[id] = { link: [x, y], n, max: 1, d, g, need: [], any: [x, y] }; };
+  link('link.jugger', 'melee.d', 'tough.c', 'Juggernaut', '+4% damage up close, 4% less damage', { mDmg: 4, red: 4 }); link('link.medic', 'healing.d', 'magic.c', 'Battle Medic', '+2 Mana, Heal gives 15% more', { mana: 2, healUp: 15 });
+  link('link.sponsor', 'charm.d', 'fortune.c', 'Sponsored', '+12% Viewers, +12% gold', { views: 12, gold: 12 }); link('link.sniper', 'stealth.d', 'ranged.c', 'Sniper', '+5% crit at range, +10% damage from hiding', { rCrit: 5, hide: 10 }); return N;
+})();
+const gLv = (tree, k) => Math.max(0, Math.min(GAME_NODES[k] ? GAME_NODES[k].max : 0, Number((tree || {})[k]) || 0)), gFull = (tree, k) => gLv(tree, k) >= GAME_NODES[k].max;
+const gOpen = (tree, k) => { const N = GAME_NODES[k]; return N.any ? N.any.some(q => gFull(tree, q)) : N.need.every(q => gFull(tree, q)); };
+const gPoints = tree => Object.keys(GAME_NODES).reduce((a, k) => a + gLv(tree, k) * (GAME_NODES[k].two ? 2 : 1), 0);
+const gPointPrice = n => n < 7 ? 50 * n + 50 : n < 15 ? 350 + 100 * (n - 6) : 1150 + 200 * (n - 14); // what the next point costs when n are owned: 50, 100 … 350, then +100 a time, then +200 (GM: "let the costs jump pretty decently")
+const gSpent = tree => { let a = 0; for (let i = gPoints(tree); i > 0; i--) a += gPointPrice(i - 1); return a; };
+const gNodePrice = (tree, k) => { const n = gPoints(tree); return GAME_NODES[k].two ? gPointPrice(n) + gPointPrice(n + 1) : gPointPrice(n); };
+const gNodeText = (cls, k) => { const N = GAME_NODES[k], s = N.sig && N.sig[cls]; return { n: s ? s[0] : N.n, d: N.d + (s ? ', ' + s[1] : '') }; };
+/* ----- one crawler, added up: c = { cls, tree, sk: { Skill: { r, x } }, level }, gear = the bonuses (gm) of what's worn, held = what's in the hands */
+function gStats(c, gear = [], shield = true) {
+  const C = GAME_CLASSES[c.cls] || GAME_CLASSES.fighter, S = { cls: c.cls }, add = (g, n = 1) => { for (const k in g) S[k] = (S[k] || 0) + g[k] * n; }; gear.forEach(g => add(g));
+  for (const k in GAME_NODES) { const l = gLv(c.tree, k); if (l) { add(GAME_NODES[k].g, l); const s = (GAME_NODES[k].sig || {})[c.cls]; if (s) add(s[2], l); } } const z = k => S[k] || 0; S.z = z;
+  S.rk = s => { const q = (c.sk || {})[s]; return q ? Math.min(15, q.r + z('rank')) : 0; }; S.weapon = C.weapon; S.W = GAME_WEAPONS[C.weapon]; S.ranged = S.W.far > 20;
+  S.hpMax = C.hp + z('hp') + 10 * ((c.level || 1) - 1); const mage = C.mana > 0, has = mage || z('magic') || z('heal'); S.manaMax = !has ? 0 : C.mana + z('mana') + (mage ? 2 * z('magic') + 2 * z('heal') : (z('magic') ? 6 : 0) + (z('heal') ? 6 : 0) - (z('magic') && z('heal') ? 4 : 0) + 2 * Math.max(0, z('magic') - 1) + 2 * Math.max(0, z('heal') - 1));
+  S.manaBack = (C.weapon === 'Quarterstaff' ? 1 : 0) + z('flow'); S.less = Math.min(60, z('red')); S.shield = !!(C.shield && shield); S.critAll = C.crit + z('crit');
+  S.dodgeP = Math.max(0, 8 + 2 * Math.max(1, S.rk('Dodge')) + z('dodge') + (S.shield ? 0 : 2 * z('brace'))); S.blockP = S.shield ? 10 + 2 * Math.max(1, S.rk('Shield Block')) + z('block') + 3 * z('brace') : 0; S.blockOff = gStep(S.rk('Shield Block'), [.3, .4, .5, .5]);
+  S.stealthP = (C.skills.Stealth ? 98 + 2 * S.rk('Stealth') : 60) + z('stealth'); S.abs = [...C.attacks, ...(z('magic') && !mage ? ['clod'] : []), ...(z('storm') && !C.skills['Lightning Bolt'] ? ['bolt'] : []), ...C.spare, ...(z('heal') ? ['heal'] : []), ...(z('scare') && !C.skills.Intimidate ? ['intimidate'] : []), ...(z('play') ? ['play'] : []), ...(C.skills.Taunt ? ['taunt'] : [])]; return S;
+}
+const gSkillOf = (S, id) => id === 'strike' ? S.weapon : GAME_AB[id].skill, gFar = (S, id) => GAME_AB[id].far || (GAME_AB[id].self ? 0 : S.W.far);
+const gCd = (S, id) => { const A = GAME_AB[id]; return !A.cd ? 0 : Math.max(1, gStep(S.rk(A.skill), A.cd) - (S.z('cd' + id[0].toUpperCase() + id.slice(1)) || 0)) * (gStep(S.rk(A.skill), A.cd) ? 1 : 0); };
+/* The odds and damage of one attack: what's shown is what's rolled. x: { dodge, hidden, weak (off balance, pinned or bleeding), low (under half Health), dist, still, play, first, high (standing on a table or a crate, above it) } */
+function gOdds(S, id, x) {
+  const A = GAME_AB[id], z = S.z, spell = !!A.spell, far = spell || S.ranged, stab = S.cls === 'rogue' && id === 'strike' && (x.hidden || x.weak), sk = gSkillOf(S, id), r = Math.max(1, S.rk(sk)), B = spell ? GAME_SPELL_BASE : S.W;
+  let acc = 98 + 2 * r + (A.acc || 0) + z('acc') + (spell ? z('sAcc') : far ? z('rAcc') : z('mAcc')) + (x.play ? 10 : 0) + (x.high ? 10 : 0) + (S.cls === 'ranger' && x.still && !spell ? 4 + S.rk('Aiming') : 0);
+  let k = A.k ? gAt(r, A.k) : 1; if (stab) k *= gAt(Math.max(1, S.rk('Backstab')), x.hidden ? [1.75, 2, 2.25, 2.5] : [1.25, 1.3, 1.35, 1.4]);
+  let up = z('dmg') + (spell ? z('spell') + z('wdmg') : z('wdmg') + (far ? z('rDmg') : z('mDmg'))) + (x.low ? z('exec') : 0) + (x.hidden ? z('hide') : 0) + (x.weak ? z('cheap') : 0) + (x.play ? 10 : 0) + (!spell && far && x.dist > 20 ? z('long') : 0);
+  if (id === 'cleave' || stab) up += z('atkAb'); if (id === 'wyvern' || id === 'knee') up += z('shotAb'); if (id === 'bolt') up += 10 * Math.max(0, z('storm') - (S.cls === 'wizard' ? 0 : 1)); k *= 1 + up / 100;
+  const hit = x.first && z('first') ? 100 : Math.max(5, Math.min(100, Math.round(acc - x.dodge))), crit = x.blood && z('blood') ? 100 : Math.min(75, S.critAll + (spell ? 0 : far ? z('rCrit') : z('mCrit')));
+  return { hit, crit, lo: Math.max(1, Math.round(B.lo * k)), hi: Math.max(1, Math.round(B.hi * k)), x2: 2 + (!spell && far ? z('deadeye') : 0), stab, name: stab ? 'Backstab' : id === 'strike' ? S.weapon : A.name };
+}
+const gRoll = (lo, hi, rnd = Math.random) => lo + Math.floor(rnd() * (hi - lo + 1));
+/* One attack on a crawler: Dodge, then Block, then armor. x: { acc, guard, low, fear, pin, far } → { how: 'dodge' | 'block' | 'hit', n } */
+function gDefend(S, dmg, x, rnd = Math.random) {
+  const p = v => rnd() * 100 < v, d = S.dodgeP + (S.shield ? 0 : x.guard || 0) - (x.acc - 100) + (x.pin && x.far ? 30 : 0); if (p(d) || p(S.z('luckyMiss'))) return { how: 'dodge', n: 0 };
+  let n = dmg * (x.fear ? .75 : 1), how = 'hit'; if (S.shield && p(S.blockP + (x.guard || 0))) { n *= 1 - S.blockOff; how = 'block'; } return { how, n: Math.max(1, Math.round(n * (1 - Math.min(75, S.less + (x.low ? S.z('grit') : 0)) / 100))) };
+}
+const gXpNeed = r => 4 + 2 * r; // uses until the next Rank
+function gUse(c, skill, n = 1) { // a Skill was used: it climbs. Returns the new Rank if it went up
+  const q = (c.sk || {})[skill]; if (!q || q.r >= 15) return 0; q.x = (q.x || 0) + n; let up = 0; while (q.r < 15 && q.x >= gXpNeed(q.r)) { q.x -= gXpNeed(q.r); q.r++; up = q.r; } return up; }
+const gHero = (cls, tree = {}) => { const C = GAME_CLASSES[cls], sk = {}; for (const k in C.skills) sk[k] = { r: C.skills[k], x: 0 }; const S = gStats({ cls, tree, sk }); S.abs.forEach(a => { const s = GAME_AB[a].skill; if (s && !sk[s]) sk[s] = { r: 1, x: 0 }; }); return { cls, tree: { ...tree }, sk, level: 1 }; };
+/* ---------- v.0578 (GM: "do away with the entire commit step"; "make mobs instant as well"; "nice clean"): ⚔️ the game's own fights ----------
+   Runs on the hidden game master (#engine). The table's combat steps (Declare, React, Resolve, Act, Commit), its dice and its Evade choices are switched off here; a fight is state.game.fight:
+     { n: round, turn: 'mobs' | 'crew', ids: the Mobs in it, fx: { mob id: { stag, pin, fear, bleed } }, play: rounds left of Call a Play }
+   The Mobs go, one after the other; then every crawler has a turn: one attack, one spare Action and 10 ft of free walking (moving further, 30 ft more, is the spare Action). What one turn leaves on a crawler is t.g.f.
+   Who notices whom is still the table's own sight and light rules (0626), only the Stealth roll is the game's: your Stealth − their Awareness, out of 100. A Mob brings the rest of its group along.
+   GM.fast skips every pause (tests/run_game.py plays whole runs that way with gBot). */
+const gFight = () => (state.game && state.game.fight) || null, gFx = m => { const F = gFight(); return (F && F.fx[m.id]) || {}; };
+const gGear = t => { const e = t.equip || {}; return equippedItems(t).map(i => { const m = { ...(i.gm || {}) }; if (i.id === e.handL && i.skill) delete m.wdmg; return m; }); }; // a second weapon gives its extras, not its damage
+const gShieldUp = t => { const e = t.equip || {}, i = e.handL && e.handL !== '2H' && itemOf(t, e.handL); return !!(i && i.shield); };
+const gStatsOf = t => gStats(t.g, gGear(t), gShieldUp(t));
+const gDist = (a, b) => 5 * Math.max(0, a.x - (b.x + num(b.size, 1) - 1), b.x - (a.x + num(a.size, 1) - 1), a.y - (b.y + num(b.size, 1) - 1), b.y - (a.y + num(a.size, 1) - 1));
+const gLap = () => num((state.game || {}).lap), gDef = m => gMobDef(m.name, gLap(), gameCrew().length), gUp = () => gameCrew().filter(t => !t.dead), gFoes = () => { const F = gFight(); return F ? F.ids.map(tok).filter(m => m && !m.dead) : []; };
+function gCtx(t, m, F = gFight()) { // everything about this moment that changes the odds (the player's screen asks the same)
+  const f = t.g.f || {}, x = F ? F.fx[m.id] || {} : {}, D = gDef(m); return { dodge: D.dodge, hidden: !!(f.hid || t.sneak), weak: x.stag > 0 || x.pin > 0 || x.bleed > 0 || !!(x.at && x.at !== t.id && F && gameCrew().length > 1), low: m.hb < m.hbSlots / 2, dist: gDist(t, m), still: !f.moved, high: !!propUnder(t) && !propUnder(m), play: !!(F && F.play > 0), first: f.first !== 0, blood: f.blood !== 0 }; }
+function gWhy(t, id, m) { // why this can't be used right now ('' = it can)
+  const A = GAME_AB[id], F = gFight(), S = gStatsOf(t), f = t.g.f || {}; if (!A || (!['potion', 'mpotion', 'guard'].includes(id) && !S.abs.includes(id))) return 'You don’t know that.'; if (t.dead) return 'You are down.';
+  if (F && F.turn !== 'crew') return 'Wait for your turn.'; if (!F && A.use !== 'atk' && !['heal', 'potion', 'mpotion'].includes(id)) return 'Only in a fight.'; if (F && !num(f[A.use === 'atk' ? 'atk' : 'spare'])) return A.use === 'atk' ? 'You have attacked this turn.' : 'You have used your spare Action.';
+  if (num((f.cd || {})[id])) return `Ready in ${f.cd[id]} turn${f.cd[id] > 1 ? 's' : ''}.`; if (num(A.mana) > num(t.g.mp) && !(S.z('echo') && num(f.ec) % 4 === 3)) return `Needs ${A.mana} Mana.`; if (/potion$/.test(id) && !gPotion(t, id)) return 'You have none left.';
+  if (id === 'bash' && !S.shield) return 'You need a shield.'; if (A.self) return ''; if (!m) return 'Pick a Mob.'; if (m.dead || m.kind !== 'mob') return 'Pick a Mob.'; if (gDist(t, m) > gFar(S, id)) return 'Out of reach.'; return losOK(t, m) ? '' : 'You can’t see it from here.';
+}
+const gPotion = (t, id) => t.inventory.find(i => i.gk === id && num(i.qty, 1) > 0);
+if (GAME === 'engine') {
+  startCombat = function () {}; // nothing starts the table's kind of fight
+  noticedFight = function (c, noticers, why) { if (GM.busy || !state.game || state.game.status !== 'play') return false; gJoin((noticers || []).map(m => tok(m.id)), why, c); return true; };
+  walkSeers = (orig => function (t, pos) { const F = gFight(), far = 45 - (t.g ? gStatsOf(t).z('quiet') : 0); return orig.apply(this, arguments).filter(m => !(F && F.ids.includes(m.id)) && gDist(m, pos) <= far); })(walkSeers); // in the dark, by torchlight: 45 ft
+  stealthVs = function (t, m) { const p = gStatsOf(t).stealthP - gDef(m).eye; return Math.random() * 100 < p; };
+  walkSneakCheck = (orig => function (t, pos) { const far = 45 - gStatsOf(t).z('quiet'), L = orig.apply(this, arguments); return L.filter(m => gDist(m, pos) <= far); })(walkSneakCheck);
+  celebrate = function () {}; addDebuff = function () { return ''; };
+  applyDamage = function (t, n) { if (!t || t.dead) return ''; const d = Math.max(1, Math.round(num(n) * 2.5)); gHurt(t, d); floatText(t, `−${d}`, '#ff6b5a'); return `${t.name} takes ${d}.`; }; // traps still come from the table's rules, where 10 is a lot
+}
+const gSay = (text, k = '') => { const g = state.game; (g.news = (g.news || []).slice(-7)).push({ id: uid(), text, k }); log(text); }, gView = n => { const g = state.game; g.views = num(g.views) + Math.round(n * (1 + avgOf(gameCrew().map(t => gStatsOf(t).z('views'))) / 100)); }, avgOf = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
+const gWait = ms => GM.fast ? Promise.resolve() : new Promise(r => setTimeout(r, ms));
+function gHurt(t, n) { // Health lost by anybody
+  if (t.dead) return; t.hb = Math.max(0, t.hb - n); if (t.kind !== 'crawler') { if (t.hb <= 0) t.dead = true; return; } const S = gStatsOf(t), f = t.g.f || {}, F = gFight(); f.hurt = 1;
+  if (t.hb <= 0 && F && S.z('last') && !f.lastUsed) { f.lastUsed = 1; t.hb = 1; gSay('💢 Last Stand! You refuse to go down.'); } if (t.hb <= 0) { t.dead = true; gSay(`💀 ${t.name} is down.`); return; } if (!F) return;
+  if (t.g.cls === 'fighter' && !f.wind && t.hb <= S.hpMax * .3) { f.wind = 1; gHeal(t, 30); gSay('💪 Second Wind.'); } if (S.z('dose') && !f.dose && t.hb <= S.hpMax * .25) { f.dose = 1; gHeal(t, 50); gSay('🧪 Emergency Dose.'); }
+  if (S.z('smoke') && !f.smoke && t.hb <= S.hpMax * .4) { f.smoke = 1; f.hid = 2; gSay('💨 Smoke Trick: they lost you.'); }
+}
+function gHeal(t, n) { const S = gStatsOf(t), f = t.g.f || (t.g.f = {}); n = Math.round(n * (1 + S.z('healUp') / 100)); const was = t.hb; t.hb = Math.min(S.hpMax, t.hb + n); if (S.z('over') && gFight()) f.soak = Math.max(num(f.soak), Math.round(n * S.z('over') / 100)); if (t.hb > was) floatText(t, `+${t.hb - was}`, '#6fe08a'); }
+function gLearn(t, skill, n = 1) { const r = gUse(t.g, skill, n); if (r) { gSay(`📈 ${skill} is now Rank ${r}.`, 'up'); gFit(t); } }
+function gFit(t) { // maximums follow the gear, the tree and the level
+  const S = gStatsOf(t), up = S.hpMax - num(t.hbSlots); t.hbSlots = S.hpMax; t.hb = Math.min(t.hb, S.hpMax); if (t.g.mp == null) t.g.mp = S.manaMax; t.g.mp = Math.max(0, Math.min(t.g.mp, S.manaMax)); t.int = 1; t.level = num(t.g.level, 1); return up; }
+/* ----- a fight begins, grows and ends ----- */
+function gJoin(mobs, why, who) { // these Mobs (and the rest of their groups) are in it now; starts the fight if there was none
+  const g = state.game; let F = g.fight; const L = new Set(); for (const m of mobs) if (m && !m.dead) { L.add(m); for (const o of state.tokens) if (o.kind === 'mob' && !o.dead && o.grp && o.grp === m.grp) L.add(o); }
+  const add = [...L].filter(m => !F || !F.ids.includes(m.id)); if (!add.length) return F; const fresh = !F;
+  if (fresh) { F = g.fight = { id: uid(), n: 0, turn: 'mobs', ids: [], fx: {}, play: 0, lost: 0 }; for (const t of gUp()) { t.g.f = { atk: 0, spare: 0, step: 0, cd: {}, first: 1, blood: 1 }; t.g.runs = num(t.g.runs) + 1; } if (why) log(why); }
+  for (const m of add) { delete m.unaware; F.ids.push(m.id); F.fx[m.id] = {}; if (gUp().some(t => Math.random() * 100 < gStatsOf(t).z('entrance'))) { F.fx[m.id].lose = 1; } }
+  if (fresh) { const id = F.id; setTimeout(() => gLoop(id).catch(e => console.warn('fight', e)), 0); } return F;
+}
+const gOn = id => { const F = gFight(); return !!F && F.id === id && state.game.status === 'play' && !GM.busy; };
+async function gLoop(id) { // the whole fight, turn by turn
+  if (!gOn(id)) return; await gWait(450);
+  for (const t of gUp()) if (t.g.cls === 'ranger' && gOn(id) && !t.g.f.opened) { t.g.f.opened = 1; const m = gFoes().filter(q => losOK(t, q)).sort((a, b) => a.hb - b.hb)[0]; if (m) { mutate(() => gSay('🏹 Opening Shot.')); await gStrike(t, 'strike', m, { free: 1 }); } }
+  while (gOn(id)) {
+    if (gEnd()) return; mutate(() => { const F = gFight(); F.turn = 'mobs'; F.n++; });
+    for (const mid of [...gFight().ids]) { if (!gOn(id)) return; const m = tok(mid); if (m && !m.dead) await gMobTurn(m, id); if (!gUp().length) return; }
+    if (!gOn(id) || gEnd()) return; mutate(gCrewTurn); const F0 = gFight();
+    while (gOn(id) && F0.id === gFight().id && gFight().turn === 'crew') { if (GM.fast) { await gBot(); if (gEnd()) return; await new Promise(r => setTimeout(r, 0)); } else await gWait(120); if (gEnd()) return; }
+  }
+}
+function gCrewTurn() {
+  const F = gFight(); F.turn = 'crew'; if (F.play > 0) F.play--;
+  for (const t of gUp()) { const S = gStatsOf(t), f = t.g.f; f.atk = 1; f.spare = 1; f.step = 10; f.moved = 0; f.guard = 0; f.done = 0; for (const k in f.cd) if (f.cd[k] > 0) f.cd[k]--; if (f.hid > 0) f.hid--; if (f.hid === 0) delete f.hid;
+    f.mfl = num(f.mfl) + S.manaBack; const w = Math.floor(f.mfl); f.mfl -= w; if (F.n > 0) t.g.mp = Math.min(S.manaMax, num(t.g.mp) + w); if (S.z('regen') && t.hb < S.hpMax) t.hb = Math.min(S.hpMax, t.hb + S.z('regen')); }
+}
+function gEnd() { // over? (every Mob down; or they've lost you for three rounds, or nobody has got a blow in for six: neither side can get at the other)
+  const F = gFight(); if (!F) return true; if (GM.striking || !gUp().length) return false; const live = gFoes(); if (live.length && F.lost < 3 && F.n - num(F.blow) < 6) return false;
+  mutate(() => { const g = state.game, won = !live.length, hurt = gUp().some(t => t.g.f.hurt); g.fight = null; for (const m of live) { m.unaware = true; }
+    if (won) { if (!hurt) { gView(100); gSay('👁️ Untouched. The viewers love it.'); } if (gUp().some(t => t.hb <= t.hbSlots * .2)) { gView(200); gSay('👁️ That close to dying? The viewers go wild.'); } }
+    for (const t of gameCrew()) { const S = gStatsOf(t); if (t.dead && gUp().length) { t.dead = false; t.hb = Math.ceil(S.hpMax * .2); } else if (!t.dead && won) { t.hb += Math.ceil((S.hpMax - t.hb) * Math.min(90, 50 + S.z('rest')) / 100); t.g.mp += Math.ceil((S.manaMax - t.g.mp) / 2); } delete t.g.f; }
+    if (won) gameLoot(); else { g.pot = []; gSay('They have lost track of you.'); } }); return true;
+}
+/* ----- crawlers: what a request asks for, checked here ----- */
+function gSwing(t, id, m, k = 1) { // one attack against one Mob, worked out (not dealt yet)
+  const S = gStatsOf(t), f = t.g.f || {}, x = gCtx(t, m), O = gOdds(S, id, x); let ok = Math.random() * 100 < O.hit, fav = 0; if (!ok && num(t.g.favor) > 0) { t.g.favor--; fav = 1; ok = true; if (S.z('favHeal')) gHeal(t, S.z('favHeal')); }
+  if (t.g.f) t.g.f.first = 0; const crit = ok && Math.random() * 100 < O.crit; if (ok && t.g.f) t.g.f.blood = 0; return { id: m.id, ok, fav, crit, n: ok ? Math.max(1, Math.round(gRoll(O.lo, O.hi) * (crit ? O.x2 : 1) * k)) : 0, O };
+}
+const gVfx = (t, id, m) => { const A = GAME_AB[id], w = t.g ? GAME_CLASSES[t.g.cls].weapon : '', n = id === 'clod' ? 'Dirt Clod' : id === 'bolt' ? 'Lightning Bolt' : id === 'cleave' || id === 'bash' ? 'Longsword slash' : id === 'wyvern' || id === 'knee' ? 'Bow' : w; return A.spell ? { name: n } : { name: n }; };
+async function gStrike(t, id, m, o = {}) { // the attack itself: shown first, felt when it lands
+  const S = gStatsOf(t), A = GAME_AB[id], F = gFight(), f = t.g.f, sk = gSkillOf(S, id), hit = []; if (F) F.blow = F.n; GM.striking = num(GM.striking) + 1;
+  try {
+    mutate(() => {
+      if (!o.free && f) { f[A.use === 'atk' ? 'atk' : 'spare'] = 0; if (A.cd) f.cd[id] = gCd(S, id); } if (A.spell && f) { if (S.z('echo') && num(f.ec) % 4 === 3) gSay('🔁 Echo: that Spell was free.'); else t.g.mp -= num(A.mana); f.ec = num(f.ec) + 1; }
+      const stab = gOdds(S, id, gCtx(t, m)).stab; let L = [m]; const many = A.many ? gStep(S.rk(A.skill), A.many) : 1;
+      if (many > 1) { const line = q => { const ax = m.x - t.x, ay = m.y - t.y, l = Math.hypot(ax, ay) || 1, bx = q.x - t.x, by = q.y - t.y; return (ax * bx + ay * by) > 0 && Math.abs(ax * by - ay * bx) / l <= 1.6; }; L = [m, ...gFoes().filter(q => q !== m && losOK(t, q) && (A.line ? line(q) : gDist(t, q) <= 5)).sort((a, b) => gDist(t, a) - gDist(t, b))].slice(0, many); }
+      for (const q of L) { const h = gSwing(t, id, q); hit.push(h); pushVfx(t, q, { ...gVfx(t, id, q), miss: !h.ok }); }
+      if (id === 'strike' && f && !o.again) { const far = S.ranged, h = hit[0]; if (!far && S.z('flurry') && (f.n3 = num(f.n3) + 1) % 3 === 0) hit.push({ ...gSwing(t, id, m, .5), more: '⚔️ Flurry' }); if (far && S.z('twin') && (f.n4 = num(f.n4) + 1) % 4 === 0) { hit.push({ ...gSwing(t, id, m), more: '🏹 Double Shot' }); } }
+      const arc = id === 'bolt' && hit[0].ok ? gStep(S.rk('Lightning Bolt'), A.arc) : 0; if (arc) for (const q of gFoes()) if (q !== m && gDist(q, m) <= 15 && losOK(m, q)) { pushVfx(m, q, { name: 'Lightning Bolt' }); hit.push({ id: q.id, ok: true, n: Math.max(1, Math.round((hit[0].O.lo + hit[0].O.hi) / 2 * arc)), O: hit[0].O }); }
+      if (sk) gLearn(t, sk, Math.max(1, gCd(S, id))); if (stab) gLearn(t, 'Backstab', 2); if (S.cls === 'ranger' && !A.spell && f && !f.moved) gLearn(t, 'Aiming'); if (f && f.hid) delete f.hid; delete t.sneak;
+    });
+    await gWait(A.spell ? 620 : S.ranged ? 480 : 300);
+    mutate(() => { for (const h of hit) { const q = tok(h.id); if (!q || q.dead) continue; const X = gFight() ? gFight().fx[q.id] || (gFight().fx[q.id] = {}) : {}; if (h.fav) gSay('★ AI Favor turns a miss into a hit.'); if (h.more) gSay(h.more + '!');
+      if (!h.ok) { floatText(q, 'Miss', '#b9c0cc'); log(`${t.name}: ${h.O.name} misses ${q.name} (${h.O.hit}%).`); continue; } gHurt(q, h.n); floatText(q, h.crit ? `CRIT ${h.n}` : `−${h.n}`, h.crit ? '#ffd45e' : '#fff3d8'); log(`${t.name}: ${h.O.name} hits ${q.name} for ${h.n}${h.crit ? ', a Critical Hit' : ''} (${h.O.hit}%).`);
+      if (h.crit) { gView(S.z('cheer') ? 100 : 50); if (S.z('bleed') && !S.ranged && !A.spell) X.bleed = 3; } if (A.stag) { X.stag = 1; if (h.crit && S.rk('Shield Bash') >= 10) { X.stag = 2; } } if (A.pin) X.pin = gDef(q).boss ? 1 : A.pin; /* a Boss tears loose after a turn */
+      if (q.dead) { gView(100 * (o.sneaky ? 2 : 1)); if (S.z('leech')) gHeal(t, 10); } } });
+  } finally { GM.striking--; }
+}
+async function gDo(t, m) { // a player's request: { a: 'use' | 'move' | 'end' | 'sneak', ab, target, x, y }
+  const F = gFight(), f = t.g.f; if (GM.striking || t.walking) return;
+  if (m.a === 'end') { if (F && F.turn === 'crew' && f) { mutate(() => { f.done = 1; gTurnOver(); }); } return; }
+  if (m.a === 'sneak') { if (!F) mutate(() => { if (t.sneak) delete t.sneak; else t.sneak = {}; }); return; }
+  if (m.a === 'move') return gMove(t, Math.round(num(m.x)), Math.round(num(m.y))); if (m.a !== 'use') return;
+  const id = String(m.ab), q = m.target && tok(m.target), A = Object.hasOwn(GAME_AB, id) && GAME_AB[id]; if (!A) return; const no = gWhy(t, id, q); if (no) { mutate(() => gSay(no, 'no')); return; }
+  if (!A.self) { const sneaky = !!(t.sneak || (f && f.hid)); if (id === 'intimidate') { gScare(t, q); } else { const cold = !F; if (cold) { mutate(() => { gJoin([q], `${t.name} strikes first.`, t); t.g.f.opened = 1; }); } await gStrike(t, id, q, { free: cold, sneaky: cold && sneaky }); } }
+  else gSelf(t, id); if (gFight()) mutate(gTurnOver);
+}
+function gScare(t, q) { mutate(() => { const S = gStatsOf(t), f = t.g.f, X = gFight().fx[q.id], p = gScareOdds(S, gDef(q)); f.spare = 0; f.cd.intimidate = gCd(S, 'intimidate'); gLearn(t, 'Intimidate', 4); if (Math.random() * 100 < p) { X.fear = 3; floatText(q, 'Scared', '#e0b0ff'); } else floatText(q, 'Unmoved', '#b9c0cc'); }); }
+const gScareOdds = (S, D) => Math.max(5, Math.min(100, 98 + 2 * S.rk('Intimidate') + S.z('scare') - D.nerve));
+function gSelf(t, id) { mutate(() => {
+  const S = gStatsOf(t), A = GAME_AB[id], f = t.g.f || {}, F = gFight(), sk = A.skill, r = Math.max(1, S.rk(sk)); if (F) { f.spare = 0; if (A.cd) f.cd[id] = gCd(S, id); } if (A.spell) { if (F && S.z('echo') && num(f.ec) % 4 === 3) gSay('🔁 Echo: that Spell was free.'); else t.g.mp -= num(A.mana); f.ec = num(f.ec) + 1; }
+  if (id === 'potion' || id === 'mpotion') { const i = gPotion(t, id); i.qty = num(i.qty, 1) - 1; if (i.qty <= 0) t.inventory = t.inventory.filter(q => q !== i); if (id === 'potion') { gHeal(t, 50); pushVfx(t, t, { type: 'heal' }); } else { t.g.mp = S.manaMax; pushVfx(t, t, { type: 'aura', color: '#5aa8ff' }); } }
+  if (id === 'guard') { f.guard = 10 + S.z('guard'); floatText(t, 'Guard', '#8fd0ff'); } if (id === 'heal') { gHeal(t, Math.round(gAt(r, A.heal))); pushVfx(t, t, { type: 'heal' }); } if (id === 'ward') { f.soak = Math.max(num(f.soak), Math.round(gAt(r, A.soak)) + S.z('soak')); pushVfx(t, t, { type: 'shield', color: '#5aa8ff' }); }
+  if (id === 'vanish') { const eye = Math.max(0, ...gFoes().map(q => gDef(q).eye)), ok = Math.random() * 100 < S.stealthP - eye; pushVfx(t, t, { type: 'teleport' }); if (ok) f.hid = 2; floatText(t, ok ? 'Hidden' : 'Seen', ok ? '#b9a5ff' : '#b9c0cc'); }
+  if (id === 'play') { F.play = 1 + S.z('play') + (r >= 10 ? 1 : 0); floatText(t, 'On me!', '#ffd45e'); gView(30); } if (id === 'taunt') for (const q of gFoes()) if (gDist(t, q) <= 30) F.fx[q.id].taunt = t.id; if (sk) gLearn(t, sk, Math.max(1, gCd(S, id)));
+}); }
+function gTurnOver() { const F = gFight(); if (F && F.turn === 'crew' && gUp().every(t => { const f = t.g.f; return f.done || (!f.atk && !f.spare && f.step < 5); })) F.turn = 'mobs'; }
+function gMove(t, x, y) { // in a fight: 10 ft free, 30 ft more for the spare Action
+  const F = gFight(), f = t.g.f; if (!F) return; if (F.turn !== 'crew' || (x === t.x && y === t.y)) return; const p = findPath(t, t, { x, y }); if (!p || state.tokens.some(o => o !== t && !o.dead && o.x === x && o.y === y)) { mutate(() => gSay('No way there.', 'no')); return; }
+  if (p.cost > f.step + (f.spare ? 30 : 0)) { mutate(() => gSay('Too far for this turn.', 'no')); return; }
+  mutate(() => { if (p.cost > f.step) { f.spare = 0; f.step += 30; } f.step -= p.cost; f.moved = 1; for (const q of p.path.slice(1)) { t.x = q.x; t.y = q.y; if (f.hid) continue; const s = walkSeers(t, walkProxy(t, q)); if (s.length) gJoin(s); } gTurnOver(); });
+}
+/* ----- Mobs ----- */
+async function gMobTurn(m, id) {
+  const F = gFight(), X = F.fx[m.id] || (F.fx[m.id] = {}), D = gDef(m); if (X.bleed > 0) { mutate(() => { X.bleed--; const n = Math.max(0, ...gUp().map(t => gStatsOf(t).z('bleed'))) || 6; gHurt(m, n); floatText(m, `−${n}`, '#e0523c'); if (m.dead) gView(100); }); await gWait(260); if (m.dead) return; }
+  if (X.lose) { mutate(() => { X.lose = 0; floatText(m, 'Hesitates', '#b9c0cc'); }); return gWait(260); } let half = 1; if (X.stag > 0) { mutate(() => { X.stag--; floatText(m, D.boss ? 'Off balance' : 'Loses a turn', '#8fd0ff'); }); if (!D.boss) return gWait(320); half = .5; } // a Boss is only slowed down by it
+  for (let n = 0; n < (D.boss ? Math.max(1, gUp().length) : 1); n++) {
+    const pick = () => { const L = gUp().filter(t => !t.g.f.hid); if (!L.length) return null; const tn = X.taunt && L.find(t => t.id === X.taunt); return tn || L.slice().sort((a, b) => (losOK(m, b) - losOK(m, a)) || gDist(m, a) - gDist(m, b))[0]; }, t = pick(); if (!t) { mutate(() => { floatText(m, '?', '#b9a5ff'); X.pin = Math.max(0, num(X.pin) - 1); X.taunt = 0; }); return gWait(220); }
+    const reach = (at, a) => gDist(at, t) <= a[3] && losOK(at, t); let a = D.atk.find(q => reach(m, q)); const near = D.atk[0];
+    if (!(X.pin > 0) && (!a || (a !== near && near[3] <= 10 && !m.shy)) && !n) { // walk up: the nearest square its best attack reaches from, or as close as it gets
+      const from = { x: m.x, y: m.y }, R = findPath(m, m, null, D.move), free = k => { const [x, y] = k.split(',').map(Number); return !state.tokens.some(o => o !== m && !o.dead && x < o.x + num(o.size, 1) && x + num(m.size, 1) > o.x && y < o.y + num(o.size, 1) && y + num(m.size, 1) > o.y); }; let best = null;
+      for (const [k, c] of R) { if (!free(k)) continue; const [x, y] = k.split(',').map(Number), at = { ...m, x, y }, i = D.atk.findIndex(q => reach(at, q)); if (i < 0) continue; const v = i * 100 + c; if (!best || v < best.v) best = { x, y, v }; }
+      if (!best) { let to = null; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { if (!i && !j) continue; const p = findPath(m, m, { x: t.x + i, y: t.y + j }); if (p && (!to || p.cost < to.cost)) to = p; } if (to) for (const q of to.path) if (R.has(CK(q.x, q.y)) && free(CK(q.x, q.y))) best = { x: q.x, y: q.y }; }
+      if (best && (best.x !== from.x || best.y !== from.y)) { mutate(() => { m.x = best.x; m.y = best.y; }); await gWait(120 + 110 * Math.max(Math.abs(best.x - from.x), Math.abs(best.y - from.y))); if (!gOn(id)) return; } a = D.atk.find(q => reach(m, q));
+    }
+    if (!a) { mutate(() => { if (!losOK(m, t)) F.lost = num(F.lost) + 1 / Math.max(1, gFoes().length); X.pin = Math.max(0, num(X.pin) - 1); }); return gWait(80); }
+    const S = gStatsOf(t), f = t.g.f, far = a[3] > 10; let r = null;
+    mutate(() => { F.lost = 0; F.blow = F.n; X.at = t.id; r = gDefend(S, gRoll(a[1], a[2]) * half, { acc: D.acc, guard: num(f.guard), low: t.hb < t.hbSlots / 2, fear: X.fear > 0, pin: X.pin > 0, far }); pushVfx(m, t, { name: a[0], range: a[3], miss: r.how === 'dodge' }); }); await gWait(far ? 520 : 330); if (!gOn(id)) return;
+    mutate(() => { gLearn(t, 'Dodge'); if (S.shield) gLearn(t, 'Shield Block'); const s = Math.min(num(f.soak), r.n), n2 = r.n - s; f.soak = num(f.soak) - s; if (X.fear > 0) X.fear--; if (X.pin > 0) X.pin--; X.taunt = 0;
+      floatText(t, r.how === 'dodge' ? 'Dodged' : `${r.how === 'block' ? 'Blocked ' : ''}${n2 ? '−' + n2 : 'Absorbed'}`, r.how === 'dodge' ? '#8fd0ff' : '#ff6b5a'); log(`${m.name}: ${a[0]} ${r.how === 'dodge' ? 'misses' : `hits for ${n2}`}${r.how === 'block' ? ' (blocked)' : ''}.`); if (n2) gHurt(t, n2); if (n2 && S.z('thorns') && !far) { gHurt(m, 5); floatText(m, '−5', '#e0523c'); if (m.dead) gView(100); } });
+    await gWait(far ? 260 : 220); if (t.dead && !gUp().length) return; if (m.dead) return;
+  }
+}
+/* ----- a stand-in player for the tests: decent, not clever. Plays a crawler's whole turn ----- */
+async function gBot() {
+  for (const t of gUp()) { const F = gFight(); if (!F || F.turn !== 'crew' || t.g.f.done) continue; const S = gStatsOf(t), f = t.g.f, see = () => gFoes().filter(m => losOK(t, m)).sort((a, b) => gDist(t, a) - gDist(t, b) || a.hb - b.hb), can = (id, m) => !gWhy(t, id, m);
+    const melee = !S.ranged && S.cls !== 'wizard'; let L = see();
+    if (melee && !L.some(m => gDist(t, m) <= 5)) { const R = findPath(t, t, null, f.step + 30); let b = null; for (const [k, c] of R) { const [x, y] = k.split(',').map(Number); if (state.tokens.some(o => o !== t && !o.dead && o.x === x && o.y === y)) continue; const at = { ...t, x, y }; for (const m of gFoes()) if (gDist(at, m) <= 5 && losOK(at, m)) { if (!b || c < b.c) b = { x, y, c }; } } if (b && b.c <= f.step + (f.spare ? 30 : 0)) gMove(t, b.x, b.y); else { let to = null; for (const m of gFoes()) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = findPath(t, t, { x: m.x + i, y: m.y + j }); if (p && (!to || p.cost < to.cost)) to = p; } if (to) { let go = null; for (const q of to.path) if (R.has(CK(q.x, q.y)) && !state.tokens.some(o => o !== t && !o.dead && o.x === q.x && o.y === q.y)) go = q; if (go && (go.x !== t.x || go.y !== t.y)) gMove(t, go.x, go.y); } } }
+    else if (!melee && L.length) { const near = L[0]; if (gDist(t, near) <= 10 && num(f.step) >= 5) { const R = findPath(t, t, null, f.step); let b = null; for (const [k] of R) { const [x, y] = k.split(',').map(Number); if (state.tokens.some(o => o !== t && !o.dead && o.x === x && o.y === y)) continue; const at = { ...t, x, y }, d = Math.min(...L.map(m => gDist(at, m))); if (losOK(at, near) && (!b || d > b.d)) b = { x, y, d }; } if (b && b.d > gDist(t, near) && (b.x !== t.x || b.y !== t.y)) gMove(t, b.x, b.y); } }
+    L = see(); const big = L.slice().sort((a, b) => b.hb - a.hb)[0], weak = L.slice().sort((a, b) => a.hb - b.hb), use = async (id, m) => { await gDo(t, { a: 'use', ab: id, target: m && m.id }); }; const target = weak.find(m => can('strike', m) || can('clod', m)), beside = L.filter(m => gDist(t, m) <= 5);
+    const attack = async () => { if (!num(f.atk) || !gFight()) return; if (big && big.hb > 18 && can('bolt', big)) await use('bolt', big); else if (beside.length > 1 && can('cleave', beside[0])) await use('cleave', beside[0]); else if (L.length > 1 && can('wyvern', target)) await use('wyvern', target); else if (target && can('clod', target) && (S.cls === 'wizard' || !can('strike', target))) await use('clod', target); else if (target && can('strike', target)) await use('strike', target); };
+    const low = t.hb <= S.hpMax * .35; if (low && can('potion')) await use('potion'); await attack(); if (!gFight() || gFight().id !== F.id) return; const B = gFoes().filter(m => losOK(t, m)).sort((a, b) => b.hb - a.hb).find(m => gDist(t, m) <= (S.ranged ? 100 : 5));
+    if (num(f.spare)) { if (t.hb < S.hpMax * .6 && can('heal')) await use('heal'); else if (can('ward')) await use('ward'); else if (B && can('bash', B)) await use('bash', B); else if (B && can('knee', B)) await use('knee', B); else if (can('vanish')) await use('vanish'); else if (B && can('intimidate', B)) await use('intimidate', B); else if (can('guard')) await use('guard'); } if (!gFight() || gFight().id !== F.id) return; await gDo(t, { a: 'end' }); }
+}
+/* ---------- v.0578: 🎮 Dungeon Diver Extreme's own rules (1601), checked in words ---------- */
+scenario('Dungeon Diver', 'Odds, armor and classes', 'The game counts everything out of 100. A new Fighter swings at a Gator, puts on and takes off armor, and a Rogue strikes from hiding.', async T => {
+  const S = (cls, tree = {}, gear) => gStats(gHero(cls, tree), gear || GAME_CLASSES[cls].armor.map(a => gGearBase(a[0], 0))), F = S('fighter'), R = S('rogue'), W = S('wizard'), A = S('ranger'), gator = { dodge: gMobDef('Gobblin’ Gators').dodge }, O = gOdds(F, 'strike', gator);
+  T.check('a new Fighter hits a Gator (Dodge 30) 70% of the time, for 12 to 28', O.hit === 70 && O.lo === 12 && O.hi === 28, `${O.hit}%, ${O.lo}–${O.hi}`); T.check('two pieces of heavy armor: 16% less damage, no Dodge left', F.less === 16 && F.dodgeP === 0); T.check('without them: 10% Dodge', gStats(gHero('fighter')).dodgeP === 10);
+  T.check('a new shield blocks 12%', F.blockP === 12); T.check('Health: Fighter 110, Ranger 100, Rogue 90, Wizard 75', [F, A, R, W].map(q => q.hpMax).join() === '110,100,90,75'); T.check('only the Wizard has Mana (12 with robe and hood)', [F, A, R, W].map(q => q.manaMax).join() === '0,0,0,12'); T.check('Dodge: Rogue 20%, Ranger 14%, Wizard 10%', [R, A, W].map(q => q.dodgeP).join() === '20,14,10');
+  const b = gOdds(R, 'strike', { ...gator, hidden: true }); T.check('from hiding a Dagger is a Backstab at 175%', b.name === 'Backstab' && b.hi === 42, `${b.name} ${b.lo}–${b.hi}`);
+  T.check('the first point in Magic gives a Fighter 6 Mana and Dirt Clod', S('fighter', { 'magic.root': 1 }).manaMax === 6 && S('fighter', { 'magic.root': 1 }).abs.includes('clod')); T.check('Magic and Healing together: 8 Mana, both Spells', S('fighter', { 'magic.root': 1, 'healing.root': 1 }).manaMax === 8);
+});
+scenario('Dungeon Diver', 'Attacks land as often as they say', 'Testy the Fighter swings 4,000 times at a Pack Rat; then the Boss swings back 4,000 times.', async T => {
+  const S = gStats(gHero('fighter'), [gGearBase('heavy', 0), gGearBase('heavy', 0)]), O = gOdds(S, 'strike', { dodge: 35 }); let hit = 0, blocked = 0, dealt = 0; for (let i = 0; i < 4000; i++) { if (Math.random() * 100 < O.hit) hit++; const d = gDefend(S, 100, { acc: 100 }); if (d.how === 'block') blocked++; dealt += d.n; }
+  T.check(`shown ${O.hit}%, landed ${(hit / 40).toFixed(1)}%`, Math.abs(hit / 40 - O.hit) < 3); T.check(`12% Block, blocked ${(blocked / 40).toFixed(1)}%`, Math.abs(blocked / 40 - 12) < 2.5); T.check('armor takes its 16% off, and a blocked blow 30% more', Math.abs(dealt / 4000 - 81) < 2, (dealt / 4000).toFixed(1));
+});
+scenario('Dungeon Diver', 'The upgrade tree', 'Seven points cost 1,400 Favorites whatever order they are bought in; taking them back returns every one of them. A capstone needs the whole path before it.', async T => {
+  T.check('prices: 50, 100 … 350, then 450', [0, 1, 6, 7].map(gPointPrice).join() === '50,100,350,450'); const t = { health: 4, 'melee.root': 3 }; T.check('7 points are worth 1,400', gPoints(t) === 7 && gSpent(t) === 1400, gSpent(t)); T.check('a capstone counts as two', gPoints({ 'melee.e': 1 }) === 2);
+  T.check('a fork opens once the root is full', !gOpen({ 'melee.root': 2 }, 'melee.a') && gOpen({ 'melee.root': 3 }, 'melee.a')); T.check('the main capstone needs both paths', !gOpen({ 'melee.c': 2 }, 'melee.f') && gOpen({ 'melee.c': 2, 'melee.d': 2 }, 'melee.f')); T.check('a link opens from either side', gOpen({ 'melee.d': 2 }, 'link.jugger') && gOpen({ 'tough.c': 2 }, 'link.jugger'));
+  const all = Object.fromEntries(Object.keys(GAME_NODES).map(k => [k, GAME_NODES[k].max])); for (const k in GAME_CLASSES) { const S = gStats(gHero(k, all)); T.check(`${GAME_CLASSES[k].name} with everything: ${S.hpMax} Health, sums all work`, [S.hpMax, S.manaMax, S.dodgeP, S.critAll, ...S.abs.filter(a => !GAME_AB[a].self && a !== 'intimidate').flatMap(a => Object.values(gOdds(S, a, { dodge: 40, hidden: true, low: true, weak: true, dist: 30, play: true })).filter(v => typeof v === 'number'))].every(Number.isFinite)); }
+});
 /* ---------- v.0564 (GM: "a fully playable experience that could be done by 1 person"): 🎮 the game's own screen ----------
-   Runs on the player's side only (#play). Underneath it is a player deck, so attacks, reactions, Spells, the bag and doors are the ones the table has. This adds what a
-   game needs round it: the title, making a crawler (with the figure turning in front of you), a camera that follows, walking with WASD / the arrow keys or a click,
-   E to use what's beside you, people to talk to, and the loot / death screens. It decides nothing: walking sends the deck's own move request one square at a time, so a
-   Mob that spots you stops you exactly where the rules say; exits, chests and people are requests to the hidden game master (1600). */
+   Runs on the player's side only (#play): the title, making a crawler (with the figure turning in front of you), a camera that follows, walking with WASD / the arrow keys or a click,
+   E to use what's beside you, people to talk to, and the loot / death screens. What you do in a fight, the bag, the shop and the tree are in 1612. It decides nothing: walking sends the table's own
+   move request one square at a time, so a Mob that spots you stops you exactly where the rules say; everything else is a request to the hidden game master (1600, 1602).
+   v.0578: the table's player panel is gone from the game, so the board fills the screen. */
 const GP = { view: 'title', ready: false, path: [], use: '', at: 0, wait: 0, keys: new Set(), things: new Map(), talk: null, seen: {}, make: null, cam: null, area: '' };
 const GAME_KEYS = { w: [0, 1], arrowup: [0, 1], s: [0, -1], arrowdown: [0, -1], a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0] };
-const GAME_BUILDS = { melee: ['⚔️', 'Fighter', 'Gets up close with a weapon in hand. The easiest start.'], brawler: ['👊', 'Brawler', 'Fists first. Hits hard with nothing at all.'], ranged: ['🏹', 'Ranged', 'Keeps away and shoots.'], caster: ['🔮', 'Spellcaster', 'Spells and Mana. Strong, but fragile.'] };
 const gameLive = () => GAME === 'play' && GP.view === 'play' && !!state.game && !!dkMe();
-const gameFree = () => gameLive() && state.game.status === 'play' && !state.combat.active && !GP.talk && dkCanLead();
+const gameFree = () => gameLive() && state.game.status === 'play' && !gFight() && !GP.talk && !GP.win && dkCanLead();
 const gameNear = (t, ft = 10) => { const me = dkMe(); return !!me && distFt(me, { x: t.x, y: t.y, size: 1 }) <= ft; };
 if (GAME === 'play') {
   window.confirm = () => true; // no browser pop-ups asking "are you sure": a game doesn't stop for that
@@ -31984,10 +32239,11 @@ if (GAME === 'play') {
     const was = state.game && state.game.area + '|' + state.game.lap + '|' + state.game.run, r = orig.apply(this, arguments); if (!m || m.t !== 'state') return r; GP.ready = true; GP.wait = 0;
     if (GP.view === 'wait' && state.game) { const mine = state.tokens.find(t => t.kind === 'crawler' && ((state.claims || {})[t.id] || {}).dev === DEV); if (mine) { try { sessionStorage.setItem(DECK_KEY, mine.id); } catch (e) {} if (state.game.status !== 'loading') { GP.view = 'play'; GP.cam = null; renderBoard(); renderDeck(); } } }
     if (state.game && was !== state.game.area + '|' + state.game.lap + '|' + state.game.run) { GP.cam = null; GP.path = []; GP.talk = null; }
-    if (!gameFree()) GP.path = []; if (state.combat.active && !GP.fight && deckTab !== 'combat') { deckTab = 'combat'; renderDeck(); } GP.fight = state.combat.active; gameUI(); return r;
+    if (!gameFree()) GP.path = []; const F = gFight(); if (F && F.id !== GP.fight) GP.win = ''; GP.fight = F && F.id; gameUI(); return r;
   })(handleMsg);
   setTimeout(() => sayHello(), 1200); setInterval(() => { if (GP.ready) return; sayHello(); GP.tries = num(GP.tries) + 1; if (GP.tries % 10 === 0) { try { $('#gameMaster').contentWindow.location.reload(); } catch (e) {} } }, 1500); // v.0565: no answer for 15 s: the hidden game master is started again
-  trapAlertShow = function (o) { v25Note(`⚠️ ${o.trap.spotBy ? `${o.trap.spotBy} spots` : 'You spot'} a trap: ${o.name}.`); }; // v.0569: the table's full-screen card (everyone pauses, press Continue) swallowed every click here
+  renderDeck = function () {}; // v.0578: no table panel in the game, so nothing to draw
+  trapAlertShow = function (o) { gameNote(`⚠️ ${o.trap.spotBy ? `${o.trap.spotBy} spots` : 'You spot'} a trap: ${o.name}.`); }; // v.0569: the table's full-screen card (everyone pauses, press Continue) swallowed every click here
   v25Fit = function () { V25.fitted = true; GP.cam = null; };
   v25PlayFrame = (orig => function (now) { orig.apply(this, arguments); try { gameFrame(now); } catch (e) { console.warn('game frame', e); } })(v25PlayFrame);
   v25PickAt = (orig => function () { // v.0570: a click on a table's top means the table, not the floor you'd see behind it
@@ -32001,12 +32257,11 @@ if (GAME === 'play') {
       const t = p.thing || (p.pt && (state.game.things || []).find(q => Math.hypot(q.x + .5 - p.pt.x, q.y + .5 - p.pt.y) < 0.8)); if (t) return gameGoUse(t);
       const to = v25Dest(me, p.pt); GP.use = ''; if (to) gameWalkTo(to.x, to.y); return;
     }
-    if (gameMyTurn()) { const m = p.id && p.id !== me.id && tok(p.id); if (m && m.kind === 'mob' && gameHit(m)) return; if (!p.id && p.pt) V25P.lift = me.id; }
-    return orig.apply(this, arguments);
+    if (gFight()) { if (!gameMyTurn()) return; const to = !p.id && v25Dest(me, p.pt); if (to && (to.x !== me.x || to.y !== me.y)) dkSend('gameDo', { a: 'move', x: to.x, y: to.y }); }
   })(v25DeckClick);
   document.addEventListener('keydown', e => {
     const f = e.target; if (f && (f.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase();
-    if (GP.talk && k === 'escape') { GP.talk = null; gameUI(); return; }
+    if (k === 'escape' && (GP.talk || GP.win)) { GP.talk = null; GP.win = ''; gameUI(); return; } if (gameKey(k, e)) return;
     if (!gameLive()) return; if (GAME_KEYS[k]) { e.preventDefault(); GP.keys.add(k); GP.path = []; GP.use = ''; return; }
     if (k === 'e' && !e.repeat) { const n = gameNext(); if (n) { e.preventDefault(); n.go(); } }
   });
@@ -32014,16 +32269,12 @@ if (GAME === 'play') {
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-game]'); if (b && !b.disabled) gameAct(b.dataset.game, b.dataset.v, b); });
   document.addEventListener('input', e => { if (e.target.id === 'gameName' && GP.make) GP.make.name = e.target.value; });
 }
-const gameMyTurn = () => { const c = state.combat, me = dkMe(); return !!me && c.active && c.step === 3 && !c.setup && dkCanLead(); };
-function gameHit(m) { // your turn: clicking a Mob uses your best attack that reaches it (the Attack icons still choose anything else)
-  if (deckTab !== 'combat') { deckTab = 'combat'; renderDeck(); } const L = [...document.querySelectorAll('#deckApp [data-ab]')].filter(b => b.dataset.atk != null && aimButtons(b.dataset.ab).some(x => x.dataset.tgt === m.id && aimUsable(x))), K = crawlerAttacks(dkMe()), good = b => { const a = K[num(b.dataset.atk)]; return a ? aiAvg(a.dmg) * (num(a.hit) + 8) * (a.untrained ? 0.5 : 1) - (/unarmed/i.test(a.name) ? 1 : 0) : 0; };
-  L.sort((a, b) => good(b) - good(a)); if (!L.length) { v25Note(`${m.name} is out of reach. Move closer first.`); return false; } if (aim) aimStop(true); aimStart(L[0]); return aimFire(m.id);
-}
-function gameWalkTo(x, y) { const me = dkMe(), p = findPath(me, { x: me.x, y: me.y }, { x, y }); if (!p || !p.path || p.path.length < 2) { GP.path = []; return x === me.x && y === me.y ? 0 : v25Note('No way there from here. A closed door, perhaps?'); } GP.path = p.path.slice(1); }
+const gameMyTurn = () => { const F = gFight(), me = dkMe(); return !!me && !!F && F.turn === 'crew' && dkCanLead() && !!(me.g || {}).f && !me.g.f.done; };
+function gameWalkTo(x, y) { const me = dkMe(), p = findPath(me, { x: me.x, y: me.y }, { x, y }); if (!p || !p.path || p.path.length < 2) { GP.path = []; return x === me.x && y === me.y ? 0 : gameNote('No way there from here. A closed door, perhaps?'); } GP.path = p.path.slice(1); }
 function gameGoUse(t) { // walk up to something, then use it
   if (gameNear(t)) return gameUse(t); const me = dkMe(); let best = null;
   for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = findPath(me, { x: me.x, y: me.y }, { x: t.x + i, y: t.y + j }); if (p && p.path && (!best || p.path.length < best.length)) best = p.path; }
-  if (!best) return v25Note('No way there from here.'); GP.path = best.slice(1); GP.use = t.id;
+  if (!best) return gameNote('No way there from here.'); GP.path = best.slice(1); GP.use = t.id;
 }
 function gameUse(t) { GP.path = []; GP.use = ''; if (t.k === 'npc') { GP.talk = { id: t.id, npc: t.npc, name: t.name }; gameUI(); } else dkSend('gameUse', { id: t.id }); }
 function gameNext() { // what E does right now: the nearest thing in reach, else a closed door
@@ -32033,22 +32284,21 @@ function gameNext() { // what E does right now: the nearest thing in reach, else
   return w ? { label: 'Open the door', go: () => dkSend('deckDoor', { door: w.slice(0, 4), how: 'open' }) } : null;
 }
 function gameStep(now) { // one square at a time, the next one as soon as the last is answered
-  if (!gameFree()) { GP.path = []; return; } if (now - GP.at < 150 || (GP.wait && now - GP.wait < 900)) return; const me = dkMe(); let to = null;
+  if (gameMyTurn() && GP.keys.size && !GP.win) { if (now - GP.at < 260) return; } else if (!gameFree()) { GP.path = []; return; } if (now - GP.at < 150 || (GP.wait && now - GP.wait < 900)) return; const me = dkMe(); let to = null;
   if (GP.keys.size && V25.cam) { let r = 0, f = 0; GP.keys.forEach(k => { const q = GAME_KEYS[k]; if (q) { r += q[0]; f += q[1]; } }); if (!r && !f) return;
     const T = V25.ctl.target, c = V25.cam.position, l = Math.hypot(T.x - c.x, T.z - c.z) || 1, fx = (T.x - c.x) / l, fz = (T.z - c.z) / l, a = Math.atan2(fz * f + fx * r, fx * f - fz * r), dirs = [0, 1, -1].map(q => { const b = Math.round(a / (Math.PI / 4)) + q; return [Math.round(Math.cos(b * Math.PI / 4)), Math.round(Math.sin(b * Math.PI / 4))]; });
     for (const [x, y] of dirs) { const p = findPath(me, { x: me.x, y: me.y }, { x: me.x + x, y: me.y + y }); if (p && p.path && p.path.length === 2) { to = { x: me.x + x, y: me.y + y }; break; } } // slides along a wall instead of stopping dead
   } else if (GP.path.length) { to = GP.path.shift(); if (Math.max(Math.abs(to.x - me.x), Math.abs(to.y - me.y)) > 1) { GP.path = []; return; } }
-  if (!to) { if (GP.use && !GP.path.length) { const t = (state.game.things || []).find(q => q.id === GP.use); GP.use = ''; if (t && gameNear(t)) gameUse(t); } return; }
-  GP.at = now; GP.wait = now; dkPendSet({ id: me.id, start: { x: me.x, y: me.y } }); me.x = to.x; me.y = to.y; dkSend('deckMove', { x: to.x, y: to.y });
+  if (!to) { if (GP.use && !GP.path.length) { const t = (state.game.things || []).find(q => q.id === GP.use); GP.use = ''; if (t && gameNear(t)) gameUse(t); } if (GP.door && !GP.path.length) { dkSend('deckDoor', { door: GP.door, how: 'open' }); GP.door = null; } return; }
+  GP.at = now; if (gFight()) { dkSend('gameDo', { a: 'move', x: to.x, y: to.y }); return; } GP.wait = now; dkPendSet({ id: me.id, start: { x: me.x, y: me.y } }); me.x = to.x; me.y = to.y; dkSend('deckMove', { x: to.x, y: to.y });
 }
 function gameFrame(now) { // every 3D frame: the camera stays with your crawler, whatever way you've turned it
   if (!gameLive()) return; const me = dkMe(), o = V25.toks.get(me.id); if (!o) return; const p = o.g.position, C = V25.cam.position, T = V25.ctl.target;
   if (!GP.cam || GP.cam.map !== state.map.cols + 'x' + state.map.rows + state.game.area + state.game.lap) { GP.cam = { map: state.map.cols + 'x' + state.map.rows + state.game.area + state.game.lap, x: num(me.x) + .5, z: num(me.y) + .5 }; for (const [id, q] of V25.toks) { const w = tok(id); q.way = null; if (w) { q.at = w.x + ',' + w.y; q.g.position.x = num(w.x) + num(w.size, 1) / 2; q.g.position.z = num(w.y) + num(w.size, 1) / 2; } } GP.off = null; T.set(p.x, 0.6, p.z); C.set(p.x, 9.4, p.z + 6); V25.ctl.minDistance = 3; V25.ctl.maxDistance = 22; V25.ctl.enablePan = false; V25.ctl.update(); V25.dirty = true; }
-  let ox = 0, oz = 0; if (state.combat.active && !state.combat.quiet) { const m = state.tokens.filter(t => t.kind === 'mob' && !shownDead(t)).sort((a, b) => distFt(me, a) - distFt(me, b))[0]; if (m) { ox = (m.x - me.x) / 2; oz = (m.y - me.y) / 2; const l = Math.hypot(ox, oz); if (l > 2.5) { ox *= 2.5 / l; oz *= 2.5 / l; } } } // in a fight it leans toward the nearest Mob, so both are on screen
+  let ox = 0, oz = 0; if (gFight()) { const m = gFoes().filter(t => !shownDead(t)).sort((a, b) => distFt(me, a) - distFt(me, b))[0]; if (m) { ox = (m.x - me.x) / 2; oz = (m.y - me.y) / 2; const l = Math.hypot(ox, oz); if (l > 2.5) { ox *= 2.5 / l; oz *= 2.5 / l; } } } // in a fight it leans toward the nearest Mob, so both are on screen
   const O = GP.off || (GP.off = { x: 0, z: 0 }); O.x += (ox - O.x) * 0.06; O.z += (oz - O.z) * 0.06; if (Math.hypot(ox - O.x, oz - O.z) < 0.01) { O.x = ox; O.z = oz; }
   const dx = p.x + O.x - GP.cam.x, dz = p.z + O.z - GP.cam.z; if (dx || dz) { T.x += dx; T.z += dz; C.x += dx; C.z += dz; GP.cam.x += dx; GP.cam.z += dz; V25.dirty = true; }
-  const mine = gameMyTurn(); if (mine && num(me.actions) > 0 && !GP.lifted && !V25P.lift) { GP.lifted = true; V25P.lift = me.id; V25.dirty = true; } if (!mine) GP.lifted = false; // your turn: where you can go is lit up without picking yourself up
-  gameStep(now); gameThings(now);
+  gameStep(now); gameThings(now); gameBars();
 }
 function gameArch(t) { // an exit: two posts and a beam round a glow, blue for a saferoom, red for the Boss, gold otherwise
   const T = V25.T, g = new T.Group(), col = /safe/i.test(t.name) ? '#4fb8ff' : /gate/i.test(t.name) ? '#ff5038' : /stairs/i.test(t.name) ? '#b48cff' : '#ffc25a', st = new T.MeshBasicMaterial({ color: '#8d8a86', map: v25Tex('assets/tiles/stone/wall3d_stone.webp') });
@@ -32072,54 +32322,52 @@ function gameThings(now) { // people and exits on the 3D board, and the name ove
 }
 /* ----- the pages: title, crawler maker, talking, death ----- */
 const GAME_TALK = {
-  guide: g => ({ say: g.rested === g.area + '|' + g.lap ? 'Fed, bandaged and still breathing. That is better than most who come through that door.' : 'Easy. Nothing in here can touch you. Sit down, eat something, and I will tell you how this place works.', tips: ['Mobs that have not seen you are not in the fight yet. Close doors behind you.', 'The boxes you win only open in a saferoom. Check your Inventory.', 'In a fight: spend Actions on attacks and moving. Keep one back to Evade.', 'Tables, chairs, crates and barrels can be climbed (5 ft). Attacking from up there gives you Advantage.', 'Armor: cloth gives Mana, leather gives Critical Hits, mail gives Health, plate stops damage. The heavy stuff makes you easier to hit.'], opts: [g.rested === g.area + '|' + g.lap ? null : ['rest', '⛺ Rest (full Health and Mana)']] }),
+  guide: g => ({ say: g.rested === g.area + '|' + g.lap ? 'Fed, bandaged and still breathing. That is better than most who come through that door.' : 'Easy. Nothing in here can touch you. Sit down, eat something, and I will tell you how this place works.', tips: ['Mobs that have not seen you are not in the fight yet. Rogues are good at keeping it that way.', 'A turn is one attack, one spare Action and a few steps. Point at a Mob to see your odds.', 'You dodge and block by yourself. Guard with your spare Action if you have nothing better.', 'Boxes only open in here. Look in your bag.', 'Climb a table or a crate: from up there you hit 10% more often.', 'Light armor feeds your magic, leather helps you strike true and stay unseen, and heavy armor stops blows but makes you slow to dodge.', 'Skills climb by being used. Everything starts over next time, except what your viewers paid for.'], opts: [g.rested === g.area + '|' + g.lap ? null : ['rest', '⛺ Rest (full Health, Mana and AI Favor)']] }),
   shop: () => ({ say: 'No refunds, no credit, and no questions about where I got it.', opts: [['shop', '🛒 See what is for sale']] }),
   quest: g => { const q = g.quest; return !q ? { say: 'Those raccoons with the spears took my cart. I want it settled. Bring me the good news and there is a box in it for you.', opts: [['quest', '📜 Take the job']] } : q.paid ? { say: 'I owe you one, and I do not owe many. Watch yourself on the stairs.', opts: [] } : q.done ? { say: 'All of them? Ha! Here, you earned this.', opts: [['claim', '🎁 Collect the reward']] } : { say: `Not done yet. ${q.have} of ${q.need} so far.`, opts: [] }; } };
-const gameMakeNew = () => { const sex = Math.random() < 0.5 ? 'male' : 'female'; return { name: '', focus: 'melee', start: {}, figure: dollNew(sex) }; };
-const gameStart = M => { const L = GAME_STARTS[M.focus][1](), v = M.start[M.focus]; return L.includes(v) ? v : L[0]; }; // each build remembers its own pick
+const gameMakeNew = () => { const sex = Math.random() < 0.5 ? 'male' : 'female'; return { name: '', cls: 'fighter', figure: dollNew(sex) }; };
 function gameModel(M) { // v.0566: the crawler being made, made for real (it's only looked at here), so the figure wears their actual starting gear
-  const k = M.focus + '|' + gameStart(M) + '|' + gamePerk('armor'); if (GP.modelK !== k) { GP.modelK = k; GP.model = gameCrawler({ focus: M.focus, start: gameStart(M), figure: M.figure }); } GP.model.figure = { ...M.figure, wear: [] }; return GP.model;
+  const k = M.cls + JSON.stringify(gameMeta().cls[M.cls].tree); if (GP.modelK !== k) { GP.modelK = k; GP.model = gameCrawler({ cls: M.cls, figure: M.figure }); } GP.model.figure = { ...M.figure, wear: [] }; return GP.model;
 }
-const gameKitText = M => { const t = gameModel(M), w = equippedIds(t).map(id => itemOf(t, id)).filter(Boolean).map(i => i.name); return [...(M.focus === 'caster' || M.focus === 'brawler' ? [gameStart(M)] : []), ...w].join(' · '); };
 function gameMakeHTML() {
-  const M = GP.make, f = M.figure, step = (k, lab, L) => `<div class="gmRow"><span>${lab}</span><button data-game="fig" data-v="${k}|-1" aria-label="Previous ${lab}">‹</button><b>${esc(L[num(f[k])] || '')}</b><button data-game="fig" data-v="${k}|1" aria-label="Next ${lab}">›</button></div>`, names = L => L.map(q => q[1]), dye = L => /^(tshirt|hoodie|sweats)$/.test(L);
+  const M = GP.make, f = M.figure, C = GAME_CLASSES[M.cls], m = gameMeta(), step = (k, lab, L) => `<div class="gmRow"><span>${lab}</span><button data-game="fig" data-v="${k}|-1" aria-label="Previous ${lab}">‹</button><b>${esc(L[num(f[k])] || '')}</b><button data-game="fig" data-v="${k}|1" aria-label="Next ${lab}">›</button></div>`, names = L => L.map(q => q[1]), dye = L => /^(tshirt|hoodie|sweats)$/.test(L);
+  const t = gameCrawler({ cls: M.cls, figure: M.figure }), S = gStatsOf(t), abs = S.abs.filter(a => a !== 'strike' && a !== 'taunt');
   return `<div class="gmMake"><div class="gmLook"><canvas id="gameDoll"></canvas><button data-game="dice">🎲 Surprise me</button></div><div class="gmForm"><h2>Your crawler</h2>
+    <div class="gmBuilds">${Object.entries(GAME_CLASSES).map(([k, c]) => `<button data-game="cls" data-v="${k}" class="${M.cls === k ? 'on' : ''}" aria-pressed="${M.cls === k}"><i>${c.icon}</i><b>${c.name}</b><span>${c.say}</span></button>`).join('')}</div>
+    <div class="gmKit"><p class="gmNums"><span>❤️ <b>${S.hpMax}</b> Health</span>${S.manaMax ? `<span>💧 <b>${S.manaMax}</b> Mana</span>` : ''}<span>💨 <b>${S.dodgeP}%</b> Dodge</span>${S.shield ? `<span>🛡️ <b>${S.blockP}%</b> Block</span>` : ''}<span>🎯 <b>${S.critAll}%</b> crit</span>${S.less ? `<span>🔩 <b>${S.less}%</b> less damage</span>` : ''}<span>🪙 <b>${t.gold}</b> gold</span></p>
+      <ul><li><b>${C.passive[0]}</b> ${esc(C.passive[1])}</li>${abs.map(a => `<li><b>${GAME_AB[a].icon} ${GAME_AB[a].name}</b> ${esc(GAME_AB[a].say)}</li>`).join('')}</ul>
+      <p>Carries: ${t.inventory.map(i => esc(i.name) + (num(i.qty, 1) > 1 ? ' ×' + i.qty : '')).join(' · ')}</p><p>Skills: ${Object.keys(t.g.sk).map(esc).join(' · ')}</p></div>
     <label for="gameName">Name</label><input id="gameName" maxlength="24" placeholder="Leave empty for a random one" value="${esc(M.name)}">
-    <div class="gmBuilds">${Object.entries(GAME_BUILDS).map(([k, [i, n, d]]) => `<button data-game="focus" data-v="${k}" class="${M.focus === k ? 'on' : ''}"><i>${i}</i><b>${n}</b><span>${d}</span></button>`).join('')}</div>
-    <div class="gmKit"><div class="gmRow"><span>${GAME_STARTS[M.focus][0]}</span><button data-game="kit" data-v="-1" aria-label="Previous ${GAME_STARTS[M.focus][0]}">‹</button><b>${esc(gameStart(M))}</b><button data-game="kit" data-v="1" aria-label="Next ${GAME_STARTS[M.focus][0]}">›</button></div><p>Starts with: ${esc(gameKitText(M))}</p></div>
-    <div class="gmSex"><button data-game="sex" data-v="male" class="${f.sex === 'male' ? 'on' : ''}">Man</button><button data-game="sex" data-v="female" class="${f.sex === 'female' ? 'on' : ''}">Woman</button></div>
+    <details class="gmFace" ${GP.face ? 'open' : ''}><summary data-game="face">Change how you look</summary><div class="gmSex"><button data-game="sex" data-v="male" class="${f.sex === 'male' ? 'on' : ''}">Man</button><button data-game="sex" data-v="female" class="${f.sex === 'female' ? 'on' : ''}">Woman</button></div>
     <div class="gmRows">${step('head', 'Face', ['1', '2', '3', '4', '5', '6'])}${step('skin', 'Skin', DOLL_TONES.map(q => q[0]))}${step('hair', 'Hair', names(DOLL_HAIR))}${step('hc', 'Hair color', DOLL_HC.map(q => q[0]))}${f.sex === 'male' ? step('beard', 'Beard', names(DOLL_BEARD)) : ''}
-      ${step('top', 'Top', names(DOLL_TOP))}${dye(DOLL_TOP[num(f.top)][0]) ? step('tc', 'Top color', DOLL_DYE.map(q => q[0])) : ''}${step('bottom', 'Legs', names(DOLL_BOTTOM))}${dye(DOLL_BOTTOM[num(f.bottom)][0]) ? step('bc', 'Legs color', DOLL_DYE.map(q => q[0])) : ''}${step('shoes', 'Shoes', names(DOLL_SHOES))}</div>
-    <div class="gmGo"><button data-game="title">Back</button><button class="big" data-game="start">Enter the dungeon</button></div></div></div>`;
-}
-function gamePerksHTML() { // between runs: Fame and what it buys
-  const m = gameMeta(); if (!m.runs) return ''; return `<div class="gmPerks"><p><b>⭐ ${m.fame} Fame</b> · ${m.runs} run${m.runs > 1 ? 's' : ''} · deepest: area ${m.best}<br>Every upgrade you buy raises the price of the rest. The strongest cost double and count as two.</p><div>${Object.entries(GAME_PERKS).map(([k, [i, n, d, max]]) => { const c = gamePerkCost(k), l = gamePerk(k); return `<button data-game="perk" data-v="${k}" ${c && m.fame >= c && GP.ready ? '' : 'disabled'}><i>${i}</i><b>${n} ${l}/${max}</b><span>${d}</span><em>${c ? '⭐ ' + c : 'Maxed'}</em></button>`; }).join('')}</div>${gamePerksOwned() ? `<button class="sm" data-game="reset" ${GP.ready ? '' : 'disabled'}>↺ Reset upgrades (⭐ ${gamePerkSpent()} back)</button>` : ''}</div>`;
+      ${step('top', 'Top', names(DOLL_TOP))}${dye(DOLL_TOP[num(f.top)][0]) ? step('tc', 'Top color', DOLL_DYE.map(q => q[0])) : ''}${step('bottom', 'Legs', names(DOLL_BOTTOM))}${dye(DOLL_BOTTOM[num(f.bottom)][0]) ? step('bc', 'Legs color', DOLL_DYE.map(q => q[0])) : ''}${step('shoes', 'Shoes', names(DOLL_SHOES))}</div></details>
+    <div class="gmGo"><button data-game="title">Back</button><button data-game="tree" data-v="${M.cls}">🌳 ${C.name} upgrades${gPoints(m.cls[M.cls].tree) ? ` (${gPoints(m.cls[M.cls].tree)})` : ''}</button><button class="big pri" data-game="start">Enter the dungeon</button></div></div></div>`;
 }
 function gameUI() { // everything flat on top of the board; only what changed is touched (patchHTML)
-  if (GAME !== 'play') return; const g = state.game, page = $('#gamePage'), live = gameLive(); let h = '', saved = false; try { saved = !!localStorage.getItem('checkpoint'); } catch (e) {}
-  document.body.classList.toggle('gameOn', live && g.status === 'play');
-  if (GP.view === 'title') h = `<div class="gmTitle"><h1>Dungeon Diver Extreme</h1><p>One floor. One way down. Everything in between wants you dead, and somebody is watching.</p><button class="big" data-game="make" ${GP.ready ? '' : 'disabled'}>${GP.ready ? 'New run' : 'Waking the dungeon…'}</button>${saved ? `<button data-game="continue" ${GP.ready ? '' : 'disabled'}>Continue run</button>` : ''}${gamePerksHTML()}<small class="gmVer">${APP_VERSION}</small></div>`;
-  else if (GP.view === 'make') h = gameMakeHTML();
+  if (GAME !== 'play') return; const g = state.game, page = $('#gamePage'), live = gameLive(), m = GP.view === 'title' ? gameMeta() : null; let h = '', saved = false; try { saved = !!localStorage.getItem('checkpoint'); } catch (e) {}
+  document.body.classList.toggle('gameOn', live && g.status === 'play'); document.body.classList.toggle('gameFight', !!gFight());
+  if (GP.view === 'title') h = `<div class="gmTitle"><h1>Dungeon Diver Extreme</h1><p>One floor. One way down. Everything in between wants you dead, and somebody is watching.</p><button class="big pri" data-game="make" ${GP.ready ? '' : 'disabled'}>${GP.ready ? 'New run' : 'Waking the dungeon…'}</button>${saved ? `<button data-game="continue" ${GP.ready ? '' : 'disabled'}>Continue run</button>` : ''}${m.runs || m.pool ? `<button data-game="tree" ${GP.ready ? '' : 'disabled'}>🌳 Upgrades</button><p class="gmFame">${m.runs} run${m.runs === 1 ? '' : 's'} · deepest: area ${m.best}</p>` : ''}<small class="gmVer">${APP_VERSION}</small></div>`;
+  else if (GP.view === 'make') h = gameMakeHTML(); else if (GP.view === 'tree') h = gameTreeHTML();
   else if (GP.view === 'wait' || (g && g.status === 'loading')) h = `<div class="gmTitle gmWait"><h1>${esc(g && g.name || 'Going down…')}</h1><p>${esc(g && g.sub || '')}</p></div>`;
-  else if (g && g.status === 'dead') h = `<div class="gmTitle"><h1 class="dead">You died</h1><p>${num(g.kills)} Mob${num(g.kills) === 1 ? '' : 's'} went first. You made it to ${esc(g.name)}. This run is over, but people were watching.</p><p class="gmFame">⭐ +${num(g.fame)} Fame</p><button class="big" data-game="title">Spend it</button></div>`;
-  else if (GP.talk && GAME_TALK[GP.talk.npc]) { const T = GAME_TALK[GP.talk.npc](g); h = `<div class="gmTalk"><h2>${esc(GP.talk.name)}</h2><p>${esc(T.say)}</p>${T.tips ? `<ul>${T.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<div class="gmGo">${T.opts.filter(Boolean).map(([k, l]) => `<button class="big" data-game="talk" data-v="${k}">${l}</button>`).join('')}<button data-game="bye">Goodbye</button></div></div>`; }
+  else if (g && g.status === 'dead') h = `<div class="gmTitle"><h1 class="dead">You died</h1><p>${num(g.kills)} Mob${num(g.kills) === 1 ? '' : 's'} went first. You made it to ${esc(g.name)}. This run is over, but people were watching.</p><p class="gmFame">👁️ ${num(g.views).toLocaleString()} viewers · ⭐ +${num(g.favs)} Favorites</p><button class="big pri" data-game="tree" data-v="${esc(((dkMe() || {}).g || {}).cls || '')}">Spend them</button><button data-game="title">Title</button></div>`;
+  else if (GP.talk && GAME_TALK[GP.talk.npc]) { const T = GAME_TALK[GP.talk.npc](g); h = `<div class="gmTalk"><h2>${esc(GP.talk.name)}</h2><p>${esc(T.say)}</p>${T.tips ? `<ul>${T.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<div class="gmGo">${T.opts.filter(Boolean).map(([k, l]) => `<button class="big pri" data-game="talk" data-v="${k}">${l}</button>`).join('')}<button data-game="bye">Goodbye</button></div></div>`; }
   if (GP.pageH !== h) { GP.pageH = h; patchHTML(page, h); page.className = !h ? '' : GP.talk && live && g.status === 'play' ? 'talk' : 'full'; if (GP.view === 'make') gameDoll(); }
-  const q = g && g.quest, boss = g && g.boss && tok(g.boss), top = !live || (h && !GP.talk) ? '' : `<b>${esc(g.name)}</b><span>${esc(g.goal)}</span>${q && !q.paid ? `<span class="q">📜 ${esc(q.name)}: ${q.done ? 'done, go and collect' : `${q.have} / ${q.need} ${esc(q.mob)}s`}</span>` : ''}${state.combat.active && !state.combat.quiet ? `<em>${gameMyTurn() ? 'Your turn' : 'Fight'}</em>` : ''}${live && propUnder(dkMe()) ? '<span class="q">⬆️ High ground</span>' : ''}`;
+  const q = g && g.quest, boss = g && g.boss && tok(g.boss), top = !live || (h && !GP.talk) ? '' : `<b>${esc(g.name)}</b><span>${esc(g.goal)}</span>${q && !q.paid ? `<span class="q">📜 ${esc(q.name)}: ${q.done ? 'done, go and collect' : `${q.have} / ${q.need} ${esc(q.mob)}s`}</span>` : ''}${gFight() ? `<em>${gameMyTurn() ? 'Your turn' : 'The Mobs’ turn'}</em>` : ''}${live && propUnder(dkMe()) ? '<span class="q">⬆️ High ground</span>' : ''}`;
   if (GP.topH !== top) { GP.topH = top; patchHTML($('#gameTop'), top); $('#gameTop').hidden = !top; }
   const n = live && !h ? gameNext() : null, pr = n ? `<button data-game="next"><kbd>E</kbd> ${esc(n.label)}</button>` : ''; if (GP.prH !== pr) { GP.prH = pr; patchHTML($('#gamePrompt'), pr); }
-  const w = live && g.won; if (w && GP.seen.won !== w.id) { const first = GP.seen.won === undefined && Date.now() - w.at > 8000; GP.seen.won = w.id; if (!first) { const el = $('#gameWon'); el.innerHTML = w.chest ? '<b>Chest opened</b><span>🎁 A loot box. Open it in a saferoom.</span>' : `<b>Fight won</b><span>🪙 ${w.gold} gold · 🧩 ${w.junk} junk${w.boxes ? ` · 🎁 ${w.boxes} loot box${w.boxes > 1 ? 'es' : ''}` : ''}</span>`; el.classList.add('on'); clearTimeout(gameUI.h); gameUI.h = setTimeout(() => el.classList.remove('on'), 4200); } }
+  const w = live && g.won; if (w && GP.seen.won !== w.id) { const first = GP.seen.won === undefined && Date.now() - w.at > 8000; GP.seen.won = w.id; if (!first) { const el = $('#gameWon'); el.innerHTML = w.chest ? '<b>Chest opened</b><span>🎁 A loot box. Open it in a saferoom.</span>' : `<b>Fight won</b><span>🪙 ${w.gold} gold${w.boxes ? ` · 🎁 ${w.boxes} loot box${w.boxes > 1 ? 'es' : ''}` : ''}</span>`; el.classList.add('on'); clearTimeout(gameUI.h); gameUI.h = setTimeout(() => el.classList.remove('on'), 4200); } }
+  gameHud();
 }
 function gameAct(k, v) {
   const M = GP.make, req = (kind, x) => sendToGM({ t: 'req', kind, crawlerId: deckClaim(), dev: DEV, ...x });
-  if (k === 'title') { GP.view = 'title'; } else if (k === 'make') { GP.view = 'make'; GP.make = GP.make || gameMakeNew(); }
-  else if (k === 'start') { GP.view = 'wait'; req('gameNew', { crew: [{ name: M.name, focus: M.focus, start: gameStart(M), figure: M.figure }] }); }
-  else if (k === 'continue') { GP.view = 'wait'; req('gameLoad'); } else if (k === 'perk') req('gamePerk', { k: v }); else if (k === 'reset') req('gameReset');
-  else if (k === 'focus') M.focus = v; else if (k === 'sex') M.figure = { ...M.figure, sex: v, beard: v === 'female' ? 0 : M.figure.beard, head: Math.min(num(M.figure.head), v === 'female' ? 4 : 5) };
-  else if (k === 'kit') { const L = GAME_STARTS[M.focus][1](); M.start = { ...M.start, [M.focus]: L[(L.indexOf(gameStart(M)) + num(v) + L.length) % L.length] }; }
+  if (gameHudAct(k, v, req)) { gameUI(); return; } if (k === 'title') { GP.view = 'title'; } else if (k === 'make') { GP.view = 'make'; GP.make = GP.make || gameMakeNew(); }
+  else if (k === 'start') { GP.view = 'wait'; req('gameNew', { crew: [{ name: M.name, cls: M.cls, figure: M.figure }] }); }
+  else if (k === 'continue') { GP.view = 'wait'; req('gameLoad'); }
+  else if (k === 'cls') { M.cls = Object.hasOwn(GAME_CLASSES, v) ? v : 'fighter'; } else if (k === 'sex') M.figure = { ...M.figure, sex: v, beard: v === 'female' ? 0 : M.figure.beard, head: Math.min(num(M.figure.head), v === 'female' ? 4 : 5) };
   else if (k === 'fig') { const [q, d] = v.split('|'), n = q === 'head' && M.figure.sex === 'female' ? 5 : DOLL_KEYS.find(x => x[0] === q)[1]; M.figure = { ...M.figure, [q]: (num(M.figure[q]) + num(d) + n) % n }; }
   else if (k === 'dice') { const r = n => Math.floor(Math.random() * n), sex = M.figure.sex, m = sex === 'male'; M.figure = { sex, head: r(m ? 6 : 5), skin: r(DOLL_TONES.length), hair: m ? r(5) : 1 + r(4), beard: m && r(2) ? 1 + r(6) : 0, hc: r(10) ? r(8) : 8 + r(4), top: 1 + r(5), tc: r(DOLL_DYE.length), bottom: 1 + r(4), bc: r(DOLL_DYE.length), shoes: 1 + r(DOLL_SHOES.length - 1) }; }
   else if (k === 'next') { const n = gameNext(); if (n) n.go(); } else if (k === 'thing') { const t = state.game && (state.game.things || []).find(q => q.id === v); if (t && gameFree()) gameGoUse(t); }
-  else if (k === 'bye') GP.talk = null; else if (k === 'talk') { if (v === 'shop') { GP.talk = null; deckTab = 'shop'; renderDeck(); } else dkSend('gameTalk', { how: v }); }
+  else if (k === 'bye') GP.talk = null; else if (k === 'talk') { if (v === 'shop') { GP.talk = null; GP.win = 'shop'; } else dkSend('gameTalk', { how: v }); }
   gameUI(); if (GP.view === 'make') gameDoll();
 }
 async function gameDoll() { // the crawler turning in front of you while you make them: the same body the board uses, on a small stage of its own
@@ -32133,8 +32381,108 @@ async function gameDoll() { // the crawler turning in front of you while you mak
       if (D.o) { const o = { body: D.o, face: Math.PI / 2, bodyName: D.name }; v25BodyPose(o, { x: 0, y: 0, z: 0 }, 0.016); D.o.m.rotation.y = Math.sin(now / 1600) * 0.7; D.o.m.position.set(0, 0, 0); const H = V25_FIG_H; cam.position.set(0, H * 0.62, H * 2.6); cam.lookAt(0, H * 0.5, 0); r.render(sc, cam); } }); }
 }
 if (GAME === 'play') setTimeout(gameUI, 0);
+/* ---------- v.0578 (GM: "display the odds to hit or crit … a buff"; "leveling a tree … branch out in 6-8 directions from the middle"): 🎮 what you see and press while playing ----------
+   • The bar at the bottom: Health, Mana, your attacks (1, 2, 3…), your spare Actions, End turn (Space). An attack that's picked stays picked; clicking a Mob uses it. Things you do to yourself happen at once.
+   • Pointing at a Mob shows the real odds (gOdds, the very numbers the game master rolls against). Its Health in numbers only once you've beaten one of its kind, or with the Lore Skill.
+   • The floor lights up where you can walk: blue is free, green costs the spare Action.
+   • Bag (B), Skills (K), Sneak (C); the shop; and the upgrade tree between runs. */
+Object.assign(GP, { arm: 'strike', win: '', hov: null, node: '', treeCls: '', newsSeen: null, moveK: '' });
+function gameNote(msg, k = 'no') { const box = $('#gameNews'); if (!box) return; const d = document.createElement('div'); d.className = k; d.textContent = msg; box.appendChild(d); while (box.children.length > 5) box.firstChild.remove(); setTimeout(() => d.classList.add('off'), 4200); setTimeout(() => d.remove(), 4700); }
+const gameDefault = S => S.abs.includes('clod') && S.cls === 'wizard' ? 'clod' : 'strike';
+const gameBar = S => [...S.abs.filter(a => GAME_AB[a].use === 'atk'), ...S.abs.filter(a => GAME_AB[a].use === 'spare' && (a !== 'taunt' || gameCrew().length > 1)), 'potion', ...(S.manaMax ? ['mpotion'] : []), 'guard'];
+const gameAbName = (S, id) => id === 'strike' ? S.weapon : GAME_AB[id].name;
+function gamePress(id) { // a button on the bar, or its number
+  const me = dkMe(); if (!me || !me.g) return; const A = GAME_AB[id], m = GP.hov && tok(GP.hov); if (A.self) { const no = gWhy(me, id); return no ? gameNote(no) : dkSend('gameDo', { a: 'use', ab: id }); }
+  const no = gWhy(me, id, m || { kind: 'mob' }); if (!m && /turn|Action|Mana|shield|know/.test(no) && gFight()) return gameNote(no); if (m && !no) { dkSend('gameDo', { a: 'use', ab: id, target: m.id }); return; } GP.arm = id; const L = gameTargets(id); if (gFight() && L.length === 1 && !gWhy(me, id, tok(L[0]))) { dkSend('gameDo', { a: 'use', ab: id, target: L[0] }); GP.arm = gameDefault(gStatsOf(me)); } else if (gFight() && !L.length) gameNote('Nothing is in reach of that. Move closer.'); gameUI();
+}
+function gameTargets(id = GP.arm) { const me = dkMe(); if (!me || !me.g || (gFight() && !gameMyTurn()) || (!gFight() && GAME_AB[id].use !== 'atk')) return []; return state.tokens.filter(m => m.kind === 'mob' && !m.dead && !gWhy(me, id, m)).map(m => m.id); }
+function gameStrike(id) { // a Mob was clicked: the picked attack, or whatever else reaches
+  const me = dkMe(), m = tok(id); if (!me || !m || (gFight() && !gameMyTurn())) return; const S = gStatsOf(me); let ab = GP.arm; const no = gWhy(me, ab, m); if (no) { const alt = S.abs.find(a => GAME_AB[a].use === GAME_AB[ab].use && !GAME_AB[a].self && !gWhy(me, a, m)); if (!alt) return gameNote(no === 'Out of reach.' ? `${m.name} is out of reach. Move closer first.` : no); ab = alt; }
+  dkSend('gameDo', { a: 'use', ab, target: id }); if (ab !== 'strike' && ab !== 'clod') GP.arm = gameDefault(S);
+}
+function gameKey(k, e) { // the keyboard while playing; true if it was one of these
+  if (!gameLive() || GP.view !== 'play' || state.game.status !== 'play' || e.repeat) return false; const me = dkMe(); if (!me.g) return false; const S = gStatsOf(me);
+  if (/^[1-9]$/.test(k)) { const id = gameBar(S)[+k - 1]; if (id) { e.preventDefault(); gamePress(id); } return true; } if (k === ' ') { e.preventDefault(); if (gameMyTurn()) dkSend('gameDo', { a: 'end' }); return true; }
+  if (k === 'b' || k === 'k') { GP.win = GP.win === (k === 'b' ? 'bag' : 'skills') ? '' : k === 'b' ? 'bag' : 'skills'; gameUI(); return true; } if (k === 'c') { if (!gFight()) dkSend('gameDo', { a: 'sneak' }); return true; } return false;
+}
+function gameHudAct(k, v, req) { // buttons of this file; true if it was one of them
+  if (k === 'ab') gamePress(v); else if (k === 'end') dkSend('gameDo', { a: 'end' }); else if (k === 'sneak') dkSend('gameDo', { a: 'sneak' }); else if (k === 'win') GP.win = GP.win === v ? '' : v; else if (k === 'bag') { const [a, id] = v.split('|'); dkSend('gameBag', { a, id }); }
+  else if (k === 'bugcopy') gameBugCopy(); else if (k === 'shown') GP.shown = (state.game.opened || {}).id; else if (k === 'face') { GP.face = !GP.face; } else if (k === 'tree') { GP.treeCls = Object.hasOwn(GAME_CLASSES, v || '') ? v : GP.treeCls || 'fighter'; GP.view = 'tree'; GP.node = GP.node || 'health'; } else if (k === 'node') GP.node = v; else if (k === 'buy') req('gameNode', { cls: GP.treeCls, k: GP.node }); else if (k === 'unspend') req('gameReset', { cls: GP.treeCls }); else return false; return true;
+}
+/* ----- the bar ----- */
+const gamePct = (a, b) => Math.max(0, Math.min(100, Math.round(100 * a / Math.max(1, b))));
+function gameAbTip(me, S, id) { const A = GAME_AB[id], sk = gSkillOf(S, id), r = sk ? S.rk(sk) : 0, bits = [A.use === 'atk' ? 'Attack' : 'Spare Action']; if (!A.self && id !== 'intimidate') { const O = gOdds(S, id, { dodge: 0, first: 0 }); bits.push(`${O.lo}–${O.hi} damage`); } if (A.mana) bits.push(`${A.mana} Mana`); if (A.cd && gCd(S, id)) bits.push(`every ${gCd(S, id)} turns`); if (sk) bits.push(`Rank ${r}`);
+  const more = id === 'strike' && S.cls === 'rogue' ? `Backstab from hiding: ${Math.round(100 * gAt(Math.max(1, S.rk('Backstab')), [1.75, 2, 2.25, 2.5]))}% damage.` : A.say || 'Your weapon.'; return `<span class="ghTip" role="tooltip"><b>${esc(gameAbName(S, id))}</b><i>${bits.join(' · ')}</i>${esc(id === 'ward' ? `Soaks up ${Math.round(gAt(r, A.soak)) + S.z('soak')} damage.` : id === 'heal' ? `Heals you for ${Math.round(gAt(r, A.heal) * (1 + S.z('healUp') / 100))}.` : more)}</span>`; }
+function gameHud() {
+  const live = gameLive() && state.game.status === 'play' && !GP.talk, me = live && dkMe(), box = $('#gameHud'); if (!box) return; const g = state.game; let h = '', w = '', tr = '';
+  if (me && me.g) { const S = gStatsOf(me), F = gFight(), f = me.g.f || {}, mine = gameMyTurn(), abs = gameBar(S); if (!abs.includes(GP.arm) || GP.armRun !== g.run) { GP.arm = gameDefault(S); GP.armRun = g.run; } const chips = [me.sneak || f.hid ? '🌑 Hidden' : '', num(f.guard) ? (S.shield ? `🙅 +${f.guard}% Block` : `🙅 +${f.guard}% Dodge`) : '', num(f.soak) ? `🔷 Shield ${f.soak}` : '', num(me.g.favor) ? `★ AI Favor${me.g.favor > 1 ? ' ×' + me.g.favor : ''}` : '', F && F.play ? '📣 +10%' : ''].filter(Boolean);
+    h = `<div class="ghMe"><div class="ghName"><b>${esc(me.name)}</b><span>${GAME_CLASSES[me.g.cls].name} · Level ${num(me.g.level, 1)}</span></div><div class="ghBar hp ${me.hb <= S.hpMax * .3 ? 'low' : ''}" role="img" aria-label="Health ${me.hb} of ${S.hpMax}"><i style="transform:scaleX(${gamePct(me.hb, S.hpMax) / 100})"></i><b>${me.hb} / ${S.hpMax}</b></div>${S.manaMax ? `<div class="ghBar mp" role="img" aria-label="Mana ${num(me.g.mp)} of ${S.manaMax}"><i style="transform:scaleX(${gamePct(num(me.g.mp), S.manaMax) / 100})"></i><b>${num(me.g.mp)} / ${S.manaMax}</b></div>` : ''}<div class="ghChips">${chips.map(c => `<span ${/Favor/.test(c) ? 'title="Your next miss becomes a hit"' : ''}>${c}</span>`).join('')}</div></div>
+      <div class="ghAbs"><div class="ghLabs"><span class="${mine && f.atk ? 'on' : ''}">Attack${mine ? f.atk ? '' : ' used' : ''}</span><span class="${mine && f.spare ? 'on' : ''}">Spare Action${mine ? f.spare ? '' : ' used' : ''}</span>${mine ? `<span class="${f.step >= 5 ? 'on' : ''}">${num(f.step)} ft of steps</span>` : ''}</div><div class="ghRow">${abs.map((id, n) => { const A = GAME_AB[id], cd = num((f.cd || {})[id]), qty = /potion$/.test(id) ? num((gPotion(me, id) || {}).qty) : null, off = A.self ? !!gWhy(me, id) : F ? !mine || cd > 0 || !num(f[A.use === 'atk' ? 'atk' : 'spare']) || num(A.mana) > num(me.g.mp) : A.use !== 'atk';
+        return `${n && A.use === 'spare' && GAME_AB[abs[n - 1]].use === 'atk' ? '<s></s>' : ''}<button data-game="ab" data-v="${id}" class="${GP.arm === id && !A.self ? 'arm on' : ''} ${off ? 'off' : ''}" aria-label="${esc(gameAbName(S, id))}${cd ? `, ready in ${cd} turns` : ''}"><kbd>${n + 1}</kbd><em>${id === 'strike' ? GAME_CLASSES[me.g.cls].icon : A.icon}</em><small>${esc(gameAbName(S, id))}</small>${cd ? `<u>${cd}</u>` : ''}${qty !== null ? `<q>${qty}</q>` : A.mana ? `<q class="m">${A.mana}</q>` : ''}${gameAbTip(me, S, id)}</button>`; }).join('')}</div></div>
+      <div class="ghEnd">${F ? `<button class="end ${mine && !f.atk ? 'pri' : ''}" data-game="end" ${mine ? '' : 'disabled'}>End turn<kbd>Space</kbd></button>` : `<button data-game="sneak" class="${me.sneak ? 'on' : ''}">${me.sneak ? 'Stop sneaking' : 'Sneak'}<kbd>C</kbd></button>`}<button data-game="win" data-v="bag" class="${GP.win === 'bag' ? 'on' : ''}">Bag${me.inventory.some(i => i.gbox) ? ' 🎁' : ''}<kbd>B</kbd></button><button data-game="win" data-v="skills" class="${GP.win === 'skills' ? 'on' : ''}">Skills<kbd>K</kbd></button></div>`;
+    tr = `<span title="Every 10 viewers are 1 Favorite when the run ends">👁️ <b>${num(g.views).toLocaleString()}</b> watching</span><span>🪙 <b>${num(me.gold)}</b></span><button data-game="win" data-v="bug" title="Something wrong? Write it down" aria-label="Report a bug">🐞</button>`; const o = g.opened; if (GP.shown === undefined) GP.shown = o ? o.id : ''; 
+    w = o && o.id !== GP.shown ? `<div class="gwBox"><h2 style="color:${GAME_TIERS[o.tier].c}">${esc(o.name)}</h2><p>🪙 ${o.gold} gold</p>${o.items.map(i => `<div class="gwItem"><b style="color:${GAME_TIERS[i.tier].c}">${esc(i.name)}</b><span>${esc(i.text || '')}</span></div>`).join('')}<div class="gmGo"><button class="big pri" data-game="shown">Take it all</button></div></div>` : GP.win === 'bag' ? gameBagHTML(me, S) : GP.win === 'skills' ? gameSkillsHTML(me, S) : GP.win === 'shop' ? gameShopHTML(me, S) : GP.win === 'bug' ? gameBugHTML : ''; }
+  if (GP.hudH !== h) { GP.hudH = h; patchHTML(box, h); box.hidden = !h; } if (GP.trH !== tr) { GP.trH = tr; patchHTML($('#gameRight'), tr); } if (GP.winH !== w) { GP.winH = w; patchHTML($('#gameWin'), w); $('#gameWin').hidden = !w; document.body.classList.toggle('gameWinOn', !!w); }
+  if (g && GAME === 'play') { const N = g.news || []; if (!GP.newsSeen) GP.newsSeen = new Set(N.map(q => q.id)); for (const q of N) if (!GP.newsSeen.has(q.id)) { GP.newsSeen.add(q.id); if (live) gameNote(q.text, q.k); } } gameTip();
+}
+const gameItemHTML = (i, btn, extra = '') => `<div class="gwItem"><b style="color:${i.gm ? GAME_TIERS[num(i.tier)].c : i.gbox ? GAME_TIERS[i.gbox.tier].c : '#e9e4d8'}">${esc(i.name)}${num(i.qty, 1) > 1 ? ' ×' + i.qty : ''}</b><span>${i.gm ? [i.wt && GAME_LOOK[i.wt] ? i.wt[0].toUpperCase() + i.wt.slice(1) : '', gGearText(i) || 'No bonus'].filter(Boolean).join(' · ') : i.gbox ? 'Opens in a saferoom' : esc(i.notes || '')}${extra}</span>${btn}</div>`;
+/* The table's 🐞 sends to the GM's screen; in the game that's the hidden game master, so reports ended up where nobody looks. This one copies the report, with what was going on, for the player to pass on. */
+const gameShut = `<button class="gwX" data-game="win" data-v="" aria-label="Close">✕</button>`;
+const gameBugHTML = `<div class="gwBox">${gameShut}<h2>🐞 Something wrong?</h2><p>Say what happened. This copies it, with where you are in the game, so you can send it to whoever shared the game with you.</p><textarea id="gameBug" rows="4" aria-label="What went wrong" placeholder="The rat hit me through a wall"></textarea><div class="gmGo"><button class="big pri" data-game="bugcopy">Copy the report</button></div></div>`;
+async function gameBugCopy() { const t = $('#gameBug'), me = dkMe(), g = state.game || {}, v = ((t && t.value) || '').trim(); if (!v) return gameNote('Type a few words first.'); const S = me && gStatsOf(me), r = `🐞 Dungeon Diver Extreme ${APP_VERSION}\n${v}\n(${me ? `${GAME_CLASSES[me.g.cls].name}, Level ${num(me.g.level, 1)}, ${me.hb}/${S.hpMax} Health, ${gPoints(me.g.tree)} points` : ''} · ${g.name || ''}, lap ${num(g.lap) + 1}, map ${(state.map.gen || {}).seed || ''}${gFight() ? `, fight round ${gFight().n}` : ''})`;
+  let ok = false; try { await navigator.clipboard.writeText(r); ok = true; } catch (e) { t.value = r; t.select(); try { ok = document.execCommand('copy'); } catch (x) {} } if (ok) { GP.win = ''; gameNote('🐞 Copied. Paste it in a message.', 'up'); gameUI(); } else gameNote('Select the text and copy it.'); }
+function gameBagHTML(me, S) {
+  const e = me.equip, on = new Set(equippedIds(me)), F = gFight(), safe = state.game.kind === 'safe', slot = (k, n) => { const i = e[k] && e[k] !== '2H' && itemOf(me, e[k]); return `<div class="gwSlot"><em>${n}</em>${i ? gameItemHTML(i, i.skill || F ? '' : `<button data-game="bag" data-v="off|${i.id}">Take off</button>`) : `<div class="gwItem none"><span>${e[k] === '2H' ? 'Both hands on your weapon' : 'Nothing'}</span></div>`}</div>`; }, C = GAME_CLASSES[me.g.cls];
+  const bag = me.inventory.filter(i => !on.has(i.id)).sort((a, b) => (b.gbox ? 1 : 0) - (a.gbox ? 1 : 0) || num(b.tier) - num(a.tier)), can = i => !(i.skill && i.skill !== C.weapon) && !(i.shield && !C.shield);
+  return `<div class="gwPage">${gameShut}<h2>Bag</h2><p class="gmNums"><span>❤️ <b>${S.hpMax}</b></span>${S.manaMax ? `<span>💧 <b>${S.manaMax}</b></span>` : ''}<span>💨 <b>${S.dodgeP}%</b> Dodge</span>${S.shield ? `<span>🛡️ <b>${S.blockP}%</b> Block (stops ${Math.round(S.blockOff * 100)}%)</span>` : ''}<span>🔩 <b>${S.less}%</b> less damage</span><span>🎯 <b>${S.critAll}%</b> crit</span><span>🌑 <b>${S.stealthP}</b> Stealth</span></p><div class="gwCols"><section><h3>Wearing</h3>${slot('handR', 'Weapon')}${slot('handL', 'Off hand')}${[['head', 'Head'], ['torso', 'Chest'], ['arms', 'Arms'], ['gloves', 'Hands'], ['legs', 'Legs'], ['feet', 'Feet']].map(q => slot(...q)).join('')}</section>
+    <section><h3>Carrying</h3>${bag.map(i => gameItemHTML(i, i.gbox ? `<button data-game="bag" data-v="open|${i.id}" ${safe ? 'class="big pri"' : 'disabled'}>Open</button>` : i.gm ? `${can(i) ? `<button data-game="bag" data-v="wear|${i.id}" ${F ? 'disabled' : ''}>${i.skill || i.shield ? 'Use' : 'Wear'}</button>` : ''}` : '')).join('') || '<p>Nothing yet. Win a fight.</p>'}</section></div></div>`;
+}
+function gameShopHTML(me, S) { const on = new Set(equippedIds(me)); return `<div class="gwPage">${gameShut}<h2>Pinch’s Odds &amp; Ends</h2><p>You have 🪙 <b>${num(me.gold)}</b> gold.</p><div class="gwCols"><section><h3>For sale</h3>${(state.game.shop || []).map(s => { const c = gameCost(me, s.price); return gameItemHTML(s.item, `<button data-game="bag" data-v="buy|${s.id}" ${num(me.gold) >= c ? 'class="big pri"' : 'disabled'}>🪙 ${c}</button>`, s.qty > 1 ? ` · ${s.qty} left` : ''); }).join('') || '<p>Sold out.</p>'}</section><section><h3>Sell yours</h3>${me.inventory.filter(i => i.gm && !on.has(i.id)).map(i => gameItemHTML(i, `<button data-game="bag" data-v="sell|${i.id}">🪙 ${gameWorth(i)}</button>`)).join('') || '<p>Nothing to sell. What you wear stays yours.</p>'}</section></div></div>`; }
+function gameSkillsHTML(me, S) { return `<div class="gwPage slim">${gameShut}<h2>Skills</h2><p>They climb by being used, up to Rank 15, and start over each run. Every Rank is +2% Accuracy, Dodge or Block.</p>${Object.entries(me.g.sk).filter(([k]) => k !== 'Taunt' || gameCrew().length > 1).map(([k, q]) => `<div class="gwSk"><b>${esc(k)}</b><span>Rank ${Math.min(15, q.r)}${S.z('rank') ? ` +${S.z('rank')}` : ''}</span><i><u style="transform:scaleX(${q.r >= 15 ? 1 : Math.min(1, num(q.x) / gXpNeed(q.r))})"></u></i></div>`).join('')}</div>`; }
+/* ----- on the board: odds beside the pointer, Health over each Mob, where you can walk ----- */
+function gameTip() {
+  const el = $('#gameTip'); if (!el) return; const m = GP.hov && tok(GP.hov), me = dkMe(); if (!m || m.kind !== 'mob' || m.dead || !me || !me.g || !gameLive()) { el.hidden = true; return; } const S = gStatsOf(me), D = gDef(m), g = state.game, F = gFight(), knows = !!(g.known || {})[m.name] || S.rk('Lore') > 0, X = gFx(m); let ab = GP.arm; const no = F && !gameMyTurn() ? '' : gWhy(me, ab, m), out = [`<b>${esc(m.name)}</b>`];
+  if (ab === 'intimidate') out.push(`<strong>${gScareOdds(S, D)}%</strong> to scare it`); else { const O = gOdds(S, ab, gCtx(me, m)); out.push(`<em>${esc(O.name)}</em><span><strong>${O.hit}%</strong> to hit</span><span>${O.lo}–${O.hi} damage</span><span>${O.crit}% crit</span>`); } if (no) out.push(`<i>${esc(no)}</i>`);
+  if (F && gCtx(me, m).high) out.push('<small>High ground: +10%</small>'); out.push(`<small>${knows ? `${Math.ceil(D.hp * m.hb / 100)} / ${D.hp} Health · hits for ${D.atk[0][1]}–${D.atk[0][2]}` : 'You haven’t fought one of these yet'}</small>`); const st = [X.stag ? 'off balance' : '', X.pin ? 'pinned' : '', X.fear ? 'scared' : '', X.bleed ? 'bleeding' : ''].filter(Boolean); if (st.length) out.push(`<small>${st.join(' · ')}</small>`); const h = out.join(''); if (GP.tipH !== h) { GP.tipH = h; el.innerHTML = h; } el.hidden = false;
+  const x = Math.min(innerWidth - 230, num(GP.mx) + 18), y = Math.max(8, Math.min(innerHeight - 190, num(GP.my) - 20)); el.style.transform = `translate(${x}px,${y}px)`;
+}
+function gameBars() { // a small Health bar over every Mob in the fight (every frame the board draws)
+  const F = gFight(), box = $('#gameBars'); if (!box || !V25.cam) return; GP.bars = GP.bars || new Map(); const v = GP.v4 || (GP.v4 = new V25.T.Vector3()), W = GP.rw || innerWidth, H = GP.rh || innerHeight, ids = new Set(F ? F.ids : []);
+  for (const [id, b] of GP.bars) if (!ids.has(id) || !tok(id) || shownDead(tok(id))) { b.el.remove(); GP.bars.delete(id); } if (!F) return;
+  for (const id of ids) { const m = tok(id), o = V25.toks.get(id); if (!m || !o || shownDead(m)) continue; let b = GP.bars.get(id); if (!b) { const el = document.createElement('div'); el.className = 'gbar' + (gDef(m).boss ? ' boss' : ''); el.innerHTML = '<i></i><span></span>'; box.appendChild(el); b = { el, k: '' }; GP.bars.set(id, b); }
+    const X = F.fx[id] || {}, k = m.hb + '|' + [X.stag, X.pin, X.fear, X.bleed].join(); if (b.k !== k) { b.k = k; b.el.firstChild.style.transform = `scaleX(${Math.max(0, m.hb) / 100})`; b.el.lastChild.textContent = (X.stag ? '💫' : '') + (X.pin ? '📌' : '') + (X.fear ? '😨' : '') + (X.bleed ? '🩸' : ''); }
+    v.set(o.g.position.x, o.g.position.y + num(o.figH, 1.2) + .25, o.g.position.z).project(V25.cam); const on = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; b.el.style.display = on ? '' : 'none'; if (on) b.el.style.transform = `translate(-50%,-100%) translate(${Math.round((v.x + 1) / 2 * W)}px,${Math.round((1 - v.y) / 2 * H)}px)`; }
+}
+if (GAME === 'play') {
+  { const ui = $('#gameUI'), add = (id, tag = 'div') => { const d = document.createElement(tag); d.id = id; ui.insertBefore(d, $('#gamePage')); return d; }; add('gameBars'); add('gameRight'); add('gameHud').hidden = true; add('gameNews').setAttribute('aria-live', 'polite'); add('gameWin').hidden = true; add('gameTip').hidden = true; }
+  v25AtkBtns = function () { const L = gameLive() ? gameTargets() : []; return new Map(L.map(id => [id, { title: '' }])); }; // who the picked attack can hit: the 3D board rings them in red
+  aimFire = function (id) { gameStrike(id); };
+  dkPick = function (id) { const m = tok(id); if (m && m.kind === 'mob') gameStrike(id); };
+  v25DoorEl = function () { return null; }; v25DoorClick = function (w) { if (!gameFree() || !w || w[4] !== 'door') return false; const me = dkMe(), mx = (num(w[0]) + num(w[2])) / 2 - .5, my = (num(w[1]) + num(w[3])) / 2 - .5; GP.door = w.slice(0, 4); GP.use = ''; if (Math.hypot(mx - me.x, my - me.y) < 1.3) { GP.path = []; dkSend('deckDoor', { door: GP.door, how: 'open' }); GP.door = null; return true; }
+    let best = null; for (let y = Math.floor(my - .6); y <= Math.ceil(my + .6); y++) for (let x = Math.floor(mx - .6); x <= Math.ceil(mx + .6); x++) { const p = findPath(me, { x: me.x, y: me.y }, { x, y }); if (p && p.path && Math.hypot(mx - x, my - y) < 1.3 && (!best || p.cost < best.cost)) best = p; } if (!best) { GP.door = null; gameNote('No way there from here.'); } else GP.path = best.path.slice(1); return true; };
+  v25MoveArea = function () { // the squares you can walk to this turn
+    const me = dkMe(), F = gFight(), f = me && me.g && me.g.f, on = gameMyTurn() && (f.step >= 5 || f.spare), cols = num(state.map.cols), rows = num(state.map.rows), key = on ? [F.id, F.n, me.x, me.y, f.step, f.spare, gFoes().map(m => m.x + ',' + m.y).join()].join('|') : ''; if (key === GP.moveK) return; GP.moveK = key; V25.dirty = true; if (!on) { if (V25P.moveMesh) V25P.moveMesh.visible = false; return; }
+    const T = V25.T, k = 24, cv = GP.moveCv || (GP.moveCv = document.createElement('canvas')), fresh = cv.width !== cols * k || cv.height !== rows * k; if (fresh) { cv.width = cols * k; cv.height = rows * k; } const q = cv.getContext('2d'); q.clearRect(0, 0, cv.width, cv.height); const R = findPath(me, me, null, f.step + (f.spare ? 30 : 0)), known = new Set(state.fog.explored || []); litCells().forEach(q => known.add(q)); if (state.fog.on) for (const q of [...R.keys()]) if (!known.has(q)) R.delete(q); /* nothing about rooms you haven't seen */ const band = (c) => c > f.step ? 1 : 0;
+    for (const [c, n] of R) { const [x, y] = c.split(',').map(Number); if ((x === me.x && y === me.y) || state.tokens.some(o => !o.dead && o.x === x && o.y === y)) continue; const b = band(n); q.fillStyle = b ? 'rgba(96,214,138,.07)' : 'rgba(90,176,255,.2)'; q.fillRect(x * k, y * k, k, k); q.strokeStyle = b ? 'rgba(120,232,160,.85)' : 'rgba(130,200,255,.95)'; q.lineWidth = 2; for (const [dx, dy, a, d, e, g] of [[0, -1, 0, 0, 1, 0], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1], [1, 0, 1, 0, 1, 1]]) { const o = R.get((x + dx) + ',' + (y + dy)); if (o != null && band(o) <= b) continue; q.beginPath(); q.moveTo((x + a) * k, (y + d) * k); q.lineTo((x + e) * k, (y + g) * k); q.stroke(); } }
+    if (fresh || !V25P.moveMesh) { if (V25P.moveMesh) { V25.scene.remove(V25P.moveMesh); V25P.moveMesh.geometry.dispose(); } const tex = new T.CanvasTexture(cv); tex.colorSpace = T.SRGBColorSpace; V25P.moveTex = tex; V25P.moveMesh = new T.Mesh(new T.PlaneGeometry(cols, rows).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false })); V25P.moveMesh.position.set(cols / 2, 0.014, rows / 2); V25P.moveMesh.renderOrder = 1; V25.scene.add(V25P.moveMesh); } else V25P.moveTex.needsUpdate = true; V25P.moveMesh.visible = true; };
+  document.addEventListener('pointermove', e => { GP.mx = e.clientX; GP.my = e.clientY; if (GP.pq) return; GP.pq = requestAnimationFrame(() => { GP.pq = 0; let id = null; if (gameLive() && V25.on && V25.r && e.target === V25.r.domElement && !e.buttons) { const p = v25PickAt(e); id = p.id || null; } GP.hov = id && (tok(id) || {}).kind === 'mob' ? id : null; gameTip(); }); }, true); // caught on the way down: the 3D view stops its mouse events from going any further
+  const size = () => { GP.rw = innerWidth; GP.rh = innerHeight; }; size(); window.addEventListener('resize', size);
+}
+/* ----- the tree ----- */
+const GAME_SPOTS = (() => { const P = { health: [0, 0] }, at = (r, a) => [Math.round(r * Math.sin(a * Math.PI / 180)), Math.round(-r * Math.cos(a * Math.PI / 180))]; GAME_BRANCH.forEach(([b], i) => { const A = i * 45, R = { root: [92, 0], a: [160, -13], b: [160, 13], c: [230, -13], d: [230, 13], e: [292, -13], f: [308, 6] }; for (const k in R) P[b + '.' + k] = at(R[k][0], A + R[k][1]); }); ['link.jugger', 'link.medic', 'link.sponsor', 'link.sniper'].forEach((k, i) => { P[k] = at(262, i * 90 + 22.5); }); return P; })();
+function gameTreeHTML() {
+  const m = gameMeta(), cls = GP.treeCls, c = m.cls[cls], T = c.tree, have = c.fav + m.pool, N = GAME_NODES, col = k => N[k].b ? GAME_BRANCH.find(q => q[0] === N[k].b)[3] : k === 'health' ? '#ff7a6b' : '#f3d9a0', P = GAME_SPOTS;
+  const lines = Object.keys(N).flatMap(k => (N[k].any || (N[k].need.length ? N[k].need : k === 'health' ? [] : ['health'])).map(q => `<line x1="${P[q][0]}" y1="${P[q][1]}" x2="${P[k][0]}" y2="${P[k][1]}" class="${gLv(T, k) ? 'got' : gOpen(T, k) && (q === 'health' || gFull(T, q)) ? 'open' : ''}" ${N[k].any ? 'stroke-dasharray="5 5"' : ''} style="--c:${col(k)}"/>`)).join('');
+  const nodes = Object.keys(N).map(k => { const l = gLv(T, k), X = gNodeText(cls, k), home = N[k].k === 'f' && (GAME_CLASSES[cls].home || []).includes(N[k].b), r = k === 'health' ? 30 : N[k].k === 'f' ? 21 : N[k].k === 'root' ? 21 : N[k].k === 'e' ? 18 : 16, ic = k === 'health' ? '❤️' : N[k].k === 'root' ? GAME_BRANCH.find(q => q[0] === N[k].b)[2] : N[k].k === 'f' ? '★' : `${l}/${N[k].max}`; return `<g data-game="node" data-v="${k}" role="button" tabindex="0" aria-label="${esc(X.n)}, ${l} of ${N[k].max}" class="gtN ${l ? 'has' : ''} ${gFull(T, k) ? 'full' : ''} ${gOpen(T, k) ? 'open' : ''} ${GP.node === k ? 'sel' : ''} ${home ? 'home' : ''}" style="--c:${col(k)}" transform="translate(${P[k][0]} ${P[k][1]})"><circle r="${Math.max(22, r + 4)}" class="hit"/><circle r="${r}"/><text dy=".36em">${ic}</text></g>`; }).join('');
+  const names = GAME_BRANCH.map(([, n, , co], i) => { const a = i * 45, x = Math.round(352 * Math.sin(a * Math.PI / 180)), y = Math.round(-346 * Math.cos(a * Math.PI / 180)); return `<text x="${x}" y="${y}" class="gtB" style="fill:${co}">${n}</text>`; }).join(''), k = N[GP.node] ? GP.node : 'health', X = gNodeText(cls, k), l = gLv(T, k), full = gFull(T, k), open = gOpen(T, k), price = full ? 0 : gNodePrice(T, k), need = (N[k].any || N[k].need).filter(q => !gFull(T, q)).map(q => gNodeText(cls, q).n);
+  return `<div class="gmTree"><div class="gtHead"><h2>Upgrades</h2><div class="gtCls">${Object.entries(GAME_CLASSES).map(([q, C]) => `<button data-game="tree" data-v="${q}" class="${q === cls ? 'on' : ''}">${C.icon} ${C.name}</button>`).join('')}</div></div><svg viewBox="-400 -372 800 744" aria-label="${GAME_CLASSES[cls].name} upgrade tree">${lines}${nodes}${names}</svg>
+    <aside><p class="gtFav">⭐ <b>${c.fav}</b> Favorites${m.pool ? `<br><small>+ ${m.pool} from before, for any class</small>` : ''}</p><p><small>${gPoints(T)} points spent · ${c.runs} run${c.runs === 1 ? '' : 's'}${c.boss ? ` · ${c.boss} Boss kill${c.boss === 1 ? '' : 's'}` : ''}</small></p>
+      <div class="gtNode" style="--c:${col(k)}"><h3>${esc(X.n)}</h3><em>${l} / ${N[k].max}${N[k].two ? ' · counts as two points' : ''}</em><p>${esc(X.d)}.</p>${full ? '<p>Done.</p>' : !open ? `<p class="no">First finish ${N[k].any ? 'one of ' : ''}${need.map(esc).join(N[k].any ? ' or ' : ' and ')}.</p>` : `<button class="big pri" data-game="buy" ${have >= price && GP.ready ? '' : 'disabled'}>⭐ ${price}</button>${have < price ? `<p class="no">${price - have} short.</p>` : ''}`}</div>
+      <p><small>Each point makes the next one dearer. Every class has its own tree, and 1 Favorite is 10 viewers.</small></p>${gPoints(T) ? `<button data-game="unspend">↺ Take it all back (⭐ ${gSpent(T)})</button>` : ''}<div class="gmGo"><button data-game="title">Back</button><button class="big pri" data-game="make">New run</button></div></aside></div>`;
+}
+if (GAME === 'play') document.addEventListener('keydown', e => { const n = e.target.closest && e.target.closest('.gtN'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); gameAct('node', n.dataset.v); } });
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0577';
+const APP_VERSION = 'v.0578';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

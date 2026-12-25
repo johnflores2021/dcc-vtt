@@ -97,18 +97,6 @@ scenario('Maps', 'Mobs from a neighborhood fill the rooms', 'From the First Floo
   T.check('generating again swaps them (same seed, same places), and the hand-placed Mob stays', state.tokens.filter(t => t.genMob).map(t => t.x + ',' + t.y).join(' ') === first && state.tokens.includes(mine) && kept.includes(mine));
   mutate(() => { genPopulate(L, { ...o, mobs: 0 }, [mine]); }); T.check('switched off: no made Mobs', !state.tokens.some(t => t.genMob));
 });
-/* ---------- v.0572, v.0576 (GM, the game only): groups follow the party and how hard the Mob is ---------- */
-scenario('Maps', 'Dungeon Diver Extreme: groups follow the party', 'In the game, Testy alone meets one Mob a room before the first saferoom, or a pair of Pack Rats, since they are so weak. The hardest Mobs wait until after it, and never come with a friend for a lone crawler. With three friends along, groups grow.', async T => {
-  const o = { ...Object.fromEntries(GEN_SLIDERS.map(x => [x[0], x[5]])), seed: 'solo', theme: 'stone', layout: 'dungeon', safe: false, stairs: true, mobZone: GAME_ZONE }, L = genLayout(o), r0 = L.rooms[0];
-  T.board({ cols: L.cols, rows: L.rows }); T.crawler({ name: 'Testy', x: r0.x + 1, y: r0.y + 1 }); mutate(() => { state.walls = genWalls(L); });
-  const run = (n, first) => { const out = {}; for (let k = 0; k < 40; k++) { mutate(() => genPopulate({ ...L, seed: 'try' + k }, { ...o, threat: gameThreat(n, first), ...(first ? { only: GAME_EASY } : {}) }, []));
-    for (const r of L.rooms) { const g = state.tokens.filter(t => t.genMob && t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h); if (g.length) (out[g[0].name] = out[g[0].name] || new Set()).add(g.length); } } T.show(); return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].sort().join('/')])); };
-  const a = run(1, true), say = q => JSON.stringify(q);
-  T.check('alone, before the first saferoom: only Gators, Scat Thugs and Pack Rats', Object.keys(a).sort().join() === GAME_EASY.slice().sort().join(), say(a));
-  T.check('Pack Rats in pairs, the others one at a time', a['Pack Rat'] === '2' && a['Scat Thug'] === '1' && a['Gobblin’ Gators'] === '1', say(a)); await T.wait(600);
-  const b = run(1, false); T.check('after it: a Scat Thug or Gator may bring a friend, the hard ones never do', b['Scat Thug'] === '1/2' && ['Rayzer', 'Trash Princess', 'Riff Roughers'].every(k => b[k] === '1'), say(b)); await T.wait(600);
-  const c = run(4, false); T.check('a party of four: four or five Scat Thugs, two of the hard ones', /4/.test(c['Scat Thug']) && c['Riff Roughers'] === '2' && c['Rayzer'] === '2', say(c));
-});
 /* ---------- v.0448 (GM request): a blank canvas clears the Mobs too ---------- */
 scenario('Maps', 'Blank canvas clears the Mobs too', 'The GM wipes the battle map with 🗑️ Blank canvas: walls, lights and the Goblins go; Testy stays.', async T => {
   T.board({ cols: 16, rows: 10, walls: ONE_DOOR(8, 4) }); const c = T.crawler({ name: 'Testy', x: 2, y: 5 }), g1 = T.mob({ name: 'Goblin', x: 12, y: 5 }), g2 = T.mob({ name: 'Goblin', x: 13, y: 6 }); T.show();
