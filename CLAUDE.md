@@ -788,6 +788,8 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
 - **Party size changes the Mobs, not the Health (v.0572, GM):** every crawler has 10 Health Bar slots however many play. A solo player should mostly meet one Mob, now and then two.
 - **Mob difficulty (v.0576, GM: "pack rats could appear in pairs since they are really weak"):** rooms are filled by points, 2 per crawler (`GAME_HARD`, `gameThreat`): Pack Rat 1, Scat Thug and Gator 2, Rayzer and
   Trash Princess 3, Riff Rougher 4. After the first saferoom a fifth of the rooms get one more, never of a 3 or 4. At least one, at most six. A new Mob needs a number there (Claude's numbers, from simulated fights).
+- **Never hopeless (v.0577, GM: "dieing is ok since its a roguelite just cant be hopeles forever"):** a new crawler may well die, but upgrades must clearly raise the odds. The Boss has 4 + 2 Health Bar slots per crawler, up to his own 11
+  (`gameBossSlots`); Fame pays 10 a Mob, 40 an area, 200 a Boss. Check any balance change against a new crawler alone.
 - **Gentle start (v.0575, GM):** before the first saferoom only Gobblin' Gators, Scat Thugs and Pack Rats (`GAME_EASY`); Trash Princesses, Riff Roughers and Rayzers wait until after it.
 - **Fame upgrades (v.0572, GM):** all cost the same, 50 × upgrades owned + 50, so each one raises the price of all. Balance every upgrade around +1 Health Bar slot;
   one worth more costs double (v.0573, GM: Welcome gift; Claude added Armored) and counts as two bought (v.0574, GM), so buying order never changes the total.
