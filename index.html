@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0582</title>
+<title>DCC VTT — Combat Core v.0583</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -32021,7 +32021,7 @@ const gCrowd = hype => Math.pow(Math.max(0, hype), 2.2) / 300, gFavs = hype => M
 const GAME_BRANCH = [['melee', 'Melee', '⚔️', '#ffc861'], ['tough', 'Toughness', '🛡️', '#63d3e6'], ['healing', 'Healing', '💚', '#5fe39a'], ['magic', 'Magic', '🔮', '#6fb4ff'], ['charm', 'Charisma', '🎤', '#ffab4d'], ['fortune', 'Fortune', '🍀', '#b48cff'], ['stealth', 'Stealth', '🌑', '#ff86b4'], ['ranged', 'Ranged', '🏹', '#cf8dff']];
 const GAME_NODES = (() => {
   const N = { health: { n: 'Tougher', max: 5, d: '+10 Health', g: { hp: 10 }, need: [] } }, add = (b, L) => ['root', 'a', 'b', 'c', 'd', 'e', 'f'].forEach((k, i) => { const [n, max, d, g, x = {}] = L[i]; N[b + '.' + k] = { b, k, n, max, d, g, need: k === 'root' ? [] : k === 'a' || k === 'b' ? [b + '.root'] : k === 'c' ? [b + '.a'] : k === 'd' ? [b + '.b'] : k === 'e' ? [b + '.c'] : [b + '.c', b + '.d'], two: k === 'e' || k === 'f', ...x }; });
-  add('melee', [['Sword Arm', 3, '+3% Accuracy with melee weapons', { mAcc: 3 }], ['Heavy Hands', 3, '+5% damage with melee weapons', { mDmg: 5 }], ['Keen Edge', 3, '+2% crit with melee weapons', { mCrit: 2 }], ['Practiced', 2, 'Cleave and Backstab hit 10% harder', { atkAb: 10 }], ['Finish It', 2, '+10% damage to Mobs under half Health', { exec: 10 }], ['Open Wounds', 1, 'Critical Hits with melee weapons bleed for 6 a turn, 3 turns', { bleed: 6 }], ['Flurry', 1, 'Every 3rd attack up close strikes again at half damage', { flurry: 1 }, { sig: { fighter: ['Whirlwind', 'and Cleave is ready 1 turn sooner', { cdCleave: 1 }], rogue: ['Twin Fangs', 'and Backstab hits 20% harder', { atkAb: 20 }] } }]]);
+  add('melee', [['Sword Arm', 3, '+3% Accuracy with melee weapons', { mAcc: 3 }], ['Heavy Hands', 3, '+5% damage with melee weapons', { mDmg: 5 }], ['Keen Edge', 3, '+2% crit with melee weapons', { mCrit: 2 }], ['Practiced', 2, 'Cleave and Backstab hit 10% harder', { atkAb: 10 }], ['Finish It', 2, '+10% damage to Mobs under half Health', { exec: 10 }], ['Open Wounds', 1, 'Critical Hits with melee weapons bleed for 6 a turn, 3 turns', { bleed: 6 }], ['Flurry', 1, 'Every 3rd attack with a melee weapon strikes again at half damage', { flurry: 1 }, { sig: { fighter: ['Whirlwind', 'and Cleave is ready 1 turn sooner', { cdCleave: 1 }], rogue: ['Twin Fangs', 'and Backstab hits 20% harder', { atkAb: 20 }] } }]]);
   add('tough', [['Thick Skin', 3, '2% less damage', { red: 2 }], ['Hard to Kill', 3, '+10 Health', { hp: 10 }], ['Brace', 3, '+3% Block with a shield, +2% Dodge without', { brace: 1 }], ['Grit', 2, '5% less damage while under half Health', { grit: 5 }], ['Set Your Feet', 2, 'Guard gives 5% more', { guard: 5 }], ['Last Stand', 1, 'Once a fight, a killing blow leaves you at 1 Health', { last: 1 }], ['Bulwark', 1, '8% less damage', { red: 8 }, { sig: { fighter: ['Living Wall', 'and Shield Bash is ready 1 turn sooner', { cdBash: 1 }] } }]]);
   add('healing', [['Mending', 3, 'First: 6 Mana and the Heal Spell. Then +2 Mana', { heal: 1 }], ['Field Medicine', 3, 'Potions and Heal give 10% more', { healUp: 10 }], ['Catch Your Breath', 3, '5% more Health back after a fight', { rest: 5 }], ['Regrowth', 2, 'Heal 1 Health every turn', { regen: 1 }], ['Well Stocked', 2, '+1 Healing Potion to start', { potion: 1 }], ['Emergency Dose', 1, 'Once a fight, at 25% Health or less, you drink a potion for free', { dose: 1 }], ['Overflow', 1, 'Healing also gives a shield for 30% of it', { over: 30 }, { sig: { wizard: ['Aegis', 'and the Shield Spell soaks 10 more', { soak: 10 }] } }]]);
   add('magic', [['Spark', 3, 'First: 6 Mana and Dirt Clod. Then +2 Mana', { magic: 1 }], ['Focus', 3, '+4% Spell damage', { spell: 4 }], ['Clear Mind', 3, '+3% Accuracy with Spells', { sAcc: 3 }], ['Flow', 2, 'Mana comes back faster in fights', { flow: .5 }], ['Storm Student', 2, 'First: learn Lightning Bolt (+10% if you know it). Then +10%', { storm: 1 }], ['Echo', 1, 'Every 4th Spell is free', { echo: 1 }], ['Overload', 1, '+12% Spell damage', { spell: 12 }, { sig: { wizard: ['Archmage', 'and Lightning Bolt is ready 1 turn sooner', { cdBolt: 1 }] } }]]);
@@ -32531,7 +32531,7 @@ function gameTreeHTML() {
 }
 if (GAME === 'play') document.addEventListener('keydown', e => { const n = e.target.closest && e.target.closest('.gtN'); if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); gameAct('node', n.dataset.v); } });
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0582';
+const APP_VERSION = 'v.0583';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
