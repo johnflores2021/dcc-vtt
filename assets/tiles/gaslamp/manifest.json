@@ -1,0 +1,5 @@
+{
+ "theme": "gaslamp",
+ "tiles": [{ "kind": "floor", "file": "tex_floor_1.webp" }],
+ "textures": { "floor": ["tex_floor_1.webp"], "walk": ["tex_walk_1.webp"] }
+}

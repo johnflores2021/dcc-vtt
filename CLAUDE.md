@@ -749,7 +749,7 @@ books' bestiaries (`src/data/bestiary.json`). **Home-brew Skills are learnable o
   (2) a full crawl on the generated Explore maze (encounters, traps, saferooms, loot, floor timer); (3) a System AI narrator
   (canned lines; any live-AI narrator must be optional, since no API keys can live in this public repo). Waits until combat
   is locked in and Explore mode is back. Also a testbed for the later real-time DCC game.
-- **Other biomes are shelved (v.0481, GM: focus on the one).** Only the Stone dungeon (first-floor look) is worked on: new map
+- **Other biomes are shelved (v.0481, GM: focus on the one).** Only the Stone dungeon (first-floor look) is worked on (and, in the game, Gaslamp: section 8b): new map
   art and features (2D and 3D) are built for Stone only. Caves, Sewer, Office, Hellfire and Frozen show greyed out as
   "(shelved)" in the generator's Biome list (`GEN_OPEN_BIOMES` in `1564-dungeon-generator.js`); their art and code stay, and
   they borrow Stone's pieces when they come back. Don't spend work on them unless the GM un-shelves one.
@@ -826,6 +826,17 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
   Claude's suggestions, not agreed yet: 8 branches a class, six shared (Toughness, Healing, Magic, Charm, Fortune, Stealth) plus two that fit it; at most 3 tree abilities taken into a run; the Spell comes first with 6 Mana, more Mana after.
   Finesse abilities (GM likes them): Lunge, Riposte, Flurry of Blades.
 - 🐞 in the game copies a report to pass on (v.0578): the table's version sent it to the hidden game master, where nobody would see it.
+- **Gaslamp District (v.0599, GM: use the book's own areas of the Bogbricks "to judge the look"; real 3D props "push to have a good variety … make the space look lived in"):** the first themed quarter, in the game only, so far as a test street from a button on
+  the title (`GAME_TEST`, 1600; pays nothing, leaves the saved run alone). Its art is in `assets/tiles/gaslamp/` (the GM's Gemini sheets), its shapes in `1598-gaslamp-kit.js`, everything else in `1603-gaslamp.js`. Walls, tops and curbs follow `v25Dir()`; Stone's
+  other pictures (doors, chests) are still shared. The sidewalk's curb is looks only. Next, in this order (GM): the whole quarter with bigger rooms (+30-40%) and secret doors, the new talent tree screen, then talents and loadouts a few branches at a time.
+  Later quarters: Still Waters, Vibrant Walls, Cypress Halls (the Boss's jazz hall). Biomes other than Stone and this one stay shelved.
+- **Pretty, never bloated (GM: "always keep a mind on performance"):** still props of an area wear one picture with no vertex colours so they join (`v25JoinProps`, one shape per stretch of map), most props stay under about 1,000 triangles, most lamplight is painted.
+  A new area isn't done until it has run on the GM's laptop; aim for 30 frames a second.
+- **No token bases in the game (v.0599, GM: "is it time to lose the token bases"):** everybody stands on the ground in a thin blue or red ring (`V25_BASES`, 1578). The table keeps its bases.
+- **3D enemies are next in line (GM, Dec 2026: "move on from the 2d sprites for enemies as well"):** don't cut new 2D sheets for the game.
+- **Talent tree, as agreed (GM, Dec 25-26; replaces the older plan above, not built):** every class sees all 11 branches: Two-handed, One-handed, Unarmed, Toughness, Healing, Magic, Battlemage (wands and staves), Charisma, Fortune, Stealth (with daggers), Ranged. The talents are in the GM's
+  Google Sheet "Dungeon Diver Extreme talent tree"; read it again before building, the GM edits it. Diamond = small stats (1-2 points), hexagon = strong passives (2-3), octagon = a new skill, Spell or game changer (1), circle = capstone (1). No numbers on nodes:
+  diamonds and hexagons fill from the bottom; icons are dark until maxed, then white. A crawler takes the weapon attack plus 3 skills or Spells. Unlocks are per class; a class that already has a node's skill gets another one there. Cleric becomes a starter class.
 - Test it with `python tests/run_game.py PART` (section 1, step 4).
 
 ## 9. Desktop app (v.0478, GM: an installed .exe that doesn't need GitHub)

@@ -27,6 +27,7 @@ const V25_H = 1.5; // wall / rock height in squares (v.0501, GM: taller walls; 1
    than the 7.5 ft walls and hide whole rooms from the usual camera. Tokens, items, objects, the move area, the effect
    copy on the floor, aiming squares, clicks and spell effects all stand on the square's height. */
 const V25_LIFT = 0.5; // v.0514 (GM: make cliffs taller): was 0.3; a 15 ft ledge now stands as tall as the walls
+const v25Dir = () => (GEN_THEMES[(state.map.gen || {}).theme] || {}).walls3d || 'stone'; // v.0599: whose wall panels, wall tops and curbs this board wears (only Gaslamp has its own)
 const v25LiftAt = (x, z) => V25.elevOn ? num(V25.elevOn[Math.floor(x) + ',' + Math.floor(z)]) * V25_LIFT : 0;
 function v25LiftTok(px, pz, sz) { // the highest square under a token's base (as elevOf does for the rules)
   if (sz <= 1) { const M = propMap(), h = M && M.get(CK(Math.floor(px), Math.floor(pz))); return (V25.elevOn ? v25LiftAt(px, pz) : 0) + (h > 0 ? h : 0); } if (!V25.elevOn) return 0; // v.0570: standing on a table or a crate
@@ -166,7 +167,7 @@ function v25Floor() {
   if (V25.elevOn) { // v.0513: squares at their heights, and cliff faces (they cast shadows) where the height changes
     const o = { x0, z0, x1: x0 + W, z1: z0 + H, cols, rows, uv: (x, z) => [(x - x0) / W, 1 - (z - z0) / H] };
     const f = new T.Mesh(v25TerrainGeo(o), mat); f.receiveShadow = true; V25.scene.add(f); V25.floor = f;
-    if (!V25.cliffMat) V25.cliffMat = v25Vis(new T.MeshStandardMaterial({ map: v25Tex('assets/tiles/stone/wall3d_stone.webp', [1, 1]), color: '#b9b4ad', roughness: 0.95, metalness: 0 }));
+    const cd = v25Dir(); if (!V25.cliffMat || V25.cliffDir !== cd) { if (V25.cliffMat) V25.cliffMat.dispose(); V25.cliffDir = cd; V25.cliffMat = v25Vis(new T.MeshStandardMaterial({ map: v25Tex(cd === 'stone' ? 'assets/tiles/stone/wall3d_stone.webp' : `assets/tiles/${cd}/tex_walk_1.webp`, [1, 1]), color: cd === 'stone' ? '#b9b4ad' : '#8f8a86', roughness: 0.95, metalness: 0 })); } // v.0599: a street's curb is sidewalk stone
     const c = new T.Mesh(v25TerrainGeo(o, true), V25.cliffMat); c.castShadow = c.receiveShadow = true; V25.scene.add(c); V25.cliffs = c; V25.shadowsDirty = true;
     return;
   }
@@ -221,7 +222,7 @@ function v25TorchFaces() { // v.0548: the wall faces that have a torch on them (
   return [...F].sort().join(';');
 }
 function v25Rock() {
-  const T = V25.T, key = v25WallsKey(true) + '|' + state.map.cols + 'x' + state.map.rows + '|' + v25ReliefOn() + '|' + v25TorchFaces();
+  const T = V25.T, key = v25WallsKey(true) + '|' + state.map.cols + 'x' + state.map.rows + '|' + v25ReliefOn() + '|' + v25Dir() + '|' + v25TorchFaces();
   if (key === V25.rockKey) return; V25.rockKey = key;
   if (V25.rock) { V25.scene.remove(V25.rock); V25.rock.geometry.dispose(); V25.rock = null; }
   if (V25.wallFaces) { V25.scene.remove(V25.wallFaces); V25.wallFaces.traverse(m => { if (m.geometry) m.geometry.dispose(); }); V25.wallFaces = null; }
@@ -229,7 +230,7 @@ function v25Rock() {
   if (!V25.hasRock) return;
   // v.0497: no self-glow any more (it flattened every surface); the hemisphere light keeps the blocks readable in the dark
   // v.0501: the cutaway can lay a block's side bare (next to a cut square), so its sides wear the plain wall panel, bricks at their real size
-  const su = 'assets/tiles/stone/wall3d_stone.webp', st = v25Tex(su, [1, V25_H]);
+  const su = `assets/tiles/${v25Dir()}/wall3d_stone.webp`, st = v25Tex(su, [1, V25_H]);
   const mat = v25Bump(su, [1, V25_H], 1.1)(v25Vis(new T.MeshStandardMaterial({ map: st, color: '#ffffff', roughness: 0.95 }), { cut: 'cell' })); // cut away near the camera (v25WallFaces lays a lid on the cut)
   const geo = new T.BoxGeometry(1, V25_H, 1); geo.translate(0.5, V25_H / 2, 0.5);
   // v.0483: the block's top is left out (an invisible material on the box's top side); the GM's roof tiles go there instead
@@ -297,7 +298,7 @@ function v25WallFaces(cells) {
   for (const [k, P] of Object.entries(parts)) {
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P.p, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(P.u, 2));
     g.setAttribute('normal', new T.Float32BufferAttribute(P.n, 3)); g.setIndex(P.i);
-    const url = k.startsWith('roof:') ? 'assets/tiles/stone/roof3d_' + k.slice(5) + '.webp' : 'assets/tiles/stone/wall3d_' + k + '.webp', t = v25Tex(url);
+    const url = `assets/tiles/${v25Dir()}/` + (k.startsWith('roof:') ? 'roof3d_' + k.slice(5) : 'wall3d_' + k) + '.webp', t = v25Tex(url);
     const m = new T.Mesh(g, v25Bump(url, null, 1.1)(v25Vis(new T.MeshStandardMaterial({ map: t, color: '#ffffff', roughness: 0.95 }), { cut: 'cell' }))); // v.0501: relief + cutaway
     m.receiveShadow = true; grp.add(m); // the rock block behind it already throws the shadow
   }
@@ -305,7 +306,7 @@ function v25WallFaces(cells) {
   // v.0501: the cutaway's lid. Each rock square gets a roof tile that the graphics card drops onto the stub when that square is cut
   // (closing the block, so it reads as solid stone, not a hollow shell showing the floor painted under it) and hides at the wall top
   // otherwise. It takes no shadows: it sits where the full-height rock still throws them
-  const lg = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, V25_H, 0.5), lu = 'assets/tiles/stone/roof3d_stone.webp';
+  const lg = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0.5, V25_H, 0.5), lu = `assets/tiles/${v25Dir()}/roof3d_stone.webp`;
   const lid = new T.InstancedMesh(lg, v25Bump(lu, null, 1.1)(v25Vis(new T.MeshStandardMaterial({ map: v25Tex(lu), color: '#d6d0c8', roughness: 0.95 }), { lid: true })), cells.length), LM = new T.Matrix4();
   cells.forEach(([x, z], i) => { LM.makeTranslation(x, 0, z); lid.setMatrixAt(i, LM); });
   lid.frustumCulled = false; grp.add(lid);
@@ -321,9 +322,9 @@ function v25WallAO(cells, rock, cols, rows) {
   const quad = (a, b, c, d) => { const n = P.length / 3; P.push(...a, ...b, ...c, ...d); U.push(0, 1, 1, 1, 1, 0, 0, 0); I.push(n, n + 1, n + 2, n, n + 2, n + 3); }; // a,b dark edge; c,d faded edge
   for (const [x, z] of cells) [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([nx, nz]) => {
     const ax = x + nx, az = z + nz; if (ax < 0 || az < 0 || ax >= cols || az >= rows || rock.has(ax + ',' + az)) return;
-    const cx = x + 0.5 + nx * 0.506, cz = z + 0.5 + nz * 0.506, rx = nz * 0.5, rz = -nx * 0.5, y = 0.003;
+    const cx = x + 0.5 + nx * 0.506, cz = z + 0.5 + nz * 0.506, rx = nz * 0.5, rz = -nx * 0.5, f0 = v25LiftAt(ax + 0.5, az + 0.5), y = 0.003 + f0; // v.0599: on raised ground (a sidewalk) it lies on top of it
     quad([cx - rx, y, cz - rz], [cx + rx, y, cz + rz], [cx + rx + nx * OUT, y, cz + rz + nz * OUT], [cx - rx + nx * OUT, y, cz - rz + nz * OUT]); // on the floor
-    quad([cx - rx, 0, cz - rz], [cx + rx, 0, cz + rz], [cx + rx, UP, cz + rz], [cx - rx, UP, cz - rz]); // up the wall
+    quad([cx - rx, f0, cz - rz], [cx + rx, f0, cz + rz], [cx + rx, f0 + UP, cz + rz], [cx - rx, f0 + UP, cz - rz]); // up the wall
   });
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I);
   const m = new T.Mesh(g, v25Grad().fadeMat); m.renderOrder = 1; return m;
@@ -358,7 +359,7 @@ function v25Walls() {
   const T = V25.T, key = v25WallsKey(); if (key === V25.wallKey) return; V25.wallKey = key;
   if (V25.walls) { V25.scene.remove(V25.walls); V25.walls.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   const grp = new T.Group(), theme = (state.map.gen && state.map.gen.theme) || 'stone';
-  const wt = v25Tex(`assets/tiles/${theme}/tex_rock_1.webp`, [1, 1]);
+  const wt = v25Tex(`assets/tiles/${theme === 'gaslamp' ? 'stone' : theme}/tex_rock_1.webp`, [1, 1]);
   const wallMat = v25Vis(new T.MeshStandardMaterial({ map: wt, color: '#a39d94', roughness: 1 }), { cut: 'obj', cap: 'back' });
   const doorMats = v25DoorMats();
   for (const w of state.walls || []) {
@@ -394,7 +395,7 @@ function v25DoorMats() {
 // v.0501: with walls taller than a door, the gap over a doorway is closed by a stone lintel (the GM's plain wall panel, its bricks
 // at their real size; roof tile on top), as thick as a short stretch of wall. Look only: the doorway is unchanged.
 function v25Lintel(w, len) {
-  const T = V25.T, h = V25_H - 0.92, th = 0.5, u = 'assets/tiles/stone/wall3d_stone.webp', r = 'assets/tiles/stone/roof3d_stone.webp';
+  const T = V25.T, h = V25_H - 0.92, th = 0.5, u = `assets/tiles/${v25Dir()}/wall3d_stone.webp`, r = `assets/tiles/${v25Dir()}/roof3d_stone.webp`;
   const mk = (url, rep) => v25Bump(url, rep, 1.1)(v25Vis(new T.MeshStandardMaterial({ map: v25Tex(url, rep), color: '#ffffff', roughness: 0.95 }), { cut: 'obj', cap: 'back' }));
   const face = mk(u, [Math.max(1, len), h]), end = mk(u, [th, h]), top = mk(r, [Math.max(1, len), th]);
   const dx = num(w[2]) - num(w[0]), dz = num(w[3]) - num(w[1]);
@@ -447,10 +448,10 @@ const V25_HAZE_GLSL = `uniform vec3 uHzP[${V25_HZN}]; uniform vec3 uHzC[${V25_HZ
 function v25Vis(mat, opt) {
   opt = opt || {};
   V25L.mats.push(new WeakRef(mat)); // v.0536: 💡 Light 3D swaps the shader on these
-  mat.customProgramCacheKey = () => (V25L.on ? 'v25L|' : 'v25|') + (opt.plain ? 'p' : '') + (opt.cut || '') + (opt.cap || '') + (opt.lid ? 'l' : '') + (opt.front ? 'f' : ''); // the variants differ in code, so they need their own programs
+  mat.customProgramCacheKey = () => (V25L.on ? 'v25L|' : 'v25|') + (opt.plain ? 'p' : '') + (opt.cut || '') + (opt.cap || '') + (opt.lid ? 'l' : '') + (opt.front ? 'f' : '') + (opt.glow ? 'g' : ''); // the variants differ in code, so they need their own programs
   mat.onBeforeCompile = sh => {
     if (opt.plain && !V25L.on) return; // v.0536: token bases: ordinary lighting on the full board, the painted light on Light 3D
-    Object.assign(sh.uniforms, V25U, V25C, V25Z, V25L.u);
+    Object.assign(sh.uniforms, V25U, V25C, V25Z, V25L.u); if (opt.glow) sh.uniforms.uGlow = { value: opt.glow }; // v.0599: parts that shine on Light 3D too
     const probe = opt.lid ? 'vC25 = (modelMatrix * instanceMatrix * vec4(0.5, 0.0, 0.5, 1.0)).xz;' : opt.cut === 'obj' ? 'vC25 = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xz;'
       : opt.cut ? 'vC25 = floor(vV25.xz - normalize(mat3(modelMatrix) * objectNormal).xz * 0.05) + 0.5;' : 'vC25 = vec2(-99.0);';
     sh.vertexShader = (opt.front ? 'attribute vec2 aFront; // v.0548: parts deep in a wall take their fog and light from the floor in front of it\n' : '') + 'varying vec3 vV25;\nvarying vec2 vC25;\n' + (opt.lid ? V25_CUT_GLSL + '\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -508,7 +509,7 @@ function v25Bump(url, rep, k) {
         let nx = -dx * S, ny = dy * S, nz = 1; const n = Math.hypot(nx, ny, nz); nx /= n; ny /= n; nz /= n; // canvas rows run down = texture v runs up
         const i = (y * w + x) * 4; d[i] = (nx * 0.5 + 0.5) * 255; d[i + 1] = (ny * 0.5 + 0.5) * 255; d[i + 2] = (nz * 0.5 + 0.5) * 255; d[i + 3] = 255;
       }
-      g.filter = 'none'; g.putImageData(px, 0, 0); t.source = new T.Source(c); t.needsUpdate = true; V25.dirty = true; // a new source: a different size needs fresh memory on the card
+      g.filter = 'none'; g.putImageData(px, 0, 0); t.dispose(); /* v.0599: a picture already on the card can't change size, so the relief stayed flat */ t.source = new T.Source(c); t.needsUpdate = true; V25.dirty = true; // a new source: a different size needs fresh memory on the card
     }).catch(() => {});
   }
   return mat => { mat.normalMap = V25.tex[key]; mat.userData.bump = k || 1; mat.normalScale = new T.Vector2(1, 1).multiplyScalar(v25Opt('bump') ? mat.userData.bump : 0); V25.bumpMats.push(mat); return mat; };
@@ -691,7 +692,7 @@ function v25Lights() {
     l.position.set(num(L.x), L.carried ? 0.9 : 0.85, num(L.y));
     if (n < 4 && !V25L.on) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.004; l.shadow.radius = 3; }
     if (!V25L.on) V25.scene.add(l); // v.0536: on Light 3D it only carries its place and flicker
-    V25.lights.push({ l, base: L.obj ? 1.2 : 3.2, fx: L.fx || (L.carried ? 'flicker' : ''), seed: Math.random() * 100, src: L, col: new T.Color(L.color || '#ffb057') }); // v.0497: src/col light the figures
+    V25.lights.push({ l, base: L.obj && L.name !== 'Gas Lamp' ? 1.2 : 3.2, fx: L.fx || (L.carried ? 'flicker' : ''), seed: Math.random() * 100, src: L, col: new T.Color(L.color || '#ffb057') }); // v.0497: src/col light the figures
   });
   V25.shadowsDirty = true;
   v25Flames();
@@ -850,6 +851,7 @@ function v25Flames() {
     // the 3D light moves into the cage, among the flames (look only: the rules keep the map's light spot). Sitting in front of
     // the cage, it flooded the bars; from inside, the bars stand dark against the fire and the light washes up the wall
     g.updateMatrixWorld(); e.l.position.copy(new T.Vector3(0, 0.86 - V25_TQ.drop, V25_TQ.hz * 1.15).applyMatrix4(g.matrixWorld)); V25.shadowsDirty = true;
+    if (v25Dir() === 'gaslamp') { gasLight(e, g, grp, onWall); continue; } // v.0599: 1603
     const tq = v25Torch(onWall); tq.scale.setScalar(1.15); tq.position.y = 0.68 * (1 - 1.15) - V25_TQ.drop; g.add(tq); // a touch bigger, so it reads from the closest camera (3 squares); v.0500: and a little lower, so its flame fits under the wall top
     const col = e.col.clone(), mx = Math.max(col.r, col.g, col.b, 0.001); col.multiplyScalar(1 / mx); // the light's hue at full strength
     // two tongues of the flame (each its own wobble) burning among the bars, so bars stand both in front of and behind the fire
@@ -1030,6 +1032,8 @@ function v25Card(t, url) { // a round portrait with a friend/foe ring, as a canv
    ordinary Mobs iron grate, Bosses ancient runes, anything else iron-bound wood. The blue/red friend-or-foe colour stays, as a
    glow ring on the floor round the base, so the art doesn't hide who's who. */
 const V25_BASE_OF = t => t.kind === 'crawler' ? 'stone' : t.kind === 'mob' ? (typeof isBoss === 'function' && isBoss(t) ? 'runes' : 'grate') : 'wood';
+/* v.0599 (GM: "is it time to lose the token bases i wonder"): the game has no bases, everybody stands on the ground inside a thin friend-or-foe ring. The table keeps them. To bring them back in the game: V25_BASES = true. */
+const V25_BASES = !GAME, V25_FOOT = V25_BASES ? 0.1 : 0.012; // how high feet stand over the floor
 function v25BaseMats(t) {
   const T = V25.T, k = V25_BASE_OF(t), c = V25.baseMats || (V25.baseMats = {}); if (c[k]) return c[k];
   const top = v25Tex('assets/tiles/stone/base3d_' + k + '_top.webp'), rim = v25Tex('assets/tiles/stone/base3d_' + k + '_rim.webp', [6, 1]);
@@ -1154,9 +1158,9 @@ function v25Tokens(dt) {
     if (!o) {
       const g = new T.Group();
       const base = new T.Mesh(new T.CylinderGeometry(0.4 * sz, 0.42 * sz, 0.1, 40), v25BaseMats(t));
-      base.position.y = 0.05; base.receiveShadow = true; g.add(base); // no shadow: a gliding token would mean new shadows every frame
+      base.position.y = 0.05; base.receiveShadow = true; if (V25_BASES) g.add(base); // no shadow: a gliding token would mean new shadows every frame
       // friend/foe stays at a glance (blue crawlers, red Mobs, as on the 2D board): a coloured glow ring on the floor round the base
-      const ring = new T.Mesh(new T.RingGeometry(0.42 * sz, 0.5 * sz, 48), new T.MeshBasicMaterial({ color: t.kind === 'crawler' ? '#3b82f6' : t.kind === 'mob' ? '#ef4444' : '#a3a3a3', transparent: true, opacity: 0.75, depthWrite: false }));
+      const ring = new T.Mesh(new T.RingGeometry((V25_BASES ? 0.42 : 0.4) * sz, (V25_BASES ? 0.5 : 0.44) * sz, 48), new T.MeshBasicMaterial({ color: t.kind === 'crawler' ? '#3b82f6' : t.kind === 'mob' ? '#ef4444' : '#a3a3a3', transparent: true, opacity: 0.75, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; g.add(ring);
       // v.0490: the still sheet is drawn on a canvas wide enough for its widest view (the top-down view is about square)
       const body = bod ? v25BodyMake(bod, sz) : null, figs = bod ? {} : fig ? Object.fromEntries((V25.figs[fig].views || ['front', 'side', 'back']).map(v => [v, v25FigTex(t, fig, v)])) : null;
@@ -1164,9 +1168,9 @@ function v25Tokens(dt) {
       // where it stands (v25TokLight), so a torch warms it and a dark corridor darkens it
       if (!V25.gStand) { V25.gStand = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0); V25.gFlat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); }
       const sp = body ? body.m : new T.Mesh(V25.gStand, new T.MeshBasicMaterial({ map: figs ? (figs.s || figs.front) : v25Card(t, url), transparent: true, alphaTest: 0.05, side: T.DoubleSide }));
-      if (!body) { sp.scale.set(0.82 * sz, 0.82 * sz, 1); sp.position.y = figs ? 0.1 : 0.08; } g.add(sp);
+      if (!body) { sp.scale.set(0.82 * sz, 0.82 * sz, 1); sp.position.y = figs ? V25_FOOT : V25_FOOT - 0.02; } g.add(sp);
       g.add(v25Blob(1.3 * sz, 1.3 * sz, 0.004)); // v.0497: soft contact shadow round the base, so it sits on the floor
-      const feet = v25Blob(0.42 * sz, 0.42 * sz, 0.102); g.add(feet); // and a small one on the base under the feet
+      const feet = v25Blob(0.42 * sz, 0.42 * sz, V25_FOOT + 0.002); g.add(feet); // and a small one on the base under the feet
       g.position.set(num(t.x) + sz / 2, v25LiftTok(num(t.x) + sz / 2, num(t.y) + sz / 2, sz), num(t.y) + sz / 2); V25.scene.add(g);
       // v.0522: figH = the figure's height share (manifest "h"), so damage numbers and spell effects find a low animal's head
       o = { g, sp, feet, look, figs, body, bodyName: bod, face: o0face(t), figH: fig && !bod ? Math.min(1, Math.max(0.2, num(V25.figs[fig].h, 1))) : 1 }; V25.toks.set(t.id, o); V25.dirty = true;
@@ -1184,8 +1188,8 @@ function v25Tokens(dt) {
       if (o.view !== key) {
         o.view = key; o.top = top; o.sp.material.map = tex; o.sp.material.needsUpdate = true; o.feet.visible = !top; V25.dirty = true;
         // lying on the base, seen from above; v.0492 (GM: comically big): about the size of the base, kept low
-        if (top) { o.sp.geometry = V25.gFlat; o.sp.position.y = 0.115; o.sp.scale.set(0.58 * sz * tex.aspect, 1, 0.58 * sz); }
-        else { o.sp.geometry = V25.gStand; o.sp.position.y = 0.1; o.sp.scale.set(w, V25_FIG_H * sz, 1); }
+        if (top) { o.sp.geometry = V25.gFlat; o.sp.position.y = V25_FOOT + 0.015; o.sp.scale.set(0.58 * sz * tex.aspect, 1, 0.58 * sz); }
+        else { o.sp.geometry = V25.gStand; o.sp.position.y = V25_FOOT; o.sp.scale.set(w, V25_FIG_H * sz, 1); }
       }
       V25.faces[t.id] = o.face;
       const A = tex.userData.anim; if (A) { // v.0488: step through the loop

@@ -23,6 +23,7 @@ function v25LightFS(opt) {
     #endif
     varying vec3 vV25, vN25; varying vec2 vC25; uniform vec3 diffuse; uniform float opacity;
     uniform sampler2D uVis, uLm; uniform vec2 uDims; uniform float uOn, uT; uniform vec3 uAmb, uSky, uGnd;
+    ${opt.glow ? 'uniform sampler2D uGlow;' : ''}
     ${V25_CUT_GLSL}
     void main() {
       float vis = 1.0; ${opt.plain ? '' : 'if (uOn > 0.5) vis = texture2D(uVis, vV25.xz / uDims).r;'}
@@ -37,7 +38,7 @@ function v25LightFS(opt) {
       float up = clamp(N.y, 0.0, 1.0), y = vV25.y;
       E *= mix(mix(1.25, 0.4, smoothstep(0.7, ${V25_H.toFixed(2)}, y)), 1.0, up) * (1.0 - step(0.5, up) * step(${(V25_H - 0.1).toFixed(2)}, y)); // torches hang below the wall tops, so roofs get none
       E *= 0.95 + 0.05 * sin(uT * 5.3 + vV25.x * 0.7) * sin(uT * 3.1 + vV25.z * 0.9);
-      vec3 c = diffuseColor.rgb * (uAmb + mix(uGnd, uSky, 0.5 * N.y + 0.5) + E);
+      vec3 c = diffuseColor.rgb * (uAmb + mix(uGnd, uSky, 0.5 * N.y + 0.5) + E);${opt.glow ? ' c += texture2D(uGlow, vMapUv).rgb * 1.3;' : ''}
       ${opt.cap ? `if (!gl_FrontFacing) c = diffuseColor.rgb * 0.24;` : ''}
       gl_FragColor = vec4(c * vis, diffuseColor.a);
       #include <tonemapping_fragment>
@@ -52,7 +53,7 @@ function v25LightSync() { // before each frame's updates: is this screen on Ligh
 }
 function v25LightPart(L, cols, rows, walls, rock) { // what one light adds, dot by dot (kept until it or the walls change)
   const S = V25L_S, lx = num(L.x), ly = num(L.y), R = Math.max(2, num(L.r, 4) * 2.4), x0 = Math.max(0, Math.floor((lx - R) * S)), y0 = Math.max(0, Math.floor((ly - R) * S)), x1 = Math.min(cols * S, Math.ceil((lx + R) * S)), y1 = Math.min(rows * S, Math.ceil((ly + R) * S));
-  const w = Math.max(0, x1 - x0), h = Math.max(0, y1 - y0), v = new Float32Array(w * h), amp = (L.obj ? 1.2 : 3.2) / Math.PI;
+  const w = Math.max(0, x1 - x0), h = Math.max(0, y1 - y0), v = new Float32Array(w * h), amp = (L.obj && L.name !== 'Gas Lamp' ? 1.2 : 3.2) / Math.PI;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const px = (x0 + i + 0.5) / S, py = (y0 + j + 0.5) / S, d = Math.hypot(px - lx, py - ly);
     if (d >= R || rock.has(Math.floor(py) * cols + Math.floor(px)) || !clearSight(lx, ly, px, py, walls)) continue;

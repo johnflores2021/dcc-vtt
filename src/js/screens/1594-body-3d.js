@@ -126,7 +126,7 @@ function v25BodyMake(name, sz) {
     sh.fragmentShader = 'varying vec3 vBN;\nuniform vec3 uKey;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       vec3 bn = normalize(vBN) * (gl_FrontFacing ? 1.0 : -1.0); float bk = dot(bn, normalize(uKey)) * 0.5 + 0.5;
       diffuseColor.rgb *= (0.56 + 0.5 * bk * bk + 0.08 * bn.y) * (gl_FrontFacing ? 1.0 : 0.6); // the inside of a cloak is darker`); };
-  const m = new T.SkinnedMesh(v25BodyGeo(name), mat); m.add(bones.hips); m.updateMatrixWorld(true); m.bind(new T.Skeleton(list)); m.frustumCulled = false; m.scale.setScalar(V25_FIG_H * sz); m.position.y = 0.1;
+  const m = new T.SkinnedMesh(v25BodyGeo(name), mat); m.add(bones.hips); m.updateMatrixWorld(true); m.bind(new T.Skeleton(list)); m.frustumCulled = false; m.scale.setScalar(V25_FIG_H * sz); m.position.y = V25_FOOT;
   const box = V25.bodyBox || (V25.bodyBox = new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 1, 10).translate(0, 0.5, 0), new T.MeshBasicMaterial())); m.raycast = (ray, hits) => { const h = []; box.matrixWorld.copy(m.matrixWorld); T.Mesh.prototype.raycast.call(box, ray, h); h.forEach(x => { x.object = m; hits.push(x); }); }; // clicks test a simple post, not every triangle
   return { m, bones, uKey, walk: 0, step: 0, turn: null, seed: Math.random() * 9, x: null, z: null };
 }

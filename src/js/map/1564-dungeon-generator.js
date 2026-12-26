@@ -37,7 +37,8 @@ const GEN_THEMES = {
   sewer: { label: 'Sewer', tiles: 'sewer', filter: 'sepia(.45) hue-rotate(50deg) saturate(1.3) brightness(.9)', layout: 'mixed', liquid: 'murky', cover: ['Industrial Cable Reel'] },
   office: { label: 'Office', tiles: 'office', filter: 'sepia(.25) saturate(.6) brightness(1.1)', layout: 'dungeon', liquid: 'water', cover: ['Industrial Cable Reel'] },
   hell: { label: 'Hellfire', organic: true, tiles: 'hell', filter: 'sepia(.6) hue-rotate(-35deg) saturate(2.2) brightness(.85)', layout: 'caves', liquid: 'lava', cover: ['Stone Sarcophagus'] },
-  ice: { label: 'Frozen', organic: true, tiles: 'ice', filter: 'hue-rotate(170deg) saturate(.7) brightness(1.15)', layout: 'mixed', liquid: 'deep', cover: [] } };
+  ice: { label: 'Frozen', organic: true, tiles: 'ice', filter: 'hue-rotate(170deg) saturate(.7) brightness(1.15)', layout: 'mixed', liquid: 'deep', cover: [] },
+  gaslamp: { label: 'Gaslamp District', game: true, walls3d: 'gaslamp', texSq: 5, walk: true, dress: true, tiles: 'gaslamp', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] } }; // v.0599: the game's first themed quarter (1598, 1603); game: not offered at the table
 const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves', 'Caves'], ['maze', 'Maze'], ['mixed', 'Dungeon + caves'], ['arena', 'Arena (one big room)'], ['halls', 'Two big rooms']];
 /* ---------- v.0535 (GM request): battle arenas and short hallways ----------
    GM: "make just a battle arena, 1 really large room or 2 large rooms, or shorten the lengths of hallways, have rooms connect
@@ -121,7 +122,7 @@ function genPacked(o) { // v.0535: the dungeon with short hallways: every room g
   const cols = clamp(num(o.w, 32), 8, 80), rows = clamp(num(o.h, 22), 8, 60), gapMax = clamp(num(o.hallLen, 1), 1, GEN_HALL_ANY), R = genRng(`${o.seed}|packed|${cols}x${rows}|${o.rooms}|${o.roomMax}|${gapMax}|${o.hallW}|${o.loops}|${o.doors}|${o.shapes}`), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
   const cell = new Uint8Array(cols * rows), want = clamp(num(o.rooms, 8), 2, 40), big = clamp(num(o.roomMax, 7), 3, 16), oddP = clamp(num(o.shapes, 0), 0, 100) / 100, rooms = [], doors = [], links = new Set();
   const SHAPES = ['round', 'cross', 'L', 'oct', 'T', 'U', 'diamond', 'blob', 'notch', 'blob'], maxW = Math.max(4, Math.min(cols - 4, Math.floor(cols * .55))), maxH = Math.max(4, Math.min(rows - 4, Math.floor(rows * .55)));
-  const size = () => { const [w, h] = genRoomSize(R, ri, big); return [clamp(w, 3, maxW), clamp(h, 3, maxH)]; };
+  const size = () => { const [w, h] = genRoomSize(R, ri, big); const lo = clamp(num(o.roomMin, 3), 3, 12); return [clamp(w, Math.min(lo, maxW), maxW), clamp(h, Math.min(lo, maxH), maxH)]; }; // v.0599: roomMin: a themed quarter has no small chambers
   const put = r => { r.shape = r.w >= 6 && r.h >= 6 && R() < oddP ? SHAPES[ri(0, SHAPES.length - 1)] : r.w >= 5 && r.h >= 5 && R() < oddP * .4 ? 'notch' : 'rect'; r.q = ri(0, 3); r.n = ri(1, 999); genCarve(r, cell, cols); rooms.push(r); return r; };
   { const [w, h] = size(); put(genRoom(clamp(Math.floor(cols / 2 - w / 2) + ri(-3, 3), 1, cols - w - 1), clamp(Math.floor(rows / 2 - h / 2) + ri(-2, 2), 1, rows - h - 1), w, h)); }
   const facing = (a, b) => { // squares of rock between two rooms that face each other, else null
@@ -542,10 +543,11 @@ function genLayered(g, L, theme, set, ground, fl) {
     g.clip(); g.save(); g.translate(-rx, -ry); g.fillStyle = rp; g.fillRect(rx, ry, L.cols * s, L.rows * s); g.restore();
     g.fillStyle = 'rgba(8,8,10,.5)'; g.fillRect(0, 0, L.cols * s, L.rows * s); g.restore(); }
   // 1. the floor
-  const P = s * GEN_TEX_SQ, pc = document.createElement('canvas'); pc.width = pc.height = P; pc.getContext('2d').drawImage(genPick(set.tex_floor, R), 0, 0, P, P);
-  const snap = organic ? 1 : s, pat = g.createPattern(pc, 'repeat'), ox = Math.floor(R() * GEN_TEX_SQ) * s * (organic ? 0 : 1) + (organic ? Math.floor(R() * P) : 0), oy = organic ? Math.floor(R() * P) : Math.floor(R() * GEN_TEX_SQ) * s; // v.0415: brick, tile and carpet shift by whole squares, so carpet squares and tile grout line up with the map grid
+  const SQ = (GEN_THEMES[theme] || {}).texSq || GEN_TEX_SQ, P = s * SQ, pc = document.createElement('canvas'); pc.width = pc.height = P; pc.getContext('2d').drawImage(genPick(set.tex_floor, R), 0, 0, P, P);
+  const snap = organic ? 1 : s, pat = g.createPattern(pc, 'repeat'), ox = Math.floor(R() * SQ) * s * (organic ? 0 : 1) + (organic ? Math.floor(R() * P) : 0), oy = organic ? Math.floor(R() * P) : Math.floor(R() * SQ) * s; // v.0415: brick, tile and carpet shift by whole squares, so carpet squares and tile grout line up with the map grid
   g.save(); g.beginPath(); for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (ground(x, y)) g.rect(x * s, y * s, s, s);
   g.clip(); g.translate(-ox, -oy); g.fillStyle = pat; g.fillRect(ox, oy, L.cols * s, L.rows * s); g.restore();
+  if (set.tex_walk && L.walk) genWalkPaint(g, L, set.tex_walk[0], s); // v.0599: a street's sidewalk (1603)
   // 2. walls
   if (GEN_PLAIN_GROUND) { /* v.0493: no painted wall edging */ } else if (set.fw && set.fw.straight.length) genFlatWalls(g, L, set, ground, R); else if (set.wl_straight && set.wthick) genWallPieces(g, L, set, ground, R); else {
   // 2. wall strips, cut from the top of each wall1 tile and faded out toward the room. Two passes: first every strip with its
@@ -717,7 +719,7 @@ function genFurnish(L, o) { // treasure chests, hidden traps and wall torches, f
   const B = GEN_THEMES[o.theme] || GEN_THEMES.stone, cellsOf = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y)) out.push([x, y]); return out; };
   if (L.safeRoom >= 0) { state.safe = cellsOf(L.rooms[L.safeRoom]).map(([x, y]) => CK(x, y)); }
   if (L.stairsAt) placeObject({ name: 'Stairwell down', icon: '🪜', color: '#93c5fd', light: 0, cat: 'Object', notes: 'Stairs down to the next floor.' }, L.stairsAt[0], L.stairsAt[1]);
-  if (B.tiles === 'stone') dressRooms(L, o, cellsOf, fl, used); // v.0541: rooms laid out by purpose (1587); shelved biomes only scatter their few cover objects
+  if (B.tiles === 'stone' || B.dress) dressRooms(L, o, cellsOf, fl, used); // v.0541: rooms laid out by purpose (1587); shelved biomes only scatter their few cover objects
   else { const covers = OBJECT_TEMPLATES.filter(t => t.cat === 'Cover' && B.cover.includes(t.name)); for (let i = 0; i < num(o.props) / 20 && covers.length; i++) { const p = pickIn(later[ri(0, later.length - 1)]); if (p) placeObject(covers[ri(0, covers.length - 1)], p[0], p[1]); } }
   for (let i = 0, k = 0; i < num(o.boxes) && k < 40; k++) { const v = k === 0 ? Object.entries(L.dress || {}).find(e => e[1] === 'vault') : null, n = L.safeRoom >= 0 && k === 0 ? L.safeRoom : ri(1, L.rooms.length - 1), r = L.rooms[v && v[0] > 0 ? +v[0] : n]; if (dressChest(L, cellsOf(r), fl, used, R, !!v)) i++; } // v.0546: a vault gets the first one
   // v.0409 (GM request): flooded rooms (knee-deep water everywhere) and deep-water rooms (a shallow rim you can wade, deep in the
@@ -798,11 +800,11 @@ function genApply(o) {
   if (state.mode === 'explore') return toast('Explore mode is under construction: generate battle spaces for now.');
   if (!o.seed) o.seed = genUI.seed = genNewSeed();
   return genLoadArt(o.theme).then(() => {
-    const L = genLayout(o); L.corner = o.corner || genUI.corner || 'posts'; const img = genRender(L, o.theme), walls = genWalls(L), im = new Image();
+    const L = genLayout(o); if ((GEN_THEMES[o.theme] || {}).walk) L.walk = genWalk(L); L.corner = o.corner || genUI.corner || 'posts'; const img = genRender(L, o.theme), walls = genWalls(L), im = new Image();
     im.onload = () => {
       mapImage = img;
       mutate(() => {
-        Object.assign(state.map, { cell: GEN_PX, offX: 0, offY: 0, cols: L.cols, rows: L.rows, width: im.naturalWidth, height: im.naturalHeight, gen: { ...o, doorArt: GEN_ART.set && GEN_ART.set.doorArt ? { ...GEN_ART.set.doorArt } : null, sig: (img || '').length } });
+        Object.assign(state.map, { cell: GEN_PX, offX: 0, offY: 0, cols: L.cols, rows: L.rows, width: im.naturalWidth, height: im.naturalHeight, gen: { ...o, walk: L.walk ? genWalkPack(L) : '', doorArt: GEN_ART.set && GEN_ART.set.doorArt ? { ...GEN_ART.set.doorArt } : null, sig: (img || '').length } });
         state.walls = walls; state.lights = []; state.props = []; state.objects = []; state.safe = []; state.drops = []; state.fog.explored = []; state.fog.waterFine = {}; state.fog.water = {};
         state.blood = []; state.bleedq = []; delete state.bloodFade; // v.0455 (GM report): a new map starts clean, no blood from the last fight
         state.doorInfo = {}; // v.0431: each generated door is a kind (pips + DR, 1422); its art matches (1566). Floor 1-ish mix: mostly wood
@@ -853,10 +855,10 @@ function genPanelHTML() {
   const sl = ([k, label, min, max, step, , unit]) => `<label class="genSl${off.includes(k) ? ' genOff' : ''}"${off.includes(k) ? ' title="This layout doesn\'t use this setting"' : k === 'hallLen' ? ' title="How far apart joined rooms can be. None: rooms sit side by side with just a door or an opening between them"' : ''}><span>${label}<b data-genval="${k}">${genShow(k, genUI[k], unit)}</b></span><input type="range" min="${min}" max="${max}" step="${step}" value="${genUI[k]}" data-gensl="${k}"></label>`;
   return `<div class="mt-bar mt-sub gen-ins gen-panel"><div class="genHead"><b>🎲 Generate a battle space</b><label class="genLbl">Layout <select class="mt-sel" data-gensel="layout">${GEN_LAYOUTS.map(([k, l]) => `<option value="${k}" ${genUI.layout === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><span class="mt-note">Same seed + same settings = the same map.</span><span class="grow"></span><button class="mt-btn" data-act="genMin" title="Fold the settings away">▴ Hide</button></div>
     <div class="genGrid">${GEN_SLIDERS.map(sl).join('')}</div>
-    <div class="genFoot"><label class="genLbl">Biome <select class="mt-sel" data-gensel="theme">${Object.entries(GEN_THEMES).map(([k, t]) => `<option value="${k}" ${genUI.theme === k ? 'selected' : ''}${GEN_SHELVED(k) ? ' disabled' : ''}>${t.label}${GEN_SHELVED(k) ? ' (shelved)' : ''}</option>`).join('')}</select></label>
+    <div class="genFoot"><label class="genLbl">Biome <select class="mt-sel" data-gensel="theme">${Object.entries(GEN_THEMES).filter(([, t]) => !t.game).map(([k, t]) => `<option value="${k}" ${genUI.theme === k ? 'selected' : ''}${GEN_SHELVED(k) ? ' disabled' : ''}>${t.label}${GEN_SHELVED(k) ? ' (shelved)' : ''}</option>`).join('')}</select></label>
       <label class="genLbl" title="Every room but the first gets a group from this list: as many Mobs as there are crawlers, give or take one. Pick none for an empty map.">Mobs from <select class="mt-sel" data-gensel="mobZone">${genMobZones().map(([k, l]) => `<option value="${esc(k)}" ${genMobZone() === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
       <label class="genChk"><input type="checkbox" data-genchk="stairs" ${genUI.stairs ? 'checked' : ''}> 🪜 Stairwell</label><label class="genChk" title="One or two extra Mobs start in the entrance room with the crawlers (normally it's always clear)"><input type="checkbox" data-genchk="ambush" ${genUI.ambush ? 'checked' : ''}> ⚔️ Ambush start</label></div>
-    <div class="genFoot"><span class="genLbl" title="What the rooms can be">🎭 Room themes</span><button class="mt-btn ${(genUI.themes || []).length ? '' : 'on'}" data-act="genRooms" data-id="" title="Any theme, mixed">Mix of all</button>${Object.entries(DRESS).map(([k, d]) => `<button class="mt-btn ${(genUI.themes || []).includes(k) ? 'on' : ''}" data-act="genRooms" data-id="${k}">${d.name}</button>`).join('')}</div>
+    <div class="genFoot"><span class="genLbl" title="What the rooms can be">🎭 Room themes</span><button class="mt-btn ${(genUI.themes || []).length ? '' : 'on'}" data-act="genRooms" data-id="" title="Any theme, mixed">Mix of all</button>${Object.entries(DRESS).filter(([, d]) => !d.biome).map(([k, d]) => `<button class="mt-btn ${(genUI.themes || []).includes(k) ? 'on' : ''}" data-act="genRooms" data-id="${k}">${d.name}</button>`).join('')}</div>
     <div class="genFoot">
       <input class="mt-sel" data-genseed="1" value="${esc(genUI.seed)}" placeholder="seed" size="9" title="Same seed + same settings = the same map"><button class="mt-btn" data-act="genReseed" title="New random seed">🔀 New seed</button>
       <button class="mt-btn" data-act="genReset" title="Back to the default settings">↺ Defaults</button><span class="grow"></span><button class="mt-btn edit-go gen-go" data-act="genGo">🎲 Generate</button></div></div>`;

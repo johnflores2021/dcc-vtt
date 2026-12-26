@@ -14,7 +14,7 @@ const V25_RELIEF = {
   breach: { hole: [[214, 86], [246, 92], [300, 100], [304, 150], [330, 196], [318, 244], [310, 300], [326, 352], [342, 404], [300, 432], [240, 440], [186, 424], [134, 404], [152, 346], [158, 300], [200, 246], [208, 196], [186, 150], [208, 132]], depth: 0.3, back: 0.8 },
   rings: {}
 };
-const v25ReliefOn = () => !v25Opt('cut');
+const v25ReliefOn = () => !v25Opt('cut') && v25Dir() === 'stone'; // v.0599: the cut-outs are measured on Stone's pictures
 function v25ReliefFace(kind, face, out) { // face: { c: middle of the wall at floor level, r: to the right, n: out of the wall }; adds to out[picture]
   const S = V25_RELIEF[kind], T = V25.T, W = 457, H = 489, P = out[kind] || (out[kind] = { p: [], n: [], u: [], o: [], k: [], i: [] }), { c, r, n } = face;
   // a point: picture place, how far out of the wall (minus = into it), picture place it wears, shade

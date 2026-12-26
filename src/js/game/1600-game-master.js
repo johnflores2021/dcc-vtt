@@ -13,6 +13,8 @@ const GAME_RUN = [
   /* v.0596 (GM: "can we do a safe room before the boss room but healing in a safe room should be limited to once per floor") */
   { k: 'safe', name: 'The Last Drop', sub: 'Saferoom', goal: 'Get ready. The Boss is next', exit: ['Rusted gate', 'Face the Boss'], gen: { w: 16, h: 12, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', themes: ['mess'] } },
   { k: 'boss', name: 'The Drum Pit', sub: 'Neighborhood Boss', goal: 'Beat the Boss', exit: ['Stairs down', 'Take the stairs'], gen: { w: 20, h: 18, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena' } } ];
+/* v.0599 (GM picked "one test room, so you can try it on your laptop before it spreads"): a street in the Gaslamp District on its own, from a button on the title. Nothing about it counts: no Favorites, and the saved run is left as it was. Its exit leads to another one. */
+const GAME_TEST = { k: 'dungeon', name: 'Gaslamp District', sub: 'Test street', goal: 'Look around. The exit makes a new street', exit: ['Alley door', 'Try another street'], gen: { theme: 'gaslamp', w: 44, h: 32, rooms: 3, roomMin: 8, roomMax: 12, hallLen: 3, water: 0, boxes: 1, traps: 0 } };
 const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and where in the room (share of its width and height)
   { npc: 'guide', name: 'Marlo', at: [0.28, 0.3], figure: { sex: 'male', head: 4, skin: 2, hair: 0, beard: 5, hc: 7, top: 4, tc: 0, bottom: 3, bc: 0, shoes: 2 } },
   { npc: 'shop', name: 'Pinch', at: [0.72, 0.3], figure: { sex: 'female', head: 3, skin: 3, hair: 4, beard: 0, hc: 0, top: 3, tc: 0, bottom: 2, bc: 0, shoes: 3 } },
@@ -80,7 +82,7 @@ function gameWallSpot(x, y) {
 const gameExit = (x, y, o) => { const p = gameWallSpot(x, y); return gameThing('exit', p ? p.x : x, p ? p.y : y, p ? { ...o, wall: p.wall } : o); };
 const gameThing = (k, x, y, o = {}) => { const p = gameSpot(x, y), t = { id: uid(), k, x: p.x, y: p.y, ...o }; state.game.things.push(t); return t; };
 async function gameArea(i) { // lay out area i of the run and put everybody in it
-  if (GM.busy) return; GM.busy = true; const A = GAME_RUN[i], g = state.game;
+  if (GM.busy) return; GM.busy = true; const g = state.game, A = g.test ? GAME_TEST : GAME_RUN[i];
   mutate(() => { g.status = 'loading'; g.area = i; g.name = A.name; g.sub = A.sub; g.kind = A.k; g.goal = A.goal; g.things = []; g.pot = []; g.fight = null; state.combat.active = false; state.roll = null; state.rollQueue = []; state.decls = []; state.pending = []; state.drops = []; state.shops = [];
     state.tokens = gameCrew(); gameCrew().forEach(t => { t.scene = 'combat'; delete t.sneak; delete t.walking; delete t.g.f; if (t.dead) { t.dead = false; t.hb = 1; } gFit(t); }); });
   const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: '', mobs: 0, ...A.gen };
@@ -97,9 +99,9 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
     if (A.k === 'boss') {
       crew.forEach((t, n) => { const p = gameSpot(c * 0.12, r * 0.5 + n); t.x = p.x; t.y = p.y; }); const b = gameMob('Hide-Hitter Crib Daddy', c * 0.8, r * 0.5, 'boss'); g.boss = b.id;
     }
-    gameClear(); state.fog.on = A.k !== 'safe'; state.fog.explored = []; crew.forEach(gameTorch); crew.forEach(gSneak); crew.forEach(t => { t.g.at0 = CK(t.x, t.y); }); if (i > 0) gView(400); g.status = 'play'; g.at = Date.now();
+    gameClear(); gasTidy(); state.fog.on = A.k !== 'safe'; state.fog.explored = []; crew.forEach(gameTorch); crew.forEach(gSneak); crew.forEach(t => { t.g.at0 = CK(t.x, t.y); }); if (i > 0) gView(400); g.status = 'play'; g.at = Date.now();
   });
-  broadcast({ t: 'map', img: mapImage }); g.v = 3; GM.cp = JSON.stringify(state); try { localStorage.setItem('checkpoint', GM.cp); } catch (e) {} saveMap(); GM.busy = false;
+  broadcast({ t: 'map', img: mapImage }); g.v = 3; if (!g.test) { GM.cp = JSON.stringify(state); try { localStorage.setItem('checkpoint', GM.cp); } catch (e) {} } saveMap(); GM.busy = false;
 }
 function gameClear() { // v.0570: props are solid now, so make sure everything that matters can be walked to; whatever solid stands in the only way goes
   const c = gameCrew()[0]; if (!c) return; const keep = { walls: state.walls, tokens: state.tokens }; let gone = 0; state.walls = state.walls.map(w => w[4] === 'door' ? [...w.slice(0, 4), 'open', ...w.slice(5)] : w); state.tokens = gameCrew();
@@ -145,7 +147,7 @@ function gameShop() { // four pieces of gear and potions; better the deeper you 
 const gameCost = (t, n) => Math.max(1, Math.round(n * (1 - gStatsOf(t).z('haggle') / 100))), gameWorth = i => i.gm ? Math.max(2, Math.round(GAME_TIERS[num(i.tier)].gold / 4)) : 0;
 function gameTick() { // is anybody left?
   const g = state.game; if (!g || GM.busy || GM.striking || g.status !== 'play') return; const crew = gameCrew(); if (!crew.length || !crew.every(t => t.dead)) { GM.downAt = 0; return; }
-  if (!GM.downAt) { GM.downAt = Date.now(); return; } if (Date.now() - GM.downAt < (GM.fast ? 0 : 1600)) return; GM.downAt = 0; mutate(() => { g.status = 'dead'; g.fight = null; g.favs = gameFavs(g); }); gamePay(g);
+  if (!GM.downAt) { GM.downAt = Date.now(); return; } if (Date.now() - GM.downAt < (GM.fast ? 0 : 1600)) return; GM.downAt = 0; mutate(() => { g.status = 'dead'; g.fight = null; g.favs = g.test ? 0 : gameFavs(g); }); if (g.test) { sendAll(); return; } gamePay(g);
   try { localStorage.removeItem('checkpoint'); } catch (e) {} GM.cp = null; sendAll();
 }
 function gamePay(g) { const m = gameMeta(); m.runs++; m.best = Math.max(m.best, gameDeep(g) + 1); for (const k of new Set(gameCrew().map(t => t.g.cls))) { const c = m.cls[k]; c.fav += gameFavs(g); c.runs++; c.best = Math.max(c.best, gameDeep(g) + 1); c.boss += num(g.bosses); } gameSave(m); }
@@ -158,8 +160,9 @@ function gameCrawler(w) { // { name, cls, figure }
 }
 const GAME_NAMES = ['Ash', 'Bix', 'Cass', 'Dell', 'Ember', 'Finch', 'Gale', 'Harlow', 'Indy', 'Juno', 'Knox', 'Lux', 'Moss', 'Nell', 'Odd', 'Pike', 'Quill', 'Reed', 'Sable', 'Tamsin', 'Vesper', 'Wren'];
 function gameNew(crew, m) { // a fresh run with these crawlers
+  if (m.test && state.game && !state.game.test && state.game.status === 'play') try { localStorage.setItem('checkpoint', JSON.stringify(state)); } catch (e) {} // the run that was open is kept as it stands
   GM.busy = false; GM.striking = 0; mutate(() => {
-    state = normalize({ mode: 'combat' }); state.mode = 'combat'; state.floor = 1; state.tokens = []; state.game = { v: 3, status: 'loading', run: uid(), lap: 0, area: 0, things: [], kills: 0, views: 0, known: {}, news: [], began: Date.now(), quest: null, fight: null };
+    state = normalize({ mode: 'combat' }); state.mode = 'combat'; state.floor = 1; state.tokens = []; state.game = { v: 3, status: 'loading', run: uid(), lap: 0, area: 0, things: [], kills: 0, views: 0, known: {}, news: [], began: Date.now(), quest: null, fight: null, ...(m.test ? { test: 1 } : {}) };
     for (const w of crew) { const t = gameCrawler(w); state.tokens.push(t); for (let n = gStatsOf(t).z('box'); n > 0; n--) gameBox(t, { name: 'Welcome Gift' }); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
   });
   return gameArea(0);
@@ -188,14 +191,14 @@ handleRequest = (orig => function (m) {
   if (kind === 'gameUse') {
     const x = g.things.find(q => q.id === m.id); if (!x || distFt(t, { x: x.x, y: x.y, size: 1 }) > 10) return;
     if (x.k === 'chest' && !x.open) mutate(() => { x.open = true; state.objects = state.objects.filter(q => q.id !== x.obj); gameBox(t, { name: 'Adventurer Box', least: 1, up: gStatsOf(t).z('jackpot') }); g.won = { id: uid(), at: Date.now(), chest: 1, boxes: 1 }; });
-    if (x.k === 'exit') { if (g.area + 1 < GAME_RUN.length) gameArea(g.area + 1); else { mutate(() => { g.lap = num(g.lap) + 1; }); gameArea(1); } } return;
+    if (x.k === 'exit') { if (g.test) gameArea(0); else if (g.area + 1 < GAME_RUN.length) gameArea(g.area + 1); else { mutate(() => { g.lap = num(g.lap) + 1; }); gameArea(1); } } return;
   }
   if (kind === 'gameTalk') { if (!g.things.some(q => q.k === 'npc' && distFt(t, { x: q.x, y: q.y, size: 1 }) <= 10)) return; mutate(() => gameTalk(t, m.how)); }
 })(handleRequest);
 function gameClaim(m) { if (m && m.dev) for (const c of gameCrew()) (state.claims = state.claims || {})[c.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
 { let s = null; try { s = GAME && localStorage.getItem('checkpoint'); if (s && !((JSON.parse(s).game || {}).v >= 2)) localStorage.removeItem('checkpoint'); } catch (e) {} } // a run saved under the old rules can't go on under these
 function gameContinue(m) { // back into the saved run: where it was left, or the start of the area if it stopped halfway through a map
-  const s = localStorage.getItem('checkpoint'); if (!s) return; GM.cp = s; if (!state.game || state.game.status !== 'play') state = normalize(JSON.parse(s)); GM.busy = false; { const g = state.game; if (num(g.v) < 3) { g.v = 3; if (num(g.area) === 3) g.area = 4; if (String(g.rested || '').endsWith('|' + num(g.lap))) g.rests = { lap: num(g.lap), n: 1 }; } } /* v.0596: a run saved before there were two saferooms */ mapImage = loadMapFor('combat'); mutate(() => { gameClaim(m); state.game.status = 'play'; state.game.fight = null; for (const t of state.tokens) { if (t.g) { delete t.g.f; delete t.g.sw; gSneak(t); } if (t.kind === 'mob') t.unaware = true; } }); GM.L = { cols: num(state.map.cols), rows: num(state.map.rows), cell: gameFloorCells() }; sendAll(); }
+  const s = localStorage.getItem('checkpoint'); if (!s) return; GM.cp = s; if (!state.game || state.game.test || state.game.status !== 'play') state = normalize(JSON.parse(s)); GM.busy = false; { const g = state.game; if (num(g.v) < 3) { g.v = 3; if (num(g.area) === 3) g.area = 4; if (String(g.rested || '').endsWith('|' + num(g.lap))) g.rests = { lap: num(g.lap), n: 1 }; } } /* v.0596: a run saved before there were two saferooms */ mapImage = loadMapFor('combat'); mutate(() => { gameClaim(m); state.game.status = 'play'; state.game.fight = null; for (const t of state.tokens) { if (t.g) { delete t.g.f; delete t.g.sw; gSneak(t); } if (t.kind === 'mob') t.unaware = true; } }); GM.L = { cols: num(state.map.cols), rows: num(state.map.rows), cell: gameFloorCells() }; sendAll(); }
 function gameFloorCells() { const c = num(state.map.cols), r = num(state.map.rows), out = new Array(c * r).fill(0), S = gameCrew()[0]; if (!S) return out; const q = [[S.x, S.y]], W = sightWalls().concat((state.walls || []).filter(w => w[4] === 'door')); out[S.y * c + S.x] = 1; const shut = (state.walls || []).filter(w => w[4] !== 'door' && w[4] !== 'open'); // a saved area: floor is what the crawlers can reach, doors or not
   while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy; if (a < 0 || b < 0 || a >= c || b >= r || out[b * c + a] || !clearSight(x + .5, y + .5, a + .5, b + .5, shut)) continue; out[b * c + a] = 1; q.push([a, b]); } } return out; }
 if (GAME === 'engine') setInterval(() => { try { gameTick(); } catch (e) { console.warn('game master', e); } }, 350);

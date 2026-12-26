@@ -2,13 +2,13 @@
 Run after build.py:
   python tests/run_game.py fight          only the part that was changed (GM, Dec 2026: "limit game tests to the feature being tested"); several are fine: fight saferoom
   python tests/run_game.py                everything, in full 3D, for the occasional big sweep (one part alone uses 💡 Light 3D, which is quicker)
-Parts: title, classes, world (rooms, walking), fight (turn, odds, moving, Guard), saferoom (rest, boxes, bag, shop, bug report), boss (the Boss, dying, Favorites, the tree), continue, table (its saves are left alone)"""
+Parts: title, classes, world (rooms, walking), fight (turn, odds, moving, Guard), saferoom (rest, boxes, bag, shop, bug report), boss (the Boss, dying, Favorites, the tree), continue, gaslamp (the test street), table (its saves are left alone)"""
 import asyncio, json, os, subprocess, sys
 from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = str(20000 + os.getpid() % 20000); bad = []  # its own port, so a server left over from a stopped run can't serve an old build
 def check(name, ok, got=''):
     print(('ok   ' if ok else 'FAIL ') + name + ('' if ok else f'  got {got}'), flush=True); ok or bad.append(name)
-PARTS = ['title', 'classes', 'world', 'fight', 'saferoom', 'boss', 'continue', 'table']; WANT = sys.argv[1:]
+PARTS = ['title', 'classes', 'world', 'fight', 'saferoom', 'boss', 'continue', 'gaslamp', 'table']; WANT = sys.argv[1:]
 if set(WANT) - set(PARTS): sys.exit('Parts: ' + ', '.join(PARTS))
 on = lambda p: not WANT or p in WANT
 async def main():
@@ -128,6 +128,14 @@ async def main():
             if on('continue'):
                 hp = await ev('dkMe().hbSlots')
                 await g.goto(f'http://localhost:{PORT}/play/?again'); await g.wait_for_url('**#play'); await g.wait_for_function('GP.ready'); await g.click('[data-game=continue]'); await g.wait_for_function("GP.view === 'play' && state.game.status === 'play' && !!dkMe()"); check('Continue picks the run up', await ev('dkMe().hbSlots') == hp)
+            if on('gaslamp'): # v.0599: the test street: laid out, sidewalk raised for looks only, one drawing job per kind of prop, nothing it does counts, and the run that was open is still there
+                cp = await ev("localStorage.getItem('meta')"); run = await E("state.game.run"); await ev("GP.view = 'title'; gameUI()"); await g.click('[data-game=gaslamp]'); await g.wait_for_function("GP.view === 'play' && state.game.test && state.game.status === 'play' && !!dkMe() && V25.toks.size > 0"); await g.wait_for_timeout(2500)
+                r = await E("({ n: state.objects.filter(o => GAS_PROPS[o.name]).length, kinds: new Set(state.objects.map(o => o.name)).size, lamps: state.lights.filter(l => l.name === 'Gas Lamp').length, small: Math.min(...GM.L.rooms.map(r => Math.min(r.w, r.h))), elev: Object.keys(state.fog.elev || {}).length, orphan: state.lights.filter(l => l.obj && !state.objects.some(o => o.id === l.obj)).length, walk: GM.L.walk.size, same: genWalkOpen(genWalkPack(GM.L), GM.L.cols).map(c => c.join()).sort().join(';') === [...GM.L.walk].sort().join(';') })")
+                check('the street is furnished and lit, its rooms are big, and the rules see flat ground', r['n'] > 25 and r['kinds'] > 8 and r['lamps'] >= 3 and r['small'] >= 8 and not r['elev'] and not r['orphan'] and r['walk'] > 30 and r['same'], r)
+                r = await ev("(() => { let m = 0; V25.objs.traverse(o => { if (o.isMesh && V25.gas && o.material === V25.gas.mat) m++; }); const w = V25.walk.list[0].split(',').map(Number); return [m, +v25LiftAt(w[0] + .5, w[1] + .5).toFixed(3), v25Dir()]; })()"); check('its props are joined, one shape to a stretch of street, and the sidewalk stands 0.07 high', r[0] <= 14 and r[1] == 0.07 and r[2] == 'gaslamp', r); await g.screenshot(path='/tmp/game-gaslamp.png')
+                await E("mutate(() => { state.tokens = state.tokens.filter(t => t.kind !== 'mob'); const t = gameCrew()[0], x = state.game.things.find(q => q.k === 'exit'), p = gameSpot(x.x, x.y); t.x = p.x; t.y = p.y; })"); seed = await E("state.map.gen.seed"); await g.wait_for_timeout(600); await ev("dkSend('gameUse', { id: state.game.things.find(q => q.k === 'exit').id })"); await g.wait_for_function(f"state.map.gen.seed !== '{seed}' && state.game.status === 'play'"); check('its exit makes another street', await E("state.game.test === 1 && state.game.area === 0"))
+                await E("mutate(() => { gameCrew().forEach(t => { t.hb = 0; t.dead = true; }); })"); await g.wait_for_function("state.game.status === 'dead'"); await g.wait_for_timeout(400); check('dying there pays nothing and changes no records', await ev("localStorage.getItem('meta')") == cp and await ev("state.game.favs") == 0)
+                await g.click('[data-game=title]'); await g.click('[data-game=continue]'); await g.wait_for_function("GP.view === 'play' && state.game.status === 'play' && !state.game.test"); check('Continue goes back to the run from before', await E("state.game.run") == run, run)
             if on('table'):
                 await g.goto(f'http://localhost:{PORT}/index.html?x'); A = dict(json.loads(await ev(TABLE))); check("the table's own saves are untouched", all(A.get(k) == v for k, v in before), [k for k, v in before if A.get(k) != v]); check('the table keeps its own combat', await ev("typeof startCombat === 'function' && GAME === ''"))
             check('no page errors', not errs, errs); await b.close()
