@@ -1210,6 +1210,8 @@ body.rollUp #announce,body.rollUp #celebBanner,body.rollUp #celebFlash{opacity:0
 .rc-row.nat1Row.nat20Fin .n1dice{animation:natChip .75s cubic-bezier(.5,0,.75,.3) both;animation-delay:var(--nd,0ms);--rx:-24deg;--tx:-10px}
 .rc-row.nat1Row.nat20Done .n1dice{visibility:hidden}
 /* ---------- v.0564: 🎮 the game (1600, 1610) ---------- */
+/* v.0598: nobody sees the flat board in the game (3D is in front of it, and the game master's is unseen), but the browser went on repainting its big pictures at every step: 0.1 s and more each time. They are still drawn, just never shown. */
+body.gameMaster #board canvas,body.gameMaster #glowLayer,body.game.view25d #board canvas,body.game.view25d #glowLayer{display:none!important}
 #gameMaster{position:fixed;left:0;top:0;width:900px;height:600px;border:0;opacity:.01;pointer-events:none;z-index:-1}
 #gameUI,#gameTags{position:fixed;inset:0;pointer-events:none;z-index:30} #gameUI button{pointer-events:auto}
 body.game #dkZoom,body.game #dkSwitch,body.game #verTag,body.game #hint,body.game .b25Note,body.game .deckHead [data-deck="unclaim"],body.game [data-deck="tab"][data-id="craft"],body.game [data-deck="tab"][data-id="story"]{display:none!important}

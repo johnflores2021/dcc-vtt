@@ -3,7 +3,7 @@
    E to use what's beside you, people to talk to, and the loot / death screens. What you do in a fight, the bag, the shop and the tree are in 1612. It decides nothing: walking sends the table's own
    move request one square at a time, so a Mob that spots you stops you exactly where the rules say; everything else is a request to the hidden game master (1600, 1602).
    v.0578: the table's player panel is gone from the game, so the board fills the screen. */
-const GP = { view: 'title', ready: false, path: [], use: '', at: 0, wait: 0, keys: new Set(), things: new Map(), talk: null, seen: {}, make: null, cam: null, area: '' };
+const GP = { view: 'title', ready: false, path: [], use: '', sent: [], mark: null, keys: new Set(), things: new Map(), talk: null, seen: {}, make: null, cam: null, area: '' };
 const GAME_KEYS = { w: [0, 1], arrowup: [0, 1], s: [0, -1], arrowdown: [0, -1], a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0] };
 const gameLive = () => GAME === 'play' && GP.view === 'play' && !!state.game && !!dkMe();
 const gameFree = () => gameLive() && state.game.status === 'play' && !gFight() && !GP.talk && !GP.win && dkCanLead();
@@ -14,7 +14,7 @@ if (GAME === 'play') {
   { const f = document.createElement('iframe'); f.id = 'gameMaster'; f.title = 'Game master'; f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.src = location.pathname + location.search + '#engine-' + GAME_ID; document.body.appendChild(f); }
   { const d = document.createElement('div'); d.id = 'gameUI'; d.innerHTML = '<div id="gameTags"></div><div id="gameTop"></div><div id="gamePrompt"></div><div id="gameWon"></div><div id="gamePage"></div>'; document.body.appendChild(d); }
   handleMsg = (orig => function (m) {
-    const was = state.game && state.game.area + '|' + state.game.lap + '|' + state.game.run, r = orig.apply(this, arguments); if (!m || m.t !== 'state') return r; GP.ready = true; GP.wait = 0;
+    const was = state.game && state.game.area + '|' + state.game.lap + '|' + state.game.run, r = orig.apply(this, arguments); if (!m || m.t !== 'state') return r; GP.ready = true; gameAnswer();
     if (GP.view === 'wait' && state.game) { const mine = state.tokens.find(t => t.kind === 'crawler' && ((state.claims || {})[t.id] || {}).dev === DEV); if (mine) { try { sessionStorage.setItem(DECK_KEY, mine.id); } catch (e) {} if (state.game.status !== 'loading') { GP.view = 'play'; GP.cam = null; renderBoard(); renderDeck(); } } }
     if (state.game && was !== state.game.area + '|' + state.game.lap + '|' + state.game.run) { GP.cam = null; GP.path = []; GP.talk = null; }
     if (!gameFree()) GP.path = []; const F = gFight(); if (F && F.id !== GP.fight) GP.win = ''; GP.fight = F && F.id; gameUI(); return r;
@@ -33,14 +33,14 @@ if (GAME === 'play') {
     if (gameFree()) { // walking about: no picking up first, a click is where to go
       if (p.id && p.id !== me.id) return orig.apply(this, arguments);
       const t = p.thing || (p.pt && (state.game.things || []).find(q => { const a = gameAt(q); return Math.hypot(a.x - p.pt.x, a.z - p.pt.y) < (q.wall ? 1 : 0.8); })); if (t) return gameGoUse(t);
-      const to = v25Dest(me, p.pt); GP.use = ''; if (to) gameWalkTo(to.x, to.y); return;
+      const to = v25Dest(me, p.pt); GP.use = ''; if (to) gameWalkTo(to.x, to.y, p.pt); return;
     }
-    if (gFight()) { if (p.id === me.id) return gameMoveMode(); /* v.0585 (GM: "if you click your token and you can move you can move without having to hit anything else"): the same as the Move button; again puts it away */ if (!gameMyTurn()) return; if (!GP.moving) { if (!p.id) gameNote('Click yourself or press Move (M) first, then click where to go.'); return; } const to = !p.id && v25Dest(me, p.pt); if (to && (to.x !== me.x || to.y !== me.y)) { const c = GP.reach && GP.reach.get(to.x + ',' + to.y); if (c == null) return gameNote('Too far for this turn.'); dkSend('gameDo', { a: 'move', x: to.x, y: to.y, acts: Math.ceil(Math.max(0, c - me.g.f.step) / GAME_MOVE) }); GP.moving = false; gameUI(); } }
+    if (gFight()) { if (p.id === me.id) return gameMoveMode(); /* v.0585 (GM: "if you click your token and you can move you can move without having to hit anything else"): the same as the Move button; again puts it away */ if (!gameMyTurn()) return; if (!GP.moving) { if (!p.id) gameNote('Click yourself or press Move (M) first, then click where to go.'); return; } const to = !p.id && v25Dest(me, p.pt); if (to && (to.x !== me.x || to.y !== me.y)) { const c = GP.reach && GP.reach.get(to.x + ',' + to.y); if (c == null) return gameNote('Too far for this turn.'); dkSend('gameDo', { a: 'move', x: to.x, y: to.y, acts: Math.ceil(Math.max(0, c - me.g.f.step) / GAME_MOVE) }); gameMark(to); GP.moving = false; gameUI(); } }
   })(v25DeckClick);
   document.addEventListener('keydown', e => {
     const f = e.target; if (f && (f.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName)) || e.ctrlKey || e.metaKey || e.altKey) return; const k = e.key.toLowerCase();
     if (k === 'escape' && (GP.talk || GP.win)) { GP.talk = null; GP.win = ''; gameUI(); return; } if (gameKey(k, e)) return;
-    if (!gameLive()) return; if (GAME_KEYS[k]) { e.preventDefault(); if (gFight()) return; /* v.0581 (GM: "wasd should not work in combat"): the Move button is for that */ GP.keys.add(k); GP.path = []; GP.use = ''; return; }
+    if (!gameLive()) return; if (GAME_KEYS[k]) { e.preventDefault(); if (gFight()) return; /* v.0581 (GM: "wasd should not work in combat"): the Move button is for that */ GP.keys.add(k); GP.path = []; GP.use = ''; GP.mark = null; return; }
     if (k === 'e' && !e.repeat) { const n = gameNext(); if (n) { e.preventDefault(); n.go(); } }
   });
   document.addEventListener('keyup', e => GP.keys.delete(e.key.toLowerCase())); window.addEventListener('blur', () => GP.keys.clear());
@@ -48,11 +48,17 @@ if (GAME === 'play') {
   document.addEventListener('input', e => { if (e.target.id === 'gameName' && GP.make) GP.make.name = e.target.value; });
 }
 const gameMyTurn = () => { const F = gFight(), me = dkMe(); return !!me && !!F && F.turn === 'crew' && dkCanLead() && !!(me.g || {}).f && !me.g.f.done; };
-function gameWalkTo(x, y) { const me = dkMe(), p = findPath(me, { x: me.x, y: me.y }, { x, y }); if (!p || !p.path || p.path.length < 2) { GP.path = []; return x === me.x && y === me.y ? 0 : gameNote('No way there from here. A closed door, perhaps?'); } GP.path = p.path.slice(1); }
+function gameWalkTo(x, y, pt) {
+  const me = dkMe(), at = { x: me.x, y: me.y }; let p = findPath(me, at, { x, y });
+  if ((!p || !p.path) && !(x === me.x && y === me.y)) { // v.0598: a click on a wall's foot, a crate or somebody's square goes to the open square beside it
+    let b = null; const c = pt || { x: x + .5, y: y + .5 }; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = findPath(me, at, { x: x + i, y: y + j }), d = Math.hypot(x + i + .5 - c.x, y + j + .5 - c.y); if (q && q.path && (!b || d < b.d - .01)) b = { d, p: q }; } if (b) p = b.p; }
+  if (!p || !p.path || p.path.length < 2) { GP.path = []; GP.mark = null; return p || (x === me.x && y === me.y) ? 0 : gameNote('No way there from here. A closed door, perhaps?'); } GP.path = p.path.slice(1); gameMark(GP.path[GP.path.length - 1]);
+}
+const gameMark = q => { GP.mark = { x: q.x, y: q.y, at: performance.now() }; V25.dirty = true; };
 function gameGoUse(t) { // walk up to something, then use it
   if (gameNear(t)) return gameUse(t); const me = dkMe(); let best = null;
   for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = findPath(me, { x: me.x, y: me.y }, { x: t.x + i, y: t.y + j }); if (p && p.path && (!best || p.path.length < best.length)) best = p.path; }
-  if (!best) return gameNote('No way there from here.'); GP.path = best.slice(1); GP.use = t.id;
+  if (!best) return gameNote('No way there from here.'); GP.path = best.slice(1); GP.use = t.id; if (GP.path.length) gameMark(GP.path[GP.path.length - 1]);
 }
 function gameUse(t) { GP.path = []; GP.use = ''; if (t.k === 'npc') { GP.talk = { id: t.id, npc: t.npc, name: t.name }; gameUI(); } else dkSend('gameUse', { id: t.id }); }
 function gameNext() { // what E does right now: the nearest thing in reach, else a closed door
@@ -61,26 +67,48 @@ function gameNext() { // what E does right now: the nearest thing in reach, else
   let w = null, d = 1.3; for (const q of state.walls || []) if (q[4] === 'door') { const k = Math.hypot((num(q[0]) + num(q[2])) / 2 - me.x - .5, (num(q[1]) + num(q[3])) / 2 - me.y - .5); if (k < d) { d = k; w = q; } }
   return w ? { label: 'Open the door', go: () => dkSend('deckDoor', { door: w.slice(0, 4), how: 'open' }) } : null;
 }
-function gameStep(now) { // one square at a time, the next one as soon as the last is answered
-  if (!gameFree()) { GP.path = []; return; } if (now - GP.at < num(GP.gap) || (GP.wait && now - GP.wait < 900)) return; const me = dkMe(); let to = null;
+/* ---------- v.0598 (GM: "right now moving feels weird kinda unresponsive and jumpy a bit"; "lets focus on mouse movement") ----------
+   The game master still checks every square, but the figure no longer stands still waiting for the answer: the next square goes out just before it reaches the last one (GAME_LEAD), so a walk is one smooth line with its corners
+   rounded off. GP.sent holds the squares not answered yet. An answer that puts you somewhere else (spotted, a trap, a refusal) wins, and the rest of the walk is dropped. Fog only lifts from squares that were answered. */
+const GAME_LEAD = 0.35;
+function gameAnswer() { // a new state came in: keep the squares that are still on their way
+  const me = dkMe(), S = GP.sent; if (!S.length) return; if (!me || !gameFree()) { GP.sent = []; GP.path = []; return; }
+  const ack = num((me.g || {}).mn), done = S.filter(q => q.n <= ack), last = done[done.length - 1]; GP.sent = S.filter(q => q.n > ack);
+  if (last && (me.x !== last.x || me.y !== last.y)) { GP.sent = []; GP.path = []; GP.use = ''; GP.door = null; GP.mark = null; return; }
+  const q = GP.sent[GP.sent.length - 1]; if (q) { dkPendSet({ id: me.id, start: { x: me.x, y: me.y } }); me.x = q.x; me.y = q.y; }
+}
+function gameStep(now) { // one square at a time, the next one as the figure comes up to the last
+  if (!gameFree()) { GP.path = []; return; } const me = dkMe(), o = V25.toks.get(me.id); let to = null; if (GP.sent.length && now - GP.sent[0].at > 3000) { GP.sent = []; GP.path = []; } // never answered
+  if (GP.sent.length > 2 || (o && (o.way || Math.hypot(me.x + .5 - o.g.position.x, me.y + .5 - o.g.position.z) > GAME_LEAD))) return;
   if (GP.keys.size && V25.cam) { let r = 0, f = 0; GP.keys.forEach(k => { const q = GAME_KEYS[k]; if (q) { r += q[0]; f += q[1]; } }); if (!r && !f) return;
     const T = V25.ctl.target, c = V25.cam.position, l = Math.hypot(T.x - c.x, T.z - c.z) || 1, fx = (T.x - c.x) / l, fz = (T.z - c.z) / l, a = Math.atan2(fz * f + fx * r, fx * f - fz * r), dirs = [0, 1, -1].map(q => { const b = Math.round(a / (Math.PI / 4)) + q; return [Math.round(Math.cos(b * Math.PI / 4)), Math.round(Math.sin(b * Math.PI / 4))]; });
     for (const [x, y] of dirs) { const p = findPath(me, { x: me.x, y: me.y }, { x: me.x + x, y: me.y + y }); if (p && p.path && p.path.length === 2) { to = { x: me.x + x, y: me.y + y }; break; } } // slides along a wall instead of stopping dead
-  } else if (GP.path.length) { to = GP.path.shift(); if (Math.max(Math.abs(to.x - me.x), Math.abs(to.y - me.y)) > 1) { GP.path = []; return; } }
+  } else if (GP.path.length) { // something you couldn't see in the dark when you clicked (a crate, a Mob) can turn up on the way: go round it
+    const ok = q => { const p = Math.max(Math.abs(q.x - me.x), Math.abs(q.y - me.y)) <= 1 && findPath(me, { x: me.x, y: me.y }, q); return !!p && !!p.path && p.path.length === 2; }, end = GP.path[GP.path.length - 1];
+    if (!ok(GP.path[0])) { const use = GP.use, th = use && (state.game.things || []).find(q => q.id === use); GP.path = []; if (th) gameGoUse(th); else gameWalkTo(end.x, end.y); if (!GP.path.length || !ok(GP.path[0])) { GP.path = []; return; } } to = GP.path.shift(); }
   if (!to) { if (GP.use && !GP.path.length) { const t = (state.game.things || []).find(q => q.id === GP.use); GP.use = ''; if (t && gameNear(t)) gameUse(t); } if (GP.door && !GP.path.length) { dkSend('deckDoor', { door: GP.door, how: 'open' }); GP.door = null; } return; }
-  GP.gap = Math.hypot(to.x - me.x, to.y - me.y) * GAME_SQ_MS; GP.at = now; GP.wait = now; dkPendSet({ id: me.id, start: { x: me.x, y: me.y } }); me.x = to.x; me.y = to.y; dkSend('deckMove', { x: to.x, y: to.y });
+  const n = GP.n = Math.max(num(GP.n) + 1, Date.now()), from = { x: me.x, y: me.y }; if (!GP.sent.length) dkPendSet({ id: me.id, start: from }); GP.sent.push({ n, x: to.x, y: to.y, at: now }); me.x = to.x; me.y = to.y; dkSend('deckMove', { x: to.x, y: to.y, n, fx: from.x, fy: from.y });
 }
 function gameFrame(now) { // every 3D frame: the camera stays with your crawler, whatever way you've turned it
   if (!gameLive()) return; const me = dkMe(), o = V25.toks.get(me.id); if (!o) return; const p = o.g.position, C = V25.cam.position, T = V25.ctl.target;
   if (!GP.cam || GP.cam.map !== state.map.cols + 'x' + state.map.rows + state.game.area + state.game.lap) { GP.cam = { map: state.map.cols + 'x' + state.map.rows + state.game.area + state.game.lap, x: num(me.x) + .5, z: num(me.y) + .5 }; for (const [id, q] of V25.toks) { const w = tok(id); q.way = null; if (w) { q.at = w.x + ',' + w.y; q.g.position.x = num(w.x) + num(w.size, 1) / 2; q.g.position.z = num(w.y) + num(w.size, 1) / 2; } } GP.off = null; T.set(p.x, 0.6, p.z); C.set(p.x, 9.4, p.z + 6); V25.ctl.minDistance = 3; V25.ctl.maxDistance = 22; V25.ctl.enablePan = false; V25.ctl.update(); V25.dirty = true; }
   let ox = 0, oz = 0; if (gFight()) { const m = gFoes().filter(t => !shownDead(t)).sort((a, b) => distFt(me, a) - distFt(me, b))[0]; if (m) { ox = (m.x - me.x) / 2; oz = (m.y - me.y) / 2; const l = Math.hypot(ox, oz); if (l > 2.5) { ox *= 2.5 / l; oz *= 2.5 / l; } } } // in a fight it leans toward the nearest Mob, so both are on screen
-  const O = GP.off || (GP.off = { x: 0, z: 0 }); O.x += (ox - O.x) * 0.06; O.z += (oz - O.z) * 0.06; if (Math.hypot(ox - O.x, oz - O.z) < 0.01) { O.x = ox; O.z = oz; }
-  const dx = p.x + O.x - GP.cam.x, dz = p.z + O.z - GP.cam.z; if (dx || dz) { T.x += dx; T.z += dz; C.x += dx; C.z += dz; GP.cam.x += dx; GP.cam.z += dz; V25.dirty = true; }
+  const O = GP.off || (GP.off = { x: 0, z: 0 }); const ms = Math.min(100, now - num(GP.camAt, now)), lean = 1 - Math.exp(-ms / 200); GP.camAt = now; /* v.0598: by the clock, not by the frame; on a slow machine it crept for seconds and slid Mobs out from under the pointer */ O.x += (ox - O.x) * lean; O.z += (oz - O.z) * lean; if (Math.hypot(ox - O.x, oz - O.z) < 0.01) { O.x = ox; O.z = oz; }
+  const N = GP.cam, X = p.x + O.x, Z = p.z + O.z, far = Math.hypot(X - N.x, Z - N.z); let dx = X - N.x, dz = Z - N.z;
+  // v.0598 (GM: "the jerkyness of the camera move is a big part of the old issue"): the camera follows on a soft spring (it speeds up and slows down, never starts, stops or turns at once) instead of being nailed to the figure
+  if (far < 0.002 && Math.hypot(N.vx || 0, N.vz || 0) < 0.02 || far > 8) N.vx = N.vz = 0; else { const dt = ms / 1000, w = 2 / 0.24, k = w * dt, e = 1 / (1 + k + 0.48 * k * k + 0.235 * k * k * k), go = (d, v) => { const t = (v - w * d) * dt; return [d + (t - d) * e, (v - w * t) * e]; }; [dx, N.vx] = go(dx, N.vx || 0); [dz, N.vz] = go(dz, N.vz || 0); }
+  if (dx || dz) { T.x += dx; T.z += dz; C.x += dx; C.z += dz; GP.cam.x += dx; GP.cam.z += dz; V25.dirty = true; }
   for (const [id, q] of V25.toks) if (q.body) { const w = tok(id); q.low = !!w && !w.dead && !!(w.sneak || (w.g && w.g.f && w.g.f.hid)); } // hidden crawlers stay low (1594)
   for (const t of gameCrew()) { // v.0590: turn to whoever is being attacked, and swing
     const w = t.g && t.g.sw, q = w && V25.toks.get(t.id); if (!q) continue; const S = GP.swings || (GP.swings = new Map()), k = S.get(t.id); if (!k || k.id !== w.id) { S.set(t.id, { id: w.id, t: now }); if (q.body && BODY_SWINGS[w.k] && !matchMedia('(prefers-reduced-motion: reduce)').matches) q.body.swing = { k: w.k, t: performance.now() }; V25.dirty = true; }
     if (now - S.get(t.id).t < 500) q.face = Math.atan2(w.y - q.g.position.z, w.x - q.g.position.x); }
-  gameStep(now); gameThings(now); gameBars(); gameRing(now); gameDoorSwing(now);
+  gameStep(now); gameMarkDraw(now); gameThings(now); gameBars(); gameRing(now); gameDoorSwing(now);
+}
+function gameMarkDraw(now) { // v.0598: a ring where you clicked, there the moment you click, gone when you arrive
+  const T = V25.T, k = GP.mark, me = dkMe(), o = k && V25.toks.get(me.id); let r = GP.markRing; if (k && ((o && Math.hypot(k.x + .5 - o.g.position.x, k.y + .5 - o.g.position.z) < .3) || now - k.at > 15000 || (!GP.path.length && !GP.sent.length && now - k.at > 1200 && o && !o.way && Math.hypot(me.x + .5 - o.g.position.x, me.y + .5 - o.g.position.z) < .05))) GP.mark = null;
+  if (!GP.mark) { if (r && r.visible) { r.visible = false; V25.dirty = true; } return; }
+  if (!r) { r = GP.markRing = new T.Mesh(new T.RingGeometry(0.27, 0.35, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#9fdcff', transparent: true, depthWrite: false, toneMapped: false })); r.renderOrder = 3; } if (r.parent !== V25.scene) V25.scene.add(r);
+  const q = Math.min(1, Math.max(0, now - k.at) / 220), s = 1.7 - .7 * q; if (!r.visible || q < 1 || r.position.x !== k.x + .5 || r.position.z !== k.y + .5) V25.dirty = true; r.visible = true; r.position.set(k.x + .5, v25LiftTok(k.x + .5, k.y + .5, 1) + .025, k.y + .5); r.scale.set(s, 1, s); r.material.opacity = .9 - .3 * q;
 }
 const gameAt = t => { const d = { n: [0, -1, 0], s: [0, 1, Math.PI], w: [-1, 0, Math.PI / 2], e: [1, 0, -Math.PI / 2] }[t.wall]; return d ? { x: t.x + .5 + d[0] * .44, z: t.y + .5 + d[1] * .44, r: d[2] } : { x: t.x + .5, z: t.y + .5, r: 0 }; }; // v.0586: an exit stands in its wall, facing the room
 function gameArch(t) { // an exit: two posts and a beam round a glow, blue for a saferoom, red for the Boss, gold otherwise

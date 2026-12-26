@@ -198,10 +198,10 @@ function v25DeckClick(e, p) {
 }
 function v25Bind() { // pointer handling on the 3D canvas, next to the camera controls
   if (V25P.bound || !V25.r) return; V25P.bound = true; const cv = V25.r.domElement;
-  cv.addEventListener('pointerdown', e => { V25P.down = e.isPrimary ? { x: e.clientX, y: e.clientY, b: e.button } : null; });
+  cv.addEventListener('pointerdown', e => { V25P.down = e.isPrimary ? { x: e.clientX, y: e.clientY, b: e.button, at: e.timeStamp } : null; });
   cv.addEventListener('pointerup', e => {
     const d = V25P.down; V25P.down = null;
-    if (!d || d.b !== e.button || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return; // a drag turned or slid the camera
+    if (!d || d.b !== e.button || Math.hypot(e.clientX - d.x, e.clientY - d.y) > (GAME && e.timeStamp - d.at < 400 ? 16 : 6)) return; /* v.0598: in the game a quick click may slip a little (by the mouse's own clock: a busy page hears of it late) */ // a drag turned or slid the camera
     if (e.button === 0 || e.button === 2) try { v25Click(e, e.button === 2); } catch (er) { console.warn('2.5D click', er); }
   });
   cv.addEventListener('pointermove', e => {

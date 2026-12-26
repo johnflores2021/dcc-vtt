@@ -20,10 +20,10 @@ const V25X = { cv: null, tex: null, mesh: null, key: '', at: 0, live: 0, floats:
 function v25FxOverlay() {
   const O = V25X.ov, svg = document.getElementById('overlay'); if (!svg) return;
   if (O.src !== svg) { // watch the layer: it's redrawn by renderBoard and several later layers
-    if (O.obs) O.obs.disconnect(); O.src = svg; O.dirty = true;
+    if (O.obs) O.obs.disconnect(); O.src = svg; O.dirty = true; O.pic = '';
     O.obs = new MutationObserver(() => { O.dirty = true; }); O.obs.observe(svg, { childList: true, subtree: true, attributes: true, characterData: true });
   }
-  if (!O.dirty) return; O.dirty = false;
+  if (!O.dirty) return; O.dirty = false; const pic = svg.getAttribute('width') + '|' + svg.getAttribute('height') + '|' + svg.innerHTML; if (pic === O.pic && !/expFade/.test(pic)) return; O.pic = pic; // v.0598: written again with the same picture (every step of a walk does that): nothing to redraw
   const W = num(svg.getAttribute('width')), H = num(svg.getAttribute('height')), seq = ++O.seq;
   const cl = svg.cloneNode(true); cl.querySelectorAll('.aimLine, .v25geom').forEach(e => e.remove());
   if (!W || !H || !cl.childElementCount) { O.img = null; return; }

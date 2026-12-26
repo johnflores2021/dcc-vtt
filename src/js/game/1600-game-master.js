@@ -30,7 +30,15 @@ function gameNode(cls, k) { // buy one level of a node; the class's own Favorite
 function gameUnspend(cls) { const m = gameMeta(), c = Object.hasOwn(GAME_CLASSES, cls) && m.cls[cls]; if (!c) return; c.fav += gSpent(c.tree); c.tree = {}; gameSave(m); } // free, as often as wanted (GM)
 const GM = { busy: false, L: null, cp: null, striking: 0, fast: false, downAt: 0 };
 const gameCrew = () => state.tokens.filter(t => t.kind === 'crawler');
+if (GAME) walkAnimate = (orig => function () { if (GAME === 'engine' || V25.on) return; return orig.apply(this, arguments); })(walkAnimate); // v.0598: the flat board's own walking, unseen here
+if (GAME) { // v.0598: and its fog, darkness, glow and wall edges. The 3D board makes its own; these were drawn for nobody, twice (here and at the game master's), at every step
+  const flat = () => GAME === 'engine' || V25.on, skip = (orig, r) => function () { return flat() ? r : orig.apply(this, arguments); };
+  renderFog = skip(renderFog); renderDarkness = skip(renderDarkness); lightGlowSVG = skip(lightGlowSVG, ''); renderWallEdges = skip(renderWallEdges); renderGhostMap = skip(renderGhostMap);
+  /* The lit torch counted as a buff, so the flat board's green buff ring and blue walking streak were redrawn and sent to the graphics card about 30 times a second for the whole run, and hopped from square to square under a figure that glides. Gone in the game. */
+  drawAuras = function () {}; fxNeedsLoop = function () { FX_TRAILS.length = 0; if (GAME === 'engine') FXI.length = 0; return FXI.length > 0 || (state.zones || []).some(z => z.scene === state.mode) || (!state.fxOff && fireObjs().length > 0); };
+}
 if (GAME === 'engine') {
+  document.body.classList.add('gameMaster');
   { const i = BESTIARY.findIndex(e => e.zone === GAME_ZONE && e.name === 'Gnawtria'); if (i >= 0) BESTIARY.splice(i, 1); } // no art of its own yet, so it stays out of the game
   window.confirm = () => true; window.alert = () => {}; // nobody is here to answer
   openModal = function () {}; v25Follow = function () {}; v25Set = async function () {}; // never drawn in 3D: the player's screen does that
@@ -174,7 +182,7 @@ function gameBag(t, m) { // wearing, taking off, opening boxes, buying and selli
 const GAME_OK = ['deckMove', 'deckDoor', 'claim', 'hello', 'deckBug']; // the only table requests the game still answers (doors and walking about are the table's rules)
 handleRequest = (orig => function (m) {
   if (GAME !== 'engine' || !m) return orig.apply(this, arguments); const kind = String(m.kind || '');
-  if (!/^game/.test(kind)) { if (GAME_OK.includes(kind) && !gFight() && !GM.striking) return orig.apply(this, arguments); return; }
+  if (!/^game/.test(kind)) { if (!GAME_OK.includes(kind) || gFight() || GM.striking) return; if (kind === 'deckMove' && m.n) { const t = deckClaimOK(m); if (!t) return; t.g.mn = num(m.n); if (t.x !== m.fx || t.y !== m.fy) return; } /* v.0598: which step this answers; a step that began somewhere else is an old one */ return orig.apply(this, arguments); }
   if (kind === 'gameNew') { gameNew((m.crew || []).slice(0, 6), m); return; } if (kind === 'gameLoad') { gameContinue(m); return; } if (kind === 'gameReset') { gameUnspend(m.cls); sendAll(); return; } if (kind === 'gameNode') { gameNode(m.cls, String(m.k)); sendAll(); return; }
   const g = state.game, t = deckClaimOK(m); if (!g || !t || GM.busy || g.status !== 'play' || t.dead) return; if (kind === 'gameDo') { gDo(t, m); return; } if (kind === 'gameBag') { mutate(() => { gameBag(t, m); }); return; } if (g.fight) return;
   if (kind === 'gameUse') {
