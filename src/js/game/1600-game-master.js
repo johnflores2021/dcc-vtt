@@ -25,11 +25,13 @@ const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and wher
 const GAME_OLD_COST = { health: 60, potion: 40, gold: 30, box: 80, armor: 80 }, gameSave = m => { try { localStorage.setItem('meta', JSON.stringify(m)); } catch (e) {} };
 const gameMeta = () => { let m = null; try { m = JSON.parse(localStorage.getItem('meta') || 'null'); } catch (e) {}
   if (!m) m = { v: 3 }; else if (num(m.v) < 3) { let pool = num(m.fame), n = 0, dbl = 0; for (const k in GAME_OLD_COST) { const l = num((m.perks || {})[k]); if (num(m.v) < 2) pool += GAME_OLD_COST[k] * l * (l + 1) / 2; else { const two = k === 'box' || k === 'armor' ? 2 : 1; n += l * two; if (two > 1) dbl += 50 * l; } } pool += 25 * n * (n + 1) - dbl; m = { v: 3, pool, runs: num(m.runs), best: num(m.best) }; }
+  if (num(m.v) < 4) { // v.0602: the new talent tree has other talents, so everything spent on the old one comes back to the class that spent it
+    for (const k in m.cls || {}) { const c = m.cls[k]; let n = 0; for (const q in c.tree || {}) n += num(c.tree[q]) * (/\.[ef]$/.test(q) || q === 'fortune.c' ? 2 : 1); c.fav = num(c.fav) + gSpentAt(n); c.tree = {}; } m.v = 4; try { localStorage.setItem('meta', JSON.stringify(m)); } catch (e) {} }
   m = { pool: 0, runs: 0, best: 0, cls: {}, ...m }; for (const k in GAME_CLASSES) m.cls[k] = { fav: 0, runs: 0, best: 0, boss: 0, ...(m.cls[k] || {}), tree: { ...((m.cls[k] || {}).tree || {}) } }; return m; };
 const GAME_DEEP = [0, 1, 2, 2, 3], gameDeep = g => num(g.lap) * 3 + GAME_DEEP[num(g.area)], /* how good loot is, and the record: the second saferoom doesn't count as deeper */
-  gRests = g => 1 + (gameCrew().some(t => t.g && gStatsOf(t).z('bed')) ? 1 : 0) - ((g.rests || {}).lap === num(g.lap) ? num(g.rests.n) : 0), /* rests left on this floor */ gameFavs = g => gFavs(num(g.hype, num(g.views)));
+  gRests = g => 1 + Math.max(0, ...gameCrew().map(t => t.g ? gStatsOf(t).z('bed') : 0)) - ((g.rests || {}).lap === num(g.lap) ? num(g.rests.n) : 0), /* rests left on this floor */ gameFavs = g => gFavs(num(g.hype, num(g.views)));
 function gameNode(cls, k) { // buy one level of a node; the class's own Favorites go first, then the shared pool. Returns false if it can't be
-  const m = gameMeta(), c = Object.hasOwn(GAME_CLASSES, cls) && m.cls[cls]; if (!c || !Object.hasOwn(GAME_NODES, k) || gFull(c.tree, k) || !gOpen(c.tree, k)) return false; const p = gNodePrice(c.tree, k); if (c.fav + m.pool < p) return false; const own = Math.min(c.fav, p); c.fav -= own; m.pool -= p - own; c.tree[k] = gLv(c.tree, k) + 1; gameSave(m); return true; }
+  const m = gameMeta(), c = Object.hasOwn(GAME_CLASSES, cls) && m.cls[cls]; if (!c || !Object.hasOwn(GAME_NODES, k) || gFull(c.tree, k) || !gOpen(c.tree, k, cls) || gUnfit(cls, k, c.tree)) return false; const p = gNodePrice(c.tree, k); if (c.fav + m.pool < p) return false; const own = Math.min(c.fav, p); c.fav -= own; m.pool -= p - own; c.tree[k] = gLv(c.tree, k) + 1; gameSave(m); return true; }
 function gameUnspend(cls) { const m = gameMeta(), c = Object.hasOwn(GAME_CLASSES, cls) && m.cls[cls]; if (!c) return; c.fav += gSpent(c.tree); c.tree = {}; gameSave(m); } // free, as often as wanted (GM)
 const GM = { busy: false, L: null, cp: null, striking: 0, fast: false, downAt: 0 };
 const gameCrew = () => state.tokens.filter(t => t.kind === 'crawler');
@@ -129,21 +131,21 @@ function gameLootItem(t, tier, own = false) {
   last.push(slot === 'hand' ? kind : slot); if (last.length > 2) last.shift(); return gameGear(kind, slot, slot === 'hand' ? Math.max(1, tier) : tier); /* a Common weapon is what you already carry */
 }
 function gameBox(t, o = {}) { // a sealed box in the pack, opened in a saferoom. o.up: grades better than rolled; o.least: at least this grade; o.deep: rolled as if this much deeper (v.0597: a Quest Box; it was a whole grade better, so a Silver one time in five or more on the first floor)
-  const g = state.game, S = gStatsOf(t), tier = Math.min(4, Math.max(num(o.least), gTierRoll(gameDeep(g) + num(o.deep), S.z('luck')) + num(o.up))), T = GAME_TIERS[tier], items = [gameLootItem(t, tier)]; if (Math.random() < .5) items.push(gamePotion(gStatsOf(t).manaMax && Math.random() < .4 ? 'mpotion' : 'potion', 1));
+  const g = state.game, S = gStatsOf(t), tier = Math.min(4, Math.max(num(o.least), gTierRoll(gameDeep(g) + num(o.deep), S.z('luck')) + num(o.up))), T = GAME_TIERS[tier], items = [gameLootItem(t, tier)]; if (Math.random() * 100 < S.z('bag2')) items.push(gameLootItem(t, tier)); if (Math.random() < .5) items.push(gamePotion(gStatsOf(t).manaMax && Math.random() < .4 ? 'mpotion' : 'potion', 1));
   t.inventory.push(normItem({ id: uid(), name: `${T.n} ${o.name || 'Loot Box'}`, slot: 'none', gbox: { tier, items, gold: gGold(t, 3 + tier * 4) } }));
 }
 const gGold = (t, n) => Math.max(1, Math.round(n * (1 + gStatsOf(t).z('gold') / 100)));
 function gameLoot() { // the fight is won: gold, and a box for the work
   const g = state.game, dead = g.pot || [], crew = gUp(); g.pot = [];
-  if (!dead.length || !crew.length) return; const got = { gold: 0, boxes: 0 }, boss = dead.some(m => m.id === g.boss); for (const m of dead) { const to = crew[Math.floor(Math.random() * crew.length)], n = gGold(to, dN(1, 6) + 1); to.gold = num(to.gold) + n; got.gold += n; }
-  if (boss) { g.bosses = num(g.bosses) + 1; gView(2000); for (const c of crew) { gameBox(c, { name: 'Boss Box', least: 2, up: gStatsOf(c).z('jackpot') }); gameLevel(c, 'the Boss is dead'); got.boxes++; } } else for (const c of crew) if (Math.random() < 0.5) { gameBox(c); got.boxes++; }
+  if (!dead.length || !crew.length) return; const got = { gold: 0, boxes: 0 }, boss = dead.some(m => m.id === g.boss); for (const m of dead) { const to = crew[Math.floor(Math.random() * crew.length)], n = gGold(to, dN(1, 6) + 1 + gStatsOf(to).z('coins')); if (Math.random() * 100 < gStatsOf(to).z('drop')) { gameGivePotion(to, 'potion', 1); gSay('🧪 It dropped a Healing Potion.'); } to.gold = num(to.gold) + n; got.gold += n; }
+  if (boss) { g.bosses = num(g.bosses) + 1; gView(Math.round(2000 * (1 + avgOf(crew.map(t => gStatsOf(t).z('favBoss'))) / 100))); for (const c of crew) { gameBox(c, { name: 'Boss Box', least: 2, up: gStatsOf(c).z('jackpot') }); gameLevel(c, 'the Boss is dead'); got.boxes++; } } else for (const c of crew) if (Math.random() < 0.5) { gameBox(c); got.boxes++; }
   g.won = { id: uid(), at: Date.now(), ...got, mobs: dead.length };
   if (boss) { const b = dead.find(m => m.id === g.boss); g.goal = 'Take the stairs'; const A = GAME_RUN[g.area]; gameExit(b.x + 1, b.y, { name: A.exit[0], label: A.exit[1], known: 1 }); /* v.0594: shown wherever they are; in a wall nobody had looked at yet, they stayed hidden */ }
 }
 function gameLevel(t, why) { t.g.level = num(t.g.level, 1) + 1; const up = gFit(t); if (!t.dead) t.hb = Math.min(t.hbSlots, t.hb + up); gSay(`⬆️ Level ${t.g.level}: +10 Health (${why}).`, 'up'); }
 function gameShop() { // four pieces of gear and potions; better the deeper you are
   const g = state.game, crew = gameCrew(), S = [{ id: uid(), item: gamePotion('potion', 1), price: 12, qty: 4 }]; if (crew.some(t => gStatsOf(t).manaMax)) S.push({ id: uid(), item: gamePotion('mpotion', 1), price: 12, qty: 3 });
-  for (let k = 0; k < 4; k++) { const tier = Math.max(0, Math.min(3, gTierRoll(gameDeep(g)))), i = gameLootItem(crew[k % crew.length], tier, true); S.push({ id: uid(), item: i, price: GAME_TIERS[num(i.tier)].gold + Math.floor(Math.random() * 4) * 2, qty: 1 }); } g.shop = S;
+  for (let k = 0; k < 4 + Math.max(0, ...crew.map(t => gStatsOf(t).z('stock'))); k++) { const tier = Math.max(0, Math.min(3, gTierRoll(gameDeep(g)))), i = gameLootItem(crew[k % crew.length], tier, true); S.push({ id: uid(), item: i, price: GAME_TIERS[num(i.tier)].gold + Math.floor(Math.random() * 4) * 2, qty: 1 }); } g.shop = S;
 }
 const gameCost = (t, n) => Math.max(1, Math.round(n * (1 - gStatsOf(t).z('haggle') / 100))), gameWorth = i => i.gm ? Math.max(2, Math.round(GAME_TIERS[num(i.tier)].gold / 4)) : 0;
 function gameTick() { // is anybody left?
@@ -170,7 +172,7 @@ function gameNew(crew, m) { // a fresh run with these crawlers
 }
 function gameTalk(t, how) { // what an NPC does for you; what they say is on the player's screen (1610)
   const g = state.game, q = g.quest;
-  if (how === 'rest') { if (gRests(g) < 1) return; if (!gUp().some(c => { const S = gStatsOf(c); return c.hb < S.hpMax || num(c.g.mp) < S.manaMax || num(c.g.favor) < 1 + S.z('favor'); })) return gSay('You don’t need a rest yet. Save it.', 'no'); g.rests = { lap: num(g.lap), n: ((g.rests || {}).lap === num(g.lap) ? num(g.rests.n) : 0) + 1 }; for (const c of gUp()) { const S = gStatsOf(c); c.hb = S.hpMax; c.g.mp = S.manaMax; c.g.favor = Math.max(num(c.g.favor), 1 + S.z('favor') + (S.z('bed') > 1 ? 1 : 0)); } gSay('⛺ Rested: full Health and Mana, and the AI likes you again.'); }
+  if (how === 'rest') { if (gRests(g) < 1) return; if (!gUp().some(c => { const S = gStatsOf(c); return c.hb < S.hpMax || num(c.g.mp) < S.manaMax || num(c.g.favor) < 1 + S.z('favor'); })) return gSay('You don’t need a rest yet. Save it.', 'no'); g.rests = { lap: num(g.lap), n: ((g.rests || {}).lap === num(g.lap) ? num(g.rests.n) : 0) + 1 }; for (const c of gUp()) { const S = gStatsOf(c); c.hb = S.hpMax; c.g.mp = S.manaMax; c.g.favor = Math.max(num(c.g.favor), 1 + S.z('favor')); } gSay('⛺ Rested: full Health and Mana, and the AI likes you again.'); }
   if (how === 'quest' && !q) g.quest = { on: true, name: 'Pest Control', mob: 'Scat Thug', need: 1 + gameCrew().length, have: 0 };
   if (how === 'claim' && q && q.done && !q.paid) { q.paid = true; for (const c of gUp()) { gameBox(c, { name: 'Quest Box', least: 1, deep: 1 }); gameLevel(c, 'quest complete'); } }
 }

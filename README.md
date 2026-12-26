@@ -46,3 +46,7 @@ You only need Python 3. There are no packages to install.
 - **Hidden rolls:** any roll the players don't see (passive checks, GM-side rolls, checks whose result is secret) must call
   `hiddenLog(cat, { who, label, total, dc, nat, ok, dis, detail })` so it shows in the GM's 🙈 Hidden rolls list, in the right
   subtab (`HIDDEN_CATS` in `src/js/rules/1435-hidden-rolls.js`: traps, listening, stealth, spotting; add a category if none fits).
+
+## Credits
+
+Most of the talent icons (`assets/skin/talent-icons.svg`, every id that doesn't start with `g-`) are from [game-icons.net](https://game-icons.net) by Lorc, Delapouite and contributors, used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
