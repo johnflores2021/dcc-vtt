@@ -267,11 +267,12 @@ function v25Rock() {
    Look only: bars and the breach are paint, not openings, and nothing about sight or movement changes. The rock tops keep
    the rock texture. Stone's set serves every map for now (the other biomes are shelved). */
 const V25_WALL_KINDS = [['stone', 78], ['bars', 5], ['breach', 5], ['alcove', 6], ['rings', 6]]; // name, share in %
+const V25_WALL_OWN = { stillwaters: [['stone', 58], ['rings', 26], ['bars', 5], ['breach', 5], ['alcove', 6]] }; // v.0615: far more ivy there ('rings' is its ivy panel)
 const V25_WALL_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function v25WallKind(x, z, d) {
   if (V25.torchFaces && V25.torchFaces.has(x + ',' + z + ',' + d)) return 'stone'; // v.0548: a torch needs solid stone behind it, not a hole
   let h = Math.imul(x, 73856093) ^ Math.imul(z, 19349663) ^ Math.imul(d + 1, 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); h = ((h ^ (h >>> 16)) >>> 0) % 100;
-  for (const [k, n] of V25_WALL_KINDS) { if (h < n) return k; h -= n; } return 'stone';
+  for (const [k, n] of V25_WALL_OWN[v25Dir()] || V25_WALL_KINDS) { if (h < n) return k; h -= n; } return 'stone';
 }
 function v25WallFaces(cells) {
   const T = V25.T;
@@ -284,7 +285,7 @@ function v25WallFaces(cells) {
     const k = v25WallKind(x, z, d), deep = built && V25_RELIEF[k], P = deep ? { p: [], u: [], n: [], i: [] } : parts[k] || (parts[k] = { p: [], u: [], n: [], i: [] }); if (deep) v25ReliefFace(k, { c: [x + 0.5 + nx * 0.5, z + 0.5 + nz * 0.5], r: [nz, -nx], n: [nx, nz] }, relief); // v.0548: the special panels are built (1592)
     const cx = x + 0.5 + nx * 0.503, cz = z + 0.5 + nz * 0.503, rx = nz * 0.5, rz = -nx * 0.5, b = P.p.length / 3; // right, seen from the floor
     P.p.push(cx - rx, 0, cz - rz, cx + rx, 0, cz + rz, cx + rx, 1, cz + rz, cx - rx, 1, cz - rz);
-    P.u.push(0, 0, 1, 0, 1, 1, 0, 1); for (let q = 0; q < 4; q++) P.n.push(nx, 0, nz);
+    if (v25Dir() === 'stillwaters' && (x + z) % 2) P.u.push(1, 0, 0, 0, 0, 1, 1, 1); else /* v.0615: every other panel mirrored, so the vines don't repeat and join up at the edges */ P.u.push(0, 0, 1, 0, 1, 1, 0, 1); for (let q = 0; q < 4; q++) P.n.push(nx, 0, nz);
     P.i.push(b, b + 1, b + 2, b, b + 2, b + 3);
     // v.0501 (GM: taller walls): above the one-square panel, plain stone panels stacked (cut off at the wall top, never stretched),
     // so the bars, alcoves and rings stay at floor level and don't repeat up the wall
@@ -300,9 +301,9 @@ function v25WallFaces(cells) {
      iron bars into darkness, broken stone and breach, recessed stone vault, iron rings and reinforced), cut with
      tools/cut_wall3d.py --roof into assets/tiles/stone/roof3d_*.webp. One tile per square, picked from its place (same map =
      same tops everywhere): mostly standard stone, the four special ones scattered. Look only: the bars and the hole are paint. */
-  const ROOF = [['stone', 96], ['bars', 1], ['breach', 1], ['vault', 1], ['rings', 1]]; // v.0485 (GM): each special roof tile about 1 in 100
+  const ROOF = [['stone', 96], ['bars', 1], ['breach', 1], ['vault', 1], ['rings', 1]], ROOFS = v25Dir() === 'stillwaters' ? Object.entries(STILL_ROOF) : ROOF; // v.0485 (GM): each special roof tile about 1 in 100
   const roofKind = (x, z) => { let h = Math.imul(x, 668265263) ^ Math.imul(z, 374761393); h = Math.imul(h ^ (h >>> 15), 2246822519); h = ((h ^ (h >>> 13)) >>> 0) % 100;
-    for (const [k, n] of ROOF) { if (h < n) return k; h -= n; } return 'stone'; };
+    for (const [k, n] of ROOFS) { if (h < n) return k; h -= n; } return 'stone'; };
   const tops = {}, y = V25_H + 0.002;
   for (const [x, z] of cells) {
     const k = 'roof:' + roofKind(x, z), P = tops[k] || (tops[k] = { p: [], u: [], n: [], i: [] }), b = P.p.length / 3;
@@ -376,7 +377,7 @@ function v25Walls() {
   const T = V25.T, key = v25WallsKey(); if (key === V25.wallKey) return; V25.wallKey = key;
   if (V25.walls) { V25.scene.remove(V25.walls); V25.walls.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   const grp = new T.Group(), theme = (state.map.gen && state.map.gen.theme) || 'stone';
-  const wt = v25Tex(`assets/tiles/${theme === 'gaslamp' ? 'stone' : theme}/tex_rock_1.webp`, [1, 1]);
+  const wt = v25Tex(`assets/tiles/${(GEN_THEMES[theme] || {}).game ? 'stone' : theme}/tex_rock_1.webp`, [1, 1]);
   const wallMat = v25Vis(new T.MeshStandardMaterial({ map: wt, color: '#a39d94', roughness: 1 }), { cut: 'obj', cap: 'back' });
   const doorMats = v25DoorMats();
   for (const w of state.walls || []) {
@@ -699,7 +700,7 @@ function v25Lights() {
   const base = 1 - dp / 100, gm = !IS_PLAYER; // the GM sees it lighter than the players, as on the 2D board
   // v.0497: less flat ambient and more sky-and-ground (hemisphere) light: tops catch more than wall faces, so shapes keep their
   // form in the dark now that nothing glows on its own; torches do the rest
-  V25.amb.intensity = 0.05 + base * 0.45 + (gm ? 0.2 : 0); V25.hemi.intensity = 0.22 + base * 0.8 + (gm ? 0.55 : 0);
+  const day = GAME && { stillwaters: 0.5 }[v25Dir()] || 0; /* v.0615: some daylight gets into these quarters (looks only) */ V25.amb.intensity = 0.05 + base * 0.45 + (gm ? 0.2 : 0) + day * 0.5; V25.hemi.intensity = 0.22 + base * 0.8 + (gm ? 0.55 : 0) + day;
   if (key === V25.lightKey) return; V25.lightKey = key;
   V25.lights.forEach(o => { V25.scene.remove(o.l); if (o.l.shadow && o.l.shadow.map) o.l.shadow.map.dispose(); }); V25.lights = [];
   // shadows cost the most, so the brightest few throw them

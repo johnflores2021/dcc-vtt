@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0614</title>
+<title>DCC VTT — Combat Core v.0615</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -26563,7 +26563,8 @@ const GEN_THEMES = {
   office: { label: 'Office', tiles: 'office', filter: 'sepia(.25) saturate(.6) brightness(1.1)', layout: 'dungeon', liquid: 'water', cover: ['Industrial Cable Reel'] },
   hell: { label: 'Hellfire', organic: true, tiles: 'hell', filter: 'sepia(.6) hue-rotate(-35deg) saturate(2.2) brightness(.85)', layout: 'caves', liquid: 'lava', cover: ['Stone Sarcophagus'] },
   ice: { label: 'Frozen', organic: true, tiles: 'ice', filter: 'hue-rotate(170deg) saturate(.7) brightness(1.15)', layout: 'mixed', liquid: 'deep', cover: [] },
-  gaslamp: { label: 'Gaslamp District', game: true, walls3d: 'gaslamp', texSq: 5, walk: true, dress: true, tiles: 'gaslamp', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] } }; // v.0599: the game's first themed quarter (1598, 1603); game: not offered at the table
+  gaslamp: { label: 'Gaslamp District', game: true, walls3d: 'gaslamp', texSq: 5, walk: true, dress: true, tiles: 'gaslamp', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] }, // v.0599: the game's first themed quarter (1598, 1603); game: not offered at the table
+  stillwaters: { label: 'Still Waters', game: true, walls3d: 'stillwaters', texSq: 5, dress: true, tiles: 'stillwaters', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] } }; // v.0615: the second (1607)
 const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves', 'Caves'], ['maze', 'Maze'], ['mixed', 'Dungeon + caves'], ['arena', 'Arena (one big room)'], ['halls', 'Two big rooms']];
 /* ---------- v.0535 (GM request): battle arenas and short hallways ----------
    GM: "make just a battle arena, 1 really large room or 2 large rooms, or shorten the lengths of hallways, have rooms connect
@@ -28712,11 +28713,12 @@ function v25Rock() {
    Look only: bars and the breach are paint, not openings, and nothing about sight or movement changes. The rock tops keep
    the rock texture. Stone's set serves every map for now (the other biomes are shelved). */
 const V25_WALL_KINDS = [['stone', 78], ['bars', 5], ['breach', 5], ['alcove', 6], ['rings', 6]]; // name, share in %
+const V25_WALL_OWN = { stillwaters: [['stone', 58], ['rings', 26], ['bars', 5], ['breach', 5], ['alcove', 6]] }; // v.0615: far more ivy there ('rings' is its ivy panel)
 const V25_WALL_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function v25WallKind(x, z, d) {
   if (V25.torchFaces && V25.torchFaces.has(x + ',' + z + ',' + d)) return 'stone'; // v.0548: a torch needs solid stone behind it, not a hole
   let h = Math.imul(x, 73856093) ^ Math.imul(z, 19349663) ^ Math.imul(d + 1, 83492791); h = Math.imul(h ^ (h >>> 13), 1274126177); h = ((h ^ (h >>> 16)) >>> 0) % 100;
-  for (const [k, n] of V25_WALL_KINDS) { if (h < n) return k; h -= n; } return 'stone';
+  for (const [k, n] of V25_WALL_OWN[v25Dir()] || V25_WALL_KINDS) { if (h < n) return k; h -= n; } return 'stone';
 }
 function v25WallFaces(cells) {
   const T = V25.T;
@@ -28729,7 +28731,7 @@ function v25WallFaces(cells) {
     const k = v25WallKind(x, z, d), deep = built && V25_RELIEF[k], P = deep ? { p: [], u: [], n: [], i: [] } : parts[k] || (parts[k] = { p: [], u: [], n: [], i: [] }); if (deep) v25ReliefFace(k, { c: [x + 0.5 + nx * 0.5, z + 0.5 + nz * 0.5], r: [nz, -nx], n: [nx, nz] }, relief); // v.0548: the special panels are built (1592)
     const cx = x + 0.5 + nx * 0.503, cz = z + 0.5 + nz * 0.503, rx = nz * 0.5, rz = -nx * 0.5, b = P.p.length / 3; // right, seen from the floor
     P.p.push(cx - rx, 0, cz - rz, cx + rx, 0, cz + rz, cx + rx, 1, cz + rz, cx - rx, 1, cz - rz);
-    P.u.push(0, 0, 1, 0, 1, 1, 0, 1); for (let q = 0; q < 4; q++) P.n.push(nx, 0, nz);
+    if (v25Dir() === 'stillwaters' && (x + z) % 2) P.u.push(1, 0, 0, 0, 0, 1, 1, 1); else /* v.0615: every other panel mirrored, so the vines don't repeat and join up at the edges */ P.u.push(0, 0, 1, 0, 1, 1, 0, 1); for (let q = 0; q < 4; q++) P.n.push(nx, 0, nz);
     P.i.push(b, b + 1, b + 2, b, b + 2, b + 3);
     // v.0501 (GM: taller walls): above the one-square panel, plain stone panels stacked (cut off at the wall top, never stretched),
     // so the bars, alcoves and rings stay at floor level and don't repeat up the wall
@@ -28745,9 +28747,9 @@ function v25WallFaces(cells) {
      iron bars into darkness, broken stone and breach, recessed stone vault, iron rings and reinforced), cut with
      tools/cut_wall3d.py --roof into assets/tiles/stone/roof3d_*.webp. One tile per square, picked from its place (same map =
      same tops everywhere): mostly standard stone, the four special ones scattered. Look only: the bars and the hole are paint. */
-  const ROOF = [['stone', 96], ['bars', 1], ['breach', 1], ['vault', 1], ['rings', 1]]; // v.0485 (GM): each special roof tile about 1 in 100
+  const ROOF = [['stone', 96], ['bars', 1], ['breach', 1], ['vault', 1], ['rings', 1]], ROOFS = v25Dir() === 'stillwaters' ? Object.entries(STILL_ROOF) : ROOF; // v.0485 (GM): each special roof tile about 1 in 100
   const roofKind = (x, z) => { let h = Math.imul(x, 668265263) ^ Math.imul(z, 374761393); h = Math.imul(h ^ (h >>> 15), 2246822519); h = ((h ^ (h >>> 13)) >>> 0) % 100;
-    for (const [k, n] of ROOF) { if (h < n) return k; h -= n; } return 'stone'; };
+    for (const [k, n] of ROOFS) { if (h < n) return k; h -= n; } return 'stone'; };
   const tops = {}, y = V25_H + 0.002;
   for (const [x, z] of cells) {
     const k = 'roof:' + roofKind(x, z), P = tops[k] || (tops[k] = { p: [], u: [], n: [], i: [] }), b = P.p.length / 3;
@@ -28821,7 +28823,7 @@ function v25Walls() {
   const T = V25.T, key = v25WallsKey(); if (key === V25.wallKey) return; V25.wallKey = key;
   if (V25.walls) { V25.scene.remove(V25.walls); V25.walls.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   const grp = new T.Group(), theme = (state.map.gen && state.map.gen.theme) || 'stone';
-  const wt = v25Tex(`assets/tiles/${theme === 'gaslamp' ? 'stone' : theme}/tex_rock_1.webp`, [1, 1]);
+  const wt = v25Tex(`assets/tiles/${(GEN_THEMES[theme] || {}).game ? 'stone' : theme}/tex_rock_1.webp`, [1, 1]);
   const wallMat = v25Vis(new T.MeshStandardMaterial({ map: wt, color: '#a39d94', roughness: 1 }), { cut: 'obj', cap: 'back' });
   const doorMats = v25DoorMats();
   for (const w of state.walls || []) {
@@ -29144,7 +29146,7 @@ function v25Lights() {
   const base = 1 - dp / 100, gm = !IS_PLAYER; // the GM sees it lighter than the players, as on the 2D board
   // v.0497: less flat ambient and more sky-and-ground (hemisphere) light: tops catch more than wall faces, so shapes keep their
   // form in the dark now that nothing glows on its own; torches do the rest
-  V25.amb.intensity = 0.05 + base * 0.45 + (gm ? 0.2 : 0); V25.hemi.intensity = 0.22 + base * 0.8 + (gm ? 0.55 : 0);
+  const day = GAME && { stillwaters: 0.5 }[v25Dir()] || 0; /* v.0615: some daylight gets into these quarters (looks only) */ V25.amb.intensity = 0.05 + base * 0.45 + (gm ? 0.2 : 0) + day * 0.5; V25.hemi.intensity = 0.22 + base * 0.8 + (gm ? 0.55 : 0) + day;
   if (key === V25.lightKey) return; V25.lightKey = key;
   V25.lights.forEach(o => { V25.scene.remove(o.l); if (o.l.shadow && o.l.shadow.map) o.l.shadow.map.dispose(); }); V25.lights = [];
   // shadows cost the most, so the brightest few throw them
@@ -31538,7 +31540,7 @@ function v25JoinProps(grp, live, by = 0) { // v.0599: by: one shape per block of
   for (const { mat, m, P, N, U, I } of bins.values()) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I);
     const q = new T.Mesh(g, mat); q.castShadow = m.castShadow; q.receiveShadow = m.receiveShadow; q.renderOrder = m.renderOrder; grp.add(q); }
 }
-v25Objects = (orig => function () { const key = V25.objKey, r = orig.apply(this, arguments); if (V25.objKey !== key && V25.objs) v25JoinProps(V25.objs, new Set(V25PM.live.map(L => L.g)), v25Dir() === 'gaslamp' ? 11 : 0); return r; })(v25Objects);
+v25Objects = (orig => function () { const key = V25.objKey, r = orig.apply(this, arguments); if (V25.objKey !== key && V25.objs) v25JoinProps(V25.objs, new Set(V25PM.live.map(L => L.g)), v25Dir() !== 'stone' ? 11 : 0); return r; })(v25Objects);
 /* ---------- v.0550 (GM: "can we test out a 3d crawler ... use art to wrap it like we have the other objects ... we may use these to
    be able to add armor and stuff to them later") ----------
    One 3D body shared by every crawler, wrapped in that crawler's own art. Tried first on Cody (v.0550); since v.0552 the party are made-up figures (below).
@@ -31872,6 +31874,7 @@ envMods = (orig => function (c, b) {
 // v.0600: the picture is 2048 x 1024 now. The 32 swatches keep its top left quarter; these are the shop fronts' own pictures (x, y, w, h), drawn by tools/paint_shopfronts.py
 const KIT_RECTS = { doorglass: [768, 512, 128, 176], curtain: [896, 512, 128, 176], fan: [1024, 512, 256, 128], roadwork: [1280, 512, 128, 128], detour: [1408, 512, 192, 128], grate: [1600, 512, 128, 128], cover: [1728, 512, 128, 128], water: [1856, 512, 128, 128] };
 for (let i = 0; i < 6; i++) { KIT_RECTS['win' + i] = [1024 + i % 3 * 341, Math.floor(i / 3) * 256, 341, 256]; KIT_RECTS['sign' + i] = [i % 4 * 512, 704 + Math.floor(i / 4) * 80, 512, 80]; KIT_RECTS['paint' + i] = [i * 128, 512, 128, 128]; }
+['bark', 'moss', 'drift', 'reed', 'orange2', 'yellow', 'magenta', 'blue', 'violet', 'velvet', 'gold', 'navy', 'lacquer', 'ivory', 'mud', 'fungus'].forEach((n, i) => { KIT_RECTS[n] = [i * 128, 880, 128, 128]; }); // v.0615: colours for the other quarters (tools/paint_district_swatches.py)
 function gaslampKit(T) {
   const CELLS = ['iron', 'rusty', 'wood', 'dark', 'pale', 'varnish', 'brass', 'steel', 'red', 'teal', 'leather', 'black', 'cloth', 'paper', 'music', 'news', 'glass', 'amber', 'orange', 'white', 'leaf', 'vine', 'clay', 'soil', 'brick', 'bone', 'stripe', 'card', 'sign', 'drum', 'glow', 'curb'];
   const K = 0.52, PI = Math.PI, cache = new Map(); // K: the shapes below are drawn at about 1 unit = 1 metre; a figure 0.9 squares tall is 1.75 m
@@ -31959,6 +31962,7 @@ function gaslampKit(T) {
     'Fallen Leaves': [k => { for (let i = 0; i < 16; i++) k.add(new T.CircleGeometry(0.03 + k.R() * 0.035, 5), k.R() < 0.6 ? 'vine' : 'leaf', k.at((k.R() - 0.5) * 1.6, 0.006 + i * 0.001, (k.R() - 0.5) * 1.6, -PI / 2, 0, k.R() * 6)); }, { flat: 1 }],
     'Drum Kit': [k => { k.cyl(0.5, 0.5, 0.42, 'red', 0, 0.52, 0.1, 22, PI / 2); k.add(new T.CircleGeometry(0.5, 24), 'drum', k.at(0, 0.52, 0.315)); for (const z of [-0.11, 0.31]) k.ring(0.5, 0.025, 'brass', 0, 0.52, z, 0, 0, 26); for (const x of [-0.3, 0.3]) { k.cyl(0.21, 0.21, 0.24, 'red', x, 1.18, 0.0, 16, 0.25); k.cyl(0.215, 0.215, 0.02, 'white', x, 1.3, 0.03, 16, 0.25); k.tube([[x * 0.4, 1.0, 0.1], [x, 1.08, 0]], 0.02, 'steel', 1); } k.cyl(0.3, 0.3, 0.5, 'red', 0.85, 0.45, -0.35, 18); k.cyl(0.305, 0.305, 0.02, 'white', 0.85, 0.71, -0.35, 18); k.cyl(0.24, 0.24, 0.16, 'brass', -0.75, 0.72, -0.35, 18); k.cyl(0.245, 0.245, 0.015, 'white', -0.75, 0.81, -0.35, 18); k.cyl(0.02, 0.02, 0.65, 'steel', -0.75, 0.33, -0.35, 6); for (const [x, y, z, r, t] of [[-0.95, 1.55, 0.05, 0.36, 0.2], [0.95, 1.65, 0.05, 0.4, -0.2], [-1.15, 1.05, -0.3, 0.26, 0]]) { k.inside(k.at(x, y, z, 0.12, 0, t), () => k.turn2([[r, 0], [0.08, 0.03], [0.05, 0.06], [0.001, 0.065]], 'brass', 20)); k.cyl(0.013, 0.013, y, 'steel', x, y / 2, z, 5); for (let i = 0; i < 3; i++) { const a = i * 2.094; k.tube([[x, 0.3, z], [x + 0.22 * Math.cos(a), 0.01, z + 0.22 * Math.sin(a)]], 0.011, 'steel', 1, 4); } } k.cyl(0.19, 0.19, 0.08, 'black', 0, 0.56, -0.75, 14); k.cyl(0.025, 0.12, 0.52, 'steel', 0, 0.27, -0.75, 8); }, { blocks: 1, w: 2, d: 1, notes: 'For the Boss’s jazz hall. About 1.4 squares wide.' }]
   };
+  stillKit(T, { DEF, fern, crate, bottle, lump }); // v.0615: Still Waters' shapes (1607)
   const list = Object.entries(DEF).map(([name, [, i]]) => ({ name, w: 1, d: 1, ...i }));
   const geo = (name, seed = 1) => { const key = name + '|' + seed; if (cache.has(key)) return cache.get(key); const D = DEF[name]; if (!D) throw Error('no prop ' + name); const k = kit(seed); D[0](k); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(k.out.P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(k.out.N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(k.out.U, 2)); g.setIndex(k.out.I); g.userData.shared = true; cache.set(key, g); return g; };
   return { list, geo, CELLS };
@@ -31989,7 +31993,7 @@ const GAME_RUN = [
   { k: 'dungeon', name: 'Gaslamp District', sub: 'The Bogbricks', goal: 'Find a saferoom', mini: 'Captain Splatter', side: 'Scat Thug', groups: 'easy', exit: ['Saferoom door', 'Go in'], gen: { theme: 'gaslamp', w: 50, h: 38, rooms: 6, roomMin: 8, roomMax: 11, hallLen: 3, water: 0, boxes: 1, traps: 0 } },
   { k: 'safe', name: 'The Leaky Mug', sub: 'Saferoom', goal: 'Rest, trade, open your boxes', exit: ['Back door', 'Head deeper'], gen: { w: 13, h: 10, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: true, themes: ['tavern'] } },
   /* v.0613 (GM: "we should include some mini bosses and the current boss should move the end of floor 1"): three quarters of the Bogbricks, a saferoom after each, and the Boss in the fourth. A mini boss holds the way out of the second and third; the one in the first sits in a side room and can be left alone. */
-  { k: 'dungeon', name: 'Still Waters', sub: 'The Bogbricks', goal: 'Find the next saferoom', mini: 'Old Snapper', exit: ['Saferoom door', 'Go in'], gen: { w: 36, h: 28, rooms: 7, roomMax: 9, hallLen: 3, water: 60, boxes: 2, traps: 2 } },
+  { k: 'dungeon', name: 'Still Waters', sub: 'The Bogbricks', goal: 'Find the next saferoom', mini: 'Old Snapper', exit: ['Saferoom door', 'Go in'], gen: { theme: 'stillwaters', w: 46, h: 36, rooms: 6, roomMin: 8, roomMax: 11, hallLen: 3, water: 0, boxes: 2, traps: 2, torches: 0 } },
   { k: 'safe', name: 'The Dry Dock', sub: 'Saferoom', goal: 'Rest, trade, open your boxes', exit: ['Back door', 'Head deeper'], gen: { w: 13, h: 10, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: true, themes: ['tavern'] } },
   { k: 'dungeon', name: 'Vibrant Walls', sub: 'The Bogbricks', goal: 'Find the last saferoom', mini: 'Count Coati', groups: 'late', exit: ['Saferoom door', 'Go in'], gen: { w: 38, h: 30, rooms: 7, roomMax: 10, hallLen: 3, water: 0, boxes: 2, traps: 2 } },
   /* v.0596 (GM: "can we do a safe room before the boss room but healing in a safe room should be limited to once per floor") */
@@ -32632,7 +32636,7 @@ function gasLight(e, g, grp, onWall) { // a placed light (1578, v25Flames): a wa
    prepare its programs again. Light 3D paints them all anyway. It's picked again whenever the lights are set up, which your own torch does with every square you walk. */
 const GAS_LIVE = 8;
 v25Lights = (orig => function () {
-  const was = V25.lightKey, r = orig.apply(this, arguments); if (V25.lightKey === was || V25L.on || !GAME || v25Dir() !== 'gaslamp' || V25.lights.length <= GAS_LIVE) return r; const me = dkMe() || (V25.ctl ? { x: V25.ctl.target.x, y: V25.ctl.target.z } : { x: 0, y: 0 });
+  const was = V25.lightKey, r = orig.apply(this, arguments); if (V25.lightKey === was || V25L.on || !GAME || v25Dir() === 'stone' || V25.lights.length <= GAS_LIVE) return r; const me = dkMe() || (V25.ctl ? { x: V25.ctl.target.x, y: V25.ctl.target.z } : { x: 0, y: 0 });
   const near = V25.lights.slice().sort((a, b) => Math.hypot(a.src.x - me.x, a.src.y - me.y) - Math.hypot(b.src.x - me.x, b.src.y - me.y)); let sh = 0; near.forEach((e, i) => { if (i >= GAS_LIVE) { V25.scene.remove(e.l); e.l.castShadow = false; return; } e.l.castShadow = !e.src.carried && sh++ < 4; if (e.l.castShadow) { e.l.shadow.mapSize.set(512, 512); e.l.shadow.bias = -0.004; e.l.shadow.radius = 3; } }); return r;
 })(v25Lights);
 function gasHalo(e, g, p) { if (!V25L.on) return; const c = e.col.clone(), k = Math.max(c.r, c.g, c.b, 0.001), h = v25Halo(c.multiplyScalar(1 / k), e.seed); h.position.copy(p); g.add(h); } // Light 3D has no glow pass, so the glass gets its soft disc like a torch does
@@ -33015,6 +33019,104 @@ function gameCozy() { // looks only, on the player's screen
   run(1.08, r - 1.2, 1.08, 1.12); run(1.08, 1.12, c - 1.08, 1.12); run(c - 1.08, 1.12, c - 1.08, r - 1.2);
   const b = new T.InstancedMesh(new T.SphereGeometry(0.042, 8, 6), new T.MeshBasicMaterial({ toneMapped: false }), pts.length), M = new T.Matrix4(); pts.forEach((p, i) => { b.setMatrixAt(i, M.makeTranslation(p[0], p[1] - .05, p[2])); b.setColorAt(i, new T.Color(cols[i % cols.length])); }); G.add(b); V25.scene.add(G); V25.dirty = true;
 }
+/* ---------- v.0615 (GM: "lets work on the other bog bricks districts to add some more variety love to basicaly lock in the first floor") ----------
+   Still Waters, the second quarter of the Bogbricks, in the game only (GEN_THEMES.stillwaters): the GM's own overgrown brick, slate tops and mossy paving, all under standing water.
+     water      one flat sheet over the whole map with ragged dry banks, painted once per map (v25Water). Shallow water is looks only (GM: "im fine with shallow water not slowing you down")
+     deep       'Deep Pool' and 'Deep Pond' are props you can't see: they block their squares like any solid prop, and the sheet is painted dark where they lie. So there's always a way round, for Mobs too
+     daylight   'Sunbeam': a patch of pale light from a crack above, instead of torches
+     props      shapes for 1598's kit, wearing the Gaslamp's picture, so a room of them is one drawing job
+   Which squares are wet isn't in the shared state: every screen works it out from the map's seed. */
+const STILL_Y = 0.09, STILL_ROOF = { stone: 72, rings: 20, vault: 5, bars: 1, breach: 2 };
+Object.assign(GAS_PROPS, {
+  Reeds: { ico: '🌾', reg: 1 }, 'Tall Reeds': { ico: '🌾', reg: 1 }, 'Lily Pads': { ico: '🪷', reg: 1, flat: 1 }, 'Fallen Log': { ico: '🪵', reg: 1, fw: 2, stand: 0.24 }, 'Floating Pallet': { ico: '🟫', reg: 1, stand: 0.15 }, 'Sunken Crate': { ico: '📦', reg: 1 },
+  Rowboat: { ico: '🛶', reg: 1, fw: 2 }, 'Old Armchair': { ico: '🛋️', reg: 1 }, 'Mossy Rocks': { ico: '🪨', reg: 1 }, 'Old Stump': { ico: '🪵', reg: 1, stand: 0.3 }, 'Broken Pier': { ico: '🪵', reg: 1, fw: 2, stand: 0.21 }, 'Fallen Column': { ico: '🏛️', reg: 1, fw: 2 }, 'Rain Barrel': { ico: '🛢️', reg: 1 },
+  'Fishing Spot': { ico: '🎣', reg: 1 }, 'Swamp Tree': { ico: '🌳', reg: 1 }, 'Hanging Vines': { ico: '🌿', reg: 1, wall: 1, flat: 1 }, 'Ivy Curtain': { ico: '🌿', reg: 1, wall: 1, flat: 1, fw: 2 }, 'Drain Pipe': { ico: '🚰', reg: 1, wall: 1, flat: 1 }, 'Wall Roots': { ico: '🌱', reg: 1, wall: 1, flat: 1 },
+  'Deep Pool': { ico: '🌊', reg: 1, fw: 2, fh: 2, none: 1 }, 'Deep Pond': { ico: '🌊', reg: 1, fw: 3, fh: 2, none: 1 }, Sunbeam: { ico: '☀️', reg: 1, flat: 1, light: 45, col: '#e2f0c0', none: 1 } });
+if (GAME) for (const [name, d] of Object.entries(GAS_PROPS)) { if (!d.reg) continue; OBJECT_TEMPLATES.push({ name, icon: d.ico, color: d.col || '#6f7f5f', light: d.light || 0, cat: d.flat ? 'Decor' : 'Cover', fw: d.fw || 1, fh: d.fh || 1, flat: !!d.flat, notes: '' }); V25_PROPS.push(name); if (d.wall) V25_BACKED[name] = 0.001; if (d.stand) PROP_STAND[name] = d.stand; }
+// ----- the shapes (1598 calls this for its kit; sizes in its units, about 1.9 to a square; the water stands at 0.17) -----
+function stillKit(T, { DEF, fern, crate, bottle, lump }) {
+  const PI = Math.PI, W = 0.17, leaf = (k, x, y, z, r = 0.06) => k.both(new T.CircleGeometry(r, 5), k.R() < 0.35 ? 'vine' : 'leaf', k.at(x, y, z, k.R() * 2, k.R() * 3, k.R() * 3));
+  const blade = (k, x, z, h, w, lean, a, c = 'leaf') => { const P = [], N = [], U = [], I = []; for (let j = 0; j <= 3; j++) { const t = j / 3, d = lean * t * t, r = w * (1 - t * 0.92); for (const s of [-1, 1]) { P.push(x + Math.cos(a) * d - Math.sin(a) * s * r, h * t, z + Math.sin(a) * d + Math.cos(a) * s * r); N.push(Math.cos(a) * 0.5, 0.7, Math.sin(a) * 0.5); U.push((s + 1) / 2, t); } if (j < 3) { const b = j * 2; I.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); k.both(g, c); };
+  const reeds = (n, h, m) => k => { for (let i = 0; i < n; i++) { const a = k.R() * 2 * PI, d = Math.sqrt(k.R()) * 0.62; blade(k, Math.cos(a) * d, Math.sin(a) * d, h * (0.6 + 0.5 * k.R()), 0.035, 0.12 + 0.3 * k.R(), k.R() * 6, k.R() < 0.4 ? 'reed' : 'leaf'); } for (let i = 0; i < m; i++) { const a = k.R() * 6, d = k.R() * 0.5, x = Math.cos(a) * d, z = Math.sin(a) * d, y = h * (0.75 + 0.35 * k.R()); k.cyl(0.012, 0.014, y, 'vine', x, y / 2, z, 4); k.cyl(0.042, 0.042, 0.24, 'leather', x, y, z, 7); } };
+  const vine = (k, x, y, z, len) => { const s = (k.R() - 0.5) * 0.2; k.tube([[x, y, z], [x + s, y - len / 2, z + 0.05], [x - s * 0.5, y - len, z + 0.02]], 0.014, 'vine', 5, 3); const n = Math.round(len * 9); for (let i = 0; i < n; i++) leaf(k, x + s * Math.sin(i / n * PI) + (k.R() - 0.5) * 0.18, y - len * (i + k.R()) / n, z + 0.03 + k.R() * 0.09, 0.07); };
+  const hull = k => { const n = 9, P = [], N = [], U = [], I = [], S = [[-1, 0.46], [-0.82, 0.16], [0, 0.02], [0.82, 0.16], [1, 0.46]]; for (let i = 0; i < n; i++) { const t = i / (n - 1) * 2 - 1, w = 0.52 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(t), 2.6))), up = 0.16 * t * t; for (const [z, y] of S) { P.push(t * 1.55, y + up, z * w); const l = Math.hypot(0.4, z) || 1; N.push(0, 0.4 / l, -z / l); U.push(i / (n - 1), (z + 1) / 2); } if (i < n - 1) for (let j = 0; j < 4; j++) { const b = i * 5 + j; I.push(b, b + 1, b + 5, b + 1, b + 6, b + 5); } }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I); k.both(g, 'drift'); for (const s of [-1, 1]) k.tube(Array.from({ length: 9 }, (_, i) => { const t = i / 4 - 1; return [t * 1.55, 0.47 + 0.16 * t * t, s * 0.52 * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(t), 2.6)))]; }), 0.03, 'bark', 14, 4); };
+  Object.assign(DEF, {
+    Reeds: [reeds(24, 1.0, 3), { blocks: 1 }], 'Tall Reeds': [reeds(30, 1.5, 5), { blocks: 1 }],
+    'Lily Pads': [k => { for (let i = 0; i < 6; i++) { const r = 0.13 + k.R() * 0.15; k.add(new T.CircleGeometry(r, 10, 0.3, 5.7).rotateX(-PI / 2), k.R() < 0.3 ? 'vine' : 'leaf', k.at((k.R() - 0.5) * 1.5, W + 0.012 + i * 0.003, (k.R() - 0.5) * 1.5, 0, k.R() * 6)); } const x = (k.R() - 0.5) * 0.8, z = (k.R() - 0.5) * 0.8; for (let i = 0; i < 7; i++) k.inside(k.at(x, W + 0.03, z, 0, i * 0.9), () => k.both(new T.CircleGeometry(0.055, 5), i % 2 ? 'white' : 'bone', k.at(0.05, 0.035, 0, 0, 0, 0.7).multiply(new T.Matrix4().makeRotationX(-PI / 2)))); k.add(new T.IcosahedronGeometry(0.025, 0), 'amber', k.at(x, W + 0.06, z)); }, { flat: 1 }],
+    'Fallen Log': [k => { k.cyl(0.25, 0.29, 3.1, 'bark', 0, 0.2, 0, 10, 0, 0.05, PI / 2); for (const q of [-1, 1]) k.add(new T.CircleGeometry(q < 0 ? 0.29 : 0.25, 10), 'drift', k.at(q * 1.552, 0.2, -q * 0.077, 0, q * PI / 2 + 0.05)); for (let i = 0; i < 3; i++) { const x = -0.9 + i * 0.8 + k.R() * 0.2; k.tube([[x, 0.3, 0], [x + 0.15, 0.6, 0.2], [x + 0.22, 0.75 + k.R() * 0.2, 0.42]], 0.045, 'bark', 3, 5); } for (let i = 0; i < 4; i++) lump(k, 'moss', -1.2 + i * 0.78, 0.42, (k.R() - 0.5) * 0.12, 0.3, 0.07, 0.19); for (let i = 0; i < 4; i++) k.turn([[0.001, 0.08], [0.06, 0.05], [0.07, 0.03], [0.02, 0.03], [0.015, 0]], 'clay', 7, k.at(0.3 + i * 0.12, 0.46, 0.1 - i * 0.04)); }, { w: 2, d: 1, blocks: 1 }],
+    'Floating Pallet': [k => k.inside(k.at(0, W - 0.02, 0, 0.03, 0.2, -0.04), () => { for (const z of [-0.42, 0, 0.42]) k.box(1.1, 0.09, 0.09, 'bark', 0, 0, z); for (let i = 0; i < 6; i++) if (i !== 4) k.box(0.15, 0.035, 1.02, i % 2 ? 'drift' : 'wood', -0.48 + i * 0.192, 0.065, 0); bottle(k, 0.2, 0.09, 0.1, 'glass', 1); }), { blocks: 1 }],
+    'Sunken Crate': [k => { k.inside(k.at(0, -0.1, 0, 0.28, 0.4, 0.2), () => crate(k)); k.box(0.6, 0.03, 0.13, 'drift', 0.55, W, 0.45, 0, 0.7, 0.04); }, { blocks: 1 }],
+    Rowboat: [k => k.inside(k.at(0, 0.06, 0, 0.05, 0, 0.03), () => { hull(k); for (const x of [-0.7, 0.35]) k.box(0.24, 0.04, 0.92, 'drift', x, 0.36, 0); k.tube([[-1.0, 0.42, 0.1], [1.2, 0.56, 0.42]], 0.022, 'drift', 1, 5); k.box(0.42, 0.02, 0.15, 'drift', 1.38, 0.575, 0.45, 0, -0.14, 0.06); k.inside(k.at(-0.15, 0.16, 0.1, 0, 0.5), () => k.turn2([[0.001, 0], [0.12, 0], [0.16, 0.26]], 'steel', 10)); }), { w: 2, d: 1, blocks: 1 }],
+    'Old Armchair': [k => k.inside(k.at(0, -0.02, 0, 0.1, 0.25, -0.1), () => { k.box(0.86, 0.34, 0.78, 'red', 0, 0.22, 0); k.box(0.62, 0.16, 0.6, 'cloth', 0, 0.45, 0.05); k.box(0.86, 0.8, 0.2, 'red', 0, 0.76, -0.33, -0.14); for (const q of [-1, 1]) { k.box(0.17, 0.36, 0.76, 'red', q * 0.42, 0.52, 0.02); k.cyl(0.1, 0.1, 0.78, 'cloth', q * 0.42, 0.72, 0.02, 9, PI / 2); } for (let i = 0; i < 6; i++) leaf(k, (k.R() - 0.5) * 0.8, 1.05 + k.R() * 0.12, -0.36 + k.R() * 0.12, 0.08); }), { blocks: 1 }],
+    'Mossy Rocks': [k => { for (const [x, z, a, h, b] of [[0, 0, 0.62, 0.52, 0.5], [0.52, 0.34, 0.34, 0.3, 0.32], [-0.5, 0.36, 0.3, 0.22, 0.34], [0.3, -0.52, 0.28, 0.2, 0.26]]) { lump(k, 'curb', x, h * 0.35, z, a, h, b); lump(k, 'moss', x - 0.03, h * 0.98, z - 0.02, a * 0.72, h * 0.36, b * 0.72); } }, { blocks: 1 }],
+    'Old Stump': [k => { k.turn([[0.62, 0], [0.46, 0.16], [0.4, 0.56], [0.42, 0.6]], 'bark', 11); k.add(new T.CircleGeometry(0.41, 11).rotateX(-PI / 2), 'drift', k.at(0, 0.59, 0)); for (let i = 0; i < 5; i++) { const a = i * 1.26 + k.R() * 0.5; k.tube([[Math.cos(a) * 0.36, 0.3, Math.sin(a) * 0.36], [Math.cos(a) * 0.68, 0.14, Math.sin(a) * 0.68], [Math.cos(a) * 0.92, -0.02, Math.sin(a) * 0.92]], 0.06, 'bark', 4, 5); } for (let i = 0; i < 5; i++) k.turn([[0.001, 0.1], [0.08, 0.06], [0.09, 0.03], [0.02, 0.03], [0.016, -0.02]], i % 2 ? 'bone' : 'clay', 8, k.at(-0.3 + i * 0.06, 0.62 - (i % 2) * 0.02, 0.2 - i * 0.08)); lump(k, 'moss', 0.24, 0.57, 0.16, 0.2, 0.08, 0.18); }, { blocks: 1 }],
+    'Broken Pier': [k => { for (const x of [-1.4, 0, 1.35]) for (const z of [-0.5, 0.5]) k.cyl(0.075, 0.085, 0.55 + (x === 1.35 ? 0.3 : 0) + k.R() * 0.2, 'bark', x, 0.27, z, 7, (k.R() - 0.5) * 0.12); for (const z of [-0.42, 0.42]) k.box(2.9, 0.07, 0.08, 'bark', 0, 0.33, z); for (let i = 0; i < 12; i++) { if (i === 5 || i === 9) continue; k.box(0.2, 0.045, 1.14 - k.R() * 0.16, i % 3 ? 'drift' : 'bark', -1.36 + i * 0.247, 0.39, (k.R() - 0.5) * 0.08, i === 10 ? 0.12 : 0, (k.R() - 0.5) * 0.07); } k.tube([[-1.4, 0.62, 0.5], [-0.7, 0.42, 0.56], [0, 0.56, 0.5]], 0.018, 'bone', 7, 4); }, { w: 2, d: 1, blocks: 1 }],
+    'Fallen Column': [k => { for (const [x, l, y, r] of [[-0.95, 1.2, 0.24, 0.05], [0.32, 0.95, 0.22, -0.12]]) k.cyl(0.31, 0.33, l, 'curb', x, y, 0, 14, 0, r, PI / 2 + 0.02); k.inside(k.at(1.25, 0.2, 0.1, 0.2, 0.5, 0.25), () => { k.box(0.78, 0.17, 0.78, 'curb', 0, 0.16, 0); k.cyl(0.33, 0.42, 0.16, 'drift', 0, 0, 0, 14); }); for (let i = 0; i < 7; i++) k.box(0.16 + k.R() * 0.12, 0.1, 0.13, 'curb', (k.R() - 0.5) * 2.8, 0.06, (k.R() < 0.5 ? -1 : 1) * (0.42 + k.R() * 0.25), 0, k.R() * 6, 0.2); for (const x of [-1.2, -0.6, 0.4]) lump(k, 'moss', x, 0.5, (k.R() - 0.5) * 0.16, 0.28, 0.07, 0.2); }, { w: 2, d: 1, blocks: 1 }],
+    'Rain Barrel': [k => { k.turn2([[0.001, 0.02], [0.3, 0.02], [0.37, 0.42], [0.32, 0.86], [0.29, 0.86], [0.28, 0.7]], 'drift', 14); for (const [y, r] of [[0.16, 0.33], [0.66, 0.355]]) k.ring(r, 0.014, 'rusty', 0, y, 0); k.add(new T.CircleGeometry(0.3, 14).rotateX(-PI / 2), 'water', k.at(0, 0.76, 0)); for (let i = 0; i < 3; i++) k.add(new T.CircleGeometry(0.08, 7, 0.3, 5.7).rotateX(-PI / 2), 'leaf', k.at((k.R() - 0.5) * 0.3, 0.768, (k.R() - 0.5) * 0.3)); }, { blocks: 1 }],
+    'Fishing Spot': [k => { k.cyl(0.21, 0.21, 0.04, 'wood', -0.1, 0.5, -0.15, 12); for (let i = 0; i < 3; i++) { const a = i * 2.094; k.tube([[-0.1 + 0.12 * Math.cos(a), 0.49, -0.15 + 0.12 * Math.sin(a)], [-0.1 + 0.24 * Math.cos(a), 0, -0.15 + 0.24 * Math.sin(a)]], 0.018, 'bark', 1, 4); } k.tube([[0.25, 0.15, -0.3], [0.4, 0.9, 0.2], [0.5, 1.3, 0.8]], 0.014, 'drift', 6, 4); k.tube([[0.5, 1.3, 0.8], [0.52, 0.7, 0.86], [0.52, W, 0.86]], 0.004, 'white', 2, 3); k.add(new T.IcosahedronGeometry(0.04, 1), 'red', k.at(0.52, W + 0.02, 0.86)); k.turn2([[0.001, 0], [0.13, 0], [0.17, 0.27]], 'steel', 11, k.at(-0.55, 0, 0.2)); k.box(0.42, 0.22, 0.24, 'teal', 0.1, 0.13, -0.62, 0, 0.3); }, { blocks: 1 }],
+    'Swamp Tree': [k => { k.turn([[0.74, 0], [0.42, 0.3], [0.27, 0.8], [0.23, 1.6], [0.25, 2.5], [0.34, 2.86]], 'bark', 10); for (let i = 0; i < 6; i++) { const a = i * 1.05 + k.R() * 0.4; k.tube([[Math.cos(a) * 0.24, 0.85, Math.sin(a) * 0.24], [Math.cos(a) * 0.5, 0.36, Math.sin(a) * 0.5], [Math.cos(a) * 0.88, -0.04, Math.sin(a) * 0.88]], 0.085, 'bark', 5, 5); } for (let i = 0; i < 4; i++) { const a = i * 1.57 + k.R(); k.tube([[0, 2.3, 0], [Math.cos(a) * 0.45, 2.62, Math.sin(a) * 0.45], [Math.cos(a) * 0.85, 2.6, Math.sin(a) * 0.85]], 0.05, 'bark', 4, 4); vine(k, Math.cos(a) * 0.8, 2.6, Math.sin(a) * 0.8, 0.7 + k.R() * 0.6); vine(k, Math.cos(a) * 0.5, 2.6, Math.sin(a) * 0.5, 0.5 + k.R() * 0.5); } lump(k, 'moss', 0.16, 0.5, 0.26, 0.24, 0.2, 0.14); }, { blocks: 1 }],
+    'Hanging Vines': [k => { for (let i = 0; i < 5; i++) vine(k, -0.75 + i * 0.37 + (k.R() - 0.5) * 0.15, 2.84, 0.04, 0.9 + k.R() * 1.5); }, { wall: 1, high: 1 }],
+    'Ivy Curtain': [k => { for (let i = 0; i < 9; i++) vine(k, -1.6 + i * 0.4 + (k.R() - 0.5) * 0.2, 2.86, 0.05, 1.1 + k.R() * 1.5); }, { wall: 1, w: 2, high: 1 }],
+    'Drain Pipe': [k => { k.cyl(0.4, 0.4, 0.12, 'curb', 0, 1.1, 0.06, 16, PI / 2); k.turn2([[0.3, 0], [0.31, 0.42], [0.35, 0.42], [0.35, 0.5], [0.27, 0.5], [0.26, 0]], 'rusty', 14, k.at(0, 1.1, 0.02, PI / 2)); k.add(new T.CircleGeometry(0.27, 14), 'black', k.at(0, 1.1, 0.13)); const g = new T.PlaneGeometry(0.34, 1.05, 1, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const t = 0.5 - p.getY(i) / 1.05; p.setZ(i, Math.sqrt(t) * 0.3); p.setX(i, p.getX(i) * (1 + t * 0.5)); } g.computeVertexNormals(); k.both(g, 'water', k.at(0, 0.6, 0.5)); for (let i = 0; i < 8; i++) lump(k, 'white', (k.R() - 0.5) * 0.5, W, 0.82 + (k.R() - 0.5) * 0.3, 0.07, 0.03, 0.07); lump(k, 'moss', -0.3, 0.78, 0.08, 0.16, 0.2, 0.07); }, { wall: 1 }],
+    'Wall Roots': [k => { for (let i = 0; i < 6; i++) { const x = (k.R() - 0.5) * 1.1, d = (k.R() - 0.5) * 0.9; k.tube([[x * 0.5, 2.85, 0.04], [x, 1.9, 0.12], [x + d * 0.5, 0.9, 0.1], [x + d, 0.02, 0.3 + k.R() * 0.4]], 0.035 + k.R() * 0.03, i % 2 ? 'bark' : 'wood', 8, 5); } for (let i = 0; i < 14; i++) leaf(k, (k.R() - 0.5) * 1.4, 0.6 + k.R() * 2.1, 0.12 + k.R() * 0.1, 0.07); }, { wall: 1, high: 1 }] });
+}
+v25PropModel = (orig => function (name, o) { // what's only paint or light has no shape of its own; a sunbeam gets its shaft
+  const d = Object.hasOwn(GAS_PROPS, name) && GAS_PROPS[name]; if (!d || !d.none) return orig.apply(this, arguments); const g = new V25.T.Group(); if (name === 'Sunbeam') g.add(stillBeam()); return g;
+})(v25PropModel);
+function stillBeam() { // a slanting shaft of daylight: two crossing sheets' worth of cone, brightest near the top, gone at the water. It keeps the fog's rules like a flame does
+  const T = V25.T; if (!V25.beam) { const g = new T.CylinderGeometry(0.42, 0.95, 1.5, 18, 1, true).translate(0, 0.75, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) - p.getY(i) * 0.28); g.computeVertexNormals();
+    V25.beam = { g, m: new T.ShaderMaterial({ uniforms: { uVis: V25U.uVis, uDims: V25U.uDims, uOn: V25U.uOn, uT: STILL_T }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false,
+      vertexShader: 'varying vec3 vW, vN, vE; varying float vH; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vH = position.y / 1.5; vN = normalize(mat3(modelMatrix) * normal); vE = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+      fragmentShader: 'uniform sampler2D uVis; uniform vec2 uDims; uniform float uOn, uT; varying vec3 vW, vN, vE; varying float vH; void main() { float v = uOn > 0.5 ? texture2D(uVis, vW.xz / uDims).r : 1.0, f = pow(abs(dot(normalize(vN), normalize(vE))), 1.6), h = smoothstep(0.0, 0.35, vH) * (1.0 - smoothstep(0.82, 1.0, vH)); float s = 0.8 + 0.2 * sin(vW.x * 5.0 + uT * 0.4) * sin(vW.z * 4.0 - uT * 0.3); gl_FragColor = vec4(vec3(0.62, 0.72, 0.44) * 0.085 * f * h * s * v, 1.0); }' }) }; }
+  const m = new T.Mesh(V25.beam.g, V25.beam.m); m.renderOrder = 15; m.userData.beam = 1; return m;
+}
+// ----- the water -----
+const STILL_T = { value: 0 };
+const stillHash = (x, y, s) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ s; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function stillNoise(x, y, s) { const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, e = t => t * t * (3 - 2 * t), m = (p, q, t) => p + (q - p) * t; return m(m(stillHash(a, b, s), stillHash(a + 1, b, s), e(u)), m(stillHash(a, b + 1, s), stillHash(a + 1, b + 1, s), e(u)), e(v)); }
+const stillSeed = () => { let h = 7; for (const c of String((state.map.gen || {}).seed || '')) h = (h * 31 + c.charCodeAt(0)) | 0; return h; };
+const stillWet = (x, y, s) => 0.68 * stillNoise(x * 0.3, y * 0.3, s) + 0.32 * stillNoise(x * 0.95, y * 0.95, s + 5) - 0.36; // above 0: under water (about three quarters of the ground)
+function stillPaint(cols, rows, deep, tex) { // the whole sheet: colour and how see-through it is
+  const k = Math.max(10, Math.min(24, Math.floor(1400 / Math.max(cols, rows)))), w = cols * k, h = rows * k, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }), z = 6 * k; if (tex) for (let y = 0; y < h; y += z) for (let x = 0; x < w; x += z) g.drawImage(tex, x, y, z, z); else { g.fillStyle = '#6f8792'; g.fillRect(0, 0, w, h); }
+  const im = g.getImageData(0, 0, w, h), D = im.data, s = stillSeed(), set = new Set(deep), st = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = (x + .5) / k, Y = (y + .5) / k, i = (y * w + x) * 4, l = (D[i] + D[i + 1] + D[i + 2]) / 382; let near = 9;
+    if (set.size) for (let b = Math.floor(Y) - 1; b <= Math.floor(Y) + 1; b++) for (let a = Math.floor(X) - 1; a <= Math.floor(X) + 1; a++) if (set.has(a + ',' + b)) near = Math.min(near, Math.hypot(Math.max(a - X, 0, X - a - 1), Math.max(b - Y, 0, Y - b - 1)));
+    const d = near > 1 ? 0 : 1 - st(0.02, 0.5, near + (stillNoise(X * 2.3, Y * 2.3, s + 9) - .5) * .3), v = Math.max(stillWet(X, Y, s), near > 1 ? -1 : .12 * (1 - near)), a = st(0, .05, v), rim = st(0, .012, v) * (1 - st(.02, .05, v)), q = .62 + .5 * l;
+    D[i] = (70 * (1 - d) + 15 * d) * q + 80 * rim; D[i + 1] = (124 * (1 - d) + 62 * d) * q + 96 * rim; D[i + 2] = (112 * (1 - d) + 66 * d) * q + 78 * rim; D[i + 3] = 255 * a * (.6 + .3 * d + .14 * st(.05, .3, v) * (1 - d)); }
+  g.putImageData(im, 0, 0); return c;
+}
+function v25Water() {
+  const on = GAME && v25Dir() === 'stillwaters', T = V25.T, cols = num(state.map.cols), rows = num(state.map.rows), deep = on ? (state.objects || []).filter(o => o.name === 'Deep Pool' || o.name === 'Deep Pond').flatMap(o => objCells(o).map(c => c.join())) : [], key = on ? [state.map.gen.seed, cols, rows, deep.join(';')].join('|') : ''; if (V25.waterKey === key) return; V25.waterKey = key; V25.dirty = true;
+  if (V25.water) { V25.scene.remove(V25.water); V25.water.traverse(m => { if (m.isMesh) { m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }); V25.water = null; } if (!on) return;
+  if (!V25.waterTex) { V25.waterTex = 'wait'; const i = new Image(); i.onload = i.onerror = () => { V25.waterTex = i.naturalWidth ? i : 'none'; V25.waterKey = ''; }; i.src = 'assets/tiles/stone/water_full.webp'; } if (V25.waterTex === 'wait') { V25.waterKey = null; return; }
+  const t = new T.CanvasTexture(stillPaint(cols, rows, deep, V25.waterTex === 'none' ? null : V25.waterTex)); t.colorSpace = T.SRGBColorSpace; t.anisotropy = v25Aniso(); const g = V25.water = new T.Group(), geo = () => new T.PlaneGeometry(cols, rows).rotateX(-Math.PI / 2), at = (m, y, r) => { m.position.set(cols / 2, y, rows / 2); m.renderOrder = r; g.add(m); return m; };
+  // drawn before every other see-through thing and never hiding any of them, so the rings and move outlines on the floor stay clear
+  at(new T.Mesh(geo(), v25Vis(new T.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.32, metalness: 0.05 }))), STILL_Y, -3).receiveShadow = true;
+  at(new T.Mesh(geo(), new T.ShaderMaterial({ uniforms: { uVis: V25U.uVis, uDims: V25U.uDims, uOn: V25U.uOn, uN: { value: v25SmokeNoise() }, uW: { value: t }, uT: STILL_T }, transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, // slow glints. They move whenever the board draws and never make it draw
+    vertexShader: 'varying vec2 vP, vU; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; vU = uv; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform sampler2D uVis, uN, uW; uniform vec2 uDims; uniform float uOn, uT; varying vec2 vP, vU; void main() { vec4 q = texture2D(uW, vU); float a = q.a * smoothstep(0.03, 0.13, q.g); if (a < 0.1) discard; float v = uOn > 0.5 ? texture2D(uVis, vP / uDims).r : 1.0; float n = texture2D(uN, vP * 0.09 + vec2(uT * 0.006, uT * 0.004)).r, m = texture2D(uN, vP * 0.13 - vec2(uT * 0.005, uT * 0.007)).r, c = smoothstep(0.5, 0.78, n * 0.55 + m * 0.6); gl_FragColor = vec4(vec3(0.42, 0.62, 0.56) * c * 0.05 * a * v * v, 1.0); }' })), STILL_Y + 0.004, -2);
+  V25.scene.add(g);
+}
+v25Objects = (orig => function () { const r = orig.apply(this, arguments); v25Water(); STILL_T.value = performance.now() / 1000; return r; })(v25Objects);
+// ----- the rooms -----
+function stillDeep(rm, R, n) { // deep water: out in the open, never against a wall, and rm.put leaves a way round
+  for (; n > 0; n--) { const big = R() < .5, name = big ? 'Deep Pond' : 'Deep Pool', d = GAS_PROPS[name], spots = rm.cells.filter(c => objCells({ fw: d.fw, fh: d.fh, turn: 0 }, ...c).every(([x, y]) => rm.free(x, y) && !rm.wallNear(x, y))).sort(() => R() - .5); for (const c of spots.slice(0, 8)) if (rm.put(name, ...c, 0)) break; }
+}
+function stillLight(rm, R) { // daylight falls near the middle of the room, and in a big one in a second place
+  const n = rm.cells.length > 80 ? 3 : 2, at = [], S = rm.cells.filter(c => !rm.wallNear(...c)); for (let i = 0; i < n; i++) { const c = S.filter(c => at.every(a => Math.hypot(a[0] - c[0], a[1] - c[1]) > 4)).sort(() => R() - .5)[0]; if (!c) return; rm.lay('Sunbeam', ...c); at.push(c); }
+}
+const STILL_MORE = ['Reeds', 'Mossy Rocks', 'Tall Reeds', 'Sunken Crate', 'Rain Barrel', 'Reeds', 'Old Stump', 'Fallen Log', 'Potted Fern'];
+const STILL_ROOM = (name, odds, wall, deep, lay) => ({ biome: 'stillwaters', name, odds, extra: 0, fits: () => true, fill: { wall: [...wall, ...STILL_MORE], bag: 1 }, lay(rm, R) { rm.hung = new Set(); rm.fronts = []; rm.wallNear = (x, y) => [-1, 0, 1].some(j => [-1, 0, 1].some(i => !rm.has(x + i, y + j))); const D = deep + (rm.cells.length > 90 ? 1 : 0); stillDeep(rm, R, D); lay(rm, R); stillLight(rm, R); },
+  after(rm, R) { gasHang(rm, R, 'Ivy Curtain', 1, [0]); gasHang(rm, R, 'Hanging Vines', 2 + Math.floor(R() * 2), [0, 0, 1, 3], false); gasHang(rm, R, 'Wall Roots', 1, [0, 1, 3], false); gasLitter(rm, R, ['Lily Pads', 'Lily Pads', 'Lily Pads', 'Fallen Leaves'], 3 + Math.round(rm.cells.length / 14)); } });
+function stillMid(rm, R, names, n) { for (const name of names.slice().sort(() => R() - .5)) { if (n < 1) return; const d = GAS_PROPS[name], turn = d.fw === 2 ? Math.floor(R() * 2) : Math.floor(R() * 4), S = rm.cells.filter(c => rm.free(...c) && !rm.wallNear(...c)).sort(() => R() - .5); for (const c of S.slice(0, 8)) if (rm.put(name, ...c, turn)) { n--; break; } } }
+if (GAME) Object.assign(DRESS, {
+  stillReeds: STILL_ROOM('Reed bed', 2, ['Reeds', 'Tall Reeds', 'Mossy Rocks'], 1, (rm, R) => { stillMid(rm, R, ['Tall Reeds', 'Reeds', 'Reeds', 'Fallen Log', 'Swamp Tree'], 4); }),
+  stillDock: STILL_ROOM('Old dock', 2, ['Sunken Crate', 'Rain Barrel', 'Fishing Spot'], 1, (rm, R) => { stillMid(rm, R, ['Rowboat', 'Broken Pier', 'Floating Pallet', 'Broken Pier'], 3); gasAlong(rm, R, ['Fishing Spot', 'Rain Barrel', 'Sunken Crate'], 3); }),
+  stillParlor: STILL_ROOM('Flooded parlor', 1.5, ['Old Armchair', 'Suitcases', 'Bottle Crate', 'Cafe Set'], 0, (rm, R) => { gasAlong(rm, R, ['Old Armchair', 'Suitcases', 'Old Armchair'], 3, 0); stillMid(rm, R, ['Floating Pallet', 'Old Armchair', 'Sunken Crate', 'Rowboat'], 3); }),
+  stillDrain: STILL_ROOM('Storm drain', 1.5, ['Mossy Rocks', 'Rain Barrel', 'Trash Can', 'Floating Pallet'], 1, (rm, R) => { gasHang(rm, R, 'Drain Pipe', 2, [0, 0, 1, 3]); stillMid(rm, R, ['Floating Pallet', 'Sunken Crate', 'Fallen Log'], 2); }),
+  stillRuin: STILL_ROOM('Overgrown ruin', 2, ['Mossy Rocks', 'Old Stump', 'Reeds'], 1, (rm, R) => { stillMid(rm, R, ['Fallen Column', 'Swamp Tree', 'Fallen Column', 'Mossy Rocks', 'Swamp Tree'], 4); }) });
 /* ---------- v.0564 (GM: "a fully playable experience that could be done by 1 person"): 🎮 the game's own screen ----------
    Runs on the player's side only (#play): the title, making a crawler (with the figure turning in front of you), a camera that follows, walking with WASD / the arrow keys or a click,
    E to use what's beside you, people to talk to, and the loot / death screens. What you do in a fight, the bag, the shop and the tree are in 1612. It decides nothing: walking sends the table's own
@@ -33485,7 +33587,7 @@ function gameAttackFrame(now) {
       const D = GP.sv || (GP.sv = [new V25.T.Vector3(), new V25.T.Vector3()]); D[0].copy(s.A).lerp(s.B, tail / L); D[1].copy(s.A).lerp(s.B, head / L); v25MSpan(s.m, D[0], D[1], s.r); } if (!GP.streaks.length) GP.streaks = null; }
 }
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0614';
+const APP_VERSION = 'v.0615';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

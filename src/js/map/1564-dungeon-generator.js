@@ -38,7 +38,8 @@ const GEN_THEMES = {
   office: { label: 'Office', tiles: 'office', filter: 'sepia(.25) saturate(.6) brightness(1.1)', layout: 'dungeon', liquid: 'water', cover: ['Industrial Cable Reel'] },
   hell: { label: 'Hellfire', organic: true, tiles: 'hell', filter: 'sepia(.6) hue-rotate(-35deg) saturate(2.2) brightness(.85)', layout: 'caves', liquid: 'lava', cover: ['Stone Sarcophagus'] },
   ice: { label: 'Frozen', organic: true, tiles: 'ice', filter: 'hue-rotate(170deg) saturate(.7) brightness(1.15)', layout: 'mixed', liquid: 'deep', cover: [] },
-  gaslamp: { label: 'Gaslamp District', game: true, walls3d: 'gaslamp', texSq: 5, walk: true, dress: true, tiles: 'gaslamp', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] } }; // v.0599: the game's first themed quarter (1598, 1603); game: not offered at the table
+  gaslamp: { label: 'Gaslamp District', game: true, walls3d: 'gaslamp', texSq: 5, walk: true, dress: true, tiles: 'gaslamp', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] }, // v.0599: the game's first themed quarter (1598, 1603); game: not offered at the table
+  stillwaters: { label: 'Still Waters', game: true, walls3d: 'stillwaters', texSq: 5, dress: true, tiles: 'stillwaters', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] } }; // v.0615: the second (1607)
 const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves', 'Caves'], ['maze', 'Maze'], ['mixed', 'Dungeon + caves'], ['arena', 'Arena (one big room)'], ['halls', 'Two big rooms']];
 /* ---------- v.0535 (GM request): battle arenas and short hallways ----------
    GM: "make just a battle arena, 1 really large room or 2 large rooms, or shorten the lengths of hallways, have rooms connect

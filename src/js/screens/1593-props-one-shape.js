@@ -19,4 +19,4 @@ function v25JoinProps(grp, live, by = 0) { // v.0599: by: one shape per block of
   for (const { mat, m, P, N, U, I } of bins.values()) { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I);
     const q = new T.Mesh(g, mat); q.castShadow = m.castShadow; q.receiveShadow = m.receiveShadow; q.renderOrder = m.renderOrder; grp.add(q); }
 }
-v25Objects = (orig => function () { const key = V25.objKey, r = orig.apply(this, arguments); if (V25.objKey !== key && V25.objs) v25JoinProps(V25.objs, new Set(V25PM.live.map(L => L.g)), v25Dir() === 'gaslamp' ? 11 : 0); return r; })(v25Objects);
+v25Objects = (orig => function () { const key = V25.objKey, r = orig.apply(this, arguments); if (V25.objKey !== key && V25.objs) v25JoinProps(V25.objs, new Set(V25PM.live.map(L => L.g)), v25Dir() !== 'stone' ? 11 : 0); return r; })(v25Objects);

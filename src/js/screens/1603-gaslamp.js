@@ -62,7 +62,7 @@ function gasLight(e, g, grp, onWall) { // a placed light (1578, v25Flames): a wa
    prepare its programs again. Light 3D paints them all anyway. It's picked again whenever the lights are set up, which your own torch does with every square you walk. */
 const GAS_LIVE = 8;
 v25Lights = (orig => function () {
-  const was = V25.lightKey, r = orig.apply(this, arguments); if (V25.lightKey === was || V25L.on || !GAME || v25Dir() !== 'gaslamp' || V25.lights.length <= GAS_LIVE) return r; const me = dkMe() || (V25.ctl ? { x: V25.ctl.target.x, y: V25.ctl.target.z } : { x: 0, y: 0 });
+  const was = V25.lightKey, r = orig.apply(this, arguments); if (V25.lightKey === was || V25L.on || !GAME || v25Dir() === 'stone' || V25.lights.length <= GAS_LIVE) return r; const me = dkMe() || (V25.ctl ? { x: V25.ctl.target.x, y: V25.ctl.target.z } : { x: 0, y: 0 });
   const near = V25.lights.slice().sort((a, b) => Math.hypot(a.src.x - me.x, a.src.y - me.y) - Math.hypot(b.src.x - me.x, b.src.y - me.y)); let sh = 0; near.forEach((e, i) => { if (i >= GAS_LIVE) { V25.scene.remove(e.l); e.l.castShadow = false; return; } e.l.castShadow = !e.src.carried && sh++ < 4; if (e.l.castShadow) { e.l.shadow.mapSize.set(512, 512); e.l.shadow.bias = -0.004; e.l.shadow.radius = 3; } }); return r;
 })(v25Lights);
 function gasHalo(e, g, p) { if (!V25L.on) return; const c = e.col.clone(), k = Math.max(c.r, c.g, c.b, 0.001), h = v25Halo(c.multiplyScalar(1 / k), e.seed); h.position.copy(p); g.add(h); } // Light 3D has no glow pass, so the glass gets its soft disc like a torch does
