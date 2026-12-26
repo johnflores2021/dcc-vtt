@@ -7,7 +7,7 @@ const gearOf = cls => G.GAME_CLASSES[cls].armor.map(a => ({ kind: a[0], gm: G.gG
 function crew(cls, tree = {}, ranks) { const c = G.gHero(cls, tree); if (ranks) for (const k in c.sk) c.sk[k].r = Math.max(c.sk[k].r, ranks); c.gear = gearOf(cls); return ready(c); }
 function ready(c) { c.S = G.gStats(c, c.gear.map(g => g.gm)); c.hp = Math.min(c.hp == null ? 1e9 : c.hp, c.S.hpMax); c.mp = Math.min(c.mp == null ? 1e9 : c.mp, c.S.manaMax); c.pots = c.pots == null ? 2 + c.S.z('potion') : c.pots; return c; }
 function fight(c, names, o = {}) {
-  const S0 = c.S; let S = S0, r = 0, ff = 0, guard = 0, soak = 0, hid = c.cls === 'rogue' && p(o.boss ? S.stealthP - 30 : 75), wind = 1, dose = 1, smoke = 1, last = 1, first = 1, blood = 1, n3 = 0, n4 = 0, ec = 0, play = 0; const cd = {}, z = S.z, log = { crits: 0, crew0: c.hp }; let shots = 0;
+  const S0 = c.S; let S = S0, r = 0, ff = 0, guard = 0, soak = 0, hid = c.cls === 'rogue' && p(o.boss ? S.stealthP - 30 : 45), wind = 1, dose = 1, smoke = 1, last = 1, first = 1, blood = 1, n3 = 0, n4 = 0, ec = 0, play = 0; const cd = {}, z = S.z, log = { crits: 0, crew0: c.hp }; let shots = 0;
   const far = S.ranged || c.cls === 'wizard', ms = names.map(n => { const D = G.gMobDef(n, o.lap || 0), melee = D.atk[0][3] <= 5 && D.atk.length < 2; return { n, D, hp: D.hp, stag: 0, pin: 0, fear: 0, bleed: 0, late: c.cls === 'wizard' && melee && p(60) ? 1 : 0, lose: p(z('entrance')) ? 1 : 0 }; }), live = () => ms.filter(m => m.hp > 0);
   const heal = n => { n = Math.round(n * (1 + z('healUp') / 100)); c.hp = Math.min(S.hpMax, c.hp + n); if (z('over')) soak = Math.max(soak, n * .3); };
   const hit = (id, m, opt = {}) => { const x = { dodge: m.D.dodge, hidden: hid, weak: m.stag > 0 || m.pin > 0 || m.bleed > 0, low: m.hp < m.D.hp / 2, dist: far ? 30 : 5, still: 1, play: play > 0, first, blood }, O = G.gOdds(S, id, x); let ok = p(O.hit); if (!ok && c.favor > 0) { c.favor--; ok = true; if (z('favHeal')) c.hp = Math.min(S.hpMax, c.hp + 15); }
@@ -27,7 +27,7 @@ function fight(c, names, o = {}) {
     if (c.hp <= S.hpMax * .35 && c.pots > 0) { c.pots--; heal(50); return; } if (S.manaMax && !c.cls.startsWith('w') && can('heal') && c.hp < S.hpMax * .6) { cast('heal'); heal(G.gAt(S.rk('Heal'), G.GAME_AB.heal.heal)); go('heal'); return; }
     if (can('ward')) { cast('ward'); soak = Math.max(soak, G.gAt(S.rk('Shield'), G.GAME_AB.ward.soak) + z('soak')); go('ward'); return; } if (can('heal') && c.hp < S.hpMax * .6) { cast('heal'); heal(G.gAt(S.rk('Heal'), G.GAME_AB.heal.heal)); go('heal'); return; }
     if (can('bash')) { if (hit('bash', big)) big.stag = 1; go('bash'); return; } if (can('knee')) { if (hit('knee', big)) big.pin = 2; go('knee'); return; }
-    if (can('vanish')) { if (p(S.stealthP - avg(L.map(m => m.D.eye)))) hid = true; go('vanish'); return; } if (can('play') && o.boss) { play = 1 + z('play'); go('play'); return; } if (can('intimidate')) { if (p(58 + 2 * S.rk('Intimidate') + z('scare') - big.D.nerve + 20)) big.fear = 3; go('intimidate'); return; } guard = 10 + z('guard');
+    if (can('vanish')) { if (p(S.vanishP - avg(L.map(m => m.D.eye)))) hid = true; go('vanish'); return; } if (can('play') && o.boss) { play = 1 + z('play'); go('play'); return; } if (can('intimidate')) { if (p(58 + 2 * S.rk('Intimidate') + z('scare') - big.D.nerve + 20)) big.fear = 3; go('intimidate'); return; } guard = 10 + z('guard');
   }
   if (c.cls === 'ranger') { hit('strike', ms[0]); } if (hid || far) { attack(); }
   while (live().length && c.hp > 0 && r < 60) { r++;

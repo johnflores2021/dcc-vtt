@@ -28,7 +28,13 @@ if (GAME === 'engine') {
   noticedFight = function (c, noticers, why) { if (GM.busy || !state.game || state.game.status !== 'play') return false; if (c) delete c.sneak; gJoin((noticers || []).map(m => tok(m.id)), why, c); return true; };
   walkSeers = (orig => function (t, pos) { const F = gFight(), far = 45 - (t.g ? gStatsOf(t).z('quiet') : 0); return orig.apply(this, arguments).filter(m => !(F && F.ids.includes(m.id)) && gDist(m, pos) <= far); })(walkSeers); // in the dark, by torchlight: 45 ft
   stealthVs = function (t, m) { const p = gStatsOf(t).stealthP - gDef(m).eye, ok = Math.random() * 100 < p; if (ok) gLearn(t, 'Stealth', 2); return ok; }; // v.0581: getting past somebody is what trains it
-  walkSneakCheck = (orig => function (t, pos) { if (t.g && t.g.at0) { if (t.g.at0 === CK(pos.x, pos.y)) return []; const real = tok(t.id); if (real) delete real.g.at0; } /* v.0581: nobody is spotted before their first step into an area */ const far = 45 - gStatsOf(t).z('quiet'), L = orig.apply(this, arguments); return L.filter(m => gDist(m, pos) <= far); })(walkSneakCheck);
+  walkSneakCheck = function (t, pos) { // v.0597: the game's own, a group at a time (gSneakOdds, 1601). Gives back whoever noticed. t.sneak.vs remembers which groups had their look: 'far', then 'near' within 10 ft
+    if (t.g && t.g.at0) { if (t.g.at0 === CK(pos.x, pos.y)) return []; const real = tok(t.id); if (real) delete real.g.at0; } // v.0581: nobody is spotted before their first step into an area
+    if (t.sneak === true) t.sneak = {}; const S = gStatsOf(t), far = 45 - S.z('quiet'), F = gFight(), vs = t.sneak.vs = t.sneak.vs || {}, look = { ...pos, sneak: false }, G = {}, caught = [];
+    for (const m of state.tokens) if (m.kind === 'mob' && !m.dead && !m.hidden && m.x != null && inScene(m) && !(F && F.ids.includes(m.id)) && gDist(m, pos) <= far && mobSeesCrawler(m, look)) (G[m.grp || m.id] = G[m.grp || m.id] || []).push(m);
+    for (const k in G) { const close = G[k].some(m => gDist(m, pos) <= 10); if (vs[k] === 'near' || (vs[k] && !close)) continue; vs[k] = close ? 'near' : 'far';
+      const all = state.tokens.filter(m => m.kind === 'mob' && !m.dead && (m.grp || m.id) === k); if (Math.random() * 100 < gSneakOdds(S, Math.max(...all.map(m => gDef(m).eye)), all.length)) gLearn(t, 'Stealth', 2 * all.length); else caught.push(...G[k]); }
+    return caught; };
   celebrate = function () {}; addDebuff = function () { return ''; };
   applyDamage = function (t, n) { if (!t || t.dead) return ''; const d = Math.max(1, Math.round(num(n) * 2.5)); gHurt(t, d); floatText(t, `−${d}`, '#ff6b5a'); return `${t.name} takes ${d}.`; }; // traps still come from the table's rules, where 10 is a lot
 }
@@ -121,7 +127,7 @@ function gSelf(t, id) { mutate(() => {
   const S = gStatsOf(t), A = GAME_AB[id], f = t.g.f || {}, F = gFight(), sk = A.skill, r = Math.max(1, S.rk(sk)); if (F) { f.spare = 0; if (A.cd) f.cd[id] = gCd(S, id); } if (A.spell) { if (F && S.z('echo') && num(f.ec) % 4 === 3) gSay('🔁 Echo: that Spell was free.'); else t.g.mp -= num(A.mana); f.ec = num(f.ec) + 1; }
   if (id === 'potion' || id === 'mpotion') { const i = gPotion(t, id); i.qty = num(i.qty, 1) - 1; if (i.qty <= 0) t.inventory = t.inventory.filter(q => q !== i); if (id === 'potion') { gHeal(t, 50); pushVfx(t, t, { type: 'heal' }); } else { t.g.mp = S.manaMax; pushVfx(t, t, { type: 'aura', color: '#5aa8ff' }); } }
   if (id === 'heal') { gHeal(t, Math.round(gAt(r, A.heal))); pushVfx(t, t, { type: 'heal' }); } if (id === 'ward') { f.soak = Math.max(num(f.soak), Math.round(gAt(r, A.soak)) + S.z('soak')); pushVfx(t, t, { type: 'shield', color: '#5aa8ff' }); }
-  if (id === 'vanish') { const eye = Math.max(0, ...gFoes().map(q => gDef(q).eye)), ok = Math.random() * 100 < S.stealthP - eye; pushVfx(t, t, { type: 'teleport' }); if (ok) f.hid = 2; floatText(t, ok ? 'Hidden' : 'Seen', ok ? '#b9a5ff' : '#b9c0cc'); }
+  if (id === 'vanish') { const eye = Math.max(0, ...gFoes().map(q => gDef(q).eye)), ok = Math.random() * 100 < S.vanishP - eye; pushVfx(t, t, { type: 'teleport' }); if (ok) f.hid = 2; floatText(t, ok ? 'Hidden' : 'Seen', ok ? '#b9a5ff' : '#b9c0cc'); }
   if (id === 'play') { F.play = 1 + S.z('play') + (r >= 10 ? 1 : 0); floatText(t, 'On me!', '#ffd45e'); gView(30); } if (id === 'taunt') for (const q of gFoes()) if (gDist(t, q) <= 30) F.fx[q.id].taunt = t.id; if (sk) gLearn(t, sk, Math.max(1, gCd(S, id)));
 }); }
 function gTurnOver() { const F = gFight(); if (F && F.turn === 'crew' && gUp().every(t => { const f = t.g.f; return f.done || (!f.atk && !f.spare && f.step < 5); })) F.turn = 'mobs'; }

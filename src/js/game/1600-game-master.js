@@ -60,10 +60,10 @@ function gameSpot(x, y) { // the nearest open floor to a place: no wall, prop, p
   return best || { x: Math.round(x), y: Math.round(y) };
 }
 /* v.0586 (GM: "you have the safe room door floating in the rooms instead of in a wall … can you put that portal on a wall"): every exit stands in a flat stretch of wall, three squares wide, as near as it can to where it was wanted.
-   Top walls first (the camera looks at those), then the sides, the bottom only if there's nothing else; never over a torch. `wall` is the side of the square it's on. */
+   Top walls first (the camera looks at those), then the sides, the bottom only if there's nothing else; never over a torch, or in water (v.0597: with furniture on a puddle the door was pushed off its wall, about 1 map in 50). `wall` is the side of the square it's on. */
 function gameWallSpot(x, y) {
   const L = GM.L, fl = (i, j) => i >= 0 && j >= 0 && i < L.cols && j < L.rows && L.cell[j * L.cols + i] === 1, free = (i, j) => { const p = gameSpot(i, j); return p.x === i && p.y === j; }, all = [], home = state.game.kind === 'dungeon' && (L.rooms || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h), out = (i, j) => home && !(i >= home.x && i < home.x + home.w && j >= home.y && j < home.y + home.h) ? 30 : 0; // in the room it was meant for, if that has a wall for it
-  for (let j = 0; j < L.rows; j++) for (let i = 0; i < L.cols; i++) if (fl(i, j)) for (const [w, dx, dy, pen] of [['n', 0, -1, 0], ['w', -1, 0, 8], ['e', 1, 0, 8], ['s', 0, 1, 16]]) {
+  for (let j = 0; j < L.rows; j++) for (let i = 0; i < L.cols; i++) if (fl(i, j) && !(state.fog.water || {})[CK(i, j)]) for (const [w, dx, dy, pen] of [['n', 0, -1, 0], ['w', -1, 0, 8], ['e', 1, 0, 8], ['s', 0, 1, 16]]) {
     if ([-1, 0, 1].some(k => fl(i + dx + k * dy, j + dy + k * dx) || !fl(i + k * dy, j + k * dx))) continue; const fx = i + .5 + dx / 2, fy = j + .5 + dy / 2; if ((state.lights || []).some(l => l.x != null && Math.hypot(num(l.x) - fx, num(l.y) - fy) < 1)) continue; all.push({ x: i, y: j, wall: w, d: Math.hypot(i - x, j - y) + pen + out(i, j) }); }
   // furniture in the way of the best wall is taken out, but it would rather use a clear stretch close by
   const by = (i, j) => (state.objects || []).filter(o => !o.flat && objCells(o).some(c => c[0] === i && c[1] === j)); for (const q of all) { q.ok = free(q.x, q.y); if (!q.ok) { q.cut = by(q.x, q.y); q.d += 4; } }
@@ -117,8 +117,8 @@ function gameLootItem(t, tier, own = false) {
   for (let n = 0; n < 12; n++) { if (Math.random() < .25) { slot = 'hand'; kind = own || Math.random() < .55 ? ((C.shield || C.off) && Math.random() < .4 ? C.off || 'shield' : C.weapon) : pk([...Object.keys(GAME_WEAPONS), 'shield', 'offhand']); } else { slot = pk(ARMOR_SLOTS); kind = pk(['light', 'medium', 'heavy']); } if (!last.includes(slot === 'hand' ? kind : slot)) break; }
   last.push(slot === 'hand' ? kind : slot); if (last.length > 2) last.shift(); return gameGear(kind, slot, slot === 'hand' ? Math.max(1, tier) : tier); /* a Common weapon is what you already carry */
 }
-function gameBox(t, o = {}) { // a sealed box in the pack, opened in a saferoom. o.up: grades better than rolled; o.least: at least this grade
-  const g = state.game, S = gStatsOf(t), tier = Math.min(4, Math.max(num(o.least), gTierRoll(gameDeep(g), S.z('luck')) + num(o.up))), T = GAME_TIERS[tier], items = [gameLootItem(t, tier)]; if (Math.random() < .5) items.push(gamePotion(gStatsOf(t).manaMax && Math.random() < .4 ? 'mpotion' : 'potion', 1));
+function gameBox(t, o = {}) { // a sealed box in the pack, opened in a saferoom. o.up: grades better than rolled; o.least: at least this grade; o.deep: rolled as if this much deeper (v.0597: a Quest Box; it was a whole grade better, so a Silver one time in five or more on the first floor)
+  const g = state.game, S = gStatsOf(t), tier = Math.min(4, Math.max(num(o.least), gTierRoll(gameDeep(g) + num(o.deep), S.z('luck')) + num(o.up))), T = GAME_TIERS[tier], items = [gameLootItem(t, tier)]; if (Math.random() < .5) items.push(gamePotion(gStatsOf(t).manaMax && Math.random() < .4 ? 'mpotion' : 'potion', 1));
   t.inventory.push(normItem({ id: uid(), name: `${T.n} ${o.name || 'Loot Box'}`, slot: 'none', gbox: { tier, items, gold: gGold(t, 3 + tier * 4) } }));
 }
 const gGold = (t, n) => Math.max(1, Math.round(n * (1 + gStatsOf(t).z('gold') / 100)));
@@ -160,7 +160,7 @@ function gameTalk(t, how) { // what an NPC does for you; what they say is on the
   const g = state.game, q = g.quest;
   if (how === 'rest') { if (gRests(g) < 1) return; if (!gUp().some(c => { const S = gStatsOf(c); return c.hb < S.hpMax || num(c.g.mp) < S.manaMax || num(c.g.favor) < 1 + S.z('favor'); })) return gSay('You don’t need a rest yet. Save it.', 'no'); g.rests = { lap: num(g.lap), n: ((g.rests || {}).lap === num(g.lap) ? num(g.rests.n) : 0) + 1 }; for (const c of gUp()) { const S = gStatsOf(c); c.hb = S.hpMax; c.g.mp = S.manaMax; c.g.favor = Math.max(num(c.g.favor), 1 + S.z('favor') + (S.z('bed') > 1 ? 1 : 0)); } gSay('⛺ Rested: full Health and Mana, and the AI likes you again.'); }
   if (how === 'quest' && !q) g.quest = { on: true, name: 'Pest Control', mob: 'Scat Thug', need: 1 + gameCrew().length, have: 0 };
-  if (how === 'claim' && q && q.done && !q.paid) { q.paid = true; for (const c of gUp()) { gameBox(c, { name: 'Quest Box', least: 1, up: 1 }); gameLevel(c, 'quest complete'); } }
+  if (how === 'claim' && q && q.done && !q.paid) { q.paid = true; for (const c of gUp()) { gameBox(c, { name: 'Quest Box', least: 1, deep: 1 }); gameLevel(c, 'quest complete'); } }
 }
 function gameBag(t, m) { // wearing, taking off, opening boxes, buying and selling
   const i = t.inventory.find(q => q.id === m.id), safe = state.game.kind === 'safe';
