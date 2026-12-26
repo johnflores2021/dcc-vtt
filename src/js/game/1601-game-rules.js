@@ -10,7 +10,7 @@ const gAt = (r, a) => { // a value that's set at Ranks 1, 5, 10 and 15 and climb
   const P = [1, 5, 10, 15]; r = Math.max(1, Math.min(15, r)); for (let i = 1; i < 4; i++) if (r <= P[i]) return a[i - 1] + (a[i] - a[i - 1]) * (r - P[i - 1]) / (P[i] - P[i - 1]); return a[3]; };
 const gStep = (r, a) => a[r >= 15 ? 3 : r >= 10 ? 2 : r >= 5 ? 1 : 0]; // a value that jumps at Ranks 5, 10 and 15
 const GAME_MOVE = 15;
-const GAME_WEAPONS = { Longsword: { lo: 12, hi: 28, far: 5 }, Dagger: { lo: 10, hi: 21, far: 5, dex: 1 } /* v.0586 (GM: "tune the dmg down a bit"): was 11-24 */, Bow: { lo: 12, hi: 26, far: 100, dex: 1 }, Quarterstaff: { lo: 8, hi: 16, far: 5, both: 1, staff: 1 },
+const GAME_WEAPONS = { Longsword: { lo: 12, hi: 28, far: 5 }, Dagger: { lo: 10, hi: 21, far: 5, dex: 1 } /* v.0586 (GM: "tune the dmg down a bit"): was 11-24 */, Bow: { lo: 12, hi: 26, far: 100, both: 1, dex: 1 }, Quarterstaff: { lo: 8, hi: 16, far: 5, both: 1, staff: 1 },
   /* v.0604: opened up by the talent tree, or found. both = two hands, no shield or second blade; dex / int = the stat that raises its damage (Strength for the rest); fist = its attacks are unarmed ones */
   Greatsword: { lo: 15, hi: 33, far: 5, both: 1 }, 'Battle Axe': { lo: 9, hi: 32, far: 5 }, Rapier: { lo: 11, hi: 24, far: 5, dex: 1 }, Knuckles: { lo: 10, hi: 22, far: 5, fist: 1 }, Wand: { lo: 9, hi: 19, far: 60, int: 1, wand: 1 }, Crossbow: { lo: 15, hi: 30, far: 60, both: 1, dex: 1 } }, GAME_SPELL_BASE = { lo: 12, hi: 28 }, GAME_FIST = { lo: 10, hi: 20, far: 5 } /* v.0602: punches and kicks; the weapon’s grade doesn’t count, so they need none */;
 const GAME_CLASSES = {
