@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0613</title>
+<title>DCC VTT — Combat Core v.0614</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -10236,7 +10236,8 @@ const waterCfg = () => ({ ...WATER_DEF, ...((state && state.waterCfg) || {}) });
 const WATER_SLIDERS = [['scale', 'Ripple size', .5, 2.5, .05, true], ['speed', 'Speed', 0, 3, .05], ['caustic', 'Caustics', 0, 2.5, .05], ['foam', 'Shore foam', 0, 2, .05]];
 const waterMap = () => (state.fog && state.fog.water) || {};
 const liquidRough = () => !state || state.liquidRough !== false; // house rule (default on): moving through any liquid costs double, like Difficult Terrain
-function waterRoughKeys() { return liquidRough() ? Object.keys(waterMap()) : []; }
+// v.0614 (GM: "im fine with shallow water not slowing you down"): in the game shallow water costs nothing extra; deep water still counts double. The table app keeps the book's rule
+function waterRoughKeys() { const W = waterMap(); return !liquidRough() ? [] : GAME ? Object.keys(W).filter(k => W[k] !== 'water') : Object.keys(W); }
 
 // Painting: left-drag paints the chosen liquid, right-drag dries it
 paintAt = (orig => function (e) {
@@ -33484,7 +33485,7 @@ function gameAttackFrame(now) {
       const D = GP.sv || (GP.sv = [new V25.T.Vector3(), new V25.T.Vector3()]); D[0].copy(s.A).lerp(s.B, tail / L); D[1].copy(s.A).lerp(s.B, head / L); v25MSpan(s.m, D[0], D[1], s.r); } if (!GP.streaks.length) GP.streaks = null; }
 }
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0613';
+const APP_VERSION = 'v.0614';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

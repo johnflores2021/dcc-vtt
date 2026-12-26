@@ -7,7 +7,8 @@ const waterCfg = () => ({ ...WATER_DEF, ...((state && state.waterCfg) || {}) });
 const WATER_SLIDERS = [['scale', 'Ripple size', .5, 2.5, .05, true], ['speed', 'Speed', 0, 3, .05], ['caustic', 'Caustics', 0, 2.5, .05], ['foam', 'Shore foam', 0, 2, .05]];
 const waterMap = () => (state.fog && state.fog.water) || {};
 const liquidRough = () => !state || state.liquidRough !== false; // house rule (default on): moving through any liquid costs double, like Difficult Terrain
-function waterRoughKeys() { return liquidRough() ? Object.keys(waterMap()) : []; }
+// v.0614 (GM: "im fine with shallow water not slowing you down"): in the game shallow water costs nothing extra; deep water still counts double. The table app keeps the book's rule
+function waterRoughKeys() { const W = waterMap(); return !liquidRough() ? [] : GAME ? Object.keys(W).filter(k => W[k] !== 'water') : Object.keys(W); }
 
 // Painting: left-drag paints the chosen liquid, right-drag dries it
 paintAt = (orig => function (e) {
