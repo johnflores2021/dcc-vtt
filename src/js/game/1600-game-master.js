@@ -7,13 +7,14 @@
    v.0578: the table's Skills, Levels, loot tables and 10-slot Health Bars aren't used in the game any more; everybody has Health in numbers and one of the classes in 1601. */
 const GAME_ZONE = 'Neighborhood: Bogbricks'; // the first neighborhood: every Mob in it has the GM's own art
 const GAME_RUN = [
-  { k: 'dungeon', name: 'The Bogbricks', sub: 'Alleys of damp brick', goal: 'Find a saferoom', exit: ['Saferoom door', 'Go in'], gen: { w: 30, h: 24, rooms: 5, roomMax: 8, hallLen: 3, water: 20, boxes: 1, traps: 0 } },
+  /* v.0601 (GM: "go live with the new zone as the starting area It should be a challenge for a lvl 0 crawler to even reach the first safe room"): the Gaslamp District, six streets with a group in five of them (it was four fights in small stone rooms) */
+  { k: 'dungeon', name: 'Gaslamp District', sub: 'The Bogbricks', goal: 'Find a saferoom', exit: ['Saferoom door', 'Go in'], gen: { theme: 'gaslamp', w: 50, h: 38, rooms: 6, roomMin: 8, roomMax: 11, hallLen: 3, water: 0, boxes: 1, traps: 0 } },
   { k: 'safe', name: 'The Leaky Mug', sub: 'Saferoom', goal: 'Rest, trade, open your boxes', exit: ['Back door', 'Head deeper'], gen: { w: 16, h: 12, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', themes: ['mess'] } },
   { k: 'dungeon', name: 'The Lower Bogbricks', sub: 'It smells worse down here', goal: 'Find the next saferoom', exit: ['Saferoom door', 'Go in'], gen: { w: 36, h: 28, rooms: 7, roomMax: 9, hallLen: 3, water: 35, boxes: 2, traps: 2 } },
   /* v.0596 (GM: "can we do a safe room before the boss room but healing in a safe room should be limited to once per floor") */
   { k: 'safe', name: 'The Last Drop', sub: 'Saferoom', goal: 'Get ready. The Boss is next', exit: ['Rusted gate', 'Face the Boss'], gen: { w: 16, h: 12, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', themes: ['mess'] } },
   { k: 'boss', name: 'The Drum Pit', sub: 'Neighborhood Boss', goal: 'Beat the Boss', exit: ['Stairs down', 'Take the stairs'], gen: { w: 20, h: 18, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena' } } ];
-/* v.0599 (GM picked "one test room, so you can try it on your laptop before it spreads"): a street in the Gaslamp District on its own, from a button on the title. Nothing about it counts: no Favorites, and the saved run is left as it was. Its exit leads to another one. */
+/* v.0599 (GM picked "one test room, so you can try it on your laptop before it spreads"): a street in the Gaslamp District on its own (gameAct('gaslamp') in the console; its button on the title went in v.0601, when the district became the first area). Nothing about it counts: no Favorites, and the saved run is left as it was. Its exit leads to another one. */
 const GAME_TEST = { k: 'dungeon', name: 'Gaslamp District', sub: 'Test street', goal: 'Look around. The exit makes a new street', exit: ['Alley door', 'Try another street'], gen: { theme: 'gaslamp', w: 44, h: 32, rooms: 3, roomMin: 8, roomMax: 12, hallLen: 3, water: 0, boxes: 1, traps: 0 } };
 const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and where in the room (share of its width and height)
   { npc: 'guide', name: 'Marlo', at: [0.28, 0.3], figure: { sex: 'male', head: 4, skin: 2, hair: 0, beard: 5, hc: 7, top: 4, tc: 0, bottom: 3, bc: 0, shoes: 2 } },

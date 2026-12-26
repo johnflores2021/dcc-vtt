@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0600</title>
+<title>DCC VTT — Combat Core v.0601</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -29583,7 +29583,7 @@ function v25Tokens(dt) {
     if (!o) {
       const g = new T.Group();
       const base = new T.Mesh(new T.CylinderGeometry(0.4 * sz, 0.42 * sz, 0.1, 40), v25BaseMats(t));
-      base.position.y = 0.05; base.receiveShadow = true; if (V25_BASES) g.add(base); // no shadow: a gliding token would mean new shadows every frame
+      base.position.y = 0.05; base.receiveShadow = true; if (V25_BASES) g.add(base); else { if (!V25.gPick) { V25.gPick = new T.CircleGeometry(1, 24).rotateX(-Math.PI / 2); V25.mPick = new T.MeshBasicMaterial({ visible: false }); } const pick = new T.Mesh(V25.gPick, V25.mPick); pick.scale.setScalar(0.44 * sz); pick.position.y = 0.02; g.add(pick); } /* v.0601: no base to see, but the ground inside the ring still counts as clicking them (1579 asks the first piece) */ // no shadow: a gliding token would mean new shadows every frame
       // friend/foe stays at a glance (blue crawlers, red Mobs, as on the 2D board): a coloured glow ring on the floor round the base
       const ring = new T.Mesh(new T.RingGeometry((V25_BASES ? 0.42 : 0.4) * sz, (V25_BASES ? 0.5 : 0.44) * sz, 48), new T.MeshBasicMaterial({ color: t.kind === 'crawler' ? '#3b82f6' : t.kind === 'mob' ? '#ef4444' : '#a3a3a3', transparent: true, opacity: 0.75, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; g.add(ring);
@@ -31942,13 +31942,14 @@ scenario('Crawlers', 'In the game, props block the way and tables are high groun
    v.0578: the table's Skills, Levels, loot tables and 10-slot Health Bars aren't used in the game any more; everybody has Health in numbers and one of the classes in 1601. */
 const GAME_ZONE = 'Neighborhood: Bogbricks'; // the first neighborhood: every Mob in it has the GM's own art
 const GAME_RUN = [
-  { k: 'dungeon', name: 'The Bogbricks', sub: 'Alleys of damp brick', goal: 'Find a saferoom', exit: ['Saferoom door', 'Go in'], gen: { w: 30, h: 24, rooms: 5, roomMax: 8, hallLen: 3, water: 20, boxes: 1, traps: 0 } },
+  /* v.0601 (GM: "go live with the new zone as the starting area It should be a challenge for a lvl 0 crawler to even reach the first safe room"): the Gaslamp District, six streets with a group in five of them (it was four fights in small stone rooms) */
+  { k: 'dungeon', name: 'Gaslamp District', sub: 'The Bogbricks', goal: 'Find a saferoom', exit: ['Saferoom door', 'Go in'], gen: { theme: 'gaslamp', w: 50, h: 38, rooms: 6, roomMin: 8, roomMax: 11, hallLen: 3, water: 0, boxes: 1, traps: 0 } },
   { k: 'safe', name: 'The Leaky Mug', sub: 'Saferoom', goal: 'Rest, trade, open your boxes', exit: ['Back door', 'Head deeper'], gen: { w: 16, h: 12, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', themes: ['mess'] } },
   { k: 'dungeon', name: 'The Lower Bogbricks', sub: 'It smells worse down here', goal: 'Find the next saferoom', exit: ['Saferoom door', 'Go in'], gen: { w: 36, h: 28, rooms: 7, roomMax: 9, hallLen: 3, water: 35, boxes: 2, traps: 2 } },
   /* v.0596 (GM: "can we do a safe room before the boss room but healing in a safe room should be limited to once per floor") */
   { k: 'safe', name: 'The Last Drop', sub: 'Saferoom', goal: 'Get ready. The Boss is next', exit: ['Rusted gate', 'Face the Boss'], gen: { w: 16, h: 12, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', themes: ['mess'] } },
   { k: 'boss', name: 'The Drum Pit', sub: 'Neighborhood Boss', goal: 'Beat the Boss', exit: ['Stairs down', 'Take the stairs'], gen: { w: 20, h: 18, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena' } } ];
-/* v.0599 (GM picked "one test room, so you can try it on your laptop before it spreads"): a street in the Gaslamp District on its own, from a button on the title. Nothing about it counts: no Favorites, and the saved run is left as it was. Its exit leads to another one. */
+/* v.0599 (GM picked "one test room, so you can try it on your laptop before it spreads"): a street in the Gaslamp District on its own (gameAct('gaslamp') in the console; its button on the title went in v.0601, when the district became the first area). Nothing about it counts: no Favorites, and the saved run is left as it was. Its exit leads to another one. */
 const GAME_TEST = { k: 'dungeon', name: 'Gaslamp District', sub: 'Test street', goal: 'Look around. The exit makes a new street', exit: ['Alley door', 'Try another street'], gen: { theme: 'gaslamp', w: 44, h: 32, rooms: 3, roomMin: 8, roomMax: 12, hallLen: 3, water: 0, boxes: 1, traps: 0 } };
 const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and where in the room (share of its width and height)
   { npc: 'guide', name: 'Marlo', at: [0.28, 0.3], figure: { sex: 'male', head: 4, skin: 2, hair: 0, beard: 5, hc: 7, top: 4, tc: 0, bottom: 3, bc: 0, shoes: 2 } },
@@ -32185,7 +32186,9 @@ const GAME_GROUPS = { easy: [['Gobblin’ Gators', 'Pack Rat'], ['Pack Rat', 'Pa
 /* v.0597 (GM: "the chance of success for a low lvl rogue should be lower"; "the group checks together but the chance drops a bit for each additional member of a group"): one roll for a whole group, its sharpest Mob's Awareness,
    and 5 less for each Mob past the first. A new Rogue: 70 / 65 / 60% against 1 / 2 / 3 Pack Rats, once when they could first see you and once within 10 ft. */
 const GAME_PACK_EYES = 5, gSneakOdds = (S, eye, n = 1) => Math.max(5, Math.min(95, S.stealthP - eye - GAME_PACK_EYES * (Math.max(1, n) - 1)));
-const gMobDef = (name, lap = 0, crew = 1) => { const M = GAME_MOBS[name] || GAME_MOBS['Scat Thug'], h = 1 + .3 * lap, d = 1 + .15 * lap; return { ...M, hp: Math.round(M.hp * h * (M.boss ? .4 + .6 * crew : 1)), dodge: M.dodge + 3 * lap, acc: 100 + 5 * lap, atk: M.atk.map(a => [a[0], Math.round(a[1] * d), Math.round(a[2] * d), a[3]]) }; };
+/* v.0601 (GM: "bump up the dmg mobs tend to do about 30% it feels kinda easy now"): on every ordinary Mob's attacks, on top of the table above. Not on the Boss, who was hard enough (Claude's call). */
+const GAME_MOB_DMG = 1.3;
+const gMobDef = (name, lap = 0, crew = 1) => { const M = GAME_MOBS[name] || GAME_MOBS['Scat Thug'], h = 1 + .3 * lap, d = (1 + .15 * lap) * (M.boss ? 1 : GAME_MOB_DMG); return { ...M, hp: Math.round(M.hp * h * (M.boss ? .4 + .6 * crew : 1)), dodge: M.dodge + 3 * lap, acc: 100 + 5 * lap, atk: M.atk.map(a => [a[0], Math.round(a[1] * d), Math.round(a[2] * d), a[3]]) }; };
 /* ----- armor and loot: Common, Bronze, Silver, Gold, Legendary. The base bonus always stays; random affixes come on top (GM). Any affix can be on anything. Each row: light [Mana, % Spell damage], medium [% crit, Stealth], heavy [% less damage, −Dodge], how many affixes, weapon % damage, shield % block */
 const GAME_TIERS = [ { n: 'Common', c: '#c9c2b4', light: [1, 2], medium: [1, 1], heavy: [8, 5], fx: [0, 0], w: 0, s: 0, p: 6, gold: 12 }, { n: 'Bronze', c: '#d08a4e', light: [1, 3], medium: [1, 2], heavy: [8, 5], fx: [1, 1], w: 5, s: 1, p: 7, gold: 30 },
   { n: 'Silver', c: '#c4d4e4', light: [2, 3], medium: [2, 2], heavy: [9, 5], fx: [1, 2], w: 10, s: 2, p: 8, gold: 55 }, { n: 'Gold', c: '#ffd45e', light: [2, 4], medium: [2, 3], heavy: [9, 5], fx: [2, 3], w: 15, s: 3, p: 10, gold: 95 }, { n: 'Legendary', c: '#ff8a3d', light: [3, 5], medium: [3, 4], heavy: [10, 5], fx: [3, 3], w: 22, s: 5, p: 12, gold: 180 } ];
@@ -32517,6 +32520,13 @@ function gasLight(e, g, grp, onWall) { // a placed light (1578, v25Flames): a wa
   const m = gasMesh(onWall ? 'Wall Lantern' : 'Gas Lamp', 1, false), y = onWall ? 0.17 : 0, k = onWall ? 1.35 : 1; m.position.y = y; m.scale.setScalar(k); g.add(m); // a little bigger than life, so it reads from up here
   const p = new V25.T.Vector3(0, y + (onWall ? 0.67 * k : 1.36), onWall ? 0.27 : 0); g.updateMatrixWorld(); e.l.position.copy(p.clone().applyMatrix4(g.matrixWorld)); gasHalo(e, g, p); grp.add(g);
 }
+/* v.0601: the whole district has about 18 lamps, and in full 3D every one of them is worked out for every pixel. Only the 8 nearest to you are live (4 of them throw shadows); the rest keep their glowing glass. Always the same number, so the graphics card never has to
+   prepare its programs again. Light 3D paints them all anyway. It's picked again whenever the lights are set up, which your own torch does with every square you walk. */
+const GAS_LIVE = 8;
+v25Lights = (orig => function () {
+  const was = V25.lightKey, r = orig.apply(this, arguments); if (V25.lightKey === was || V25L.on || !GAME || v25Dir() !== 'gaslamp' || V25.lights.length <= GAS_LIVE) return r; const me = dkMe() || (V25.ctl ? { x: V25.ctl.target.x, y: V25.ctl.target.z } : { x: 0, y: 0 });
+  const near = V25.lights.slice().sort((a, b) => Math.hypot(a.src.x - me.x, a.src.y - me.y) - Math.hypot(b.src.x - me.x, b.src.y - me.y)); let sh = 0; near.forEach((e, i) => { if (i >= GAS_LIVE) { V25.scene.remove(e.l); e.l.castShadow = false; return; } e.l.castShadow = !e.src.carried && sh++ < 4; if (e.l.castShadow) { e.l.shadow.mapSize.set(512, 512); e.l.shadow.bias = -0.004; e.l.shadow.radius = 3; } }); return r;
+})(v25Lights);
 function gasHalo(e, g, p) { if (!V25L.on) return; const c = e.col.clone(), k = Math.max(c.r, c.g, c.b, 0.001), h = v25Halo(c.multiplyScalar(1 / k), e.seed); h.position.copy(p); g.add(h); } // Light 3D has no glow pass, so the glass gets its soft disc like a torch does
 v25Flames = (orig => function () { // the lanterns become one shape; the sidewalk's lamps get their light at the glass
   const r = orig.apply(this, arguments); if (v25Dir() !== 'gaslamp') return r; const G = V25.flames.grp, lan = new V25.T.Group(); if (V25.gasLan) V25.gasLan.forEach(q => q.dispose()); G.updateMatrixWorld(true);
@@ -32563,7 +32573,7 @@ function gasTidy() { // after the area is laid out (1600): nothing hangs over an
 /* ---------- v.0578: 🎮 Dungeon Diver Extreme's own rules (1601), checked in words ---------- */
 scenario('Dungeon Diver', 'Odds, armor and classes', 'The game counts everything out of 100. A new Fighter swings at a Gator, puts on and takes off armor, and a Rogue strikes from hiding.', async T => {
   const S = (cls, tree = {}, gear) => gStats(gHero(cls, tree), gear || GAME_CLASSES[cls].armor.map(a => gGearBase(a[0], 0))), F = S('fighter'), R = S('rogue'), W = S('wizard'), A = S('ranger'), gator = { dodge: gMobDef('Gobblin’ Gators').dodge }, O = gOdds(F, 'strike', gator);
-  T.check('a new Fighter hits a Gator (Dodge 30) 70% of the time, for 12 to 28', O.hit === 70 && O.lo === 12 && O.hi === 28, `${O.hit}%, ${O.lo}–${O.hi}`); T.check('two pieces of heavy armor: 16% less damage, no Dodge left', F.less === 16 && F.dodgeP === 0); T.check('without them: 10% Dodge', gStats(gHero('fighter')).dodgeP === 10);
+  T.check('a new Fighter hits a Gator (Dodge 30) 70% of the time, for 12 to 28', O.hit === 70 && O.lo === 12 && O.hi === 28, `${O.hit}%, ${O.lo}–${O.hi}`); { const of = n => gMobDef(n).atk[0].slice(1, 3).join('–'); T.check('v.0601: Mobs hit 30% harder, the Boss as before', of('Pack Rat') === '5–10' && of('Scat Thug') === '8–16' && of('Hide-Hitter Crib Daddy') === '15–30', `Pack Rat ${of('Pack Rat')}, Scat Thug ${of('Scat Thug')}, Boss ${of('Hide-Hitter Crib Daddy')}`); } T.check('two pieces of heavy armor: 16% less damage, no Dodge left', F.less === 16 && F.dodgeP === 0); T.check('without them: 10% Dodge', gStats(gHero('fighter')).dodgeP === 10);
   T.check('a new shield blocks 12%', F.blockP === 12); T.check('Health: Fighter 110, Ranger 100, Rogue 90, Wizard 75', [F, A, R, W].map(q => q.hpMax).join() === '110,100,90,75'); T.check('only the Wizard has Mana (12 with robe and hood)', [F, A, R, W].map(q => q.manaMax).join() === '0,0,0,12'); T.check('Dodge: Rogue 20%, Ranger 14%, Wizard 10%', [R, A, W].map(q => q.dodgeP).join() === '20,14,10');
   const b = gOdds(R, 'strike', { ...gator, hidden: true }); T.check('from hiding a Dagger is a Backstab at 175%', b.name === 'Backstab' && b.hi === 37, `${b.name} ${b.lo}–${b.hi}`);
   T.check('the first point in Magic gives a Fighter 6 Mana and Dirt Clod', S('fighter', { 'magic.root': 1 }).manaMax === 6 && S('fighter', { 'magic.root': 1 }).abs.includes('clod')); T.check('Magic and Healing together: 8 Mana, both Spells', S('fighter', { 'magic.root': 1, 'healing.root': 1 }).manaMax === 8);
@@ -32754,7 +32764,7 @@ function gameMakeHTML() {
 function gameUI() { // everything flat on top of the board; only what changed is touched (patchHTML)
   if (GAME !== 'play') return; const g = state.game, page = $('#gamePage'), live = gameLive(), m = GP.view === 'title' ? gameMeta() : null; let h = '', saved = false; try { saved = !!localStorage.getItem('checkpoint'); } catch (e) {}
   document.body.classList.toggle('gameOn', live && g.status === 'play'); document.body.classList.toggle('gameFight', !!gFight());
-  if (GP.view === 'title') h = `<div class="gmTitle"><h1>Dungeon Diver Extreme</h1><p>One floor. One way down. Everything in between wants you dead, and somebody is watching.</p><button class="big pri" data-game="make" ${GP.ready ? '' : 'disabled'}>${GP.ready ? 'New run' : 'Waking the dungeon…'}</button>${saved ? `<button data-game="continue" ${GP.ready ? '' : 'disabled'}>Continue run</button>` : ''}${m.runs || m.pool ? `<button data-game="tree" ${GP.ready ? '' : 'disabled'}>🌳 Upgrades</button><p class="gmFame">${m.runs} run${m.runs === 1 ? '' : 's'} · deepest: area ${m.best}</p>` : ''}<button data-game="gaslamp" ${GP.ready ? '' : 'disabled'}>🧪 Gaslamp test street</button><small class="gmVer">${APP_VERSION}</small></div>`;
+  if (GP.view === 'title') h = `<div class="gmTitle"><h1>Dungeon Diver Extreme</h1><p>One floor. One way down. Everything in between wants you dead, and somebody is watching.</p><button class="big pri" data-game="make" ${GP.ready ? '' : 'disabled'}>${GP.ready ? 'New run' : 'Waking the dungeon…'}</button>${saved ? `<button data-game="continue" ${GP.ready ? '' : 'disabled'}>Continue run</button>` : ''}${m.runs || m.pool ? `<button data-game="tree" ${GP.ready ? '' : 'disabled'}>🌳 Upgrades</button><p class="gmFame">${m.runs} run${m.runs === 1 ? '' : 's'} · deepest: area ${m.best}</p>` : ''}<small class="gmVer">${APP_VERSION}</small></div>`;
   else if (GP.view === 'make') h = gameMakeHTML(); else if (GP.view === 'tree') h = gameTreeHTML();
   else if (GP.view === 'wait' || (g && g.status === 'loading')) h = `<div class="gmTitle gmWait"><h1>${esc(g && g.name || 'Going down…')}</h1><p>${esc(g && g.sub || '')}</p></div>`;
   else if (g && g.status === 'dead') h = `<div class="gmTitle"><h1 class="dead">You died</h1><p>${num(g.kills)} Mob${num(g.kills) === 1 ? '' : 's'} went first. You made it to ${esc(g.name)}. This run is over, but people were watching.</p><p class="gmFame">👁️ ${num(g.views).toLocaleString()} watched you go</p><p class="gmFame">${g.test ? '🧪 Only a test street: nothing won, nothing lost' : `⭐ +${num(g.favs).toLocaleString()} Favorites`}</p><button class="big pri" data-game="tree" data-v="${esc(((dkMe() || {}).g || {}).cls || '')}">Spend them</button><button data-game="title">Title</button></div>`;
@@ -32970,7 +32980,7 @@ function gameMiniDraw() {
 }
 if (GAME === 'play') { const c = document.createElement('canvas'); c.id = 'gameMini'; c.hidden = true; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Minimap'); $('#gameUI').insertBefore(c, $('#gamePage')); gameHud = (orig => function () { orig.apply(this, arguments); try { gameMiniDraw(); } catch (e) { console.warn('game minimap', e); } })(gameHud); }
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0600';
+const APP_VERSION = 'v.0601';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

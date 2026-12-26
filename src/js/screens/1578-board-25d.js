@@ -1158,7 +1158,7 @@ function v25Tokens(dt) {
     if (!o) {
       const g = new T.Group();
       const base = new T.Mesh(new T.CylinderGeometry(0.4 * sz, 0.42 * sz, 0.1, 40), v25BaseMats(t));
-      base.position.y = 0.05; base.receiveShadow = true; if (V25_BASES) g.add(base); // no shadow: a gliding token would mean new shadows every frame
+      base.position.y = 0.05; base.receiveShadow = true; if (V25_BASES) g.add(base); else { if (!V25.gPick) { V25.gPick = new T.CircleGeometry(1, 24).rotateX(-Math.PI / 2); V25.mPick = new T.MeshBasicMaterial({ visible: false }); } const pick = new T.Mesh(V25.gPick, V25.mPick); pick.scale.setScalar(0.44 * sz); pick.position.y = 0.02; g.add(pick); } /* v.0601: no base to see, but the ground inside the ring still counts as clicking them (1579 asks the first piece) */ // no shadow: a gliding token would mean new shadows every frame
       // friend/foe stays at a glance (blue crawlers, red Mobs, as on the 2D board): a coloured glow ring on the floor round the base
       const ring = new T.Mesh(new T.RingGeometry((V25_BASES ? 0.42 : 0.4) * sz, (V25_BASES ? 0.5 : 0.44) * sz, 48), new T.MeshBasicMaterial({ color: t.kind === 'crawler' ? '#3b82f6' : t.kind === 'mob' ? '#ef4444' : '#a3a3a3', transparent: true, opacity: 0.75, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; g.add(ring);
