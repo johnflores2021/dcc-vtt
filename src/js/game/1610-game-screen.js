@@ -197,9 +197,9 @@ function gameAct(k, v) {
   gameUI(); if (GP.view === 'make') gameDoll();
 }
 async function gameDoll() { // the crawler turning in front of you while you make them: the same body the board uses, on a small stage of its own
-  try { await v25Load(); } catch (e) { return; } const T = V25.T, cv = $('#gameDoll'); if (!cv) return; let D = GP.doll;
+  try { await v25Load(); } catch (e) { v25Fail('files', e); return; } if (V25.failed) return; const T = V25.T, cv = $('#gameDoll'); if (!cv) return; let D = GP.doll;
   if (!D || D.cv !== cv) { if (D) { D.r.setAnimationLoop(null); D.r.dispose(); }
-    const r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); r.outputColorSpace = T.SRGBColorSpace; const sc = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 0.1, 50); D = GP.doll = { cv, r, sc, cam, name: '', o: null };
+    let r; try { r = v25Renderer({ canvas: cv, antialias: true, alpha: true }); } catch (e) { v25Fail('webgl', e); return; } r.outputColorSpace = T.SRGBColorSpace; const sc = new T.Scene(), cam = new T.PerspectiveCamera(26, 1, 0.1, 50); D = GP.doll = { cv, r, sc, cam, name: '', o: null };
     r.setAnimationLoop(now => { if (GP.view !== 'make' || !cv.isConnected) { r.setAnimationLoop(null); r.dispose(); if (GP.doll === D) GP.doll = null; return; }
       const w = cv.clientWidth, hh = cv.clientHeight, pr = Math.min(2, devicePixelRatio || 1); if (w && (D.w !== w || D.h !== hh || cv.width !== D.cw || cv.height !== D.ch)) { // v.0565 (GM: buttons zoomed into a foot): redrawing the page puts the canvas back to its default size, so its real size is checked too
         D.w = w; D.h = hh; r.setPixelRatio(pr); r.setSize(w, hh, false); D.cw = cv.width; D.ch = cv.height; cam.aspect = w / hh; cam.updateProjectionMatrix(); }
@@ -207,3 +207,13 @@ async function gameDoll() { // the crawler turning in front of you while you mak
       if (D.o) { const o = { body: D.o, face: Math.PI / 2, bodyName: D.name }; v25BodyPose(o, { x: 0, y: 0, z: 0 }, 0.016); D.o.m.rotation.y = Math.sin(now / 1600) * 0.7; D.o.m.position.set(0, 0, 0); const H = V25_FIG_H; cam.position.set(0, H * 0.62, H * 2.6); cam.lookAt(0, H * 0.5, 0); r.render(sc, cam); } }); }
 }
 if (GAME === 'play') setTimeout(gameUI, 0);
+/* ---------- v.0611 (GM: David had no character and no board): the game needs 3D, so it says so and how to turn it on ---------- */
+v25Fail = (orig => function () {
+  orig.apply(this, arguments); if (GAME !== 'play' || $('#game3d')) return;
+  const fox = /Firefox/.test(navigator.userAgent), how = V25.failed === 'files' ? 'The 3D files didn\'t load. Check your connection, or turn off ad blockers for this page.'
+    : /Android|iPhone|iPad/.test(navigator.userAgent) ? 'Update your browser, or try another one.'
+    : fox ? 'In Firefox: Settings → General → Performance. Untick "Use recommended performance settings", tick "Use hardware acceleration when available", then restart Firefox.'
+    : 'In Chrome or Edge: Settings → System. Turn on "Use graphics acceleration when available", then restart the browser.';
+  document.body.insertAdjacentHTML('beforeend', `<div id="game3d" role="alert"><div><b>${V25.failed === 'files' ? '3D didn\'t load' : '3D is off in this browser'}</b><p>${how}</p>${V25.failed === 'files' ? '' : '<p>Still nothing? Try another browser or update your graphics driver.</p>'}<button type="button">Try again</button></div></div>`);
+  $('#game3d button').onclick = () => location.reload();
+})(v25Fail);
