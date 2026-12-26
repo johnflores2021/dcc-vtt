@@ -98,7 +98,7 @@ const GAME_NODES = (() => {
     ['Critical Care', 0, 2, 'Healing is 15% stronger while you are under half Health', { care: 15 }, 'heart-beats'],
     stat('int', 2),
     stat('con', 1),
-    ['Catch Your Breath', 0, 3, '5% more Health back after a fight', { rest: 5 }, 'lungs'],
+    ['Catch Your Breath', 0, 3, '5% of your missing Health back after a fight', { rest: 5 }, 'lungs'],
     stat('con', 2),
     ['Room Service', 0, 2, '1 more saferoom rest a floor', { bed: 1 }, 'bed'],
     stat('con', 2),
@@ -220,7 +220,6 @@ const GAME_NODES = (() => {
   link('x.switchhitter', 'aim.i', 'two.d', ['Switch Hitter', 2, 1, '+8% damage when you switch between melee and ranged', { swap: 8 }, 'switch-weapon']);
   link('x.weaponmaster', 'two.i', 'one.d', ['Weapon Master', 2, 1, '+4% Accuracy in melee', { mAcc: 4 }, 'all-for-one']);
   link('x.barfight', 'one.i', 'fist.d', ['Bar Fight', 2, 1, 'Your one-handed attacks have a 20% chance to add a free kick', { kickin: 20 }, 'beer-stein', { on: 'one' }]);
-  N['cure.g'].need = []; // comes straight from the center (the sheet), so the Survivor side doesn't ask for a Spell
   /* What a class gets in place of the usual. ab: another Skill or Spell; wp: another weapon (null = none); g: bonuses on top; d: what it says */
   const sig = (k, cls, n, d, x) => { (N[k].sig = N[k].sig || {})[cls] = { n, d, ...x }; };
   sig('one.c', 'fighter', 'Lumberjack', '', { wp: 'Battle Axe', icon: 'battle-axe' }); sig('shade.c', 'rogue', 'Fencing Lessons', '', { wp: 'Rapier', icon: 'piercing-sword' }); sig('aim.c', 'ranger', 'Heavy Bolts', '', { wp: 'Crossbow', icon: 'crossbow' }); sig('arc.h', 'wizard', 'Conduit', 'Hits with your staff have a 25% chance to give back 1 Mana', { wp: null, g: { cond: 25 }, icon: 'lightning-arc' });

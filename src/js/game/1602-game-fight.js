@@ -94,11 +94,14 @@ function gCrewTurn() {
   for (const t of gUp()) { const S = gStatsOf(t), f = t.g.f; f.atk = 1; f.spare = 1; f.step = 0; f.moved = 0; f.guard = 0; f.evade = 0; f.done = 0; f.turns = num(f.turns) + 1; f.after = 0; f.surg = 0; f.slipT = 0; if (f.bedN > 0 && !--f.bedN) f.bed = 0; for (const k of ['iron', 'chan']) if (f[k] > 0) f[k]--; if (f.decoy && !--f.decoy.n) delete f.decoy; if (f.sip > 0) { f.sip--; gHeal(t, S.z('sip')); } for (const k in f.cd) if (f.cd[k] > 0) f.cd[k]--; if (f.hid > 0) f.hid--; if (f.hid === 0) delete f.hid;
     f.mfl = num(f.mfl) + S.manaBack; const w = Math.floor(f.mfl); f.mfl -= w; if (F.n > 0) t.g.mp = Math.min(S.manaMax, num(t.g.mp) + w); }
 }
+/* v.0610 (GM: "you shouldnt heal between fights without taking a talent for that and even those should provide much less healing mana can refill a bit after a fight maybe refilling to 40%"): it was half of what was missing, of both */
+const GAME_MANA_BACK = 40;
+function gBreath(t, S = gStatsOf(t)) { t.hb += Math.ceil((S.hpMax - t.hb) * S.z('rest') / 100); t.g.mp = Math.max(num(t.g.mp), Math.ceil(S.manaMax * GAME_MANA_BACK / 100)); }
 function gEnd() { // over? (every Mob down; or they've lost you for three rounds, or nobody has got a blow in for six: neither side can get at the other)
   const F = gFight(); if (!F) return true; if (GM.striking || !gUp().length) return false; { const L = gFoes(), b = state.game.boss && F.ids.includes(state.game.boss) && tok(state.game.boss); if (L.length && L.every(m => m.add) && (!b || b.dead)) mutate(() => { state.tokens = state.tokens.filter(m => !m.add); gSay('The rest of them run for it.'); }); } const live = gFoes(); if (live.length && F.lost < 3 && F.n - num(F.blow) < 6) return false;
   mutate(() => { const g = state.game, won = !live.length, hurt = gUp().some(t => t.g.f.hurt); g.fight = null; for (const m of live) { m.unaware = true; }
     if (won) { if (!hurt) { gView(100); gSay('👁️ Untouched. The viewers love it.'); } if (gUp().some(t => t.hb <= t.hbSlots * .2)) { gView(200); gSay('👁️ That close to dying? The viewers go wild.'); } }
-    for (const t of gameCrew()) { const S = gStatsOf(t); if (t.dead && gUp().length) { t.dead = false; t.hb = Math.ceil(S.hpMax * .2); } else if (!t.dead && won) { t.hb += Math.ceil((S.hpMax - t.hb) * Math.min(90, 50 + S.z('rest')) / 100); t.g.mp += Math.ceil((S.manaMax - t.g.mp) / 2); } delete t.g.f; gSneak(t); }
+    for (const t of gameCrew()) { const S = gStatsOf(t); if (t.dead && gUp().length) { t.dead = false; t.hb = Math.ceil(S.hpMax * .2); } else if (!t.dead && won) gBreath(t, S); delete t.g.f; gSneak(t); }
     if (won) gameLoot(); else { g.pot = []; gSay('They have lost track of you.'); } }); return true;
 }
 /* ----- crawlers: what a request asks for, checked here ----- */

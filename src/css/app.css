@@ -1278,3 +1278,5 @@ body.gameFight #gameTags{visibility:hidden}
 
 /* v.0608: the piece an item in the bag would replace; the loot box section and its button */
 .gwSlot.swap{outline:2px solid #ffd45e;outline-offset:2px;border-radius:6px;background:#ffd45e1a} #gameWin .gwBoxes{display:flex;justify-content:space-between;align-items:center;gap:10px} #gameWin .gwBox{max-height:calc(100vh - 190px);overflow:auto}
+/* v.0610: the other hand is taken by a two-handed weapon */
+.gwItem.full{background:repeating-linear-gradient(135deg,#ffffff0d 0 6px,transparent 6px 12px);border-radius:6px;padding-left:8px;opacity:.75}
