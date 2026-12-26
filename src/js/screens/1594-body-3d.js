@@ -166,9 +166,10 @@ const BODY_SWINGS = { sword: [{ hand: 'R', cut: 'over', at: 0, hit: 260, thru: 1
 const BODY_CUTS = { over: { up: [-2.2, .25, -.9, 1.2], hit: [-.85, -.12, -.25, 2.45], past: [-.45, -.5, -.35, 2.3] }, flat: { up: [-1.42, -1.3, -.15, 3.2], hit: [-1.45, 0, -.12, 3.2], past: [-1.42, 1.05, -.2, 3.25] } }; // upper arm forward and across, elbow, wrist
 const BODY_TRAIL = 150, BODY_TRAIL_N = 28;
 function bodyCut(c, ms, rest) { // where that arm is at a moment of the cut, and how far the body is turned into it
-  const K = BODY_CUTS[c.cut], t1 = c.at + (c.hit - c.at) * .5, t3 = c.hit + c.thru, q = (from, to) => Math.max(0, Math.min(1, (ms - from) / (to - from))), soft = k => k * k * (3 - 2 * k), mix = (A, B, k) => A.map((v, i) => v + (B[i] - v) * k);
-  if (ms < t1) { const k = soft(q(c.at, t1)); return [mix(rest, K.up, k), k]; } if (ms < c.hit) { const k = q(t1, c.hit) ** 1.5; return [mix(K.up, K.hit, k), 1 - 1.7 * k]; }
-  if (ms < t3) { const k = q(c.hit, t3), e = 1 - (1 - k) ** 1.6; return [mix(K.hit, K.past, e), -.7 - .3 * e]; } const k = soft(q(t3, c.end)); return [mix(K.past, rest, k), -(1 - k)];
+  const K = BODY_CUTS[c.cut], t1 = c.at + (c.hit - c.at) * .5, t3 = c.hit + c.thru, q = (from, to) => Math.max(0, Math.min(1, (ms - from) / (to - from))), soft = k => k * k * (3 - 2 * k), mix = (A, B, k) => A.map((v, i) => B[i] == null ? v : v + (B[i] - v) * k);
+  if (K.up.length < 4) K.up[3] = K.hit[3] = K.past[3] = null; if (K.up[3] == null) rest = [...rest]; const wrist = rest[3], fix = p => { if (p[3] == null) p[3] = wrist; return p; };
+  if (ms < t1) { const k = soft(q(c.at, t1)); return [mix(rest, K.up, k), k]; } if (ms < c.hit) { const k = q(t1, c.hit) ** 1.5; return [fix(mix(K.up, K.hit, k)), 1 - 1.7 * k]; }
+  if (ms < t3) { const k = q(c.hit, t3), e = 1 - (1 - k) ** 1.6; return [fix(mix(K.hit, K.past, e)), -.7 - .3 * e]; } const k = soft(q(t3, c.end)); return [mix(fix([...K.past]), rest, k), -(1 - k)];
 }
 function bodyTip(b, hand) { // the held thing's far end, from the hand's own joint
   const geo = b.m.geometry, K = geo.userData.tips || (geo.userData.tips = {}); if (K[hand]) return K[hand]; const at = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight, h = V25.bodySpec.bones['hand' + hand][1], n = Object.keys(V25.bodySpec.bones).indexOf('hand' + hand); let best = [0, 0, 0], d = 0;
@@ -177,10 +178,10 @@ function bodyTip(b, hand) { // the held thing's far end, from the hand's own joi
 function bodySwing(b) {
   const L = BODY_SWINGS[b.swing.k], ms = performance.now() - b.swing.t, J = b.bones, sp = J.spine.rotation, hd = J.head.rotation, trails = b.trails || (b.trails = {}); V25.dirty = true; if (!L || ms > Math.max(...L.map(c => c.end))) { b.swing = null; for (const k in trails) trails[k].visible = false; return; }
   const base = [sp.x, sp.y, hd.y], rests = L.map(c => { const sg = c.hand === 'R' ? 1 : -1; return [J['arm' + c.hand].rotation.x, sg * J['arm' + c.hand].rotation.z, J['fore' + c.hand].rotation.x, J['hand' + c.hand].rotation.x]; });
-  const pose = t => { let turn = 0, lean = 0; L.forEach((c, i) => { if (t < c.at || t > c.end) return; const sg = c.hand === 'R' ? 1 : -1, [p, body] = bodyCut(c, t, rests[i]); J['arm' + c.hand].rotation.set(p[0], 0, sg * p[1]); J['fore' + c.hand].rotation.x = p[2]; J['hand' + c.hand].rotation.x = p[3]; turn -= sg * body * c.twist; lean += Math.max(0, -body) * .16; });
+  const pose = t => { let turn = 0, lean = 0; L.forEach((c, i) => { if (c.leg || t < c.at || t > c.end) return; const sg = c.hand === 'R' ? 1 : -1, [p, body] = bodyCut(c, t, rests[i]); J['arm' + c.hand].rotation.set(p[0], 0, sg * p[1]); J['fore' + c.hand].rotation.x = p[2]; J['hand' + c.hand].rotation.x = p[3]; turn -= sg * body * c.twist; if (c.twist) lean += Math.max(0, -body) * .16; });
     sp.x = base[0] + lean; sp.y = base[1] + turn; hd.y = base[2] - turn * .8; }; // the eyes stay on the target
   const box = b.m.parent; if (box) box.updateWorldMatrix(true, false);
-  for (const c of L) { const t0 = c.at + (c.hit - c.at) * .5, t9 = c.hit + c.thru, to = Math.min(ms, t9), from = Math.max(t0, ms - BODY_TRAIL), on = box && to - from > 4; let m = trails[c.hand]; if (!on) { if (m) m.visible = false; continue; }
+  for (const c of L) if (!c.bare) { const t0 = c.at + (c.hit - c.at) * .5, t9 = c.hit + c.thru, to = Math.min(ms, t9), from = Math.max(t0, ms - BODY_TRAIL), on = box && to - from > 4; let m = trails[c.hand]; if (!on) { if (m) m.visible = false; continue; }
     if (!m) { const T = V25.T, g = new T.BufferGeometry(), n = (BODY_TRAIL_N + 1) * 3, ix = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 4), 4)); for (let i = 0; i < BODY_TRAIL_N; i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k; ix.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } g.setIndex(ix);
       m = trails[c.hand] = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false })); m.frustumCulled = false; m.renderOrder = 6; m.raycast = () => {}; } if (m.parent !== box) box.add(m); m.visible = true;
     const tip = bodyTip(b, c.hand), P = m.geometry.attributes.position, C = m.geometry.attributes.color, v = b.tv || (b.tv = new V25.T.Vector3());
@@ -188,6 +189,7 @@ function bodySwing(b) {
       [[.3, .74, .79, .88, 0], [.72, .82, .87, .95, .5], [1.04, 1, 1, 1, .95]].forEach(([f, r, g, bl, o], k) => { v.copy(tip).multiplyScalar(f).applyMatrix4(H); box.worldToLocal(v); P.setXYZ(i * 3 + k, v.x, v.y, v.z); C.setXYZW(i * 3 + k, r, g, bl, o * a); }); }
     P.needsUpdate = C.needsUpdate = true; }
   pose(ms);
+  for (const c of L) if (c.leg && ms < c.end) { const e = ms < c.hit ? (ms / c.hit) ** 1.5 : 1 - Math.min(1, Math.max(0, (ms - c.hit - c.thru) / (c.end - c.hit - c.thru))), th = J['leg' + c.leg].rotation, sh = J['shin' + c.leg].rotation, bend = ms < c.hit ? Math.sin(Math.PI * ms / c.hit) : 0; th.x -= 1.35 * e; sh.x += 1.1 * bend; sp.x -= .22 * e; } // v.0603: a kick
 }
 
 /* ---------- v.0552: choosing a made-up figure ----------
