@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0605</title>
+<title>DCC VTT — Combat Core v.0606</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -32212,7 +32212,9 @@ const GAME_GROUPS = { easy: [['Gobblin’ Gators', 'Pack Rat'], ['Pack Rat', 'Pa
 const GAME_PACK_EYES = 5, gSneakOdds = (S, eye, n = 1) => Math.max(5, Math.min(95, S.slipP - eye - GAME_PACK_EYES * (Math.max(1, n) - 1) + (n > 1 ? S.z('lie') : 0)));
 /* v.0601 (GM: "bump up the dmg mobs tend to do about 30% it feels kinda easy now"): on every ordinary Mob's attacks, on top of the table above. Not on the Boss, who was hard enough (Claude's call). */
 const GAME_MOB_DMG = 1.3;
-const gMobDef = (name, lap = 0, crew = 1) => { const M = GAME_MOBS[name] || GAME_MOBS['Scat Thug'], h = 1 + .3 * lap, d = (1 + .15 * lap) * (M.boss ? 1 : GAME_MOB_DMG); return { ...M, hp: Math.round(M.hp * h * (M.boss ? .4 + .6 * crew : 1)), dodge: M.dodge + 3 * lap, acc: 100 + 5 * lap, atk: M.atk.map(a => [a[0], Math.round(a[1] * d), Math.round(a[2] * d), a[3]]) }; };
+/* v.0606 (GM: "the dmg and difficulty jump should be even worse for testing"; "much slower and harder to start with. and we will tone it down"): how much more Health and damage everybody has each floor deeper, as a share of the first floor's (was .3 and .15). To ease the game up, lower these first. */
+const GAME_FLOOR_HP = .6, GAME_FLOOR_DMG = .35;
+const gMobDef = (name, lap = 0, crew = 1) => { const M = GAME_MOBS[name] || GAME_MOBS['Scat Thug'], h = 1 + GAME_FLOOR_HP * lap, d = (1 + GAME_FLOOR_DMG * lap) * (M.boss ? 1 : GAME_MOB_DMG); return { ...M, hp: Math.round(M.hp * h * (M.boss ? .4 + .6 * crew : 1)), dodge: M.dodge + 3 * lap, acc: 100 + 5 * lap, atk: M.atk.map(a => [a[0], Math.round(a[1] * d), Math.round(a[2] * d), a[3]]) }; };
 /* ----- armor and loot: Common, Bronze, Silver, Gold, Legendary. The base bonus always stays; random affixes come on top (GM). Any affix can be on anything. Each row: light [Mana, % Spell damage], medium [% crit, Stealth], heavy [% less damage, −Dodge], how many affixes, weapon % damage, shield % block */
 const GAME_TIERS = [ { n: 'Common', c: '#c9c2b4', light: [1, 2], medium: [1, 1], heavy: [8, 5], fx: [0, 0], w: 0, s: 0, p: 6, gold: 12 }, { n: 'Bronze', c: '#d08a4e', light: [1, 3], medium: [1, 2], heavy: [8, 5], fx: [1, 1], w: 5, s: 1, p: 7, gold: 30 },
   { n: 'Silver', c: '#c4d4e4', light: [2, 3], medium: [2, 2], heavy: [9, 5], fx: [1, 2], w: 10, s: 2, p: 8, gold: 55 }, { n: 'Gold', c: '#ffd45e', light: [2, 4], medium: [2, 3], heavy: [9, 5], fx: [2, 3], w: 15, s: 3, p: 10, gold: 95 }, { n: 'Legendary', c: '#ff8a3d', light: [3, 5], medium: [3, 4], heavy: [10, 5], fx: [3, 3], w: 22, s: 5, p: 12, gold: 180 } ];
@@ -32233,9 +32235,10 @@ const gTierRoll = (deep, luck = 0, rnd = Math.random) => { const O = gTierOdds(d
 /* v.0584 (GM: "can we lower the movement speed in and out of combat"): how long a figure takes over one square, everybody, in and out of fights. Was about 150 walking about and 110 or less in a fight. Only the pace: a move is still GAME_MOVE feet. */
 const GAME_SQ_MS = 250, gWalkMs = path => (path || []).slice(1).reduce((n, q, i) => n + Math.hypot(q.x - path[i].x, q.y - path[i].y) * GAME_SQ_MS, 0);
 /* ----- v.0582 (GM: "views should not translate evenly into favorites … views go up on a bigger curve and favorites a more linear path not visible until after the end of the run") -----
-   What a crawler does adds to a steady tally nobody is shown (g.hype); 10 of it are 1 Favorite, paid when the run is over. The crowd snowballs off the same tally: dozens after the first kill, thousands by the
+   What a crawler does adds to a steady tally nobody is shown (g.hype); GAME_HYPE of it are 1 Favorite, paid when the run is over. The crowd snowballs off the same tally: dozens after the first kill, thousands by the
    saferoom, hundreds of thousands after a Boss, millions for a long run. Each jump is up to a quarter bigger or smaller (gView, 1602), so one number can't be worked out from the other. */
-const gCrowd = hype => Math.pow(Math.max(0, hype), 2.2) / 300, gFavs = hype => Math.floor(Math.max(0, hype) / 10);
+const GAME_HYPE = 15; // v.0606: was 10 (GM: slower to start with); every run pays a third less
+const gCrowd = hype => Math.pow(Math.max(0, hype), 2.2) / 300, gFavs = hype => Math.floor(Math.max(0, hype) / GAME_HYPE);
 /* ----- the talent tree is in 1605-game-talents.js (v.0602) ----- */
 /* v.0588 (GM: "what the stealth skill actually does is unclear on the level up screen"): one plain line for every Skill, shown in the Skills window. A new Skill gets its line here in the same change. */
 const GAME_SKILL_SAY = { Longsword: 'Your weapon. +2% Accuracy a Rank.', Dagger: 'Your weapon. +2% Accuracy a Rank.', Bow: 'Your weapon. +2% Accuracy a Rank.', Quarterstaff: 'Your weapon. +2% Accuracy a Rank.', Greatsword: 'Your weapon. +2% Accuracy a Rank.', 'Battle Axe': 'Your weapon. +2% Accuracy a Rank.', Rapier: 'Your weapon. +2% Accuracy a Rank.', Knuckles: 'Your weapon. +2% Accuracy a Rank.', Wand: 'Your weapon. +2% Accuracy a Rank.', Crossbow: 'Your weapon. +2% Accuracy a Rank.', Dodge: 'A hit misses you altogether. +2% a Rank.', 'Shield Block': 'Your shield takes part of a hit. +2% a Rank, and at 5 and 10 it takes more.',
@@ -32608,7 +32611,7 @@ scenario('Dungeon Diver', 'Attacks land as often as they say', 'Testy the Fighte
   T.check(`shown ${O.hit}%, landed ${(hit / 40).toFixed(1)}%`, Math.abs(hit / 40 - O.hit) < 3); T.check(`12% Block, blocked ${(blocked / 40).toFixed(1)}%`, Math.abs(blocked / 40 - 12) < 2.5); T.check('armor takes its 16% off, and a blocked blow 30% more', Math.abs(dealt / 4000 - 81) < 2, (dealt / 4000).toFixed(1));
 });
 scenario('Dungeon Diver', 'Viewers snowball, Favorites don’t', 'v.0582 (GM): twice the deeds are twice the Favorites, but far more than twice the viewers.', async T => {
-  T.check('Favorites are steady', [100, 1000, 2000, 6000].map(gFavs).join() === '10,100,200,600'); const c = [100, 1000, 2000, 6000].map(gCrowd); T.check('the crowd isn’t', c[0] < 200 && c[2] / c[1] > 4 && c[3] > 400000, c.map(Math.round).join()); });
+  T.check('Favorites are steady', [150, 1500, 3000, 9000].map(gFavs).join() === '10,100,200,600'); { const M = n => gMobDef('Scat Thug', n), a = M(0), b = M(1), c = M(5); T.check('v.0606: every floor is a big step up', b.hp === Math.round(a.hp * 1.6) && c.hp === a.hp * 4 && c.atk[0][2] / a.atk[0][2] > 2.6, `Scat Thug: ${a.hp} Health on floor 1, ${b.hp} on floor 2, ${c.hp} on floor 6; ${a.atk[0].slice(1, 3).join('–')}, ${b.atk[0].slice(1, 3).join('–')}, ${c.atk[0].slice(1, 3).join('–')} damage`); } const c = [100, 1000, 2000, 6000].map(gCrowd); T.check('the crowd isn’t', c[0] < 200 && c[2] / c[1] > 4 && c[3] > 400000, c.map(Math.round).join()); });
 scenario('Dungeon Diver', 'The talent tree', 'v.0602: eleven branches for every class. Seven points cost 1,400 Favorites whatever order they are bought in; taking them back returns every one of them. A capstone needs the path before it, and nothing that does nothing is for sale.', async T => {
   T.check('prices: 50, 100 … 350, then 450', [0, 1, 6, 7].map(gPointPrice).join() === '50,100,350,450'); const t = { health: 5, 'one.a': 2 }; T.check('7 points are worth 1,400', gPoints(t) === 7 && gSpent(t) === 1400, gSpent(t)); T.check('a stat is 1 point, a hexagon 2, a Skill 3, a capstone 5', gPoints({ 'one.a': 1 }) === 1 && gPoints({ 'one.h': 1 }) === 2 && gPoints({ 'one.e': 1 }) === 3 && gPoints({ 'one.n': 1 }) === 5); T.check('and is priced like it', gNodePrice({}, 'cure.c') === 300, gNodePrice({}, 'cure.c'));
   const N = GAME_NODES, ks = Object.keys(N), C = Object.keys(GAME_CLASSES); T.check('188 talents: the center, 11 branches of 16, 11 links', ks.length === 188 && GAME_BRANCH.every(([b]) => ks.filter(k => N[k].b === b).length === 16) && ks.filter(k => k.startsWith('x.')).length === 11, ks.length);
@@ -33329,7 +33332,7 @@ function gameAttackFrame(now) {
       const D = GP.sv || (GP.sv = [new V25.T.Vector3(), new V25.T.Vector3()]); D[0].copy(s.A).lerp(s.B, tail / L); D[1].copy(s.A).lerp(s.B, head / L); v25MSpan(s.m, D[0], D[1], s.r); } if (!GP.streaks.length) GP.streaks = null; }
 }
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0605';
+const APP_VERSION = 'v.0606';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
