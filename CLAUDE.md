@@ -819,6 +819,7 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
   The lines between talents never show through a node (v.0603, GM).
 - **Any weapon, for anybody (GM, Dec 26, the long run):** "i want ppl to be able to find and use any weapon they want in runs not just the starting equipment". The rules can do it since v.0604; the limit left is `gWeapons()` in `gameBag` (1600) and the bag window (1612).
 - **Pinned: a mastery tree (GM, Dec 26):** opens once you have two different capstones, for unusual builds like stealth magic. Don't build yet.
+- **Pinned: nobody gets the whole tree (GM, Dec 26):** "it should be nearly impossible to get every point either thru expense or thru hard caps". Which of the two isn't decided. Don't build yet.
 - **Pinned: a Summoner class (GM, Dec 26):** very squishy, with an extra tree of its own planned, "maybe a necromancer / summoner"; the details come later. Don't build yet.
 - **How attacks look (v.0603, GM: "ditch the old style animations we had for mobs and other attacks besides the new ones we have setup for swinging"), game only:** `1615-game-attacks.js`. Crawlers act it out (`BODY_SWINGS`: swing, punch, kick, bow, cast), Mobs lunge, and what flies is one streak in the swoosh's style (`GAME_STREAK`). A new attack gets one of these, never an effect from the table app.
 - **Leveling (GM, Dec 26): "id like to make leveling too slow then massage it upwards instead of to fast and trying to tone it back".** When a price or payout is in doubt, pick the slower one.
