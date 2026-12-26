@@ -1288,3 +1288,4 @@ body.gameFight #gameTags{visibility:hidden}
 #game3d button{margin-top:6px;padding:9px 20px;border-radius:8px;border:1px solid #c9a35a;background:#3a2c17;color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
 /* v.0611 (GM: "just make it highlight the boarder instead" of a ring round it): the selected talent */
 .gtN.sel .rim,.gtN.sel.full .rim{stroke:#fff;stroke-width:13}
+#gameDoll canvas{display:block;width:100%;height:100%} #game3d .k{font:600 15px monospace;color:#fff} #game3d .why{color:#a99f8e;font-size:13px;word-break:break-word}

@@ -92,10 +92,16 @@ function v25Tex(url, rep) { // cached textures
 /* ---------- v.0611 (GM: David saw the menus and the minimap, but no character and no board): a browser can refuse to draw 3D ----------
    It failed without a word and left an empty dark panel over the board, a new one after every change. Now plainer settings are tried
    first (some graphics chips refuse the fast ones); if those fail too, the table shows its 2D board and the game says how to turn 3D on. */
+// v.0612 (GM: the warning showed in Chrome while Edge worked): the browser's own reason is kept and shown, and a third, low-power try is
+// made (some laptops refuse the fast chip). Each try gets a canvas of its own, because one that failed can stay broken.
 function v25Renderer(opts) {
-  const T = V25.T, tries = [opts, { ...opts, antialias: false, powerPreference: 'default' }]; let err;
-  for (const o of tries) try { return new T.WebGLRenderer(o); } catch (e) { err = e; }
-  throw err;
+  const T = V25.T, why = []; let err;
+  for (const o of [{}, { antialias: false, powerPreference: 'default' }, { antialias: false, powerPreference: 'low-power' }]) {
+    const cv = document.createElement('canvas'), hear = e => { if (e.statusMessage && !why.includes(e.statusMessage)) why.push(e.statusMessage); };
+    cv.addEventListener('webglcontextcreationerror', hear);
+    try { return new T.WebGLRenderer({ ...opts, ...o, canvas: cv }); } catch (e) { err = e; }
+  }
+  V25.why = why.join(' · ') || String(err && err.message || err); throw err;
 }
 function v25Fail(why, e) { // why: 'files' (three.js didn't arrive) or 'webgl' (the browser won't start 3D)
   if (V25.failed) return; V25.failed = why; console.warn('3D board', why, e);
@@ -103,7 +109,7 @@ function v25Fail(why, e) { // why: 'files' (three.js didn't arrive) or 'webgl' (
 }
 function v25Build() {
   const T = V25.T, wrapEl = $('#wrap');
-  const r = V25.r = v25Renderer({ antialias: false, powerPreference: 'high-performance' }); // v.0611: before the panel goes up. v.0534: edges are smoothed in the off-screen picture (v25Draw)
+  let r; try { r = V25.r = v25Renderer({ antialias: false, powerPreference: 'high-performance' }); } catch (e) { v25Fail('webgl', e); return; } // v.0611: before the panel goes up. v.0534: edges are smoothed in the off-screen picture (v25Draw)
   V25.el = document.createElement('div'); V25.el.id = 'board25d';
   V25.el.innerHTML = `<div class="b25Note">🧊 3D · ${IS_PLAYER && !IS_DECK ? '' : 'click a token to pick it up, click a square to move · '}drag to turn, right-drag to slide, wheel to zoom · <b>Shift+D</b> 2D</div>`; // v.0503 (v.0512: the TV only views)
   wrapEl.appendChild(V25.el);
@@ -1243,7 +1249,7 @@ async function v25Set(on) {
   if (on === V25.on) return;
   if (on) {
     try { await v25Load(); } catch (e) { v25Fail('files', e); return; }
-    if (!V25.r) try { v25Build(); } catch (e) { v25Fail('webgl', e); return; } // v.0611
+    if (!V25.r) { v25Build(); if (V25.failed) return; } // v.0611 (v.0612: only a browser that refuses 3D counts, never another mistake while building)
     V25.on = true; V25.el.hidden = false; document.body.classList.add('view25d'); v25Size(); V25.r.setAnimationLoop(v25Frame); v25Gpu();
     if (V25A.soft && !V25A.told && (!IS_PLAYER || IS_DECK)) { V25A.told = 1; toast('⚠ This browser isn\'t using a graphics chip, so 3D will be slow. Turn on "Use graphics acceleration when available" in the browser\'s System settings, then restart it.'); }
   } else {
