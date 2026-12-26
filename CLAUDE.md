@@ -830,6 +830,9 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
   the title (`GAME_TEST`, 1600; pays nothing, leaves the saved run alone). Its art is in `assets/tiles/gaslamp/` (the GM's Gemini sheets), its shapes in `1598-gaslamp-kit.js`, everything else in `1603-gaslamp.js`. Walls, tops and curbs follow `v25Dir()`; Stone's
   other pictures (doors, chests) are still shared. The sidewalk's curb is looks only. Next, in this order (GM): the whole quarter with bigger rooms (+30-40%) and secret doors, the new talent tree screen, then talents and loadouts a few branches at a time.
   Later quarters: Still Waters, Vibrant Walls, Cypress Halls (the Boss's jazz hall). Biomes other than Stone and this one stay shelved.
+  v.0600 (GM: "walls that look like store fronts with windows and doors", decorative only; "sewer grates … cones on the street with the construction signs" so you can't just walk straight through every time): shop fronts and house doors and windows
+  are built shapes hung on the walls (`gasFronts`; six shops, `GAS_PROPS` `looks` / `doors`), their pictures painted by `tools/paint_shopfronts.py` into the one shared props picture (2048 x 1024). Every street has obstacles that really block
+  (`GAS_STREET`: works, open manholes, carts, planters, a fountain), never closing off a way through. Shop names are made up; nothing opens.
 - **Pretty, never bloated (GM: "always keep a mind on performance"):** still props of an area wear one picture with no vertex colours so they join (`v25JoinProps`, one shape per stretch of map), most props stay under about 1,000 triangles, most lamplight is painted.
   A new area isn't done until it has run on the GM's laptop; aim for 30 frames a second.
 - **No token bases in the game (v.0599, GM: "is it time to lose the token bases"):** everybody stands on the ground in a thin blue or red ring (`V25_BASES`, 1578). The table keeps its bases.
