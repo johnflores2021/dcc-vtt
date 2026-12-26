@@ -166,14 +166,14 @@ const GAME_NODES = (() => {
     ['Good Eye', 0, 2, '1 in 10 loot drops is a grade better', { luck: 1 }, 'magnifying-glass'],
     stat('dex', 2),
     stat('cha', 1),
-    ['Lucky', 0, 3, '+1% crit with everything', { crit: 1 }, 'clover'],
+    ['Bigger Shelves', 0, 3, 'Shops stock 1 more item', { stock: 1 }, 'price-tag'],
     stat('cha', 2),
     ['Coin Flip', 2, 1, 'Heads: your next attack does double damage. Tails: half', {}, 'coinflip', { ab: 'flip' }],
     stat('dex', 2),
     ['Hot Streak', 0, 2, 'Each Critical Hit gives +2% crit for the rest of the fight', { hot: 2 }, 'flame'],
     stat('cha', 2),
     ['Jackpot', 3, 1, 'Boss Boxes and chests are one grade better', { jackpot: 1 }, 'cherry'],
-    ['Close Call', 0, 2, '3% of hits on you miss while you are under half Health', { close: 3 }, 'dice-six-faces-one'],
+    ['Restock', 0, 2, 'Restock a shop for 20 gold. The price doubles each time you use it there', { restock: 1 }, 'coinflip'],
     ['Lucky Break', 3, 1, '12% of the hits on you miss after all', { luckyMiss: 12 }, 'horseshoe']]);
   add('shade', [
     stat('dex', 2),
@@ -185,13 +185,13 @@ const GAME_NODES = (() => {
     stat('dex', 1),
     ['Soft Steps', 2, 1, 'Sneak outside fights', { sneak: 1 }, 'hood'],
     stat('dex', 2),
-    ['Vanish', 2, 1, 'Mobs lose track of you, as your spare Action', {}, 'invisible', { ab: 'vanish' }],
+    ['Decoy', 2, 1, 'A fake you that takes the next 2 hits meant for you, for up to 2 turns', {}, 'scarecrow', { ab: 'decoy' }],
     stat('con', 2),
     ['Cheap Shot', 0, 3, '+8% damage to Mobs that are off balance, pinned or poisoned', { cheap: 8 }, 'backstab'],
     stat('dex', 2),
     ['First Blood', 3, 1, 'Your first hit in a fight is a Critical Hit', { blood: 1 }, 'bloody-sword'],
     ['Slip Away', 0, 2, 'After a hit, 4% less damage until your next turn', { slipA: 4 }, 'dodge'],
-    ['Smoke Trick', 3, 1, 'Once a fight, at 40% Health or less, you Vanish for free', { smoke: 1 }, 'smoke-bomb']]);
+    ['Vanish', 3, 1, 'Mobs lose track of you, and your next attack is from hiding', {}, 'invisible', { ab: 'vanish' }]]); // v.0608 (GM: "move deep into the stealth tree")
   add('aim', [
     stat('dex', 2),
     stat('con', 1),
@@ -227,7 +227,7 @@ const GAME_NODES = (() => {
   sig('one.n', 'fighter', 'Whirlwind', N['one.n'].d + ', and Cleave is ready 1 turn sooner', { g: { cdCleave: 1 } }); sig('body.n', 'fighter', 'Living Wall', N['body.n'].d + ', and Shield Bash is ready 1 turn sooner', { g: { cdBash: 1 } }); sig('cure.n', 'wizard', 'Aegis', N['cure.n'].d + ', and the Shield Spell soaks up 10 more', { g: { soak: 10 } });
   sig('mage.c', 'wizard', 'Fire Fingers', '', { ab: 'fire', icon: 'flamer' }); sig('mage.e', 'wizard', 'Frost Scar', 'The Frost Scar Spell: less damage than Lightning Bolt, but the Mob moves half as far for 2 turns', { ab: 'frost', icon: 'ice-bolt' }); sig('mage.n', 'wizard', 'Archmage', 'Every 4th Spell is free, and your Spells are ready 1 turn sooner', { g: { cdBolt: 1, cdWard: 1, cdFrost: 1, cdBlink: 1, cdHeal: 1 } });
   sig('arc.n', 'wizard', 'Arcane Overdrive', N['arc.n'].d + ', with 25% more damage', { g: { free: 25 } }); sig('star.c', 'fighter', 'Battle Cry', '+15% damage for the whole party, for 2 turns', { ab: 'cry', icon: 'shouting' });
-  sig('shade.h', 'rogue', 'Smoke Bomb', 'Mobs within 10 ft miss half the time on their next attack', { ab: 'bomb', icon: 'smoke-bomb' }); sig('shade.j', 'rogue', 'Decoy', 'A fake you that takes the next 2 hits meant for you, for up to 2 turns', { ab: 'decoy', icon: 'scarecrow' });
+  sig('shade.h', 'rogue', 'Smoke Bomb', 'Mobs within 10 ft miss half the time on their next attack', { ab: 'bomb', icon: 'smoke-bomb' });
   sig('shade.n', 'rogue', 'Assassin', N['shade.n'].d + ', and every 3rd dagger or rapier attack strikes again at half damage', { g: { fang: 1 } }); sig('shade.n', 'ranger', 'Ghost Shot', N['shade.n'].d + ', and attacks from hiding hit 15% harder', { g: { hide: 15 } }); sig('aim.n', 'ranger', 'Hawkeye', N['aim.n'].d + ', and Arrow to the Knee is ready 1 turn sooner', { g: { cdKnee: 1 } });
   return N;
 })(), GAME_WEAPON_NODES = Object.keys(GAME_NODES).filter(k => GAME_NODES[k].wp);
@@ -247,5 +247,5 @@ const gManaSay = (cls, k, tree, spell) => { const own = Object.keys(tree).filter
 const gWeaponSay = w => { const W = GAME_WEAPONS[w]; return `You can start runs with ${/^[AEIOU]/.test(w) ? 'an' : W.fist ? '' : 'a'} ${W.fist ? 'Brass Knuckles' : w}: ${W.lo}–${W.hi} damage, ${W.fist ? 'counts as unarmed' : W.both ? 'both hands' : 'one hand'}${W.far > 5 ? `, up to ${W.far} ft` : ''}`.replace(/  +/g, ' '); };
 const GAME_NODE_SAY = {
   'mage.c': (cls, l, tree) => cls === 'wizard' ? '+2 Mana and the Fire Fingers Spell: short range, and the Mob burns for 4 a turn, for 3 turns' : gManaSay(cls, 'mage.c', tree, 'the Dirt Clod Spell'), 'cure.c': (cls, l, tree) => gManaSay(cls, 'cure.c', tree, 'the Heal Spell'),
-  'mage.h': (cls, l) => `+1 Mana every ${l > 1 ? 'turn' : '2 turns'} in a fight`, 'shade.h': () => 'Sneak (C, outside fights). 30 to 40% chance to slip past a Mob', 'cure.j': (cls, l) => `Rest in saferooms ${l + 1} times a floor instead of once`, 'luck.e': (cls, l) => `${l} in 10 loot drops are a grade better` };
+  'luck.o': (cls, l) => `Restock a shop for ${l > 1 ? 10 : 20} gold. The price doubles each time you use it there`, 'mage.h': (cls, l) => `+1 Mana every ${l > 1 ? 'turn' : '2 turns'} in a fight`, 'shade.h': () => 'Sneak (C, outside fights). 30 to 40% chance to slip past a Mob', 'cure.j': (cls, l) => `Rest in saferooms ${l + 1} times a floor instead of once`, 'luck.e': (cls, l) => `${l} in 10 loot drops are a grade better` };
 const gNodeText = (cls, k, l = 1, tree = {}) => { const N = GAME_NODES[k], s = N.sig && N.sig[cls], many = d => l < 2 ? d : N.all ? d.replace(/\d+/g, q => q * l) : d.replace(/\d+/, q => q * l); const n = s ? s.n : N.n, w = gGives(cls, k), D = N.stat ? `+${l} ${N.n}: ${GAME_STATS[N.stat][1](l)}` : w ? gWeaponSay(w) : GAME_NODE_SAY[k] && !(s && s.d) ? GAME_NODE_SAY[k](cls, l, tree) : s && s.d || many(N.d), t = D.startsWith(n + ': ') || D.startsWith(n + '. ') ? D.slice(n.length + 2) : D; return { n, d: t[0].toUpperCase() + t.slice(1), icon: s && s.icon || N.icon }; };

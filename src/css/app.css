@@ -1275,3 +1275,6 @@ body.game{--dkw:0px!important;overflow:hidden!important} body.game #deckApp,body
 body.gameWinOn #gameTags,body.gameWinOn #gameBars,body.gameWinOn #gameWon,body.gameWinOn #gamePrompt{visibility:hidden}
 #gameUI #gameRight button{min-height:30px;min-width:34px;margin-top:-5px;padding:0 6px;cursor:pointer;font-size:15px} #gameBug{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;border:1px solid #6b5a3c;background:#0f0c0c;color:#fff;font:500 15px/1.4 Inter,sans-serif;resize:vertical}
 body.gameFight #gameTags{visibility:hidden}
+
+/* v.0608: the piece an item in the bag would replace; the loot box section and its button */
+.gwSlot.swap{outline:2px solid #ffd45e;outline-offset:2px;border-radius:6px;background:#ffd45e1a} #gameWin .gwBoxes{display:flex;justify-content:space-between;align-items:center;gap:10px} #gameWin .gwBox{max-height:calc(100vh - 190px);overflow:auto}

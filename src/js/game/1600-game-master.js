@@ -51,7 +51,7 @@ if (GAME === 'engine') {
   editFreeze = function () {}; setupEditEnter = function () {}; swapScene = function () {};
   tidy = (orig => function () { // counted as they fall: bodies are cleared away before the fight is over
     const r = orig.apply(this, arguments), g = state.game; if (!g) return r;
-    for (const m of state.tokens) if (m.kind === 'mob' && m.dead && !m.gameCounted) { m.gameCounted = 1; g.kills = num(g.kills) + 1; (g.known = g.known || {})[m.name] = 1; (g.pot = g.pot || []).push({ id: m.id, name: m.name, x: Math.round(m.x), y: Math.round(m.y) }); const q = g.quest; if (q && q.on && !q.done && m.name === q.mob) { q.have++; if (q.have >= q.need) { q.done = true; gSay(`📜 Quest done: ${q.name}. Go back to a saferoom to collect.`); } } }
+    for (const m of state.tokens) if (m.kind === 'mob' && m.dead && !m.gameCounted) { m.gameCounted = 1; if (m.add) continue; g.kills = num(g.kills) + 1; (g.known = g.known || {})[m.name] = 1; (g.pot = g.pot || []).push({ id: m.id, name: m.name, x: Math.round(m.x), y: Math.round(m.y) }); const q = g.quest; if (q && q.on && !q.done && m.name === q.mob) { q.have++; if (q.have >= q.need) { q.done = true; gSay(`📜 Quest done: ${q.name}. Go back to a saferoom to collect.`); } } }
     return r;
   })(tidy);
 }
@@ -136,18 +136,20 @@ function gameBox(t, o = {}) { // a sealed box in the pack, opened in a saferoom.
   t.inventory.push(normItem({ id: uid(), name: `${T.n} ${o.name || 'Loot Box'}`, slot: 'none', gbox: { tier, items, gold: gGold(t, 3 + tier * 4) } }));
 }
 const gGold = (t, n) => Math.max(1, Math.round(n * (1 + gStatsOf(t).z('gold') / 100)));
-function gameLoot() { // the fight is won: gold, and a box for the work
+function gameLoot() { // the fight is won: gold, and from a Boss a box
   const g = state.game, dead = g.pot || [], crew = gUp(); g.pot = [];
   if (!dead.length || !crew.length) return; const got = { gold: 0, boxes: 0 }, boss = dead.some(m => m.id === g.boss); for (const m of dead) { const to = crew[Math.floor(Math.random() * crew.length)], n = gGold(to, dN(1, 6) + 1 + gStatsOf(to).z('coins')); if (Math.random() * 100 < gStatsOf(to).z('drop')) { gameGivePotion(to, 'potion', 1); gSay('🧪 It dropped a Healing Potion.'); } to.gold = num(to.gold) + n; got.gold += n; }
-  if (boss) { g.bosses = num(g.bosses) + 1; gView(Math.round(2000 * (1 + avgOf(crew.map(t => gStatsOf(t).z('favBoss'))) / 100))); for (const c of crew) { gameBox(c, { name: 'Boss Box', least: 2, up: gStatsOf(c).z('jackpot') }); gameLevel(c, 'the Boss is dead'); got.boxes++; } } else for (const c of crew) if (Math.random() < 0.5) { gameBox(c); got.boxes++; }
+  if (boss) { g.bosses = num(g.bosses) + 1; gView(Math.round(2000 * (1 + avgOf(crew.map(t => gStatsOf(t).z('favBoss'))) / 100))); for (const c of crew) { gameBox(c, { name: 'Boss Box', least: 2, up: gStatsOf(c).z('jackpot') }); gameLevel(c, 'the Boss is dead'); got.boxes++; } } // v.0608 (GM: "fights should not drop loot boxes other than bosses")
   g.won = { id: uid(), at: Date.now(), ...got, mobs: dead.length };
   if (boss) { const b = dead.find(m => m.id === g.boss); g.goal = 'Take the stairs'; const A = GAME_RUN[g.area]; gameExit(b.x + 1, b.y, { name: A.exit[0], label: A.exit[1], known: 1 }); /* v.0594: shown wherever they are; in a wall nobody had looked at yet, they stayed hidden */ }
 }
 function gameLevel(t, why) { t.g.level = num(t.g.level, 1) + 1; const up = gFit(t); if (!t.dead) t.hb = Math.min(t.hbSlots, t.hb + up); gSay(`⬆️ Level ${t.g.level}: +10 Health (${why}).`, 'up'); }
 function gameShop() { // four pieces of gear and potions; better the deeper you are
   const g = state.game, crew = gameCrew(), S = [{ id: uid(), item: gamePotion('potion', 1), price: 12, qty: 4 }]; if (crew.some(t => gStatsOf(t).manaMax)) S.push({ id: uid(), item: gamePotion('mpotion', 1), price: 12, qty: 3 });
-  for (let k = 0; k < 4 + Math.max(0, ...crew.map(t => gStatsOf(t).z('stock'))); k++) { const tier = Math.max(0, Math.min(3, gTierRoll(gameDeep(g)))), i = gameLootItem(crew[k % crew.length], tier, true); S.push({ id: uid(), item: i, price: GAME_TIERS[num(i.tier)].gold + Math.floor(Math.random() * 4) * 2, qty: 1 }); } g.shop = S;
+  for (let k = 0; k < 4 + Math.max(0, ...crew.map(t => gStatsOf(t).z('stock'))); k++) { const tier = Math.max(0, Math.min(3, gTierRoll(gameDeep(g)))), i = gameLootItem(crew[k % crew.length], tier, true); S.push({ id: uid(), item: i, price: GAME_TIERS[num(i.tier)].gold + Math.floor(Math.random() * 4) * 2, qty: 1 }); } g.shop = S; g.restocks = 0;
 }
+/* v.0608 (GM: "a store reset cost"; "20 the first time, doubling with each use at that shop … back to 20 at the next shop"): 0 = no talent for it */
+const gRestockCost = t => { const l = gStatsOf(t).z('restock'); return l ? (l > 1 ? 10 : 20) * 2 ** num(state.game.restocks) : 0; };
 const gameCost = (t, n) => Math.max(1, Math.round(n * (1 - gStatsOf(t).z('haggle') / 100))), gameWorth = i => i.gm ? Math.max(2, Math.round(GAME_TIERS[num(i.tier)].gold / 4)) : 0;
 function gameTick() { // is anybody left?
   const g = state.game; if (!g || GM.busy || GM.striking || g.status !== 'play') return; const crew = gameCrew(); if (!crew.length || !crew.every(t => t.dead)) { GM.downAt = 0; return; }
@@ -182,7 +184,11 @@ function gameBag(t, m) { // wearing, taking off, opening boxes, buying and selli
   if (m.a === 'wear' && i && i.gm) { if (gFight()) return gSay('Not in the middle of a fight.', 'no'); if (i.skill && !gWeapons(t.g.cls, t.g.tree).includes(i.skill)) return gSay('You don’t know how to use that.', 'no'); if (i.shield && !GAME_CLASSES[t.g.cls].shield) return gSay('Your class doesn’t use a shield.', 'no'); if (i.off && !GAME_CLASSES[t.g.cls].off) return gSay('Only a Rogue fights with a second dagger.', 'no');
     const e = t.equip; if (i.skill) { t.g.weapon = i.skill; if (!t.g.sk[i.skill]) t.g.sk[i.skill] = { r: 1, x: 0 }; } if ((i.shield || i.off) && e.handL === '2H') return gSay('Both your hands are on your weapon.', 'no'); if (i.shield || i.off) { if (e.handL) unequip(t, e.handL); e.handL = i.id; } else if (i.skill && num(i.hands) < 2) { if (e.handR) unequip(t, e.handR); e.handR = i.id; } else equipItem(t, i.id); gFit(t); }
   if (m.a === 'off' && i && !i.skill && !gFight()) { unequip(t, i.id); gFit(t); }
-  if (m.a === 'open' && i && i.gbox) { if (!safe) return gSay('Boxes only open in a saferoom.', 'no'); t.inventory = t.inventory.filter(q => q !== i); t.gold = num(t.gold) + i.gbox.gold; for (const q of i.gbox.items) q.gk ? gameGivePotion(t, q.gk, num(q.qty, 1)) : t.inventory.push(normItem(q)); state.game.opened = { id: uid(), name: i.name, tier: i.gbox.tier, gold: i.gbox.gold, items: i.gbox.items.map(q => ({ name: q.name, tier: num(q.tier), text: q.gm ? gGearText(q) : q.notes })) }; }
+  if (m.a === 'openall' || (m.a === 'open' && i && i.gbox)) { // v.0608 (GM: "include an open all loot boxes option")
+    if (!safe) return gSay('Boxes only open in a saferoom.', 'no'); const L = m.a === 'open' ? [i] : t.inventory.filter(q => q.gbox); if (!L.length) return; const got = L.flatMap(q => q.gbox.items), gold = L.reduce((a, q) => a + q.gbox.gold, 0); t.inventory = t.inventory.filter(q => !L.includes(q)); t.gold = num(t.gold) + gold;
+    for (const q of got) q.gk ? gameGivePotion(t, q.gk, num(q.qty, 1)) : t.inventory.push(normItem(q)); const pots = {}, show = []; for (const q of got) { if (q.gk && pots[q.gk]) { pots[q.gk].n += num(q.qty, 1); continue; } const e = { name: q.name, tier: num(q.tier), n: num(q.qty, 1), text: q.gm ? gGearText(q) : q.notes }; if (q.gk) pots[q.gk] = e; show.push(e); }
+    state.game.opened = { id: uid(), name: L.length > 1 ? `${L.length} boxes` : L[0].name, tier: Math.max(...L.map(q => q.gbox.tier)), gold, items: show.sort((a, b) => b.tier - a.tier) }; }
+  if (m.a === 'restock' && safe) { const g = state.game, c = gRestockCost(t); if (!c) return; if (num(t.gold) < c) return gSay('Not enough gold.', 'no'); t.gold -= c; const n = num(g.restocks) + 1; gameShop(); g.restocks = n; }
   if (m.a === 'buy' && safe) { const s = (state.game.shop || []).find(q => q.id === m.id); if (!s || s.qty < 1) return; const c = gameCost(t, s.price); if (num(t.gold) < c) return gSay('Not enough gold.', 'no'); t.gold -= c; s.qty--; s.item.gk ? gameGivePotion(t, s.item.gk) : t.inventory.push(normItem({ ...s.item, id: uid() })); state.game.shop = state.game.shop.filter(q => q.qty > 0); }
   if (m.a === 'sell' && safe && i && i.gm && !equippedIds(t).includes(i.id)) { t.inventory = t.inventory.filter(q => q !== i); t.gold = num(t.gold) + gameWorth(i); }
 }
