@@ -3221,6 +3221,24 @@
       "grantSkills": [],
       "grantSpells": [],
       "armor": "leather"
+     },
+     {
+      "slot": "hand",
+      "qty": 1,
+      "weight": 0,
+      "hands": 1,
+      "shield": false,
+      "accType": "",
+      "consumable": false,
+      "notes": "Looks only: no stats.",
+      "skill": "",
+      "broken": false,
+      "id": "td-wand",
+      "name": "Wand",
+      "mods": {},
+      "grantSkills": [],
+      "grantSpells": [],
+      "armor": "wand"
      }
     ],
     "equip": {
