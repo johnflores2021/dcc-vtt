@@ -1077,6 +1077,7 @@ const V25_FIG_H = 1.05; // figure height in squares (a crawler's base is about 0
 const v25FigSlug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 function v25FigOf(t) {
   if (!V25.figs) return null;
+  if (GAME && t.kind === 'mob' && (GAME_MOBS[t.name] || {}).as) return v25FigOf({ kind: 'mob', name: GAME_MOBS[t.name].as }); // v.0613: a mini boss is a bigger one of its kind
   if (t.kind === 'mob') { if (num(t.swarm, 1) > 1) return null; const a = v25FigSlug(typeof mobTypeOf === 'function' ? mobTypeOf(t) : t.name), b = v25FigSlug(t.name); return V25.figs[a] ? a : V25.figs[b] ? b : null; }
   if (t.kind !== 'crawler') return null; const n = String(t.name || '').toLowerCase();
   return V25.figs[n] ? n : V25.figs[n.split(/\s+/)[0]] ? n.split(/\s+/)[0] : null;
@@ -1191,23 +1192,23 @@ function v25Tokens(dt) {
       const feet = v25Blob(0.42 * sz, 0.42 * sz, V25_FOOT + 0.002); g.add(feet); // and a small one on the base under the feet
       g.position.set(num(t.x) + sz / 2, v25LiftTok(num(t.x) + sz / 2, num(t.y) + sz / 2, sz), num(t.y) + sz / 2); V25.scene.add(g);
       // v.0522: figH = the figure's height share (manifest "h"), so damage numbers and spell effects find a low animal's head
-      o = { g, sp, feet, look, figs, body, bodyName: bod, face: o0face(t), figH: fig && !bod ? Math.min(1, Math.max(0.2, num(V25.figs[fig].h, 1))) : 1 }; V25.toks.set(t.id, o); V25.dirty = true;
+      o = { g, sp, feet, look, figs, body, bodyName: bod, face: o0face(t), figH: fig && !bod ? Math.min(1, Math.max(0.2, num(V25.figs[fig].h, 1))) : 1 }; if (GAME && t.kind === 'mob') { o.big = num((GAME_MOBS[t.name] || {}).big, 1); o.figH *= o.big; } V25.toks.set(t.id, o); V25.dirty = true;
     }
     const op = t.hidden ? 0.45 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
     // v.0570: a longer move walks its route in 3D too (as v.0468 on the 2D board); it used to glide in a straight line through walls, and now props
     if (o.at !== t.x + ',' + t.y) { const was = o.at && o.at.split(',').map(Number); o.at = t.x + ',' + t.y; if (o.way) o.way.push({ x: num(t.x), y: num(t.y) }); else if (was && Math.max(Math.abs(was[0] - t.x), Math.abs(was[1] - t.y)) > 1) { let r = null; try { r = findPath(t, { x: was[0], y: was[1] }, { x: t.x, y: t.y }); } catch (e) {} if (r && r.path && r.path.length > 2 && r.path.length <= 30) { o.way = r.path.slice(1); o.pace = GAME ? 1000 / GAME_SQ_MS : Math.max(9, o.way.length / 1.3); } } }
     while (o.way && Math.hypot(o.way[0].x + sz / 2 - o.g.position.x, o.way[0].y + sz / 2 - o.g.position.z) < (GAME ? 0.2 : 0.12)) { o.way.shift(); if (!o.way.length) o.way = null; }
-    const to = o.way ? o.way[0] : t, tx = num(to.x) + sz / 2, tz = num(to.y) + sz / 2, p = o.g.position, d = Math.hypot(tx - p.x, tz - p.z);
+    const to = o.way ? o.way[0] : t, tx = num(to.x) + sz / 2, up = o.big || 1, tz = num(to.y) + sz / 2, p = o.g.position, d = Math.hypot(tx - p.x, tz - p.z);
     if (d > 0.001) { const step = Math.min(d, GAME && t.kind !== 'item' ? 1000 / GAME_SQ_MS * Math.max(1, o.way ? o.way.length / 8 : d / 2.4) * dt : o.way ? Math.max(o.pace, o.way.length * 1.5) * dt : Math.max(d * 10 * dt, 6 * dt)); o.face = Math.atan2(tz - p.z, tx - p.x); p.x += (tx - p.x) / d * step; p.z += (tz - p.z) / d * step; V25.dirty = true; }
     { const ly = v25LiftTok(p.x, p.z, sz); if (p.y !== ly) { p.y += (ly - p.y) * Math.min(1, dt * 14); if (Math.abs(ly - p.y) < 0.003) p.y = ly; V25.dirty = true; } } // v.0513: steps up and down ledges
     if (o.body) V25.faces[t.id] = o.face;
     else if (o.figs) { // v.0487: turn the figure to the view the camera should see
-      const [v, flip] = v25FigView(o, p), tex = o.figs[v], top = v === 'top', w = V25_FIG_H * sz * (tex.aspect || 0.55) * (flip ? -1 : 1), key = v + flip + tex.aspect;
+      const [v, flip] = v25FigView(o, p), tex = o.figs[v], top = v === 'top', w = V25_FIG_H * sz * up * (tex.aspect || 0.55) * (flip ? -1 : 1), key = v + flip + tex.aspect;
       if (o.view !== key) {
         o.view = key; o.top = top; o.sp.material.map = tex; o.sp.material.needsUpdate = true; o.feet.visible = !top; V25.dirty = true;
         // lying on the base, seen from above; v.0492 (GM: comically big): about the size of the base, kept low
-        if (top) { o.sp.geometry = V25.gFlat; o.sp.position.y = V25_FOOT + 0.015; o.sp.scale.set(0.58 * sz * tex.aspect, 1, 0.58 * sz); }
-        else { o.sp.geometry = V25.gStand; o.sp.position.y = V25_FOOT; o.sp.scale.set(w, V25_FIG_H * sz, 1); }
+        if (top) { o.sp.geometry = V25.gFlat; o.sp.position.y = V25_FOOT + 0.015; o.sp.scale.set(0.58 * sz * up * tex.aspect, 1, 0.58 * sz * up); }
+        else { o.sp.geometry = V25.gStand; o.sp.position.y = V25_FOOT; o.sp.scale.set(w, V25_FIG_H * sz * up, 1); }
       }
       V25.faces[t.id] = o.face;
       const A = tex.userData.anim; if (A) { // v.0488: step through the loop
