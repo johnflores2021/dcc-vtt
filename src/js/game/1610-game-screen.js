@@ -109,7 +109,7 @@ function gameFrame(now) { // every 3D frame: the camera stays with your crawler,
   for (const t of gameCrew()) { // v.0590: turn to whoever is being attacked, and swing
     const w = t.g && t.g.sw, q = w && V25.toks.get(t.id); if (!q) continue; const S = GP.swings || (GP.swings = new Map()), k = S.get(t.id); if (!k || k.id !== w.id) { S.set(t.id, { id: w.id, t: now }); if (q.body && BODY_SWINGS[w.k] && !matchMedia('(prefers-reduced-motion: reduce)').matches) q.body.swing = { k: w.k, t: performance.now() }; V25.dirty = true; }
     if (now - S.get(t.id).t < 500) q.face = Math.atan2(w.y - q.g.position.z, w.x - q.g.position.x); }
-  gameStep(now); gameMarkDraw(now); gameThings(now); gameBars(); gameRing(now); gameDoorSwing(now);
+  gameCozy(); gameStep(now); gameMarkDraw(now); gameThings(now); gameBars(); gameRing(now); gameDoorSwing(now);
 }
 function gameMarkDraw(now) { // v.0598: a ring where you clicked, there the moment you click, gone when you arrive
   const T = V25.T, k = GP.mark, me = dkMe(), o = k && V25.toks.get(me.id); let r = GP.markRing; if (k && ((o && Math.hypot(k.x + .5 - o.g.position.x, k.y + .5 - o.g.position.z) < .3) || now - k.at > 15000 || (!GP.path.length && !GP.sent.length && now - k.at > 1200 && o && !o.way && Math.hypot(me.x + .5 - o.g.position.x, me.y + .5 - o.g.position.z) < .05))) GP.mark = null;

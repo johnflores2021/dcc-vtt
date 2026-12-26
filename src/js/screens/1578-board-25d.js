@@ -930,27 +930,27 @@ function v25Draw() { // the board on screen, with glow unless it's switched off 
    half-circles closing its ends). Every Dungeon Loot Box object on the board stands as one, about 0.6 of a square long, turned
    by its place (same map = same way round on every screen). Look only: the loot box rules (opened only in a saferoom) are
    unchanged, and players get exactly the objects they got before (playerState). */
-const V25_CHEST = { w: 0.62, h: 0.27, d: 0.39 };
-function v25ChestModel() {
+const V25_LID = -1.9, V25_CHEST = { w: 0.62, h: 0.27, d: 0.39 };
+function v25ChestModel(open) { // v.0609: open = the lid swung back (GM: "instead of chests dispearing can they just open"); userData.lid turns round the hinge
   const T = V25.T, { w, h, d } = V25_CHEST, r = d / 2, u = n => 'assets/tiles/stone/chest3d_' + n + '.webp';
   const mat = (n, side) => { const t = v25Tex(u(n)); return v25Vis(new T.MeshStandardMaterial({ map: t, roughness: 0.85, metalness: 0.1, transparent: !!side, alphaTest: side ? 0.3 : 0, side: side ? T.DoubleSide : T.FrontSide })); };
   const g = new T.Group();
-  const body = new T.Mesh(new T.BoxGeometry(w, h, d), [mat('right'), mat('left'), mat('bottom'), mat('bottom'), mat('front'), mat('back')]);
-  body.position.y = h / 2; g.add(body);
+  const dark = open && v25Vis(new T.MeshStandardMaterial({ color: '#1a0f07', roughness: 1 })), body = new T.Mesh(new T.BoxGeometry(w, h, d), [mat('right'), mat('left'), dark || mat('bottom'), mat('bottom'), mat('front'), mat('back')]), lid = new T.Group(); lid.position.set(0, h, -d / 2); g.userData.lid = lid; g.add(lid); const top = new T.Group(); top.position.set(0, -h, d / 2); lid.add(top); if (open) lid.rotation.x = V25_LID;
+  body.position.y = h / 2; g.add(body); if (open) for (const [bw, bd, x, z] of [[w, 0.03, 0, d / 2 - 0.015], [w, 0.03, 0, 0.015 - d / 2], [0.03, d, w / 2 - 0.015, 0], [0.03, d, 0.015 - w / 2, 0]]) { const m = new T.Mesh(new T.BoxGeometry(bw, 0.05, bd), mat('bottom')); m.position.set(x, h + 0.02, z); g.add(m); } // a rim, so it reads as hollow
   // the lid: a half cylinder along the chest's length, the unrolled lid wrapped round it (front edge = bottom of the picture)
   const N = 20, P = [], UV = [], I = [];
   for (let i = 0; i <= N; i++) { const a = Math.PI * i / N, y = h + r * Math.sin(a), z = r * Math.cos(a);
     P.push(-w / 2, y, z, w / 2, y, z); UV.push(0, i / N, 1, i / N); }
   for (let i = 0; i < N; i++) { const b = i * 2; I.push(b, b + 1, b + 3, b, b + 3, b + 2); }
   const lg = new T.BufferGeometry(); lg.setAttribute('position', new T.Float32BufferAttribute(P, 3)); lg.setAttribute('uv', new T.Float32BufferAttribute(UV, 2)); lg.setIndex(I); lg.computeVertexNormals();
-  g.add(new T.Mesh(lg, mat('lid')));
+  { const m = mat('lid'); if (open) m.side = T.DoubleSide; top.add(new T.Mesh(lg, m)); }
   // its two half-circle ends (flat edge at the bottom of the picture); seen from outside, the front is on the left end's right
   [[-w / 2, 'lidL', 1], [w / 2, 'lidR', -1]].forEach(([x, n, s]) => {
     const Q = [x, h, 0], Q2 = [0.5, 0], J = [];
     for (let i = 0; i <= N; i++) { const a = Math.PI * i / N, y = r * Math.sin(a), z = r * Math.cos(a); Q.push(x, h + y, z); Q2.push(0.5 + s * z / (2 * r), y / r); }
     for (let i = 1; i <= N; i++) J.push(0, i, i + 1);
     const cg = new T.BufferGeometry(); cg.setAttribute('position', new T.Float32BufferAttribute(Q, 3)); cg.setAttribute('uv', new T.Float32BufferAttribute(Q2, 2)); cg.setIndex(J); cg.computeVertexNormals();
-    g.add(new T.Mesh(cg, mat(n, true)));
+    top.add(new T.Mesh(cg, mat(n, true)));
   });
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
@@ -999,14 +999,15 @@ const V25_CHESTS = ['Dungeon Loot Box', 'Treasure Chest'];
 const V25_PROPS = ['Wooden Crate', 'Iron-bound Crate', 'Barrel', 'Keg', 'Stone Pillar', 'Round Column', 'Broken Pillar', 'Broken Column', 'Wooden Coffin', 'Open Coffin', 'Stone Sarcophagus', 'Open Sarcophagus'];
 function v25Objects() {
   const T = V25.T, list = (state.objects || []).filter(o => o && (V25_CHESTS.includes(o.name) || V25_PROPS.includes(o.name)) && !o.hidden && (typeof inScene !== 'function' || inScene(o)));
-  const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y + ',' + o.turn + ',' + o.look + ',' + o.look2).join(';') + '|' + (V25.elevKey || ''); if (key === V25.objKey) return; V25.objKey = key;
+  const key = list.map(o => o.id + ':' + o.name + ':' + o.x + ',' + o.y + ',' + o.turn + ',' + o.look + ',' + o.look2 + (o.open ? ',open' : '')).join(';') + '|' + (V25.elevKey || ''); if (key === V25.objKey) return; V25.objKey = key;
   if (V25.objs) { V25.scene.remove(V25.objs); V25.objs.traverse(o => { if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose(); }); }
   const grp = new T.Group();
   for (const o of list) {
-    const m = V25_CHESTS.includes(o.name) ? v25ChestModel() : V25_COFFIN_OBJ[o.name] ? v25CoffinModel(o.name) : v25PropModel(o.name, o), [dw, dh] = objDims(o), cx = num(o.x) + dw / 2, cy = num(o.y) + dh / 2;
+    const m = V25_CHESTS.includes(o.name) ? v25ChestModel(o.open) : V25_COFFIN_OBJ[o.name] ? v25CoffinModel(o.name) : v25PropModel(o.name, o), [dw, dh] = objDims(o), cx = num(o.x) + dw / 2, cy = num(o.y) + dh / 2;
     if (!o.flat) m.add(V25_CHESTS.includes(o.name) ? v25Blob(0.95, 0.7) : v25Blob(num(o.fw, 1) - 0.05, num(o.fh, 1) - 0.05)); // v.0497: a soft contact shadow so it sits on the floor
     m.position.set(cx, v25LiftAt(cx, cy), cy); m.rotation.y = objTurnOf(o) * Math.PI / 2; // v.0541: laid out by the generator, else by its id
     const st = v25FurnPlace(o, list); if (st) { m.rotation.y = st.turn; m.position.x += st.dx; m.position.z += st.dz; } // v.0540: furniture stands against its wall, chairs face their table
+    if (o.open && Date.now() - num(o.openAt) < 700 && m.userData.lid) { const lid = m.userData.lid, t0 = performance.now(); lid.rotation.x = 0; V25PM.live.push({ g: m, mats: [], fns: [() => { const k = Math.min(1, (performance.now() - t0) / 420); lid.rotation.x = V25_LID * (1 - (1 - k) ** 3); if (k < 1) V25.dirty = true; }] }); } // just opened: the lid swings up
     grp.add(m);
   }
   V25.scene.add(grp); V25.objs = grp; V25.shadowsDirty = true; V25.dirty = true;

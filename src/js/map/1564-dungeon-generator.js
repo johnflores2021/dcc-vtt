@@ -158,7 +158,7 @@ function genBig(o, two) { // v.0535: the Arena and Two big rooms layouts
   if (two) rest = split(halls[1].x, halls[1].y, halls[1].w, halls[1].h);
   else { const L = wide ? H.w : H.h, s = Math.max(3, Math.round(L * .28)), from = Math.round(L * .42), flip = R() < .5; // start area, a clear strip, then everything else
     const cut = (a, n) => wide ? [H.x + (flip ? L - a - n : a), H.y, n, H.h] : [H.x, H.y + (flip ? L - a - n : a), H.w, n];
-    start = area(...cut(0, s)) || H; rest = split(...cut(from, L - from)); }
+    start = area(...cut(0, s)) || H; rest = split(...cut(from, L - from)); if (o.whole) { start = area(H.x, H.y + (H.h >> 1) - 1, 2, 3) || H; rest = [area(H.x, H.y, H.w, H.h)]; } /* v.0609: the game's saferoom is laid out as one room */ }
   return { cols, rows, cell, rooms: [start, ...rest], doors: genDoorsFit(doors, cell, cols, rows), rubble: new Set(), seed: o.seed, big: true, count: halls.length };
 }
 function genDungeon(o) {
