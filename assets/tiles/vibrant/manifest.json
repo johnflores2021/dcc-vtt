@@ -1,0 +1,14 @@
+{
+ "theme": "vibrant",
+ "tiles": [
+  {
+   "kind": "floor",
+   "file": "tex_floor_1.webp"
+  }
+ ],
+ "textures": {
+  "floor": [
+   "tex_floor_1.webp"
+  ]
+ }
+}

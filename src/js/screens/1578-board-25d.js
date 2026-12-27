@@ -267,7 +267,8 @@ function v25Rock() {
    Look only: bars and the breach are paint, not openings, and nothing about sight or movement changes. The rock tops keep
    the rock texture. Stone's set serves every map for now (the other biomes are shelved). */
 const V25_WALL_KINDS = [['stone', 78], ['bars', 5], ['breach', 5], ['alcove', 6], ['rings', 6]]; // name, share in %
-const V25_WALL_OWN = { stillwaters: [['stone', 58], ['rings', 26], ['bars', 5], ['breach', 5], ['alcove', 6]] }; // v.0615: far more ivy there ('rings' is its ivy panel)
+const V25_WALL_UP = { cypress: 0.42, vibrant: 0.48 }; // v.0616: which part of its plain panel goes on above the first square: a wall with panelling, or ferns, at its foot mustn't start over halfway up
+const V25_WALL_OWN = { cypress: [['stone', 54], ['bars', 16], ['alcove', 14], ['rings', 13], ['breach', 3]], stillwaters: [['stone', 58], ['rings', 26], ['bars', 5], ['breach', 5], ['alcove', 6]] }; // v.0615: far more ivy there ('rings' is its ivy panel)
 const V25_WALL_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function v25WallKind(x, z, d) {
   if (V25.torchFaces && V25.torchFaces.has(x + ',' + z + ',' + d)) return 'stone'; // v.0548: a torch needs solid stone behind it, not a hole
@@ -292,7 +293,7 @@ function v25WallFaces(cells) {
     for (let y0 = 1; y0 < V25_H - 1e-6; y0++) {
       const y1 = Math.min(V25_H, y0 + 1), S = parts.stone || (parts.stone = { p: [], u: [], n: [], i: [] }), c = S.p.length / 3;
       S.p.push(cx - rx, y0, cz - rz, cx + rx, y0, cz + rz, cx + rx, y1, cz + rz, cx - rx, y1, cz - rz);
-      S.u.push(0, 0, 1, 0, 1, y1 - y0, 0, y1 - y0); for (let q = 0; q < 4; q++) S.n.push(nx, 0, nz);
+      const u0 = V25_WALL_UP[v25Dir()] || 0; S.u.push(0, u0, 1, u0, 1, u0 + y1 - y0, 0, u0 + y1 - y0); for (let q = 0; q < 4; q++) S.n.push(nx, 0, nz);
       S.i.push(c, c + 1, c + 2, c, c + 2, c + 3);
     }
   });
@@ -700,7 +701,7 @@ function v25Lights() {
   const base = 1 - dp / 100, gm = !IS_PLAYER; // the GM sees it lighter than the players, as on the 2D board
   // v.0497: less flat ambient and more sky-and-ground (hemisphere) light: tops catch more than wall faces, so shapes keep their
   // form in the dark now that nothing glows on its own; torches do the rest
-  const day = GAME && { stillwaters: 0.5 }[v25Dir()] || 0; /* v.0615: some daylight gets into these quarters (looks only) */ V25.amb.intensity = 0.05 + base * 0.45 + (gm ? 0.2 : 0) + day * 0.5; V25.hemi.intensity = 0.22 + base * 0.8 + (gm ? 0.55 : 0) + day;
+  const day = GAME && { stillwaters: 0.5, cypress: 0.62 }[v25Dir()] || 0; /* v.0615: some daylight gets into these quarters (looks only) */ V25.amb.intensity = 0.05 + base * 0.45 + (gm ? 0.2 : 0) + day * 0.5; V25.hemi.intensity = 0.22 + base * 0.8 + (gm ? 0.55 : 0) + day;
   if (key === V25.lightKey) return; V25.lightKey = key;
   V25.lights.forEach(o => { V25.scene.remove(o.l); if (o.l.shadow && o.l.shadow.map) o.l.shadow.map.dispose(); }); V25.lights = [];
   // shadows cost the most, so the brightest few throw them
@@ -869,7 +870,7 @@ function v25Flames() {
     // the 3D light moves into the cage, among the flames (look only: the rules keep the map's light spot). Sitting in front of
     // the cage, it flooded the bars; from inside, the bars stand dark against the fire and the light washes up the wall
     g.updateMatrixWorld(); e.l.position.copy(new T.Vector3(0, 0.86 - V25_TQ.drop, V25_TQ.hz * 1.15).applyMatrix4(g.matrixWorld)); V25.shadowsDirty = true;
-    if (v25Dir() === 'gaslamp') { gasLight(e, g, grp, onWall); continue; } // v.0599: 1603
+    if (gasLit()) { gasLight(e, g, grp, onWall); continue; } // v.0599: 1603
     const tq = v25Torch(onWall); tq.scale.setScalar(1.15); tq.position.y = 0.68 * (1 - 1.15) - V25_TQ.drop; g.add(tq); // a touch bigger, so it reads from the closest camera (3 squares); v.0500: and a little lower, so its flame fits under the wall top
     const col = e.col.clone(), mx = Math.max(col.r, col.g, col.b, 0.001); col.multiplyScalar(1 / mx); // the light's hue at full strength
     // two tongues of the flame (each its own wobble) burning among the bars, so bars stand both in front of and behind the fire

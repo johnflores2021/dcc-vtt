@@ -39,7 +39,8 @@ const GEN_THEMES = {
   hell: { label: 'Hellfire', organic: true, tiles: 'hell', filter: 'sepia(.6) hue-rotate(-35deg) saturate(2.2) brightness(.85)', layout: 'caves', liquid: 'lava', cover: ['Stone Sarcophagus'] },
   ice: { label: 'Frozen', organic: true, tiles: 'ice', filter: 'hue-rotate(170deg) saturate(.7) brightness(1.15)', layout: 'mixed', liquid: 'deep', cover: [] },
   gaslamp: { label: 'Gaslamp District', game: true, walls3d: 'gaslamp', texSq: 5, walk: true, dress: true, tiles: 'gaslamp', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] }, // v.0599: the game's first themed quarter (1598, 1603); game: not offered at the table
-  stillwaters: { label: 'Still Waters', game: true, walls3d: 'stillwaters', texSq: 5, dress: true, tiles: 'stillwaters', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] } }; // v.0615: the second (1607)
+  stillwaters: { label: 'Still Waters', game: true, walls3d: 'stillwaters', texSq: 5, dress: true, tiles: 'stillwaters', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] }, // v.0615: the second (1607)
+  cypress: { label: 'Cypress Halls', game: true, walls3d: 'cypress', texSq: 5, dress: true, tiles: 'cypress', filter: 'none', layout: 'arena', liquid: 'water', cover: [] } }; // v.0616: the Boss's jazz hall (1608)
 const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves', 'Caves'], ['maze', 'Maze'], ['mixed', 'Dungeon + caves'], ['arena', 'Arena (one big room)'], ['halls', 'Two big rooms']];
 /* ---------- v.0535 (GM request): battle arenas and short hallways ----------
    GM: "make just a battle arena, 1 really large room or 2 large rooms, or shorten the lengths of hallways, have rooms connect
@@ -159,7 +160,7 @@ function genBig(o, two) { // v.0535: the Arena and Two big rooms layouts
   if (two) rest = split(halls[1].x, halls[1].y, halls[1].w, halls[1].h);
   else { const L = wide ? H.w : H.h, s = Math.max(3, Math.round(L * .28)), from = Math.round(L * .42), flip = R() < .5; // start area, a clear strip, then everything else
     const cut = (a, n) => wide ? [H.x + (flip ? L - a - n : a), H.y, n, H.h] : [H.x, H.y + (flip ? L - a - n : a), H.w, n];
-    start = area(...cut(0, s)) || H; rest = split(...cut(from, L - from)); if (o.whole) { start = area(H.x, H.y + (H.h >> 1) - 1, 2, 3) || H; rest = [area(H.x, H.y, H.w, H.h)]; } /* v.0609: the game's saferoom is laid out as one room */ }
+    start = area(...cut(0, s)) || H; rest = split(...cut(from, L - from)); if (o.whole) { start = (o.whole === 'south' ? area(H.x + (H.w >> 1) - 1, H.y + H.h - 2, 3, 2) : area(H.x, H.y + (H.h >> 1) - 1, 2, 3)) || H; rest = [area(H.x, H.y, H.w, H.h)]; } /* v.0609: the game's saferoom is laid out as one room */ }
   return { cols, rows, cell, rooms: [start, ...rest], doors: genDoorsFit(doors, cell, cols, rows), rubble: new Set(), seed: o.seed, big: true, count: halls.length };
 }
 function genDungeon(o) {

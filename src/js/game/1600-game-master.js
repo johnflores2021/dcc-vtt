@@ -16,7 +16,7 @@ const GAME_RUN = [
   { k: 'dungeon', name: 'Vibrant Walls', sub: 'The Bogbricks', goal: 'Find the last saferoom', mini: 'Count Coati', groups: 'late', exit: ['Saferoom door', 'Go in'], gen: { w: 38, h: 30, rooms: 7, roomMax: 10, hallLen: 3, water: 0, boxes: 2, traps: 2 } },
   /* v.0596 (GM: "can we do a safe room before the boss room but healing in a safe room should be limited to once per floor") */
   { k: 'safe', name: 'The Last Drop', sub: 'Saferoom', goal: 'Get ready. The Boss is next', exit: ['Rusted gate', 'Face the Boss'], gen: { w: 13, h: 10, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: true, themes: ['tavern'] } },
-  { k: 'boss', name: 'Cypress Halls', sub: 'Neighborhood Boss', goal: 'Beat the Boss', exit: ['Stairs down', 'Take the stairs'], gen: { w: 20, h: 18, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena' } } ];
+  { k: 'boss', name: 'Cypress Halls', sub: 'Neighborhood Boss', goal: 'Beat the Boss', exit: ['Stairs down', 'Take the stairs'], gen: { theme: 'cypress', w: 26, h: 21, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: 'south', torches: 12 } } ];
 /* v.0599 (GM picked "one test room, so you can try it on your laptop before it spreads"): a street in the Gaslamp District on its own (gameAct('gaslamp') in the console; its button on the title went in v.0601, when the district became the first area). Nothing about it counts: no Favorites, and the saved run is left as it was. Its exit leads to another one. */
 const GAME_TEST = { k: 'dungeon', name: 'Gaslamp District', sub: 'Test street', goal: 'Look around. The exit makes a new street', exit: ['Alley door', 'Try another street'], gen: { theme: 'gaslamp', w: 44, h: 32, rooms: 3, roomMin: 8, roomMax: 12, hallLen: 3, water: 0, boxes: 1, traps: 0 } };
 const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and where in the room (share of its width and height)
@@ -113,7 +113,8 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
       crew.forEach((t, n) => { const p = gameSpot(c * 0.12, r * 0.5 + n); t.x = p.x; t.y = p.y; }); gameShop();
     }
     if (A.k === 'boss') {
-      crew.forEach((t, n) => { const p = gameSpot(c * 0.12, r * 0.5 + n); t.x = p.x; t.y = p.y; }); const b = gameMob('Hide-Hitter Crib Daddy', c * 0.8, r * 0.5, 'boss'); g.boss = b.id;
+      crew.forEach((t, n) => { const p = gameSpot(c * 0.5 + (n % 2 ? -1 : 1) * Math.ceil(n / 2), r - 2); t.x = p.x; t.y = p.y; }); // v.0616: he sits behind his drums at the back of the stage, with a Trash Princess for every crawler and one more (GM: "trash princess guards that help him out"). They're his backup too, so no gold or viewers, and they run when he falls
+      const kit = state.objects.find(o => o.name === 'Big Drum Kit'), kx = kit ? kit.x + 1 : c >> 1, ky = kit ? kit.y : 3, b = gameMob('Hide-Hitter Crib Daddy', kx, ky - 1, 'boss'); g.boss = b.id; for (let n = 0; n < 1 + crew.length; n++) { const q = gameMob('Trash Princess', kx + (n % 2 ? -1 : 1) * (4 + (n >> 1)), ky + 1, 'boss'); if (q) q.add = 1; }
     }
     gameClear(); gasTidy(); state.fog.on = A.k !== 'safe'; state.fog.explored = []; crew.forEach(gameTorch); crew.forEach(gSneak); crew.forEach(t => { t.g.at0 = CK(t.x, t.y); }); if (i > 0) gView(400); g.status = 'play'; g.at = Date.now();
   });

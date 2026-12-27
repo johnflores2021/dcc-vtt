@@ -44,12 +44,12 @@ function stillKit(T, { DEF, fern, crate, bottle, lump }) {
 v25PropModel = (orig => function (name, o) { // what's only paint or light has no shape of its own; a sunbeam gets its shaft
   const d = Object.hasOwn(GAS_PROPS, name) && GAS_PROPS[name]; if (!d || !d.none) return orig.apply(this, arguments); const g = new V25.T.Group(); if (name === 'Sunbeam') g.add(stillBeam()); return g;
 })(v25PropModel);
-function stillBeam() { // a slanting shaft of daylight: two crossing sheets' worth of cone, brightest near the top, gone at the water. It keeps the fog's rules like a flame does
-  const T = V25.T; if (!V25.beam) { const g = new T.CylinderGeometry(0.42, 0.95, 1.5, 18, 1, true).translate(0, 0.75, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) - p.getY(i) * 0.28); g.computeVertexNormals();
-    V25.beam = { g, m: new T.ShaderMaterial({ uniforms: { uVis: V25U.uVis, uDims: V25U.uDims, uOn: V25U.uOn, uT: STILL_T }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false,
+function stillBeam(warm) { // warm: a stage light // a slanting shaft of daylight: two crossing sheets' worth of cone, brightest near the top, gone at the water. It keeps the fog's rules like a flame does
+  const T = V25.T, key = warm ? 'beamW' : 'beam'; if (!V25[key]) { const g = new T.CylinderGeometry(0.42, 0.95, 1.5, 18, 1, true).translate(0, 0.75, 0), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) - p.getY(i) * 0.28); g.computeVertexNormals();
+    V25[key] = { g, m: new T.ShaderMaterial({ uniforms: { uVis: V25U.uVis, uDims: V25U.uDims, uOn: V25U.uOn, uT: STILL_T }, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, toneMapped: false,
       vertexShader: 'varying vec3 vW, vN, vE; varying float vH; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vH = position.y / 1.5; vN = normalize(mat3(modelMatrix) * normal); vE = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
-      fragmentShader: 'uniform sampler2D uVis; uniform vec2 uDims; uniform float uOn, uT; varying vec3 vW, vN, vE; varying float vH; void main() { float v = uOn > 0.5 ? texture2D(uVis, vW.xz / uDims).r : 1.0, f = pow(abs(dot(normalize(vN), normalize(vE))), 1.6), h = smoothstep(0.0, 0.35, vH) * (1.0 - smoothstep(0.82, 1.0, vH)); float s = 0.8 + 0.2 * sin(vW.x * 5.0 + uT * 0.4) * sin(vW.z * 4.0 - uT * 0.3); gl_FragColor = vec4(vec3(0.62, 0.72, 0.44) * 0.085 * f * h * s * v, 1.0); }' }) }; }
-  const m = new T.Mesh(V25.beam.g, V25.beam.m); m.renderOrder = 15; m.userData.beam = 1; return m;
+      fragmentShader: 'uniform sampler2D uVis; uniform vec2 uDims; uniform float uOn, uT; varying vec3 vW, vN, vE; varying float vH; void main() { float v = uOn > 0.5 ? texture2D(uVis, vW.xz / uDims).r : 1.0, f = pow(abs(dot(normalize(vN), normalize(vE))), 1.6), h = smoothstep(0.0, 0.35, vH) * (1.0 - smoothstep(0.82, 1.0, vH)); float s = 0.8 + 0.2 * sin(vW.x * 5.0 + uT * 0.4) * sin(vW.z * 4.0 - uT * 0.3); gl_FragColor = vec4(' + (warm ? 'vec3(0.9, 0.62, 0.3) * 0.12' : 'vec3(0.62, 0.72, 0.44) * 0.085') + ' * f * h * s * v, 1.0); }' }) }; }
+  const m = new T.Mesh(V25[key].g, V25[key].m); m.renderOrder = 15; m.userData.beam = 1; return m;
 }
 // ----- the water -----
 const STILL_T = { value: 0 };

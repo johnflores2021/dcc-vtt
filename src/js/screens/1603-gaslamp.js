@@ -6,7 +6,7 @@
      rooms      six kinds, laid out as small scenes along the walls and one to five obstacles out in the street (v.0600)
      lights     wall lanterns where Stone has torches, plus gas lamps on the sidewalk. No flames, sparks or smoke to draw
    To add a prop: a shape in 1598 and a line in GAS_PROPS. It must wear the same picture and have no vertex colours, or it can't be joined. */
-const GAS_CURB = 0.07;
+const GAS_CURB = 0.07, gasLit = () => ['gaslamp', 'cypress'].includes(v25Dir()); // whose walls carry gas lanterns instead of torches
 // ----- the sidewalk -----
 function genWalk(L) { // the squares it covers, as "x,y"
   const fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] > 0, out = new Set();
@@ -67,7 +67,7 @@ v25Lights = (orig => function () {
 })(v25Lights);
 function gasHalo(e, g, p) { if (!V25L.on) return; const c = e.col.clone(), k = Math.max(c.r, c.g, c.b, 0.001), h = v25Halo(c.multiplyScalar(1 / k), e.seed); h.position.copy(p); g.add(h); } // Light 3D has no glow pass, so the glass gets its soft disc like a torch does
 v25Flames = (orig => function () { // the lanterns become one shape; the sidewalk's lamps get their light at the glass
-  const r = orig.apply(this, arguments); if (v25Dir() !== 'gaslamp') return r; const G = V25.flames.grp, lan = new V25.T.Group(); if (V25.gasLan) V25.gasLan.forEach(q => q.dispose()); G.updateMatrixWorld(true);
+  const r = orig.apply(this, arguments); if (!gasLit()) return r; const G = V25.flames.grp, lan = new V25.T.Group(); if (V25.gasLan) V25.gasLan.forEach(q => q.dispose()); G.updateMatrixWorld(true);
   const all = []; G.traverse(o => { if (o.isMesh && V25.gas && o.material === V25.gas.mat) all.push(o); }); all.forEach(o => { const m = new V25.T.Mesh(o.geometry, o.material); m.matrixAutoUpdate = false; m.matrix.copy(o.matrixWorld); m.receiveShadow = true; lan.add(m); o.parent.remove(o); }); if (all.length) v25JoinProps(lan, new Set()); V25.gasLan = lan.children.map(m => m.geometry); G.add(lan);
   for (const e of V25.lights) if (e.src.obj && e.src.name === 'Gas Lamp') { const x = num(e.src.x), z = num(e.src.y); e.l.position.set(x, 1.36 + v25LiftAt(x, z), z); const g = new V25.T.Group(); g.position.set(x, v25LiftAt(x, z), z); gasHalo(e, g, new V25.T.Vector3(0, 1.36, 0)); G.add(g); } return r;
 })(v25Flames);
