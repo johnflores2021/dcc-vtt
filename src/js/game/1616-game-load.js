@@ -33,8 +33,8 @@ if (GAME === 'play') {
     if (!laying) {
       if (V25.failed || !v25Wanted()) return lift(); // no 3D board to wait for
       const I = V25.r && V25.r.info, sig = [left, all, I ? I.programs.length + '/' + I.memory.geometries + '/' + I.memory.textures : ''].join('|');
-      if (L.sig !== sig || V25.shadowsDirty) { L.sig = sig; L.at = now; L.drawn = 0; } if (V25.drawAt !== L.seen) { L.seen = V25.drawAt; L.drawn++; }
-      if (left || !L.open) L.open = now; // when the last picture came
+      if (L.sig !== sig || V25.shadowsDirty || gameReadying()) { L.sig = sig; L.at = now; L.drawn = 0; } if (V25.drawAt !== L.seen) { L.seen = V25.drawAt; L.drawn++; }
+      if (left || !L.open || gameReadying()) L.open = now; // when the last picture came
       if ((!left && L.drawn > 1 && now - L.at >= GAME_LOAD.quiet) || now - L.at >= GAME_LOAD.stuck || now - L.open >= GAME_LOAD.busy) return lift();
     }
     // the bar never goes back: the first half is the map being laid out (nobody knows how long, so it slows down as it goes), the second its pictures
