@@ -20,7 +20,7 @@ The README covers the folder layout and how the code fits together; read it too.
 4. **Test before shipping, only what the change touches** (GM, Dec 2026: "hold off on the balance sims and limit game tests to the feature being tested and we will occasionally do some big sweeps"):
    - `python build.py --check` must pass.
    - Run the tests for the feature that changed: `python tests/run_scenarios.py --only TEXT` (group or name) and, for the game, `python tests/run_game.py PART` (parts: title, classes, world,
-     fight, saferoom, minis, boss, continue, gaslamp, districts, talents, table). Never ship with a failing test. A color or wording tweak needs the build check and one screenshot.
+     fight, saferoom, minis, boss, continue, gaslamp, districts, talents, loading, table). Never ship with a failing test. A color or wording tweak needs the build check and one screenshot.
    - **No balance sims** (`play_game.py`, `sim_game.js`) unless the GM asks; when a change moves the balance, say that it hasn't been measured.
    - **Big sweep, when the GM asks for one:** every scenario, the whole of `run_game.py`, and the balance sims. Offer one after a batch of rule changes, and when a change touches code the table app shares.
    - Test the actual feature in a headless browser too: open the GM page and a deck (`#deck`, with a claimed crawler) in the
@@ -863,6 +863,8 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
   v.0600 (GM: "walls that look like store fronts with windows and doors", decorative only; "sewer grates … cones on the street with the construction signs" so you can't just walk straight through every time): shop fronts and house doors and windows
   are built shapes hung on the walls (`gasFronts`; six shops, `GAS_PROPS` `looks` / `doors`), their pictures painted by `tools/paint_shopfronts.py` into the one shared props picture (2048 x 1024). Every street has obstacles that really block
   (`GAS_STREET`: works, open manholes, carts, planters, a fountain), never closing off a way through. Shop names are made up; nothing opens.
+- **Load screen (v.0618, GM: "start hiding the maps loading behind a load screen"; `1616-game-load.js`):** the area's card stays up until every picture is in and the 3D board has drawn it, then fades. Pictures count by themselves
+  (three.js, `new Image()`, the crawlers' shapes), so a new area needs nothing extra. Nothing you press reaches the game until then (`gameCovered()`), and a missing picture gives up after 12 seconds. Next (GM): an options menu with quality levels.
 - **Pretty, never bloated (GM: "always keep a mind on performance"):** still props of an area wear one picture with no vertex colours so they join (`v25JoinProps`, one shape per stretch of map), most props stay under about 1,000 triangles, most lamplight is painted.
   A new area isn't done until it has run on the GM's laptop; aim for 30 frames a second.
 - **No token bases in the game (v.0599, GM: "is it time to lose the token bases"):** everybody stands on the ground in a thin blue or red ring (`V25_BASES`, 1578). The table keeps its bases.
