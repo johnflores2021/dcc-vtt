@@ -1,15 +1,16 @@
-/* ---------- v.0619 (GM: "an options menu … like an sd hd mode toggle for laptops or low power vid cards"; Auto, SD and HD now, Ultra later): ⚙️ Options ----------
+/* ---------- v.0619 (GM: "an options menu … like an sd hd mode toggle for laptops or low power vid cards"; Auto, SD and HD; Ultra since v.0620): ⚙️ Options ----------
    Opens from the title, the gear beside your gold, or Esc when there's nothing else to close. A choice is kept on this device, for the game only (its saves are apart from the table's).
      Auto  as before: starts with the full picture and steps down until it runs smoothly (1583)
      SD    💡 Light 3D (1584) at the screen's plain resolution
      HD    everything on: live torchlight, shadows, glow, stone relief, sharp picture
-   SD and HD are what you asked for, so auto quality leaves them alone. A dearer look later (Ultra) is one more row here. */
-const GAME_QUALITY = { auto: { name: 'Auto', say: 'Adjusts itself to run smoothly.' }, sd: { name: 'SD', say: 'For laptops and weaker graphics.', light: 1 }, hd: { name: 'HD', say: 'Full lighting and shadows.', sharp: 1 } };
+     Ultra HD plus moving shadows and richer lighting (1618)
+   SD, HD and Ultra are what you asked for, so auto quality leaves them alone, and Auto never goes up to Ultra. */
+const GAME_QUALITY = { auto: { name: 'Auto', say: 'Adjusts itself to run smoothly.' }, sd: { name: 'SD', say: 'For laptops and weaker graphics.', light: 1 }, hd: { name: 'HD', say: 'Full lighting and shadows.', sharp: 1 }, ultra: { name: 'Ultra', say: 'Moving shadows. For strong graphics cards.', sharp: 1 } };
 const gameQ = () => { const q = localStorage.getItem('quality'); return Object.hasOwn(GAME_QUALITY, q || '') ? q : 'auto'; };
 function gameQuality(q) {
   if (!Object.hasOwn(GAME_QUALITY, q)) return; const Q = GAME_QUALITY[q], auto = q === 'auto', set = (k, on) => localStorage.setItem(k, on ? 'on' : 'off');
   try { localStorage.setItem('quality', q); set(V25A_KEY, auto); set(V25L_KEY, Q.light); set(V25_OPT.sharp[0], auto || Q.sharp); } catch (e) { gameNote('This browser won’t save your choice.'); }
-  Object.assign(V25A, { on: auto, hold: false, hist: [] }); v25AutoSet(0, performance.now()); V25.dirty = V25.shadowsDirty = true; // Auto judges the machine afresh; the board changes over by itself (v25LightSync)
+  gameUltraSet(q === 'ultra'); Object.assign(V25A, { on: auto, hold: false, hist: [] }); v25AutoSet(0, performance.now()); V25.dirty = V25.shadowsDirty = true; // Auto judges the machine afresh; the board changes over by itself (v25LightSync)
 }
 function gameOptions(open) {
   const was = !!GP.opt; GP.opt = !!open; if (was === GP.opt) return; if (GP.opt) { GP.optFrom = document.activeElement; GP.keys.clear(); } gameOptDraw();

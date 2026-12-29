@@ -901,10 +901,11 @@ const V25B = { w: 0, h: 0 };
 function v25GlowInit() {
   const T = V25.T, s = V25.r.getDrawingBufferSize(new T.Vector2()), W = Math.max(2, s.x), H = Math.max(2, s.y);
   const ms = [4, 4, 4, 4, 2, 0][V25A.level], li = V25L.on; // v.0534: lighter edge smoothing on slow machines
-  if (V25B.w === W && V25B.h === H && V25B.ms === ms && V25B.li === li) return; V25B.w = W; V25B.h = H; V25B.ms = ms; V25B.li = li;
+  const ex = !li && !!V25.extra; if (V25B.w === W && V25B.h === H && V25B.ms === ms && V25B.li === li && V25B.ex === ex) return; V25B.ex = ex; V25B.w = W; V25B.h = H; V25B.ms = ms; V25B.li = li;
   ['sc', 'a0', 'a1', 'b0', 'b1'].forEach(k => V25B[k] && V25B[k].dispose());
   const rt = (w, h, ms) => new T.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: T.HalfFloatType, samples: ms || 0 });
   V25B.sc = li ? new T.WebGLRenderTarget(W, H, { colorSpace: T.SRGBColorSpace, samples: ms }) : rt(W, H, ms); // v.0536: Light 3D has no glow to pick out, so half the memory per pixel will do
+  if (ex) V25B.sc.depthTexture = new T.DepthTexture(W, H, T.UnsignedIntType); // v.0620: the game's Ultra look reads how far away things are (1618)
   V25B.a0 = rt(W / 2, H / 2); V25B.a1 = rt(W / 2, H / 2); V25B.b0 = rt(W / 4, H / 4); V25B.b1 = rt(W / 4, H / 4);
   if (V25B.quad) return;
   const vs = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
@@ -914,11 +915,11 @@ function v25GlowInit() {
   V25B.blur = sm(`uniform sampler2D tS; uniform vec2 uD; varying vec2 vUv; void main() {
     vec3 c = texture2D(tS, vUv).rgb * 0.2270; c += (texture2D(tS, vUv + uD * 1.3846).rgb + texture2D(tS, vUv - uD * 1.3846).rgb) * 0.3162;
     c += (texture2D(tS, vUv + uD * 3.2308).rgb + texture2D(tS, vUv - uD * 3.2308).rgb) * 0.0703; gl_FragColor = vec4(c, 1.0); }`, { tS: { value: null }, uD: { value: new T.Vector2() } });
-  V25B.comp = sm(`uniform sampler2D tS, tA, tB; uniform float uK; varying vec2 vUv; void main() {
-    vec3 c = texture2D(tS, vUv).rgb; if (uK > 0.0) c += uK * (texture2D(tA, vUv).rgb * 0.6 + texture2D(tB, vUv).rgb * 1.1); gl_FragColor = vec4(c, 1.0);
+  V25B.comp = sm(`uniform sampler2D tS, tA, tB, tAO; uniform float uK, uAO; varying vec2 vUv; void main() {
+    vec3 c = texture2D(tS, vUv).rgb; if (uAO > 0.0) c *= mix(1.0, texture2D(tAO, vUv).r, uAO); if (uK > 0.0) c += uK * (texture2D(tA, vUv).rgb * 0.6 + texture2D(tB, vUv).rgb * 1.1); gl_FragColor = vec4(c, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
-    }`, { tS: { value: null }, tA: { value: null }, tB: { value: null }, uK: { value: 0.9 } });
+    }`, { tS: { value: null }, tA: { value: null }, tB: { value: null }, tAO: { value: null }, uAO: { value: 0 }, uK: { value: 0.9 } });
   V25B.comp.toneMapped = true;
   V25B.cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); V25B.quad = new T.Mesh(new T.PlaneGeometry(2, 2)); V25B.quad.frustumCulled = false;
   V25B.qs = new T.Scene(); V25B.qs.add(V25B.quad);
@@ -938,7 +939,7 @@ function v25Draw() { // the board on screen, with glow unless it's switched off 
     B.blur.uniforms.uD.value.set(2 / B.a0.width, 0); blur(B.a0, B.b0); B.blur.uniforms.uD.value.set(0, 1 / B.b0.height); blur(B.b0, B.b1);
     B.blur.uniforms.uD.value.set(2 / B.b0.width, 0); blur(B.b1, B.b0); B.blur.uniforms.uD.value.set(0, 2 / B.b0.height); blur(B.b0, B.b1);
   }
-  B.comp.uniforms.uK.value = glow ? 0.9 : 0;
+  B.comp.uniforms.uAO.value = V25.extra ? V25.extra(B) : 0; B.comp.uniforms.uK.value = glow ? 0.9 : 0;
   B.comp.uniforms.tS.value = B.sc.texture; B.comp.uniforms.tA.value = B.a0.texture; B.comp.uniforms.tB.value = B.b1.texture;
   v25Pass(B.comp, null);
 }

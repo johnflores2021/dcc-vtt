@@ -20,7 +20,7 @@ The README covers the folder layout and how the code fits together; read it too.
 4. **Test before shipping, only what the change touches** (GM, Dec 2026: "hold off on the balance sims and limit game tests to the feature being tested and we will occasionally do some big sweeps"):
    - `python build.py --check` must pass.
    - Run the tests for the feature that changed: `python tests/run_scenarios.py --only TEXT` (group or name) and, for the game, `python tests/run_game.py PART` (parts: title, classes, world,
-     fight, saferoom, minis, boss, continue, gaslamp, districts, talents, loading, options, table). Never ship with a failing test. A color or wording tweak needs the build check and one screenshot.
+     fight, saferoom, minis, boss, continue, gaslamp, districts, talents, loading, options, ultra, table). Never ship with a failing test. A color or wording tweak needs the build check and one screenshot.
    - **No balance sims** (`play_game.py`, `sim_game.js`) unless the GM asks; when a change moves the balance, say that it hasn't been measured.
    - **Big sweep, when the GM asks for one:** every scenario, the whole of `run_game.py`, and the balance sims. Offer one after a batch of rule changes, and when a change touches code the table app shares.
    - Test the actual feature in a headless browser too: open the GM page and a deck (`#deck`, with a claimed crawler) in the
@@ -866,7 +866,7 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
 - **Load screen (v.0618, GM: "start hiding the maps loading behind a load screen"; `1616-game-load.js`):** the area's card stays up until every picture is in and the 3D board has drawn it, then fades. Pictures count by themselves
   (three.js, `new Image()`, the crawlers' shapes), so a new area needs nothing extra. Nothing you press reaches the game until then (`gameCovered()`), and a missing picture gives up after 12 seconds.
 - **⚙️ Options (v.0619, GM: "an options menu … like an sd hd mode toggle for laptops or low power vid cards"; `1617-game-options.js`):** Graphics is Auto (the 1583 steps), SD (Light 3D at plain resolution) or HD (everything on), kept per device for the game only.
-  Auto quality never overrules SD or HD. **Next (GM): Ultra**, a dearer look for strong cards (moving shadows, soft corner shading, sharper shadows); it must never slow the other three.
+  Auto quality never overrules SD or HD. **Ultra** (v.0620, `1618-game-ultra.js`; numbers in `GAME_ULTRA`) is HD plus moving shadows, six shadow lights at twice the sharpness, soft shading in corners, stronger lamps over less fill light, and damp ground. It must never slow the other three, and Auto never picks it.
 - **Pretty, never bloated (GM: "always keep a mind on performance"):** still props of an area wear one picture with no vertex colours so they join (`v25JoinProps`, one shape per stretch of map), most props stay under about 1,000 triangles, most lamplight is painted.
   A new area isn't done until it has run on the GM's laptop; aim for 30 frames a second.
 - **No token bases in the game (v.0599, GM: "is it time to lose the token bases"):** everybody stands on the ground in a thin blue or red ring (`V25_BASES`, 1578). The table keeps its bases.
