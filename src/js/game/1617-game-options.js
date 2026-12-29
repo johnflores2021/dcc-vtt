@@ -1,0 +1,30 @@
+/* ---------- v.0619 (GM: "an options menu … like an sd hd mode toggle for laptops or low power vid cards"; Auto, SD and HD now, Ultra later): ⚙️ Options ----------
+   Opens from the title, the gear beside your gold, or Esc when there's nothing else to close. A choice is kept on this device, for the game only (its saves are apart from the table's).
+     Auto  as before: starts with the full picture and steps down until it runs smoothly (1583)
+     SD    💡 Light 3D (1584) at the screen's plain resolution
+     HD    everything on: live torchlight, shadows, glow, stone relief, sharp picture
+   SD and HD are what you asked for, so auto quality leaves them alone. A dearer look later (Ultra) is one more row here. */
+const GAME_QUALITY = { auto: { name: 'Auto', say: 'Adjusts itself to run smoothly.' }, sd: { name: 'SD', say: 'For laptops and weaker graphics.', light: 1 }, hd: { name: 'HD', say: 'Full lighting and shadows.', sharp: 1 } };
+const gameQ = () => { const q = localStorage.getItem('quality'); return Object.hasOwn(GAME_QUALITY, q || '') ? q : 'auto'; };
+function gameQuality(q) {
+  if (!Object.hasOwn(GAME_QUALITY, q)) return; const Q = GAME_QUALITY[q], auto = q === 'auto', set = (k, on) => localStorage.setItem(k, on ? 'on' : 'off');
+  try { localStorage.setItem('quality', q); set(V25A_KEY, auto); set(V25L_KEY, Q.light); set(V25_OPT.sharp[0], auto || Q.sharp); } catch (e) { gameNote('This browser won’t save your choice.'); }
+  Object.assign(V25A, { on: auto, hold: false, hist: [] }); v25AutoSet(0, performance.now()); V25.dirty = V25.shadowsDirty = true; // Auto judges the machine afresh; the board changes over by itself (v25LightSync)
+}
+function gameOptions(open) {
+  const was = !!GP.opt; GP.opt = !!open; if (was === GP.opt) return; if (GP.opt) { GP.optFrom = document.activeElement; GP.keys.clear(); } gameOptDraw();
+  if (GP.opt) { const b = $('#gameOpt [aria-checked=true]'); if (b) b.focus(); } else if (GP.optFrom && GP.optFrom.isConnected) GP.optFrom.focus();
+}
+function gameOptDraw() {
+  const box = $('#gameOpt'), q = gameQ(), gpu = v25Gpu(); box.hidden = !GP.opt; if (!GP.opt) return;
+  patchHTML(box, `<div class="goBox" role="dialog" aria-modal="true" aria-label="Options"><button class="goX" data-game="options" data-v="" aria-label="Close">✕</button><h2>Options</h2><h3 id="goQ">Graphics</h3><div class="goQ" role="radiogroup" aria-labelledby="goQ">${Object.entries(GAME_QUALITY).map(([k, Q]) =>
+    `<button class="${k === q ? 'pri' : ''}" data-game="quality" data-v="${k}" role="radio" aria-checked="${k === q}"><b>${Q.name}</b><span>${Q.say}</span><i aria-hidden="true">${k === q ? '✓' : ''}</i></button>`).join('')}</div>${V25A.soft ? '<p class="warn">This browser isn’t using your graphics card. Turn on graphics acceleration in its settings.</p>' : gpu ? `<p>Graphics: ${esc(gpu)}</p>` : ''}</div>`);
+}
+if (GAME === 'play') {
+  { const d = document.createElement('div'); d.id = 'gameOpt'; d.hidden = true; $('#gameUI').appendChild(d); d.addEventListener('click', e => { if (e.target === d) gameOptions(false); }); }
+  window.addEventListener('keydown', e => { // while it's open, keys are for the menu, not the game
+    if (!GP.opt || e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.key)) return; e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); gameOptions(false); return; }
+    const L = [...document.querySelectorAll('#gameOpt button')], R = L.filter(b => b.getAttribute('role') === 'radio'), at = document.activeElement, d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    if (d) { e.preventDefault(); const b = R[(Math.max(0, R.indexOf(at)) + d + R.length) % R.length]; b.focus(); b.click(); } else if (e.key === 'Tab') { e.preventDefault(); L[(L.indexOf(at) + (e.shiftKey ? -1 : 1) + L.length) % L.length].focus(); }
+  }, true);
+}
