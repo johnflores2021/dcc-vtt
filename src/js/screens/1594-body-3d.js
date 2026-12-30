@@ -142,7 +142,7 @@ function v25BodyPose(o, p, dt) { // facing, walking, breathing
   gearPose(J, H, s, w, br * i);
   J.spine.rotation.set(0.03 * w + br * 0.008 * i, s * 0.08 * w, Math.sin(t * 0.6) * 0.012 * i); J.head.rotation.set(-0.02 * w - br * 0.006 * i, Math.sin(t * 0.37) * 0.1 * i - s * 0.06 * w, 0);
   J.hips.position.y = J.hips.userData.y + Math.abs(Math.cos(b.step)) * 0.012 * w - 0.008 * w + br * 0.0015 * i;
-  bodyCrouch(b, o.low ? 1 : 0, s, w, dt); if (b.swing) bodySwing(b);
+  bodyCrouch(b, o.low ? 1 : 0, s, w, dt); if (GAME) bodyStance(b, o.ready ? 1 : 0, H, w, dt, o.bodyName); /* v.0630 (1625) */ if (b.swing) bodySwing(b);
   let kx = 0.25, ky = 0.9, kz = 0.45; for (const [e, f] of o.lit || []) { const q = f * e.l.intensity / 3.2 * 1.6, L = Math.hypot(num(e.src.x) - p.x, num(e.src.y) - p.z) || 1; kx += (num(e.src.x) - p.x) / L * q; kz += (num(e.src.y) - p.z) / L * q; ky += 0.35 * q; } b.uKey.value.set(kx, ky, kz);
 }
 
@@ -177,19 +177,37 @@ function bodyTip(b, hand) { // the held thing's far end, from the hand's own joi
 }
 function bodySwing(b) {
   const L = BODY_SWINGS[b.swing.k], ms = performance.now() - b.swing.t, J = b.bones, sp = J.spine.rotation, hd = J.head.rotation, trails = b.trails || (b.trails = {}); V25.dirty = true; if (!L || ms > Math.max(...L.map(c => c.end))) { b.swing = null; for (const k in trails) trails[k].visible = false; return; }
-  const base = [sp.x, sp.y, hd.y], rests = L.map(c => { const sg = c.hand === 'R' ? 1 : -1; return [J['arm' + c.hand].rotation.x, sg * J['arm' + c.hand].rotation.z, J['fore' + c.hand].rotation.x, J['hand' + c.hand].rotation.x]; });
-  const pose = t => { let turn = 0, lean = 0; L.forEach((c, i) => { if (c.leg || t < c.at || t > c.end) return; const sg = c.hand === 'R' ? 1 : -1, [p, body] = bodyCut(c, t, rests[i]); J['arm' + c.hand].rotation.set(p[0], 0, sg * p[1]); J['fore' + c.hand].rotation.x = p[2]; J['hand' + c.hand].rotation.x = p[3]; turn -= sg * body * c.twist; if (c.twist) lean += Math.max(0, -body) * .16; });
-    sp.x = base[0] + lean; sp.y = base[1] + turn; hd.y = base[2] - turn * .8; }; // the eyes stay on the target
+  const base = [sp.x, sp.y, hd.y], rests = L.map(c => { const sg = c.hand === 'R' ? 1 : -1, up = BODY_CUTS[c.cut].up[3]; let x = J['hand' + c.hand].rotation.x; if (up) while (x < up - Math.PI) x += 2 * Math.PI; return [J['arm' + c.hand].rotation.x, sg * J['arm' + c.hand].rotation.z, J['fore' + c.hand].rotation.x, x]; }),
+    side = L.map(c => [J['fore' + c.hand].rotation.z, J['hand' + c.hand].rotation.y, J['hand' + c.hand].rotation.z]), stood = [J.hips.position.y, J.hips.position.z, J.hips.rotation.y, ...['R', 'L'].flatMap(k => [J['leg' + k].rotation.x, J['shin' + k].rotation.x])]; // v.0630: a swing can start from a stance (1625)
+  const pose = t => { let turn = 0, lean = 0; L.forEach((c, i) => { if (c.leg || t < c.at || t > c.end) return; const sg = c.hand === 'R' ? 1 : -1, [p, body] = bodyCut(c, t, rests[i]); J['arm' + c.hand].rotation.set(p[0], 0, sg * p[1]); J['fore' + c.hand].rotation.x = p[2]; J['hand' + c.hand].rotation.x = p[3];
+      if (b.ready) { const t1 = c.at + (c.hit - c.at) * .5, t3 = c.hit + c.thru, e = Math.min(1, Math.max(0, t < t3 ? (t - c.at) / (t1 - c.at) : 1 - (t - t3) / (c.end - t3))), q = side[i], F = J['fore' + c.hand].rotation, h = J['hand' + c.hand].rotation; F.z = q[0] + ((c.line ? 0 : sg * .1) - q[0]) * e; h.y = q[1] * (1 - e); h.z = q[2] + ((c.line || c.bare ? 0 : -sg * .27) - q[2]) * e; if (c.cut === 'flat') lean -= base[0] * e; /* a level cut needs a straight back */ }
+      if (c.lunge) bodyLunge(J, stood, Math.max(0, -body) * c.lunge); turn -= sg * body * c.twist; if (c.twist) lean += Math.max(0, -body) * .16; });
+    sp.x = base[0] + lean; sp.y = base[1] + turn; hd.y = base[2] - turn * .8;
+    L.forEach((c, i) => { if (c.line && t >= c.at && t <= c.end) { const k = Math.min(1, Math.max(0, -bodyCut(c, t, rests[i])[1] / .7)); J['arm' + c.hand].rotation.z -= (c.hand === 'R' ? 1 : -1) * (J.hips.rotation.y + sp.y) * k; bodyPoint(b, c, t, side[i], rests[i][3]); } }); }; // a thrust goes straight at them however side-on the body is; // the eyes stay on the target
   const box = b.m.parent; if (box) box.updateWorldMatrix(true, false);
   for (const c of L) if (!c.bare) { const t0 = c.at + (c.hit - c.at) * .5, t9 = c.hit + c.thru, to = Math.min(ms, t9), from = Math.max(t0, ms - BODY_TRAIL), on = box && to - from > 4; let m = trails[c.hand]; if (!on) { if (m) m.visible = false; continue; }
     if (!m) { const T = V25.T, g = new T.BufferGeometry(), n = (BODY_TRAIL_N + 1) * 3, ix = []; g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 4), 4)); for (let i = 0; i < BODY_TRAIL_N; i++) for (let k = 0; k < 2; k++) { const a = i * 3 + k; ix.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } g.setIndex(ix);
       m = trails[c.hand] = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false })); m.frustumCulled = false; m.renderOrder = 6; m.raycast = () => {}; } if (m.parent !== box) box.add(m); m.visible = true;
     const tip = bodyTip(b, c.hand), P = m.geometry.attributes.position, C = m.geometry.attributes.color, v = b.tv || (b.tv = new V25.T.Vector3());
     for (let i = 0; i <= BODY_TRAIL_N; i++) { const t = from + (to - from) * i / BODY_TRAIL_N, a = Math.max(0, 1 - (ms - t) / BODY_TRAIL) ** 1.3; pose(t); b.m.updateMatrixWorld(true); const H = J['hand' + c.hand].matrixWorld;
+      if (c.line) { bodyLine(b, m, i, tip, H, box, a); continue; }
       [[.3, .74, .79, .88, 0], [.72, .82, .87, .95, .5], [1.04, 1, 1, 1, .95]].forEach(([f, r, g, bl, o], k) => { v.copy(tip).multiplyScalar(f).applyMatrix4(H); box.worldToLocal(v); P.setXYZ(i * 3 + k, v.x, v.y, v.z); C.setXYZW(i * 3 + k, r, g, bl, o * a); }); }
     P.needsUpdate = C.needsUpdate = true; }
   pose(ms);
   for (const c of L) if (c.leg && ms < c.end) { const e = ms < c.hit ? (ms / c.hit) ** 1.5 : 1 - Math.min(1, Math.max(0, (ms - c.hit - c.thru) / (c.end - c.hit - c.thru))), th = J['leg' + c.leg].rotation, sh = J['shin' + c.leg].rotation, bend = ms < c.hit ? Math.sin(Math.PI * ms / c.hit) : 0; th.x -= 1.35 * e; sh.x += 1.1 * bend; sp.x -= .22 * e; } // v.0603: a kick
+}
+function bodyLunge(J, S, k) { // v.0630: onto the front (right) foot, the back one staying where it is
+  const B = .185, F = (a, s) => -(B * Math.sin(a) + (B + .04) * Math.sin(a + s)), at = (x, y) => x + (y - x) * k, rx = J.legR.rotation, rs = J.shinR.rotation, lx = J.legL.rotation, ls = J.shinL.rotation; rx.x = at(S[3], -.95); rs.x = at(S[4], .85); lx.x = at(S[5], .5); ls.x = at(S[6], .22);
+  const high = (a, s) => B * Math.cos(a) + (B + .04) * Math.cos(a + s); J.hips.position.y = S[0] + Math.max(high(rx.x, rs.x), high(lx.x, ls.x)) - Math.max(high(S[3], S[4]), high(S[5], S[6])); J.hips.position.z = S[1] + F(S[5], S[6]) - F(lx.x, ls.x);
+}
+function bodyPoint(b, c, t, q, x) { // v.0630: a thrust's blade stays level and pointed at the target from the draw to the hit, wherever the arm is
+  const T = V25.T, Q = b.pq || (b.pq = [new T.Quaternion(), new T.Quaternion(), new T.Euler(), new T.Vector3()]), J = b.bones, h = J['hand' + c.hand], t3 = c.hit + c.thru, e = Math.min(1, Math.max(0, t < t3 ? (t - c.at) / 90 : 1 - (t - t3) / (c.end - t3)));
+  b.m.updateMatrixWorld(true); b.m.worldToLocal(Q[3].setFromMatrixPosition(h.matrixWorld)); Q[0].setFromEuler(Q[2].set(Math.PI / 2, 0, 0)); Q[1].setFromEuler(Q[2].set(0, Math.atan2(-Q[3].x, Math.max(.3, 1 - Q[3].z)), 0)); Q[0].premultiply(Q[1]);
+  Q[1].copy(J.hips.quaternion).multiply(J.spine.quaternion).multiply(J['arm' + c.hand].quaternion).multiply(J['fore' + c.hand].quaternion).invert(); Q[0].premultiply(Q[1]); h.rotation.set(x, q[1], q[2]); h.quaternion.slerp(Q[0], e * e * (3 - 2 * e));
+}
+function bodyLine(b, m, i, tip, H, box, a) { // v.0630: a thrust's path is a line, so its streak is a thin ribbon turned to the camera
+  const T = V25.T, V = b.lv || (b.lv = [new T.Vector3(), new T.Vector3(), new T.Vector3()]), P = m.geometry.attributes.position, C = m.geometry.attributes.color; V[0].copy(tip).applyMatrix4(H); V[1].setFromMatrixPosition(H).sub(V[0]).normalize(); V[2].copy(V25.cam.position).sub(V[0]).cross(V[1]).normalize();
+  for (let k = 0; k < 3; k++) { V[1].copy(V[0]).addScaledVector(V[2], (k - 1) * (.006 + .024 * a)); box.worldToLocal(V[1]); P.setXYZ(i * 3 + k, V[1].x, V[1].y, V[1].z); C.setXYZW(i * 3 + k, 1, 1, 1, k === 1 ? .95 * a : 0); }
 }
 
 /* ---------- v.0552: choosing a made-up figure ----------
