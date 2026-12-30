@@ -89,6 +89,9 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
 
 ## 7. Floor 1: quarters, saferooms, doors
 
+- **Agreed with the GM, not built yet (Dec 30, 2026):** a short sewer tutorial area comes before the Bogbricks (Pack Rats and Gobblin' Gators, no mini boss, an optional room with 2 Gators guarding a chest).
+  Every mini boss moves into its own dead-end room behind its own double doors. Who's required: Gaslamp optional, Still Waters **required to go on**, Vibrant Walls optional, then the Boss. **Mini bosses have no adds** ("make them not have adds"), so Captain Splatter loses his guards.
+  Every boss gets unique door art: the first four are `assets/skin/source/gemini-boss-doors-bogbricks.webp`, cut by `tools/cut_boss_doors.py`.
 - **Floor 1 (v.0613, GM: "include some mini bosses and the current boss should move the end of floor 1"):** Gaslamp District, Still Waters, Vibrant Walls, then Cypress Halls, where Crib Daddy waits; a saferoom after each of the first three (`GAME_RUN`, 1600). Each of the three has a mini boss (`mini` in `GAME_MOBS`, 1601): Captain Splatter (two guards; every third turn he shouts and they hit 50% harder the turn after), Old Snapper (every third bite is a Death Roll and holds you a turn), Count Coati (miss him in melee and he hits back). The last two guard the way out, which stays shut until they fall; the captain is in a side room and can be skipped. A mini boss is a bigger figure of its kind, and shrugs off Shield Bash and arrows like the Boss.
   **"mini bosses will drop a loot box it wont provide any other bonuses for now" (GM):** no Level, no extra viewers, no extra rest. The names, moves and numbers are Claude's; not measured. A longer floor gives no better loot grades (`GAME_DEEP`).
   **(GM, Dec 26): "work on the other bog bricks districts to add some more variety love to basicaly lock in the first floor"**: All four have their own look since v.0617. Next for floor 1: secret doors.
