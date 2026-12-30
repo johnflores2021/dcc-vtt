@@ -7,13 +7,13 @@
    A new Spell: a line in GAME_AB (1601), in GAME_SPELLS and in GAME_MAST below, and what it does in 1602 or 1620. The Spells marked new, all talents and numbers are Claude's; not measured. */
 const GAME_SPELLS = { // id: [list, school, icon]
   clod: ['magic', 'Earth', 'stone-pile'], fire: ['magic', 'Fire', 'flamer'], bolt: ['magic', 'Storm', 'lightning-storm'], frost: ['magic', 'Frost', 'ice-bolt'], ball: ['magic', 'Fire', 'burning-embers'], nova: ['magic', 'Frost', 'star-struck'], ward: ['magic', 'Arcane', 'magic-shield'], blink: ['magic', 'Arcane', 'teleport'],
-  heal: ['healing', '', 'healing'], renew: ['healing', '', 'heart-beats'], leech: ['healing', '', 'heart-drop'], cleanse: ['healing', '', 'first-aid-kit'],
+  smite: ['healing', 'Holy', 'light-projector'], mend: ['healing', 'Holy', 'caduceus'], heal: ['healing', '', 'healing'], renew: ['healing', '', 'heart-beats'], leech: ['healing', '', 'heart-drop'], cleanse: ['healing', '', 'first-aid-kit'],
   raise: ['summoning', '', 'raise-skeleton'], wake: ['summoning', '', 'raise-zombie'], gator: ['summoning', '', 'fangs'], ray: ['summoning', '', 'ringed-beam'], burst: ['summoning', '', 'burning-skull'] };
-const GAME_SPELL_LISTS = { magic: 'Magic', healing: 'Healing', summoning: 'Summoning' }, GAME_SPELL_WIN = 2, GAME_SPELL_SLOTS = 3 /* v.0636, GM; 4 before */, GAME_SPELL_FIRST = { wizard: ['clod', 'bolt', 'nova'] };
-const GAME_SPELL_DEF = ['clod', 'heal', 'raise', 'bolt', 'nova', 'wake', 'renew', 'ward', 'blink', 'gator', 'fire', 'frost', 'leech', 'ray', 'cleanse', 'ball', 'burst']; // for tests without a list of unlocks: what an open pick is filled with, in this order
+const GAME_SPELL_LISTS = { magic: 'Magic', healing: 'Holy' /* v.0637: Healing until the Cleric's attack Spell joined it */, summoning: 'Summoning' }, GAME_SPELL_WIN = 2, GAME_SPELL_SLOTS = { wizard: 3, cleric: 2 } /* GM; everybody else 1 */, GAME_SPELL_FIRST = { wizard: ['clod', 'bolt', 'nova'], cleric: ['smite', 'mend'] };
+const GAME_SPELL_DEF = ['clod', 'heal', 'raise', 'bolt', 'nova', 'wake', 'renew', 'ward', 'blink', 'gator', 'fire', 'frost', 'leech', 'ray', 'cleanse', 'ball', 'burst', 'smite', 'mend']; // for tests without a list of unlocks: what an open pick is filled with, in this order
 const gIsSpell = id => Object.hasOwn(GAME_SPELLS, id), gSpellName = id => GAME_AB[id].name;
 const gPicks = (cls, tree) => { const P = { magic: 0, healing: 0, summoning: 0 }; for (const k in GAME_NODES) if (GAME_NODES[k].pick) P[GAME_NODES[k].pick] += gLv(tree, k); return P; };
-const gSlots = (cls, tree) => (cls === 'wizard' ? GAME_SPELL_SLOTS : 1) + Object.keys(GAME_NODES).reduce((a, k) => a + num((GAME_NODES[k].g || {}).slot) * gLv(tree, k), 0);
+const gSlots = (cls, tree) => (GAME_SPELL_SLOTS[cls] || 1) + Object.keys(GAME_NODES).reduce((a, k) => a + (num((GAME_NODES[k].g || {}).slot) + num((((GAME_NODES[k].sig || {})[cls] || {}).g || {}).slot)) * gLv(tree, k), 0);
 const gKit = cls => GAME_SPELL_FIRST[cls] || [];
 /* v.0636 (GM: "wizard kit should start with the spells we discussed they should still need to get points to unlock new spells in the magic tree and not have access to all of them by default"): the Spells a class can bring: its kit, and what its picks unlocked (meta.cls[cls].un). Without a list (tests, runs from before) the picks go to what was brought, then to sensible ones. */
 function gSpellKnown(cls, tree, un, sp) {
@@ -35,6 +35,8 @@ function gSpellSet(cls, tree, sp, un) { // the Spells this crawler has with them
     nova: [T('Wide Frost', 'Reaches 5 ft farther', { rad: 5 }, 'g-whirlwind'), cost('Cold Blood'), soak('Ice Armor'), T('Frostbite', 'Also does 8 damage', { hurt: 8 }, 'ice-bolt'), cd('Second Winter'), T('Deep Freeze', 'Holds them 1 turn longer', { hold: 1 }, 'crossed-chains')],
     ward: [cost('Light Touch'), eff('Thick Skin', 25), dodge('Blur'), heal('Warm Glow', 6), cd('Always Ready'), T('Backlash', 'Knocks every Mob beside you off balance', { bash: 1 }, 'shield-reflect')],
     blink: [T('Far Step', 'Jumps 10 ft farther', { range: 10 }, 'jump-across'), cost('Light Step'), soak('Hard Light', 10), dodge('Afterimage', 15), cd('Restless'), T('Gone Already', '35% chance to hide', { hide: 35 }, 'invisible')],
+    smite: [stag('Blinding Light', 20), heal('Grace', 5), cost('Devout'), dmg('Wrath'), again('Second Coming'), low('Judgment')],
+    mend: [eff('Warm Hands', 20), T('Long Reach', 'Reaches 15 ft farther', { range: 15 }, 'crosshair'), cost('Gentle Touch'), T('Clean Hands', 'Also cures what ails them', { cure: 1 }, 'first-aid-kit'), free('Charity', 40), eff('Miracle', 35)],
     heal: [cost('Practiced Hands'), eff('Strong Medicine', 20), soak('Bandaged'), T('Clean Bill', 'Also cures what ails you', { cure: 1 }, 'first-aid-kit'), cd('House Call'), free('Generic Brand')],
     renew: [cost('Slow Drip'), T('Long Course', 'Lasts 1 turn longer', { turns: 1 }, 'heart-beats'), dodge('Second Wind', 8), soak('Scar Tissue'), eff('Double Dose', 25), cd('Refill')],
     leech: [T('Open Vein', '25% chance on hit to make it bleed', on('bleed', 25), 'scalpel'), T('Tainted', '25% chance on hit to poison it', on('pois', 25), 'poison-bottle'), cost('Thirst'), dmg('Hunger'), T('Deep Drink', 'Heals you for three quarters of it, not half', { drain: 25 }, 'heart-organ'), cd('Quick Bite')],
@@ -54,7 +56,7 @@ function gMastX(S, id) { // all mastery that counts for this attack: the weapon'
 }
 const gEff = (S, id) => 1 + num(gSp(S, id).eff) / 100, gSchool = (S, id) => !gIsSpell(id) ? 0 : num({ Fire: S.z('tFire') }[GAME_SPELLS[id][1]]) + (/Fire|Frost|Storm/.test(GAME_SPELLS[id][1]) ? S.z('elem') : 0); // % damage from talents for its school
 function gSpellCast(t, S, id) { // what a Spell's own talents add when it's cast
-  const f = t.g.f, M = gSp(S, id); if (!f || !gFight()) return; (f.cast = f.cast || {})[id] = 1; if (M.soak) f.soak = num(f.soak) + M.soak; if (M.evade) f.evade = Math.max(num(f.evade), M.evade); if (M.heal) gHeal(t, M.heal); if (M.cure) gCure(t); if (gLuck(M.hide)) gHide(t); if (gLuck(M.refund)) { t.g.mp = Math.min(S.manaMax, num(t.g.mp) + gCost(S, id, f)); gSay('🔁 The Mana came back.'); }
+  const f = t.g.f, M = gSp(S, id); if (!f || !gFight()) return; (f.cast = f.cast || {})[id] = 1; if (M.soak) f.soak = num(f.soak) + M.soak; if (M.evade) f.evade = Math.max(num(f.evade), M.evade); if (M.heal) gHeal(t, M.heal); if (M.cure && id !== 'mend') gCure(t); if (gLuck(M.hide)) gHide(t); if (gLuck(M.refund)) { t.g.mp = Math.min(S.manaMax, num(t.g.mp) + gCost(S, id, f)); gSay('🔁 The Mana came back.'); }
   if (M.bash && id !== 'burst') for (const q of gFoes()) if (gDist(t, q) <= 5) { const X = gFight().fx[q.id] || (gFight().fx[q.id] = {}); X.stag = Math.max(num(X.stag), 1); floatText(q, 'Off balance', '#8fd0ff'); }
 }
 const gCure = t => { const f = t.g.f; if (f) for (const k of ['sepsis', 'smell', 'woozy', 'woozyN', 'tired', 'tiredN', 'stuckN', 'held']) f[k] = 0; };

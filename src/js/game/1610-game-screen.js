@@ -30,6 +30,7 @@ if (GAME === 'play') {
   })(v25PickAt);
   v25DeckClick = (orig => function (e, p) {
     if (!gameLive() || (e && e.button === 2 && !GP.right)) return; const me = dkMe(); // right clicks come from below
+    if (p.id && !GP.right && (GP.view === 'play') && gameAid(tok(p.id))) return; // v.0637
     if (gameFree()) { // walking about: no picking up first, a click is where to go
       if (p.id && p.id !== me.id) return orig.apply(this, arguments);
       const t = p.thing || (p.pt && (state.game.things || []).find(q => { const a = gameAt(q); return Math.hypot(a.x - p.pt.x, a.z - p.pt.y) < (q.wall ? 1 : 0.8); })); if (t) return gameGoUse(t);

@@ -6,6 +6,7 @@
    A stance: yaw = how far the body is turned side-on (minus: left side forward), deep = how far the knees bend, lean = forward, acts = what they do between turns. A new kind of weapon is one more line. */
 const BODY_STANCE = {
   shield: { yaw: -.42, deep: 1, lean: .1, R: [-.05, .1, -1.3, .55, .15], L: [-.4, .37, -1.02, .05, .57], acts: ['knock', 'circle'] },
+  book: { yaw: -.3, deep: .95, lean: .06, R: [-.2, .15, -1.25, .45, .2], L: [-.45, .3, -1.05, .35, .5], acts: ['circle', 'read'] }, // v.0637 (GM: "should present in game like an open book"): held open in front
   sword: { yaw: -.3, deep: 1, lean: .1, R: [-.35, .2, -1.2, .5, .25], L: [-.2, .1, -1.3, 0, .35], acts: ['circle', 'spin'] },
   daggers: { yaw: -.25, deep: 1.3, lean: .22, R: [-.2, .1, -1.45, .8, .35], L: [-.65, .2, -1.05, .9, .4], acts: ['flipR', 'flipL', 'weave'] },
   rapier: { yaw: .5, deep: 1.1, lean: .04, R: [-.75, -.2, -.6, 1.2, .1], L: [.2, -.35, -1.7, -.2, .1], acts: ['tip', 'feint'] },
@@ -17,7 +18,7 @@ const BODY_STANCE = {
   fists: { yaw: -.35, deep: 1.1, lean: .14, R: [-.3, .28, -2.01, null, .9], L: [-.69, .45, -1.44, null, .6], acts: ['jabs', 'weave'] } };
 /* v.0631 (GM: "you dont hold your blades up in front of you when your walking around … hold them to your side more naturally"): how each is carried out of a fight, standing or walking. The arms are the same six numbers; an empty hand hangs as it did. */
 const BODY_CARRY = {
-  shield: { R: [.02, .1, -.3, 2.3, .06], L: [-.02, .08, -.45, 0, .08] }, sword: { R: [.02, .1, -.3, 2.3, .06], L: [-.02, .1, -.3, 2.4, .06] }, daggers: { R: [.02, .1, -.32, 2.45, .06], L: [.02, .1, -.32, 2.45, .06] }, rapier: { R: [0, .08, -.34, 2.2, .06], L: [.02, .1, -.3, 2.5, .06] },
+  shield: { R: [.02, .1, -.3, 2.3, .06], L: [-.02, .08, -.45, 0, .08] }, book: { R: [.02, .1, -.3, 2.3, .06], L: [-.25, .3, -1.25, .25, .5] }, sword: { R: [.02, .1, -.3, 2.3, .06], L: [-.02, .1, -.3, 2.4, .06] }, daggers: { R: [.02, .1, -.32, 2.45, .06], L: [.02, .1, -.32, 2.45, .06] }, rapier: { R: [0, .08, -.34, 2.2, .06], L: [.02, .1, -.3, 2.5, .06] },
   heavy: { R: [.05, -.06, -2, -.85, 0, .42] }, staff: { R: [-.2, .02, -.72, .05, .05] }, wand: { R: [.02, .1, -.3, 2.2, .06] }, bow: { L: [-.04, .06, -.3, .3, .06] }, aim: { R: [-.02, .1, -.4, .7, .08] }, fists: { R: [-.02, .12, -.3, .5, .08], L: [.02, .1, -.3, 2.45, .06] } };
 /* What they do with themselves. Each is a list of moments: [ms, { R, L: an arm as above, S: spine and D: head, added to the pose (bend, turn, tip), dip: knees }]. What a moment leaves out goes back to the pose. */
 const BODY_ACTS = {
@@ -28,6 +29,7 @@ const BODY_ACTS = {
   scratch: [[0, {}], [450, { L: [-2.3, .27, -1.62, null, .86], D: [.12, 0, -.12] }], [650, { L: [-2.22, .24, -1.74, null, .8], D: [.12, 0, -.12] }], [850, { L: [-2.33, .28, -1.6, null, .88], D: [.12, 0, -.12] }], [1050, { L: [-2.22, .24, -1.74, null, .8], D: [.12, 0, -.12] }], [1250, { L: [-2.33, .28, -1.6, null, .88], D: [.12, 0, -.12] }], [1800, {}]],
   hip: [[0, {}], [500, { L: [.43, .07, -.69, null, .55], S: [-.02, .08, 0] }], [3600, { L: [.43, .07, -.69, null, .55], S: [-.02, -.08, 0], D: [0, .25, 0] }], [4200, {}]],
   cross: [[0, {}], [600, { R: [.05, .8, -.85, null, 1.18], L: [-.16, .84, -.95, null, 1.14], S: [-.04, 0, 0] }], [2600, { R: [.05, .8, -.85, null, 1.18], L: [-.16, .84, -.95, null, 1.14], S: [-.04, .1, 0], D: [0, .3, 0] }], [4600, { R: [.05, .8, -.85, null, 1.18], L: [-.16, .84, -.95, null, 1.14], S: [-.04, -.06, 0], D: [.05, -.2, 0] }], [5300, {}]],
+  read: [[0, {}], [450, { D: [.3, .22, 0] }], [1100, { D: [.3, .1, 0] }], [1700, { D: [.3, .25, 0] }], [2200, {}]],
   admire: [[0, {}], [550, { R: [-.47, .42, -1.48, .1, .84], D: [-.12, -.12, 0] }], [1500, { R: [-.47, .42, -1.48, -.1, .84, .5], D: [-.22, -.05, .06] }], [2300, { R: [-.47, .42, -1.48, .1, .84, -.3], D: [-.12, -.12, 0] }], [2900, {}]],
   spin: [[0, {}], [250, { R: [-.3, .15, -1.15, .2, .1] }], [600, { R: [-.4, .15, -1.05, 3.6, .1] }], [900, { R: [-.3, .15, -1.15, 6.48, .1] }], [1300, {}]],
   flipR: [[0, {}], [200, { R: [-.35, .15, -1.25, .3, .2] }], [420, { R: [-.55, .15, -1.3, 3.8, .2] }], [640, { R: [-.35, .15, -1.25, 6.9, .2] }], [1000, {}]],
@@ -46,9 +48,9 @@ const BODY_ACTS = {
   sight: [[0, {}], [450, { S: [.1, 0, 0], D: [.08, 0, -.12], dip: .012 }], [1500, { S: [.1, .08, 0], D: [.08, 0, -.12], dip: .012 }], [2000, {}]],
   jabs: [[0, {}], [130, { L: [-1.4, .05, -.35, null, .1], S: [.05, .12, 0] }], [300, {}], [420, { L: [-1.4, .05, -.35, null, .1], S: [.05, .12, 0] }], [700, {}]],
   weave: [[0, {}], [280, { S: [.08, .1, .12], D: [0, 0, -.1], dip: .02 }], [600, { S: [.08, -.1, -.12], D: [0, 0, .1], dip: .02 }], [950, {}]] };
-const BODY_CALM = { shield: ['knock', 'admire'], sword: ['spin', 'admire', 'scratch', 'hip'], daggers: ['flipR', 'flipL', 'flipR'], rapier: ['admire', 'spin'], heavy: ['shoulder', 'scratch', 'hip'], staff: ['tap', 'think', 'hip'], wand: ['spin', 'think', 'admire'], bow: ['string'], aim: ['check', 'scratch'], fists: ['cross', 'hip', 'scratch', 'think'] }, BODY_ANY = ['look', 'roll', 'up'];
+const BODY_CALM = { book: ['read', 'read', 'admire'], shield: ['knock', 'admire'], sword: ['spin', 'admire', 'scratch', 'hip'], daggers: ['flipR', 'flipL', 'flipR'], rapier: ['admire', 'spin'], heavy: ['shoulder', 'scratch', 'hip'], staff: ['tap', 'think', 'hip'], wand: ['spin', 'think', 'admire'], bow: ['string'], aim: ['check', 'scratch'], fists: ['cross', 'hip', 'scratch', 'think'] }, BODY_ANY = ['look', 'roll', 'up'];
 const bodyStanceOf = look => { const g = k => (new RegExp('\\+' + k + '([a-z]+)').exec(look) || [])[1] || '', r = g('R'), l = g('L'); // what's in the hands is in the figure's look: '…+Rsword+Lshield'
-  return /shield/.test(l) ? 'shield' : { dagger: 'daggers', rapier: 'rapier', greatsword: 'heavy', staff: 'staff', cane: 'staff', spear: 'staff', wand: 'wand', crossbow: 'aim', rifle: 'aim', pistol: 'wand', gator: 'wand', deathroll: 'wand', fist: 'fists' }[r] || (l === 'bow' ? 'bow' : r ? 'sword' : 'fists'); };
+  return /shield/.test(l) ? 'shield' : l === 'libram' ? 'book' : { dagger: 'daggers', rapier: 'rapier', greatsword: 'heavy', staff: 'staff', cane: 'staff', spear: 'staff', wand: 'wand', crossbow: 'aim', rifle: 'aim', pistol: 'wand', gator: 'wand', deathroll: 'wand', fist: 'fists' }[r] || (l === 'bow' ? 'bow' : r ? 'sword' : 'fists'); };
 function bodyArm(J, k, p, c) { // an arm toward a pose, by so much; what's held keeps its own angle to the world, whatever the arm does
   if (!(c > .001)) return; const T = V25.T, Q = bodyArm.q || (bodyArm.q = { e: new T.Euler(), a: new T.Quaternion(), f: new T.Quaternion(), h: new T.Quaternion(), i: new T.Quaternion() }), sg = k === 'R' ? 1 : -1; Q.a.setFromEuler(Q.e.set(p[0], 0, sg * p[1])); Q.f.setFromEuler(Q.e.set(p[2], 0, sg * (p[4] || 0)));
   if (p[3] == null) Q.h.identity(); else { Q.h.setFromEuler(Q.e.set(p[3], 0, sg * (p[5] || 0))); Q.i.copy(Q.a).multiply(Q.f).invert(); Q.h.premultiply(Q.i); } J['arm' + k].quaternion.slerp(Q.a, c); J['fore' + k].quaternion.slerp(Q.f, c); J['hand' + k].quaternion.slerp(Q.h, c);
