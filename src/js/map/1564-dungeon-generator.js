@@ -42,6 +42,7 @@ const GEN_THEMES = {
   stillwaters: { label: 'Still Waters', game: true, walls3d: 'stillwaters', texSq: 5, dress: true, tiles: 'stillwaters', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] }, // v.0615: the second (1607)
   vibrant: { label: 'Vibrant Walls', game: true, walls3d: 'vibrant', texSq: 5, dress: true, tiles: 'vibrant', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] }, // v.0617: the third, a jungle (1609)
   cypress: { label: 'Cypress Halls', game: true, walls3d: 'cypress', texSq: 5, dress: true, tiles: 'cypress', filter: 'none', layout: 'arena', liquid: 'water', cover: [] } }; // v.0616: the Boss's jazz hall (1608)
+GEN_THEMES.drains = { label: 'Sewers', game: true, walls3d: 'drains', texSq: 5, dress: true, tiles: 'drains', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] }; // v.0626: the game's first area (1624)
 const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves', 'Caves'], ['maze', 'Maze'], ['mixed', 'Dungeon + caves'], ['arena', 'Arena (one big room)'], ['halls', 'Two big rooms']];
 /* ---------- v.0535 (GM request): battle arenas and short hallways ----------
    GM: "make just a battle arena, 1 really large room or 2 large rooms, or shorten the lengths of hallways, have rooms connect
@@ -150,13 +151,13 @@ function genDen(L) {
   for (let tries = 0; tries < 2; tries++) {
     const { cols, rows, cell } = L, fl = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && cell[y * cols + x] === 1, rock = (x0, y0, x1, y1) => { if (x0 < 0 || y0 < 0 || x1 >= cols || y1 >= rows) return false; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (cell[y * cols + x]) return false; return true; }, all = [];
     L.rooms.forEach((r, i) => { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) for (const [s, dx, dy] of [['n', 0, -1], ['w', -1, 0], ['e', 1, 0]]) {
-      const ax = dy ? 1 : 0, ay = dx ? 1 : 0; if (![-1, 0, 1, 2].every(k => fl(x + ax * k, y + ay * k)) || ![0, 1].every(k => fl(x + ax * k - dx, y + ay * k - dy)) || fl(x + dx, y + dy)) continue;
+      const ax = dy ? 1 : 0, ay = dx ? 1 : 0; if (L.canal && [0, 1].some(k => [0, 1].some(b => L.canal.has((x + ax * k - dx * b) + ',' + (y + ay * k - dy * b))))) continue; if (![-1, 0, 1, 2].every(k => fl(x + ax * k, y + ay * k)) || ![0, 1].every(k => fl(x + ax * k - dx, y + ay * k - dy)) || fl(x + dx, y + dy)) continue;
       const w = s === 'n' ? W : H, h = s === 'n' ? H : W; // it's deeper than it is wide from the sides
       for (let k = 1; k < (s === 'n' ? w : h) - 2; k++) { const X = s === 'n' ? x - k : s === 'w' ? x - 1 - w : x + 2, Y = s === 'n' ? y - 1 - h : y - k; if (X < 1 || Y < 1 || X + w > cols - 1 || Y + h > rows - 1 || !rock(X - 1 + (s === 'e' ? 0 : 0), Y - 1, X + w, Y + h)) continue;
-        all.push({ s, x, y, X, Y, w, h, v: (i ? 0 : 60) + (s === 'n' ? 0 : 5) + Math.abs(k - ((s === 'n' ? w : h) - 2) / 2) - Math.min(12, Math.hypot(r.cx - S.cx, r.cy - S.cy) / 3) + R() * 6 }); break; } } });
+        all.push({ s, x, y, X, Y, w, h, v: (i ? 0 : 60) + (L.last && i < 2 ? 30 : 0) + (i === L.last ? 12 : 0) /* a sewer's nest isn't next to the start, and rather not by the way out */ + (s === 'n' ? 0 : 5) + Math.abs(k - ((s === 'n' ? w : h) - 2) / 2) - Math.min(12, Math.hypot(r.cx - S.cx, r.cy - S.cy) / 3) + R() * 6 }); break; } } });
     if (all.length) { const p = all.sort((a, b) => a.v - b.v)[0], n = p.s === 'n', d = n ? -1 : p.s === 'w' ? -1 : 1, sq = (k, m) => n ? [p.x + m, p.y - k] : [p.x + d * k, p.y + m], two = k => [sq(k, 0), sq(k, 1)], r = { ...genRoom(p.X, p.Y, p.w, p.h, { shape: 'rect', q: 0, n: 1 }), den: 1 };
       genCarve(r, cell, cols); two(1).forEach(([x, y]) => { cell[y * cols + x] = 1; }); L.rooms.push(r); const e = n ? p.y : p.s === 'w' ? p.x : p.x + 1; L.den = { wall: p.s, door: n ? [p.x, e, p.x + 2, e] : [e, p.y, e, p.y + 2], front: [...two(0), ...two(-1)], way: two(1), in: [...two(2), ...two(3), ...two(4)] }; L.wide = [L.den.door]; return L; }
-    const g = H + 3; L.rows = Math.min(rows + g, 80); const c2 = new Uint8Array(cols * L.rows); c2.set(cell.subarray(0, cols * (L.rows - g)), cols * g); L.cell = c2; L.rooms.forEach(r => { r.y += g; r.cy += g; }); L.doors.forEach(q => { q.y += g; });
+    const g = H + 3; L.rows = Math.min(rows + g, 80); const c2 = new Uint8Array(cols * L.rows); c2.set(cell.subarray(0, cols * (L.rows - g)), cols * g); L.cell = c2; L.rooms.forEach(r => { r.y += g; r.cy += g; }); L.doors.forEach(q => { q.y += g; }); if (L.canal) L.canal = new Map([...L.canal].map(([k, d]) => { const [x, y] = k.split(',').map(Number); return [x + ',' + (y + g), d]; }));
   }
   return L;
 }
@@ -181,7 +182,25 @@ function genBig(o, two) { // v.0535: the Arena and Two big rooms layouts
     start = area(...cut(0, s)) || H; rest = split(...cut(from, L - from)); if (o.whole) { start = (o.whole === 'south' ? area(H.x + (H.w >> 1) - 1, H.y + H.h - 2, 3, 2) : area(H.x, H.y + (H.h >> 1) - 1, 2, 3)) || H; rest = [area(H.x, H.y, H.w, H.h)]; } /* v.0609: the game's saferoom is laid out as one room */ }
   return { cols, rows, cell, rooms: [start, ...rest], doors: genDoorsFit(doors, cell, cols, rows), rubble: new Set(), seed: o.seed, big: true, count: halls.length };
 }
+/* v.0626 (GM: a sewer with "water running through the middle of the areas"): the game's tutorial area (o.sewer). Five rooms in a row, the way turning twice, joined by tunnels four squares wide. One channel two squares wide runs through all of it, from a wall of the first room to a wall of the last, with a walkway on both sides and a slab across it in every room.
+   L.canal: its squares, "x,y" -> which way the water runs. L.last: the room with the way out. */
+function genSewer(o) {
+  const R = genRng(o.seed + '|sewer'), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), D = { E: [1, 0], S: [0, 1], N: [0, -1] }; let rooms, P;
+  for (let t = 0; t < 60; t++) { P = [['E', 'S', 'E', 'N'], ['E', 'N', 'E', 'S'], ['S', 'E', 'N', 'E'], ['N', 'E', 'S', 'E']][ri(0, 3)]; rooms = [genRoom(0, 0, ri(9, 11), ri(8, 9), { shape: 'rect', q: 0, n: 1 })];
+    for (const d of P) { const p = rooms[rooms.length - 1], w = ri(9, 11), h = ri(8, 9), g = ri(4, 6); rooms.push(genRoom(d === 'E' ? p.x + p.w + g : p.cx - (w >> 1), d === 'E' ? p.cy - (h >> 1) : d === 'S' ? p.y + p.h + g : p.y - g - h, w, h, { shape: 'rect', q: 0, n: 1 })); }
+    if (rooms.every((a, i) => rooms.every((b, j) => j <= i || a.x + a.w + 2 <= b.x || b.x + b.w + 2 <= a.x || a.y + a.h + 2 <= b.y || b.y + b.h + 2 <= a.y))) break; }
+  const mx = 1 - Math.min(...rooms.map(r => r.x)), my = 1 - Math.min(...rooms.map(r => r.y)); rooms.forEach(r => { r.x += mx; r.cx += mx; r.y += my; r.cy += my; });
+  const cols = Math.max(...rooms.map(r => r.x + r.w)) + 1, rows = Math.max(...rooms.map(r => r.y + r.h)) + 1, cell = new Uint8Array(cols * rows), canal = new Map(), on = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows; rooms.forEach(r => genCarve(r, cell, cols));
+  P.forEach((d, i) => { const [dx, dy] = D[d], b = rooms[i + 1]; let { cx: x, cy: y } = rooms[i]; while (x !== b.cx || y !== b.cy) { for (let k = -1; k <= 2; k++) cell[(dx ? y + k : y) * cols + (dx ? x : x + k)] = 1; x += dx; y += dy; } }); // the tunnels
+  const wet = (x, y, d) => { for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (on(x + i, y + j) && cell[(y + j) * cols + x + i] && !canal.has((x + i) + ',' + (y + j))) canal.set((x + i) + ',' + (y + j), d); };
+  { const [dx, dy] = D[P[0]], r = rooms[0]; for (let x = dx ? r.x : r.cx, y = dx ? r.cy : dy > 0 ? r.y : r.y + r.h - 1; x !== r.cx || y !== r.cy; x += dx, y += dy) wet(x, y, P[0]); } // in from the first wall
+  P.forEach((d, i) => { const [dx, dy] = D[d], b = rooms[i + 1]; let { cx: x, cy: y } = rooms[i]; while (x !== b.cx || y !== b.cy) { wet(x, y, d); x += dx; y += dy; } });
+  { const d = P[3], [dx, dy] = D[d], r = rooms[4]; for (let x = r.cx, y = r.cy; x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; x += dx, y += dy) wet(x, y, d); } // and out through the last
+  rooms.forEach((r, i) => { const d = P[Math.max(0, i - 1)]; for (const k of [0, 1]) canal.delete(d === 'E' ? (r.x + 2) + ',' + (r.cy + k) : (r.cx + k) + ',' + (d === 'S' ? r.y + 2 : r.y + r.h - 3)); }); // a slab across, just past the way in
+  const L = { cols, rows, cell, rooms, doors: [], rubble: new Set(), seed: o.seed, count: rooms.length, canal, last: 4 }; return o.den ? genDen(L) : L;
+}
 function genDungeon(o) {
+  if (o.sewer) return genSewer(o);
   if (num(o.hallLen, GEN_HALL_ANY) < GEN_HALL_ANY) { const L = genPacked(o); if (L) return L; } // v.0535
   const cols = clamp(num(o.w, 32), 8, 80), rows = clamp(num(o.h, 22), 8, 60), R = genRng(`${o.seed}|${cols}x${rows}|${o.rooms}|${o.roomMax}|${o.hallW}|${o.loops}|${o.doors}|${o.features ?? 30}`), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
   const cell = new Uint8Array(cols * rows), at = (x, y) => y * cols + x, inside = (x, y) => x >= 1 && y >= 1 && x < cols - 1 && y < rows - 1;
@@ -317,7 +336,7 @@ function genSpecials(L, o) { // the stairwell (the far end) and the saferoom (a 
   const mask = (x, y) => (!fl(x, y - 1) ? 1 : 0) | (!fl(x + 1, y) ? 2 : 0) | (!fl(x, y + 1) ? 4 : 0) | (!fl(x - 1, y) ? 8 : 0);
   const d = (r) => (r.cx - L.rooms[0].cx) ** 2 + (r.cy - L.rooms[0].cy) ** 2, order = L.rooms.map((r, i) => i).slice(1).filter(i => !L.rooms[i].den).sort((a, b) => d(L.rooms[b]) - d(L.rooms[a]));
   const cellsOf = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y)) out.push([x, y]); return out; };
-  if (o.stairs && order.length) { const r = L.rooms[order[0]], c = cellsOf(r).find(([x, y]) => !mask(x, y)) || [r.cx, r.cy]; L.special.set(c.join(','), 'stairs'); L.stairsAt = c; L.stairRoom = order[0]; }
+  if (o.stairs && order.length) { if (L.last) order.unshift(L.last); const r = L.rooms[order[0]], c = cellsOf(r).find(([x, y]) => !mask(x, y) && !(L.canal && L.canal.has(x + ',' + y))) || [r.cx, r.cy]; L.special.set(c.join(','), 'stairs'); L.stairsAt = c; L.stairRoom = order[0]; }
   /* v.0458 (GM ruling): saferooms are an Explore thing; battle maps never get one (the ⛺ checkbox is gone from the generator). */
   if (o.safe && state.mode === 'explore' && order.length > 1) { for (const i of order.slice(1).reverse()) { const c = cellsOf(L.rooms[i]).find(([x, y]) => mask(x, y) === 1); if (c) { L.special.set(c.join(','), 'safe'); L.safeRoom = i; break; } } }
   return L;
@@ -704,7 +723,7 @@ function genPopulate(L, o, mobs) {
 function genStartSpots(L, room, n) {
   const fl = (x, y) => L.cell[y * L.cols + x] === 1, cx = room.x + (room.w - 1) / 2, cy = room.y + (room.h - 1) / 2, out = [];
   for (let y = room.y; y < room.y + room.h; y++) for (let x = room.x; x < room.x + room.w; x++)
-    if (fl(x, y) && !(L.special && L.special.has(`${x},${y}`)) && !(state.fog.water || {})[CK(x, y)] && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => fl(x + dx, y + dy)).length >= 3) out.push([x, y]);
+    if (fl(x, y) && !(L.special && L.special.has(`${x},${y}`)) && !(state.fog.water || {})[CK(x, y)] && !(L.canal && L.canal.has(x + ',' + y)) && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => fl(x + dx, y + dy)).length >= 3) out.push([x, y]);
   out.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
   return out.slice(0, n).length ? out.slice(0, n) : genFreeSpots(L, room, n);
 }
@@ -730,7 +749,7 @@ function genFurnish(L, o) { // treasure chests, hidden traps and wall torches, f
   o = genFull(o); const torches = o.torches == null ? clamp(Math.round(L.rooms.length * .75), 2, 14) : num(o.torches); // v.0549
   const R = genRng(L.seed + '|stuff'), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
   const used = new Set(L.special ? [...L.special.keys()] : []), pickIn = r => { for (let k = 0; k < 30; k++) { const x = ri(r.x, r.x + r.w - 1), y = ri(r.y, r.y + r.h - 1), key = x + ',' + y; if (fl(x, y) && !used.has(key)) { used.add(key); return [x, y]; } } return null; };
-  const later = L.rooms.slice(1); if (!later.length) return; if (L.den) [...L.den.front, ...L.den.way, ...L.den.in].forEach(c => used.add(c.join())); // v.0623: nothing in a boss's doorway
+  const later = L.rooms.slice(1); if (!later.length) return; if (L.den) [...L.den.front, ...L.den.way, ...L.den.in].forEach(c => used.add(c.join())); if (L.canal) for (const k of L.canal.keys()) used.add(k); // v.0623: nothing in a boss's doorway; v.0626: nor in the channel
   state.fog.difficult = [...(L.rubble || [])];
   // v.0540 (GM): no treasure piles on the floor any more; treasure comes in chests, and what's in one gets its own rules (GM to set)
   const hall = []; for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (fl(x, y) && !L.rooms.some(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)) hall.push([x, y]);
@@ -783,7 +802,7 @@ function genFurnish(L, o) { // treasure chests, hidden traps and wall torches, f
     const pools0 = nPud('pool'), before = Object.keys(Fm).length;
     later.forEach((r, i) => poolRoom(r, i, false));
     if (poolP && nPud('pool') === pools0 && Object.keys(Fm).length === before) for (const i of bySize) { poolRoom(later[i], i, true); if (nPud('pool') > pools0 || Object.keys(Fm).length > before) break; }
-    state.fog.waterFine = Fm; syncWaterSquares(); }
+    if (L.canal) for (const k of L.canal.keys()) paint(...k.split(',').map(Number), 'deep'); /* v.0626 */ state.fog.waterFine = Fm; syncWaterSquares(); }
   genSetDark(o.dark == null ? 100 : o.dark); // v.0430: dungeons are dark by default (GM); the Darkness slider sets it
   /* v.0427 (GM request): torches with art. Wall torches now go on any wall of a room (they were only on top walls), now and
      then in a room's corner, and about one in six is a free-standing brazier or fire bowl in the room. Each light keeps a
@@ -826,7 +845,7 @@ function genApply(o) {
     im.onload = () => {
       mapImage = img;
       mutate(() => {
-        Object.assign(state.map, { cell: GEN_PX, offX: 0, offY: 0, cols: L.cols, rows: L.rows, width: im.naturalWidth, height: im.naturalHeight, gen: { ...o, walk: L.walk ? genWalkPack(L) : '', doorArt: GEN_ART.set && GEN_ART.set.doorArt ? { ...GEN_ART.set.doorArt } : null, sig: (img || '').length } });
+        Object.assign(state.map, { cell: GEN_PX, offX: 0, offY: 0, cols: L.cols, rows: L.rows, width: im.naturalWidth, height: im.naturalHeight, gen: { ...o, walk: L.walk ? genWalkPack(L) : '', ...(L.canal ? { flow: [...L.canal].map(([k, d]) => k + ',' + d).join(';') } : {}), doorArt: GEN_ART.set && GEN_ART.set.doorArt ? { ...GEN_ART.set.doorArt } : null, sig: (img || '').length } });
         state.walls = walls; state.lights = []; state.props = []; state.objects = []; state.safe = []; state.drops = []; state.fog.explored = []; state.fog.waterFine = {}; state.fog.water = {};
         state.blood = []; state.bleedq = []; delete state.bloodFade; // v.0455 (GM report): a new map starts clean, no blood from the last fight
         state.doorInfo = {}; // v.0431: each generated door is a kind (pips + DR, 1422); its art matches (1566). Floor 1-ish mix: mostly wood

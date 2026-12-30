@@ -267,8 +267,8 @@ function v25Rock() {
    Look only: bars and the breach are paint, not openings, and nothing about sight or movement changes. The rock tops keep
    the rock texture. Stone's set serves every map for now (the other biomes are shelved). */
 const V25_WALL_KINDS = [['stone', 78], ['bars', 5], ['breach', 5], ['alcove', 6], ['rings', 6]]; // name, share in %
-const V25_WALL_UP = { cypress: 0.42, vibrant: 0.48 }; // v.0616: which part of its plain panel goes on above the first square: a wall with panelling, or ferns, at its foot mustn't start over halfway up
-const V25_WALL_OWN = { vibrant: [['stone', 48], ['bars', 24], ['rings', 14], ['alcove', 10], ['breach', 4]], cypress: [['stone', 54], ['bars', 16], ['alcove', 14], ['rings', 13], ['breach', 3]], stillwaters: [['stone', 58], ['rings', 26], ['bars', 5], ['breach', 5], ['alcove', 6]] }; // v.0615: far more ivy there ('rings' is its ivy panel)
+const V25_WALL_UP = { drains: 0.42, cypress: 0.42, vibrant: 0.48 }; // v.0616: which part of its plain panel goes on above the first square: a wall with panelling, or ferns, at its foot mustn't start over halfway up
+const V25_WALL_OWN = { drains: [['stone', 60], ['rings', 15], ['bars', 9], ['alcove', 8], ['breach', 8]], vibrant: [['stone', 48], ['bars', 24], ['rings', 14], ['alcove', 10], ['breach', 4]], cypress: [['stone', 54], ['bars', 16], ['alcove', 14], ['rings', 13], ['breach', 3]], stillwaters: [['stone', 58], ['rings', 26], ['bars', 5], ['breach', 5], ['alcove', 6]] }; // v.0615: far more ivy there ('rings' is its ivy panel)
 const V25_WALL_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function v25WallKind(x, z, d) {
   if (V25.torchFaces && V25.torchFaces.has(x + ',' + z + ',' + d)) return 'stone'; // v.0548: a torch needs solid stone behind it, not a hole
@@ -302,7 +302,7 @@ function v25WallFaces(cells) {
      iron bars into darkness, broken stone and breach, recessed stone vault, iron rings and reinforced), cut with
      tools/cut_wall3d.py --roof into assets/tiles/stone/roof3d_*.webp. One tile per square, picked from its place (same map =
      same tops everywhere): mostly standard stone, the four special ones scattered. Look only: the bars and the hole are paint. */
-  const ROOF = [['stone', 96], ['bars', 1], ['breach', 1], ['vault', 1], ['rings', 1]], ROOFS = { stillwaters: Object.entries(STILL_ROOF), vibrant: Object.entries(WILD_ROOF) }[v25Dir()] || ROOF; // v.0485 (GM): each special roof tile about 1 in 100
+  const ROOF = [['stone', 96], ['bars', 1], ['breach', 1], ['vault', 1], ['rings', 1]], ROOFS = { stillwaters: Object.entries(STILL_ROOF), vibrant: Object.entries(WILD_ROOF), drains: Object.entries(DRAIN_ROOF) }[v25Dir()] || ROOF; // v.0485 (GM): each special roof tile about 1 in 100
   const roofKind = (x, z) => { let h = Math.imul(x, 668265263) ^ Math.imul(z, 374761393); h = Math.imul(h ^ (h >>> 15), 2246822519); h = ((h ^ (h >>> 13)) >>> 0) % 100;
     for (const [k, n] of ROOFS) { if (h < n) return k; h -= n; } return 'stone'; };
   const tops = {}, y = V25_H + 0.002;
@@ -701,7 +701,7 @@ function v25Lights() {
   const base = 1 - dp / 100, gm = !IS_PLAYER; // the GM sees it lighter than the players, as on the 2D board
   // v.0497: less flat ambient and more sky-and-ground (hemisphere) light: tops catch more than wall faces, so shapes keep their
   // form in the dark now that nothing glows on its own; torches do the rest
-  const day = GAME && { stillwaters: 0.5, vibrant: 1.15, cypress: 0.62 }[v25Dir()] || 0; /* v.0615: some daylight gets into these quarters (looks only) */ V25.amb.intensity = 0.05 + base * 0.45 + (gm ? 0.2 : 0) + day * 0.5; V25.hemi.intensity = 0.22 + base * 0.8 + (gm ? 0.55 : 0) + day;
+  const day = GAME && { drains: 1.25, stillwaters: 0.5, vibrant: 1.15, cypress: 0.62 }[v25Dir()] || 0; /* v.0615: some daylight gets into these quarters (looks only) */ V25.amb.intensity = 0.05 + base * 0.45 + (gm ? 0.2 : 0) + day * 0.5; V25.hemi.intensity = 0.22 + base * 0.8 + (gm ? 0.55 : 0) + day;
   if (key === V25.lightKey) return; V25.lightKey = key;
   V25.lights.forEach(o => { V25.scene.remove(o.l); if (o.l.shadow && o.l.shadow.map) o.l.shadow.map.dispose(); }); V25.lights = [];
   // shadows cost the most, so the brightest few throw them

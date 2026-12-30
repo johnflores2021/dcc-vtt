@@ -16,7 +16,11 @@ const GAME_RUN = [
   { k: 'dungeon', name: 'Vibrant Walls', sub: 'The Bogbricks', goal: 'Find the last saferoom', mini: 'Count Coati', groups: 'late', exit: ['Saferoom door', 'Go in'], gen: { theme: 'vibrant', w: 48, h: 38, rooms: 7, roomMin: 8, roomMax: 11, hallLen: 3, water: 0, boxes: 2, traps: 2, torches: 0 } },
   /* v.0596 (GM: "can we do a safe room before the boss room but healing in a safe room should be limited to once per floor") */
   { k: 'safe', name: 'The Last Drop', sub: 'Saferoom', goal: 'Get ready. The Boss is next', exit: ['Stage door', 'Face the Boss'], lead: 'Hide-Hitter Crib Daddy', gen: { w: 13, h: 10, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: true, themes: ['tavern'] } },
-  { k: 'boss', name: 'Cypress Halls', sub: 'Neighborhood Boss', goal: 'Beat the Boss', exit: ['Stairs down', 'Take the stairs'], gen: { theme: 'cypress', w: 26, h: 21, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: 'south', torches: 12 } } ];
+  { k: 'boss', name: 'Cypress Halls', sub: 'Neighborhood Boss', goal: 'Beat the Boss', exit: ['Stairs down', 'Take the stairs'], gen: { theme: 'cypress', w: 26, h: 21, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: 'south', torches: 12 } },
+  /* v.0626 (GM): where a run starts. These two stand after the rest so the others keep their numbers (saved runs know them); `next` is where the way out leads. steps: what's in each room of the sewer, for every crawler. nest: what's behind its doors (1621), never needed to go on (GM) */
+  { k: 'dungeon', name: 'The Sewers', sub: 'Under the Bogbricks', goal: 'Find the way up', steps: [null, ['Pack Rat'], ['Pack Rat', 'Pack Rat'], ['Gobblin’ Gators'], ['Gobblin’ Gators', 'Pack Rat']], nest: 'Gator Nest', exit: ['Guild door', 'Go in'], next: 8, gen: { theme: 'drains', sewer: true, water: 0, boxes: 0, traps: 0, torches: 0 } },
+  { k: 'safe', name: 'Tutorial Guild', sub: 'Saferoom', goal: 'Ask anything, then head up', people: 'guild', exit: ['Street door', 'Climb out'], next: 0, gen: { w: 13, h: 10, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: true, themes: ['guild'] } } ];
+const GAME_START = 7, GAME_GUILD = 8, gNextArea = (g = state.game) => { const n = GAME_RUN[num(g.area)].next; return n == null ? num(g.area) + 1 : n; };
 /* v.0599 (GM picked "one test room, so you can try it on your laptop before it spreads"): a street in the Gaslamp District on its own (gameAct('gaslamp') in the console; its button on the title went in v.0601, when the district became the first area). Nothing about it counts: no Favorites, and the saved run is left as it was. Its exit leads to another one. */
 const GAME_TEST = { k: 'dungeon', name: 'Gaslamp District', sub: 'Test street', goal: 'Look around. The exit makes a new street', exit: ['Alley door', 'Try another street'], gen: { theme: 'gaslamp', w: 44, h: 32, rooms: 3, roomMin: 8, roomMax: 12, hallLen: 3, water: 0, boxes: 1, traps: 0 } };
 const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and where in the room (share of its width and height)
@@ -35,7 +39,7 @@ const gameMeta = () => { let m = null; try { m = JSON.parse(localStorage.getItem
   if (num(m.v) < 5) { for (const k in m.cls || {}) { const c = m.cls[k]; c.fav = num(c.fav) + gSpentAt(gOldPoints(c.tree)); c.tree = {}; } m.v = 5; try { localStorage.setItem('meta', JSON.stringify(m)); } catch (e) {} } // v.0604: the tree was laid out again, so it's all paid back once more
   for (const [v, R] of GAME_RETIRED) if (num(m.v) < v) { for (const k in m.cls || {}) gRetire(m.cls[k], R); m.v = v; try { localStorage.setItem('meta', JSON.stringify(m)); } catch (e) {} } // v.0624: bridges took the place of some links
   m = { pool: 0, runs: 0, best: 0, cls: {}, ...m }; for (const k in GAME_CLASSES) m.cls[k] = { fav: 0, runs: 0, best: 0, boss: 0, ...(m.cls[k] || {}), tree: { ...((m.cls[k] || {}).tree || {}) } }; return m; };
-const GAME_DEEP = [0, 1, 2, 2, 2, 2, 3], gameDeep = g => num(g.lap) * 3 + GAME_DEEP[num(g.area)], /* how good loot is, and the record: the later saferooms and the third quarter don't count as deeper, so a longer floor gives no better grades (v.0613) */
+const GAME_DEEP = [0, 1, 2, 2, 2, 2, 3, 0, 0], gameDeep = g => num(g.lap) * 3 + GAME_DEEP[num(g.area)], /* how good loot is, and the record: the later saferooms and the third quarter don't count as deeper, so a longer floor gives no better grades (v.0613) */
   gRests = g => 1 + Math.max(0, ...gameCrew().map(t => t.g ? gStatsOf(t).z('bed') : 0)) - ((g.rests || {}).lap === num(g.lap) ? num(g.rests.n) : 0), /* rests left on this floor */ gameFavs = g => gFavs(num(g.hype, num(g.views)));
 function gameNode(cls, k) { // buy one level of a node; the class's own Favorites go first, then the shared pool. Returns false if it can't be
   const m = gameMeta(), c = Object.hasOwn(GAME_CLASSES, cls) && m.cls[cls]; if (!c || !Object.hasOwn(GAME_NODES, k) || gFull(c.tree, k) || !gOpen(c.tree, k, cls) || gUnfit(cls, k, c.tree)) return false; const p = gNodePrice(c.tree, k); if (c.fav + m.pool < p) return false; const own = Math.min(c.fav, p); c.fav -= own; m.pool -= p - own; c.tree[k] = gLv(c.tree, k) + 1; gameSave(m); return true; }
@@ -65,8 +69,8 @@ const gameTorch = t => { if (!t.dead && !(t.buffs || []).some(b => b.light)) (t.
 /* v.0578 (GM: "is there maybe some room to add more than 1 mob per encounter now"): each room gets one group from GAME_GROUPS for every crawler. Before the first saferoom only the easy ones (GM, v.0575). */
 function gamePeople(L, g, crew, A = {}) {
   const S = crew[0], K = (x, y) => L.cell[y * L.cols + x] === 1, rooms = (L.rooms || []).filter(r => !(S.x >= r.x - 1 && S.x <= r.x + r.w && S.y >= r.y - 1 && S.y <= r.y + r.h)), first = g.area === 0 && !num(g.lap), pool = first ? GAME_GROUPS.easy : GAME_GROUPS[A.groups] && A.groups !== 'easy' ? GAME_GROUPS[A.groups] : GAME_GROUPS.deep, W = sightWalls(), E = g.things.find(t => t.k === 'exit'); let need = g.quest && !g.quest.done ? g.quest.need - g.quest.have : 0;
-  if (A.mini) { const b = gameLairMake(A, L); if (b && A.must && E) { E.lock = b.id; E.by = A.mini; } } // v.0623
-  for (const r of rooms) { if (r.den) continue; const names = []; for (let n = 0; n < crew.length && names.length < 7; n++) { const T = need > 0 ? pool.filter(q => q.includes(g.quest.mob)) : [], from = T.length ? T : pool, q = from[Math.floor(Math.random() * from.length)]; names.push(...q); need -= q.filter(x => g.quest && x === g.quest.mob).length; }
+  if (A.mini || A.nest) { const b = gameLairMake(A, L); if (b && A.must && E) { E.lock = b.id; E.by = A.mini; } } // v.0623
+  for (const r of rooms) { if (r.den) continue; const names = [], step = A.steps && A.steps[L.rooms.indexOf(r)]; if (A.steps && !step) continue; if (step) crew.forEach(() => names.push(...step)); /* v.0626: the sewer is the same every time */ for (let n = 0; !step && n < crew.length && names.length < 7; n++) { const T = need > 0 ? pool.filter(q => q.includes(g.quest.mob)) : [], from = T.length ? T : pool, q = from[Math.floor(Math.random() * from.length)]; names.push(...q); need -= q.filter(x => g.quest && x === g.quest.mob).length; }
     const cells = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (K(x, y)) cells.push([x, y]); if (!cells.length) continue; const away = cells.filter(([x, y]) => !clearSight(S.x + .5, S.y + .5, x + .5, y + .5, W)), from = away.length > 3 ? away : cells, at = from[Math.floor(Math.random() * from.length)], grp = uid();
     for (const n of names) gameMob(n, at[0], at[1], grp); }
 }
@@ -96,15 +100,15 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
   if (GM.busy) return; GM.busy = true; const g = state.game, A = g.test ? GAME_TEST : GAME_RUN[i];
   mutate(() => { g.status = 'loading'; g.area = i; g.name = A.name; g.sub = A.sub; g.kind = A.k; g.goal = A.goal; g.things = []; g.pot = []; g.fight = null; state.combat.active = false; state.roll = null; state.rollQueue = []; state.decls = []; state.pending = []; state.drops = []; state.shops = [];
     state.tokens = gameCrew(); gameCrew().forEach(t => { t.scene = 'combat'; delete t.sneak; delete t.walking; delete t.g.f; if (t.dead) { t.dead = false; t.hb = 1; } gFit(t); }); });
-  const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: '', mobs: 0, den: !!A.mini, ...A.gen };
+  const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: '', mobs: 0, den: !!(A.mini || A.nest), ...A.gen };
   GM.L = await genApply(o); for (let k = 0; k < 200 && (state.map.gen || {}).seed !== seed; k++) await gameWait(50); await gameWait(60);
   mutate(() => {
     genSetDark(A.k === 'safe' ? 0 : 100); const L = GM.L, c = num(L.cols), r = num(L.rows), crew = gameCrew(); state.objects = state.objects.filter(x => x.name !== 'Stairwell down');
-    for (const ch of state.objects.filter(x => x.name === 'Treasure Chest')) { const p = gameThing('chest', num(ch.x), num(ch.y), { name: 'Treasure Chest', obj: ch.id }); p.x = Math.floor(num(ch.x)); p.y = Math.floor(num(ch.y)); }
+    for (const ch of state.objects.filter(x => x.name === 'Treasure Chest')) { const p = gameThing('chest', num(ch.x), num(ch.y), { name: 'Treasure Chest', obj: ch.id, ...(A.nest ? { deep: 1 } : {}) }); p.x = Math.floor(num(ch.x)); p.y = Math.floor(num(ch.y)); }
     if (A.k === 'dungeon') { const s = L.stairsAt || [c - 3, r - 3]; gameExit(s[0], s[1], { name: A.exit[0], label: A.exit[1] }); gamePeople(L, g, crew, A); }
     if (A.k === 'safe') {
       state.safe = []; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) if (L.cell[y * c + x] === 1) state.safe.push(CK(x, y));
-      for (const p of GAME_PEOPLE) gameThing('npc', c * p.at[0], r * p.at[1], { npc: p.npc, name: p.name, figure: p.figure }); gameExit(c * 0.93, r * 0.5, { name: A.exit[0], label: A.exit[1], ...(A.lead ? { boss2: A.lead } : {}) });
+      for (const p of A.people === 'guild' ? GUILD_PEOPLE : GAME_PEOPLE) gameThing('npc', c * p.at[0], r * p.at[1], { npc: p.npc, name: p.name, figure: p.figure }); gameExit(c * 0.93, r * 0.5, { name: A.exit[0], label: A.exit[1], ...(A.lead ? { boss2: A.lead } : {}) });
       if (A.lead) { const x = g.things.find(t => t.k === 'exit'), k = x.wall === 'n' || x.wall === 's' ? [1, 0] : [0, 1], S = new Set([-1, 0, 1].map(q => (x.x + k[0] * q) + ',' + (x.y + k[1] * q))); state.objects = state.objects.filter(o => o.flat || !objCells(o).some(c => S.has(c.join()))); } // v.0623: nothing in front of the Boss's doors
       crew.forEach((t, n) => { const p = gameSpot(c * 0.12, r * 0.5 + n); t.x = p.x; t.y = p.y; }); gameShop();
     }
@@ -112,7 +116,7 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
       crew.forEach((t, n) => { const p = gameSpot(c * 0.5 + (n % 2 ? -1 : 1) * Math.ceil(n / 2), r - 2); t.x = p.x; t.y = p.y; }); // v.0616: he sits behind his drums at the back of the stage, with a Trash Princess for every crawler and one more (GM: "trash princess guards that help him out"). They're his backup too, so no gold or viewers, and they run when he falls
       const kit = state.objects.find(o => o.name === 'Big Drum Kit'), kx = kit ? kit.x + 1 : c >> 1, ky = kit ? kit.y : 3, b = gameMob('Hide-Hitter Crib Daddy', kx, ky - 1, 'boss'); g.boss = b.id; for (let n = 0; n < 1 + crew.length; n++) { const q = gameMob('Trash Princess', kx + (n % 2 ? -1 : 1) * (4 + (n >> 1)), ky + 1, 'boss'); if (q) q.add = 1; }
     }
-    gameClear(); gasTidy(); state.fog.on = A.k !== 'safe'; state.fog.explored = []; crew.forEach(gameTorch); crew.forEach(gSneak); crew.forEach(t => { t.g.at0 = CK(t.x, t.y); }); if (i > 0) gView(400); g.status = 'play'; g.at = Date.now();
+    gameClear(); gasTidy(); state.fog.on = A.k !== 'safe'; state.fog.explored = []; crew.forEach(gameTorch); crew.forEach(gSneak); crew.forEach(t => { t.g.at0 = CK(t.x, t.y); }); if (i > 0 && i < GAME_START) gView(400); if (i === GAME_START) { g.learn = gameMeta().tut ? 0 : 1; g.step = 0; } if (i === GAME_GUILD) { const m = gameMeta(); if (!m.tut) { m.tut = 1; gameSave(m); } } g.status = 'play'; g.at = Date.now();
   });
   broadcast({ t: 'map', img: mapImage }); g.v = 5; if (!g.test) { GM.cp = JSON.stringify(state); try { localStorage.setItem('checkpoint', GM.cp); } catch (e) {} } saveMap(); GM.busy = false;
 }
@@ -162,7 +166,7 @@ function gameShop() { // four pieces of gear and potions; better the deeper you 
 const gRestockCost = t => { const l = gStatsOf(t).z('restock'); return l ? (l > 1 ? 10 : 20) * 2 ** num(state.game.restocks) : 0; };
 const gameCost = (t, n) => Math.max(1, Math.round(n * (1 - gStatsOf(t).z('haggle') / 100))), gameWorth = i => i.gm ? Math.max(2, Math.round(GAME_TIERS[num(i.tier)].gold / 4)) : 0;
 function gameTick() { // is anybody left?
-  const g = state.game; if (!g || GM.busy || GM.striking || g.status !== 'play') return; const crew = gameCrew(); if (!crew.length || !crew.every(t => t.dead)) { GM.downAt = 0; return; }
+  const g = state.game; if (!g || GM.busy || GM.striking || g.status !== 'play') return; const crew = gameCrew(); if (g.learn && g.area === GAME_START && GM.L && GM.L.last) { const n = Math.max(num(g.step), ...gUp().map(t => GM.L.rooms.findIndex(r => !r.den && t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h))); if (n > num(g.step)) mutate(() => { g.step = n; }); } /* v.0626: how far along the tips are */ if (!crew.length || !crew.every(t => t.dead)) { GM.downAt = 0; return; }
   if (!GM.downAt) { GM.downAt = Date.now(); return; } if (Date.now() - GM.downAt < (GM.fast ? 0 : 1600)) return; GM.downAt = 0; mutate(() => { g.status = 'dead'; g.fight = null; g.favs = g.test ? 0 : gameFavs(g); }); if (g.test) { sendAll(); return; } gamePay(g);
   try { localStorage.removeItem('checkpoint'); } catch (e) {} GM.cp = null; sendAll();
 }
@@ -181,11 +185,12 @@ function gameNew(crew, m) { // a fresh run with these crawlers
     state = normalize({ mode: 'combat' }); state.mode = 'combat'; state.floor = 1; state.tokens = []; state.game = { v: 5, status: 'loading', run: uid(), lap: 0, area: 0, things: [], kills: 0, views: 0, known: {}, news: [], began: Date.now(), quest: null, fight: null, ...(m.test ? { test: 1 } : {}) };
     for (const w of crew) { const t = gameCrawler(w); state.tokens.push(t); for (let n = gStatsOf(t).z('box'); n > 0; n--) gameBox(t, { name: 'Welcome Gift' }); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
   });
-  return gameArea(0);
+  { const M = gameMeta(); return gameArea(m.test || (m.skip && (M.tut || M.runs)) ? 0 : GAME_START); } // v.0626: the sewer first; whoever has been through it can start in the streets, without its gold and boxes
 }
 function gameTalk(t, how) { // what an NPC does for you; what they say is on the player's screen (1610)
   const g = state.game, q = g.quest;
   if (how === 'rest') { if (gRests(g) < 1) return; if (!gUp().some(c => { const S = gStatsOf(c); return c.hb < S.hpMax || num(c.g.mp) < S.manaMax || num(c.g.favor) < 1 + S.z('favor'); })) return gSay('You don’t need a rest yet. Save it.', 'no'); g.rests = { lap: num(g.lap), n: ((g.rests || {}).lap === num(g.lap) ? num(g.rests.n) : 0) + 1 }; for (const c of gUp()) { const S = gStatsOf(c); c.hb = S.hpMax; c.g.mp = S.manaMax; c.g.favor = Math.max(num(c.g.favor), 1 + S.z('favor')); } gSay('⛺ Rested: full Health and Mana, and the AI likes you again.'); }
+  if (how === 'mend' && g.area === GAME_GUILD) { for (const c of gUp()) { const S = gStatsOf(c); c.hb = S.hpMax; c.g.mp = S.manaMax; } gSay('🩹 Patched up: full Health and Mana.'); } // v.0626: once is all it's good for, there are no fights in here; it doesn't use up the floor's rest
   if (how === 'quest' && !q) g.quest = { on: true, name: 'Pest Control', mob: 'Scat Thug', need: 1 + gameCrew().length, have: 0 };
   if (how === 'claim' && q && q.done && !q.paid) { q.paid = true; for (const c of gUp()) { gameBox(c, { name: 'Quest Box', least: 1, deep: 1 }); gameLevel(c, 'quest complete'); } }
 }
@@ -205,15 +210,15 @@ function gameBag(t, m) { // wearing, taking off, opening boxes, buying and selli
 const GAME_OK = ['deckMove', 'deckDoor', 'claim', 'hello', 'deckBug']; // the only table requests the game still answers (doors and walking about are the table's rules)
 handleRequest = (orig => function (m) {
   if (GAME !== 'engine' || !m) return orig.apply(this, arguments); const kind = String(m.kind || '');
-  if (!/^game/.test(kind)) { if (!GAME_OK.includes(kind) || gFight() || GM.striking || GM.lair || (kind === 'deckDoor' && gLairOf(m.door))) return; /* v.0623: a boss's doors only open for a fight */ if (kind === 'deckMove' && m.n) { const t = deckClaimOK(m); if (!t) return; t.g.mn = num(m.n); if (t.x !== m.fx || t.y !== m.fy) return; } /* v.0598: which step this answers; a step that began somewhere else is an old one */ return orig.apply(this, arguments); }
+  if (!/^game/.test(kind)) { if (!GAME_OK.includes(kind) || gFight() || GM.striking || (GM.lair && GM.lair === m.crawlerId) || (kind === 'deckDoor' && gLairOf(m.door))) return; /* v.0623: a boss's doors only open for a fight */ if (kind === 'deckMove' && m.n) { const t = deckClaimOK(m); if (!t) return; t.g.mn = num(m.n); if (t.x !== m.fx || t.y !== m.fy) return; } /* v.0598: which step this answers; a step that began somewhere else is an old one */ return orig.apply(this, arguments); }
   if (kind === 'gameNew') { gameNew((m.crew || []).slice(0, 6), m); return; } if (kind === 'gameLoad') { gameContinue(m); return; } if (kind === 'gameReset') { gameUnspend(m.cls); sendAll(); return; } if (kind === 'gameNode') { gameNode(m.cls, String(m.k)); sendAll(); return; }
-  const g = state.game, t = deckClaimOK(m); if (!g || !t || GM.busy || GM.lair || g.status !== 'play' || t.dead) return; if (kind === 'gameDo') { gDo(t, m); return; } if (kind === 'gameBag') { mutate(() => { gameBag(t, m); }); return; } if (g.fight) return;
+  const g = state.game, t = deckClaimOK(m); if (!g || !t || GM.busy || GM.lair === t.id || g.status !== 'play' || t.dead) return; if (kind === 'gameDo') { gDo(t, m); return; } if (kind === 'gameBag') { mutate(() => { gameBag(t, m); }); return; } if (kind === 'gameUse') { const x = g.things.find(q => q.id === m.id); if (x && x.k === 'lair') { gameLairIn(x, t); return; } } if (g.fight) return;
   if (kind === 'gameUse') {
     const x = g.things.find(q => q.id === m.id); if (!x || distFt(t, { x: x.x, y: x.y, size: 1 }) > 10) return;
-    if (x.k === 'lair') { gameLairIn(x); return; }
-    if (x.k === 'chest' && !x.open) mutate(() => { x.open = true; { const c = state.objects.find(q => q.id === x.obj); if (c) { c.open = 1; c.openAt = Date.now(); } } /* v.0609 (GM: "instead of chests dispearing can they just open") */ gameBox(t, { name: 'Adventurer Box', least: 1, up: gStatsOf(t).z('jackpot') }); g.won = { id: uid(), at: Date.now(), chest: 1, boxes: 1 }; });
+    if (x.k === 'chest' && !x.open) mutate(() => { x.open = true; { const c = state.objects.find(q => q.id === x.obj); if (c) { c.open = 1; c.openAt = Date.now(); } } /* v.0609 (GM: "instead of chests dispearing can they just open") */ gameBox(t, { name: x.deep ? 'Nest Box' : 'Adventurer Box', least: 1, deep: num(x.deep), up: gStatsOf(t).z('jackpot') }); g.won = { id: uid(), at: Date.now(), chest: 1, boxes: 1 }; });
+    if (x.k === 'exit') { const D = g.things.find(q => q.k === 'lair' && !q.open), who = D && gUp().find(c => gInLair(D, c)); if (who) { mutate(() => gSay(`${who.name} is still locked in with ${D.name}.`, 'no')); return; } } // v.0626: nobody gets left behind, or pulled out
     if (x.k === 'exit' && x.lock && state.tokens.some(q => q.id === x.lock && !q.dead)) { mutate(() => gSay(`Locked. ${x.by} has the key.`, 'no')); return; } // v.0613
-    if (x.k === 'exit') { if (g.test) gameArea(0); else if (g.area + 1 < GAME_RUN.length) gameArea(g.area + 1); else { mutate(() => { g.lap = num(g.lap) + 1; }); gameArea(1); } } return;
+    if (x.k === 'exit') { if (g.test) gameArea(0); else if (g.kind !== 'boss') gameArea(gNextArea(g)); else { mutate(() => { g.lap = num(g.lap) + 1; }); gameArea(1); } } return;
   }
   if (kind === 'gameTalk') { if (!g.things.some(q => q.k === 'npc' && distFt(t, { x: q.x, y: q.y, size: 1 }) <= 10)) return; mutate(() => gameTalk(t, m.how)); }
 })(handleRequest);

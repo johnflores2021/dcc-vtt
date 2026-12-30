@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0625</title>
+<title>DCC VTT — Combat Core v.0626</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1302,6 +1302,8 @@ body.gameFight #gameTags{visibility:hidden}
 #gameDoll canvas{display:block;width:100%;height:100%} #game3d .k{font:600 15px monospace;color:#fff} #game3d .why{color:#a99f8e;font-size:13px;word-break:break-word}
 /* v.0623: the boss door's question */
 #gameWin .gwLair{width:min(420px,100%);border-color:#a8321f;box-shadow:0 0 40px #ff3a2640,0 14px 50px #000b} #gameWin .gwLair.big{border-color:#c79a35;box-shadow:0 0 40px #ffc23a40,0 14px 50px #000b} .gwLair img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;object-position:50% 30%;border-radius:8px;margin-bottom:12px} .gwLair h2{margin:0} .gwLair p{margin:8px 0} .gwLair .who{margin:0 0 12px;color:#bdb3a2} .gameTag.lair{border-color:#ff5038;color:#ffd0c4}
+/* v.0626: the tutorial */
+#gameHint{position:fixed;left:50%;top:16px;transform:translateX(-50%);max-width:min(520px,46vw);padding:10px 18px;border-radius:10px;border:1px solid #6b5a3c;background:#14100ee6;color:#f3e6c8;font:600 16px/1.35 Inter,sans-serif;text-align:center;text-wrap:balance;pointer-events:none} #gameHint[hidden]{display:none} .gmAsk{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0} #gamePage .gmAsk button{min-height:38px;padding:6px 14px;font-size:14px} #gamePage .gmAsk button.on{outline:2px solid #ffd98a}
 </style>
 </head>
 <body>
@@ -26572,6 +26574,7 @@ const GEN_THEMES = {
   stillwaters: { label: 'Still Waters', game: true, walls3d: 'stillwaters', texSq: 5, dress: true, tiles: 'stillwaters', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] }, // v.0615: the second (1607)
   vibrant: { label: 'Vibrant Walls', game: true, walls3d: 'vibrant', texSq: 5, dress: true, tiles: 'vibrant', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] }, // v.0617: the third, a jungle (1609)
   cypress: { label: 'Cypress Halls', game: true, walls3d: 'cypress', texSq: 5, dress: true, tiles: 'cypress', filter: 'none', layout: 'arena', liquid: 'water', cover: [] } }; // v.0616: the Boss's jazz hall (1608)
+GEN_THEMES.drains = { label: 'Sewers', game: true, walls3d: 'drains', texSq: 5, dress: true, tiles: 'drains', filter: 'none', layout: 'dungeon', liquid: 'water', cover: [] }; // v.0626: the game's first area (1624)
 const GEN_LAYOUTS = [['auto', 'Biome default'], ['dungeon', 'Dungeon'], ['caves', 'Caves'], ['maze', 'Maze'], ['mixed', 'Dungeon + caves'], ['arena', 'Arena (one big room)'], ['halls', 'Two big rooms']];
 /* ---------- v.0535 (GM request): battle arenas and short hallways ----------
    GM: "make just a battle arena, 1 really large room or 2 large rooms, or shorten the lengths of hallways, have rooms connect
@@ -26680,13 +26683,13 @@ function genDen(L) {
   for (let tries = 0; tries < 2; tries++) {
     const { cols, rows, cell } = L, fl = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && cell[y * cols + x] === 1, rock = (x0, y0, x1, y1) => { if (x0 < 0 || y0 < 0 || x1 >= cols || y1 >= rows) return false; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (cell[y * cols + x]) return false; return true; }, all = [];
     L.rooms.forEach((r, i) => { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) for (const [s, dx, dy] of [['n', 0, -1], ['w', -1, 0], ['e', 1, 0]]) {
-      const ax = dy ? 1 : 0, ay = dx ? 1 : 0; if (![-1, 0, 1, 2].every(k => fl(x + ax * k, y + ay * k)) || ![0, 1].every(k => fl(x + ax * k - dx, y + ay * k - dy)) || fl(x + dx, y + dy)) continue;
+      const ax = dy ? 1 : 0, ay = dx ? 1 : 0; if (L.canal && [0, 1].some(k => [0, 1].some(b => L.canal.has((x + ax * k - dx * b) + ',' + (y + ay * k - dy * b))))) continue; if (![-1, 0, 1, 2].every(k => fl(x + ax * k, y + ay * k)) || ![0, 1].every(k => fl(x + ax * k - dx, y + ay * k - dy)) || fl(x + dx, y + dy)) continue;
       const w = s === 'n' ? W : H, h = s === 'n' ? H : W; // it's deeper than it is wide from the sides
       for (let k = 1; k < (s === 'n' ? w : h) - 2; k++) { const X = s === 'n' ? x - k : s === 'w' ? x - 1 - w : x + 2, Y = s === 'n' ? y - 1 - h : y - k; if (X < 1 || Y < 1 || X + w > cols - 1 || Y + h > rows - 1 || !rock(X - 1 + (s === 'e' ? 0 : 0), Y - 1, X + w, Y + h)) continue;
-        all.push({ s, x, y, X, Y, w, h, v: (i ? 0 : 60) + (s === 'n' ? 0 : 5) + Math.abs(k - ((s === 'n' ? w : h) - 2) / 2) - Math.min(12, Math.hypot(r.cx - S.cx, r.cy - S.cy) / 3) + R() * 6 }); break; } } });
+        all.push({ s, x, y, X, Y, w, h, v: (i ? 0 : 60) + (L.last && i < 2 ? 30 : 0) + (i === L.last ? 12 : 0) /* a sewer's nest isn't next to the start, and rather not by the way out */ + (s === 'n' ? 0 : 5) + Math.abs(k - ((s === 'n' ? w : h) - 2) / 2) - Math.min(12, Math.hypot(r.cx - S.cx, r.cy - S.cy) / 3) + R() * 6 }); break; } } });
     if (all.length) { const p = all.sort((a, b) => a.v - b.v)[0], n = p.s === 'n', d = n ? -1 : p.s === 'w' ? -1 : 1, sq = (k, m) => n ? [p.x + m, p.y - k] : [p.x + d * k, p.y + m], two = k => [sq(k, 0), sq(k, 1)], r = { ...genRoom(p.X, p.Y, p.w, p.h, { shape: 'rect', q: 0, n: 1 }), den: 1 };
       genCarve(r, cell, cols); two(1).forEach(([x, y]) => { cell[y * cols + x] = 1; }); L.rooms.push(r); const e = n ? p.y : p.s === 'w' ? p.x : p.x + 1; L.den = { wall: p.s, door: n ? [p.x, e, p.x + 2, e] : [e, p.y, e, p.y + 2], front: [...two(0), ...two(-1)], way: two(1), in: [...two(2), ...two(3), ...two(4)] }; L.wide = [L.den.door]; return L; }
-    const g = H + 3; L.rows = Math.min(rows + g, 80); const c2 = new Uint8Array(cols * L.rows); c2.set(cell.subarray(0, cols * (L.rows - g)), cols * g); L.cell = c2; L.rooms.forEach(r => { r.y += g; r.cy += g; }); L.doors.forEach(q => { q.y += g; });
+    const g = H + 3; L.rows = Math.min(rows + g, 80); const c2 = new Uint8Array(cols * L.rows); c2.set(cell.subarray(0, cols * (L.rows - g)), cols * g); L.cell = c2; L.rooms.forEach(r => { r.y += g; r.cy += g; }); L.doors.forEach(q => { q.y += g; }); if (L.canal) L.canal = new Map([...L.canal].map(([k, d]) => { const [x, y] = k.split(',').map(Number); return [x + ',' + (y + g), d]; }));
   }
   return L;
 }
@@ -26711,7 +26714,25 @@ function genBig(o, two) { // v.0535: the Arena and Two big rooms layouts
     start = area(...cut(0, s)) || H; rest = split(...cut(from, L - from)); if (o.whole) { start = (o.whole === 'south' ? area(H.x + (H.w >> 1) - 1, H.y + H.h - 2, 3, 2) : area(H.x, H.y + (H.h >> 1) - 1, 2, 3)) || H; rest = [area(H.x, H.y, H.w, H.h)]; } /* v.0609: the game's saferoom is laid out as one room */ }
   return { cols, rows, cell, rooms: [start, ...rest], doors: genDoorsFit(doors, cell, cols, rows), rubble: new Set(), seed: o.seed, big: true, count: halls.length };
 }
+/* v.0626 (GM: a sewer with "water running through the middle of the areas"): the game's tutorial area (o.sewer). Five rooms in a row, the way turning twice, joined by tunnels four squares wide. One channel two squares wide runs through all of it, from a wall of the first room to a wall of the last, with a walkway on both sides and a slab across it in every room.
+   L.canal: its squares, "x,y" -> which way the water runs. L.last: the room with the way out. */
+function genSewer(o) {
+  const R = genRng(o.seed + '|sewer'), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), D = { E: [1, 0], S: [0, 1], N: [0, -1] }; let rooms, P;
+  for (let t = 0; t < 60; t++) { P = [['E', 'S', 'E', 'N'], ['E', 'N', 'E', 'S'], ['S', 'E', 'N', 'E'], ['N', 'E', 'S', 'E']][ri(0, 3)]; rooms = [genRoom(0, 0, ri(9, 11), ri(8, 9), { shape: 'rect', q: 0, n: 1 })];
+    for (const d of P) { const p = rooms[rooms.length - 1], w = ri(9, 11), h = ri(8, 9), g = ri(4, 6); rooms.push(genRoom(d === 'E' ? p.x + p.w + g : p.cx - (w >> 1), d === 'E' ? p.cy - (h >> 1) : d === 'S' ? p.y + p.h + g : p.y - g - h, w, h, { shape: 'rect', q: 0, n: 1 })); }
+    if (rooms.every((a, i) => rooms.every((b, j) => j <= i || a.x + a.w + 2 <= b.x || b.x + b.w + 2 <= a.x || a.y + a.h + 2 <= b.y || b.y + b.h + 2 <= a.y))) break; }
+  const mx = 1 - Math.min(...rooms.map(r => r.x)), my = 1 - Math.min(...rooms.map(r => r.y)); rooms.forEach(r => { r.x += mx; r.cx += mx; r.y += my; r.cy += my; });
+  const cols = Math.max(...rooms.map(r => r.x + r.w)) + 1, rows = Math.max(...rooms.map(r => r.y + r.h)) + 1, cell = new Uint8Array(cols * rows), canal = new Map(), on = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows; rooms.forEach(r => genCarve(r, cell, cols));
+  P.forEach((d, i) => { const [dx, dy] = D[d], b = rooms[i + 1]; let { cx: x, cy: y } = rooms[i]; while (x !== b.cx || y !== b.cy) { for (let k = -1; k <= 2; k++) cell[(dx ? y + k : y) * cols + (dx ? x : x + k)] = 1; x += dx; y += dy; } }); // the tunnels
+  const wet = (x, y, d) => { for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) if (on(x + i, y + j) && cell[(y + j) * cols + x + i] && !canal.has((x + i) + ',' + (y + j))) canal.set((x + i) + ',' + (y + j), d); };
+  { const [dx, dy] = D[P[0]], r = rooms[0]; for (let x = dx ? r.x : r.cx, y = dx ? r.cy : dy > 0 ? r.y : r.y + r.h - 1; x !== r.cx || y !== r.cy; x += dx, y += dy) wet(x, y, P[0]); } // in from the first wall
+  P.forEach((d, i) => { const [dx, dy] = D[d], b = rooms[i + 1]; let { cx: x, cy: y } = rooms[i]; while (x !== b.cx || y !== b.cy) { wet(x, y, d); x += dx; y += dy; } });
+  { const d = P[3], [dx, dy] = D[d], r = rooms[4]; for (let x = r.cx, y = r.cy; x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h; x += dx, y += dy) wet(x, y, d); } // and out through the last
+  rooms.forEach((r, i) => { const d = P[Math.max(0, i - 1)]; for (const k of [0, 1]) canal.delete(d === 'E' ? (r.x + 2) + ',' + (r.cy + k) : (r.cx + k) + ',' + (d === 'S' ? r.y + 2 : r.y + r.h - 3)); }); // a slab across, just past the way in
+  const L = { cols, rows, cell, rooms, doors: [], rubble: new Set(), seed: o.seed, count: rooms.length, canal, last: 4 }; return o.den ? genDen(L) : L;
+}
 function genDungeon(o) {
+  if (o.sewer) return genSewer(o);
   if (num(o.hallLen, GEN_HALL_ANY) < GEN_HALL_ANY) { const L = genPacked(o); if (L) return L; } // v.0535
   const cols = clamp(num(o.w, 32), 8, 80), rows = clamp(num(o.h, 22), 8, 60), R = genRng(`${o.seed}|${cols}x${rows}|${o.rooms}|${o.roomMax}|${o.hallW}|${o.loops}|${o.doors}|${o.features ?? 30}`), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
   const cell = new Uint8Array(cols * rows), at = (x, y) => y * cols + x, inside = (x, y) => x >= 1 && y >= 1 && x < cols - 1 && y < rows - 1;
@@ -26847,7 +26868,7 @@ function genSpecials(L, o) { // the stairwell (the far end) and the saferoom (a 
   const mask = (x, y) => (!fl(x, y - 1) ? 1 : 0) | (!fl(x + 1, y) ? 2 : 0) | (!fl(x, y + 1) ? 4 : 0) | (!fl(x - 1, y) ? 8 : 0);
   const d = (r) => (r.cx - L.rooms[0].cx) ** 2 + (r.cy - L.rooms[0].cy) ** 2, order = L.rooms.map((r, i) => i).slice(1).filter(i => !L.rooms[i].den).sort((a, b) => d(L.rooms[b]) - d(L.rooms[a]));
   const cellsOf = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y)) out.push([x, y]); return out; };
-  if (o.stairs && order.length) { const r = L.rooms[order[0]], c = cellsOf(r).find(([x, y]) => !mask(x, y)) || [r.cx, r.cy]; L.special.set(c.join(','), 'stairs'); L.stairsAt = c; L.stairRoom = order[0]; }
+  if (o.stairs && order.length) { if (L.last) order.unshift(L.last); const r = L.rooms[order[0]], c = cellsOf(r).find(([x, y]) => !mask(x, y) && !(L.canal && L.canal.has(x + ',' + y))) || [r.cx, r.cy]; L.special.set(c.join(','), 'stairs'); L.stairsAt = c; L.stairRoom = order[0]; }
   /* v.0458 (GM ruling): saferooms are an Explore thing; battle maps never get one (the ⛺ checkbox is gone from the generator). */
   if (o.safe && state.mode === 'explore' && order.length > 1) { for (const i of order.slice(1).reverse()) { const c = cellsOf(L.rooms[i]).find(([x, y]) => mask(x, y) === 1); if (c) { L.special.set(c.join(','), 'safe'); L.safeRoom = i; break; } } }
   return L;
@@ -27234,7 +27255,7 @@ function genPopulate(L, o, mobs) {
 function genStartSpots(L, room, n) {
   const fl = (x, y) => L.cell[y * L.cols + x] === 1, cx = room.x + (room.w - 1) / 2, cy = room.y + (room.h - 1) / 2, out = [];
   for (let y = room.y; y < room.y + room.h; y++) for (let x = room.x; x < room.x + room.w; x++)
-    if (fl(x, y) && !(L.special && L.special.has(`${x},${y}`)) && !(state.fog.water || {})[CK(x, y)] && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => fl(x + dx, y + dy)).length >= 3) out.push([x, y]);
+    if (fl(x, y) && !(L.special && L.special.has(`${x},${y}`)) && !(state.fog.water || {})[CK(x, y)] && !(L.canal && L.canal.has(x + ',' + y)) && [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => fl(x + dx, y + dy)).length >= 3) out.push([x, y]);
   out.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
   return out.slice(0, n).length ? out.slice(0, n) : genFreeSpots(L, room, n);
 }
@@ -27260,7 +27281,7 @@ function genFurnish(L, o) { // treasure chests, hidden traps and wall torches, f
   o = genFull(o); const torches = o.torches == null ? clamp(Math.round(L.rooms.length * .75), 2, 14) : num(o.torches); // v.0549
   const R = genRng(L.seed + '|stuff'), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
   const used = new Set(L.special ? [...L.special.keys()] : []), pickIn = r => { for (let k = 0; k < 30; k++) { const x = ri(r.x, r.x + r.w - 1), y = ri(r.y, r.y + r.h - 1), key = x + ',' + y; if (fl(x, y) && !used.has(key)) { used.add(key); return [x, y]; } } return null; };
-  const later = L.rooms.slice(1); if (!later.length) return; if (L.den) [...L.den.front, ...L.den.way, ...L.den.in].forEach(c => used.add(c.join())); // v.0623: nothing in a boss's doorway
+  const later = L.rooms.slice(1); if (!later.length) return; if (L.den) [...L.den.front, ...L.den.way, ...L.den.in].forEach(c => used.add(c.join())); if (L.canal) for (const k of L.canal.keys()) used.add(k); // v.0623: nothing in a boss's doorway; v.0626: nor in the channel
   state.fog.difficult = [...(L.rubble || [])];
   // v.0540 (GM): no treasure piles on the floor any more; treasure comes in chests, and what's in one gets its own rules (GM to set)
   const hall = []; for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (fl(x, y) && !L.rooms.some(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)) hall.push([x, y]);
@@ -27313,7 +27334,7 @@ function genFurnish(L, o) { // treasure chests, hidden traps and wall torches, f
     const pools0 = nPud('pool'), before = Object.keys(Fm).length;
     later.forEach((r, i) => poolRoom(r, i, false));
     if (poolP && nPud('pool') === pools0 && Object.keys(Fm).length === before) for (const i of bySize) { poolRoom(later[i], i, true); if (nPud('pool') > pools0 || Object.keys(Fm).length > before) break; }
-    state.fog.waterFine = Fm; syncWaterSquares(); }
+    if (L.canal) for (const k of L.canal.keys()) paint(...k.split(',').map(Number), 'deep'); /* v.0626 */ state.fog.waterFine = Fm; syncWaterSquares(); }
   genSetDark(o.dark == null ? 100 : o.dark); // v.0430: dungeons are dark by default (GM); the Darkness slider sets it
   /* v.0427 (GM request): torches with art. Wall torches now go on any wall of a room (they were only on top walls), now and
      then in a room's corner, and about one in six is a free-standing brazier or fire bowl in the room. Each light keeps a
@@ -27356,7 +27377,7 @@ function genApply(o) {
     im.onload = () => {
       mapImage = img;
       mutate(() => {
-        Object.assign(state.map, { cell: GEN_PX, offX: 0, offY: 0, cols: L.cols, rows: L.rows, width: im.naturalWidth, height: im.naturalHeight, gen: { ...o, walk: L.walk ? genWalkPack(L) : '', doorArt: GEN_ART.set && GEN_ART.set.doorArt ? { ...GEN_ART.set.doorArt } : null, sig: (img || '').length } });
+        Object.assign(state.map, { cell: GEN_PX, offX: 0, offY: 0, cols: L.cols, rows: L.rows, width: im.naturalWidth, height: im.naturalHeight, gen: { ...o, walk: L.walk ? genWalkPack(L) : '', ...(L.canal ? { flow: [...L.canal].map(([k, d]) => k + ',' + d).join(';') } : {}), doorArt: GEN_ART.set && GEN_ART.set.doorArt ? { ...GEN_ART.set.doorArt } : null, sig: (img || '').length } });
         state.walls = walls; state.lights = []; state.props = []; state.objects = []; state.safe = []; state.drops = []; state.fog.explored = []; state.fog.waterFine = {}; state.fog.water = {};
         state.blood = []; state.bleedq = []; delete state.bloodFade; // v.0455 (GM report): a new map starts clean, no blood from the last fight
         state.doorInfo = {}; // v.0431: each generated door is a kind (pips + DR, 1422); its art matches (1566). Floor 1-ish mix: mostly wood
@@ -28739,8 +28760,8 @@ function v25Rock() {
    Look only: bars and the breach are paint, not openings, and nothing about sight or movement changes. The rock tops keep
    the rock texture. Stone's set serves every map for now (the other biomes are shelved). */
 const V25_WALL_KINDS = [['stone', 78], ['bars', 5], ['breach', 5], ['alcove', 6], ['rings', 6]]; // name, share in %
-const V25_WALL_UP = { cypress: 0.42, vibrant: 0.48 }; // v.0616: which part of its plain panel goes on above the first square: a wall with panelling, or ferns, at its foot mustn't start over halfway up
-const V25_WALL_OWN = { vibrant: [['stone', 48], ['bars', 24], ['rings', 14], ['alcove', 10], ['breach', 4]], cypress: [['stone', 54], ['bars', 16], ['alcove', 14], ['rings', 13], ['breach', 3]], stillwaters: [['stone', 58], ['rings', 26], ['bars', 5], ['breach', 5], ['alcove', 6]] }; // v.0615: far more ivy there ('rings' is its ivy panel)
+const V25_WALL_UP = { drains: 0.42, cypress: 0.42, vibrant: 0.48 }; // v.0616: which part of its plain panel goes on above the first square: a wall with panelling, or ferns, at its foot mustn't start over halfway up
+const V25_WALL_OWN = { drains: [['stone', 60], ['rings', 15], ['bars', 9], ['alcove', 8], ['breach', 8]], vibrant: [['stone', 48], ['bars', 24], ['rings', 14], ['alcove', 10], ['breach', 4]], cypress: [['stone', 54], ['bars', 16], ['alcove', 14], ['rings', 13], ['breach', 3]], stillwaters: [['stone', 58], ['rings', 26], ['bars', 5], ['breach', 5], ['alcove', 6]] }; // v.0615: far more ivy there ('rings' is its ivy panel)
 const V25_WALL_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function v25WallKind(x, z, d) {
   if (V25.torchFaces && V25.torchFaces.has(x + ',' + z + ',' + d)) return 'stone'; // v.0548: a torch needs solid stone behind it, not a hole
@@ -28774,7 +28795,7 @@ function v25WallFaces(cells) {
      iron bars into darkness, broken stone and breach, recessed stone vault, iron rings and reinforced), cut with
      tools/cut_wall3d.py --roof into assets/tiles/stone/roof3d_*.webp. One tile per square, picked from its place (same map =
      same tops everywhere): mostly standard stone, the four special ones scattered. Look only: the bars and the hole are paint. */
-  const ROOF = [['stone', 96], ['bars', 1], ['breach', 1], ['vault', 1], ['rings', 1]], ROOFS = { stillwaters: Object.entries(STILL_ROOF), vibrant: Object.entries(WILD_ROOF) }[v25Dir()] || ROOF; // v.0485 (GM): each special roof tile about 1 in 100
+  const ROOF = [['stone', 96], ['bars', 1], ['breach', 1], ['vault', 1], ['rings', 1]], ROOFS = { stillwaters: Object.entries(STILL_ROOF), vibrant: Object.entries(WILD_ROOF), drains: Object.entries(DRAIN_ROOF) }[v25Dir()] || ROOF; // v.0485 (GM): each special roof tile about 1 in 100
   const roofKind = (x, z) => { let h = Math.imul(x, 668265263) ^ Math.imul(z, 374761393); h = Math.imul(h ^ (h >>> 15), 2246822519); h = ((h ^ (h >>> 13)) >>> 0) % 100;
     for (const [k, n] of ROOFS) { if (h < n) return k; h -= n; } return 'stone'; };
   const tops = {}, y = V25_H + 0.002;
@@ -29173,7 +29194,7 @@ function v25Lights() {
   const base = 1 - dp / 100, gm = !IS_PLAYER; // the GM sees it lighter than the players, as on the 2D board
   // v.0497: less flat ambient and more sky-and-ground (hemisphere) light: tops catch more than wall faces, so shapes keep their
   // form in the dark now that nothing glows on its own; torches do the rest
-  const day = GAME && { stillwaters: 0.5, vibrant: 1.15, cypress: 0.62 }[v25Dir()] || 0; /* v.0615: some daylight gets into these quarters (looks only) */ V25.amb.intensity = 0.05 + base * 0.45 + (gm ? 0.2 : 0) + day * 0.5; V25.hemi.intensity = 0.22 + base * 0.8 + (gm ? 0.55 : 0) + day;
+  const day = GAME && { drains: 1.25, stillwaters: 0.5, vibrant: 1.15, cypress: 0.62 }[v25Dir()] || 0; /* v.0615: some daylight gets into these quarters (looks only) */ V25.amb.intensity = 0.05 + base * 0.45 + (gm ? 0.2 : 0) + day * 0.5; V25.hemi.intensity = 0.22 + base * 0.8 + (gm ? 0.55 : 0) + day;
   if (key === V25.lightKey) return; V25.lightKey = key;
   V25.lights.forEach(o => { V25.scene.remove(o.l); if (o.l.shadow && o.l.shadow.map) o.l.shadow.map.dispose(); }); V25.lights = [];
   // shadows cost the most, so the brightest few throw them
@@ -32028,7 +32049,11 @@ const GAME_RUN = [
   { k: 'dungeon', name: 'Vibrant Walls', sub: 'The Bogbricks', goal: 'Find the last saferoom', mini: 'Count Coati', groups: 'late', exit: ['Saferoom door', 'Go in'], gen: { theme: 'vibrant', w: 48, h: 38, rooms: 7, roomMin: 8, roomMax: 11, hallLen: 3, water: 0, boxes: 2, traps: 2, torches: 0 } },
   /* v.0596 (GM: "can we do a safe room before the boss room but healing in a safe room should be limited to once per floor") */
   { k: 'safe', name: 'The Last Drop', sub: 'Saferoom', goal: 'Get ready. The Boss is next', exit: ['Stage door', 'Face the Boss'], lead: 'Hide-Hitter Crib Daddy', gen: { w: 13, h: 10, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: true, themes: ['tavern'] } },
-  { k: 'boss', name: 'Cypress Halls', sub: 'Neighborhood Boss', goal: 'Beat the Boss', exit: ['Stairs down', 'Take the stairs'], gen: { theme: 'cypress', w: 26, h: 21, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: 'south', torches: 12 } } ];
+  { k: 'boss', name: 'Cypress Halls', sub: 'Neighborhood Boss', goal: 'Beat the Boss', exit: ['Stairs down', 'Take the stairs'], gen: { theme: 'cypress', w: 26, h: 21, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: 'south', torches: 12 } },
+  /* v.0626 (GM): where a run starts. These two stand after the rest so the others keep their numbers (saved runs know them); `next` is where the way out leads. steps: what's in each room of the sewer, for every crawler. nest: what's behind its doors (1621), never needed to go on (GM) */
+  { k: 'dungeon', name: 'The Sewers', sub: 'Under the Bogbricks', goal: 'Find the way up', steps: [null, ['Pack Rat'], ['Pack Rat', 'Pack Rat'], ['Gobblin’ Gators'], ['Gobblin’ Gators', 'Pack Rat']], nest: 'Gator Nest', exit: ['Guild door', 'Go in'], next: 8, gen: { theme: 'drains', sewer: true, water: 0, boxes: 0, traps: 0, torches: 0 } },
+  { k: 'safe', name: 'Tutorial Guild', sub: 'Saferoom', goal: 'Ask anything, then head up', people: 'guild', exit: ['Street door', 'Climb out'], next: 0, gen: { w: 13, h: 10, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: true, themes: ['guild'] } } ];
+const GAME_START = 7, GAME_GUILD = 8, gNextArea = (g = state.game) => { const n = GAME_RUN[num(g.area)].next; return n == null ? num(g.area) + 1 : n; };
 /* v.0599 (GM picked "one test room, so you can try it on your laptop before it spreads"): a street in the Gaslamp District on its own (gameAct('gaslamp') in the console; its button on the title went in v.0601, when the district became the first area). Nothing about it counts: no Favorites, and the saved run is left as it was. Its exit leads to another one. */
 const GAME_TEST = { k: 'dungeon', name: 'Gaslamp District', sub: 'Test street', goal: 'Look around. The exit makes a new street', exit: ['Alley door', 'Try another street'], gen: { theme: 'gaslamp', w: 44, h: 32, rooms: 3, roomMin: 8, roomMax: 12, hallLen: 3, water: 0, boxes: 1, traps: 0 } };
 const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and where in the room (share of its width and height)
@@ -32047,7 +32072,7 @@ const gameMeta = () => { let m = null; try { m = JSON.parse(localStorage.getItem
   if (num(m.v) < 5) { for (const k in m.cls || {}) { const c = m.cls[k]; c.fav = num(c.fav) + gSpentAt(gOldPoints(c.tree)); c.tree = {}; } m.v = 5; try { localStorage.setItem('meta', JSON.stringify(m)); } catch (e) {} } // v.0604: the tree was laid out again, so it's all paid back once more
   for (const [v, R] of GAME_RETIRED) if (num(m.v) < v) { for (const k in m.cls || {}) gRetire(m.cls[k], R); m.v = v; try { localStorage.setItem('meta', JSON.stringify(m)); } catch (e) {} } // v.0624: bridges took the place of some links
   m = { pool: 0, runs: 0, best: 0, cls: {}, ...m }; for (const k in GAME_CLASSES) m.cls[k] = { fav: 0, runs: 0, best: 0, boss: 0, ...(m.cls[k] || {}), tree: { ...((m.cls[k] || {}).tree || {}) } }; return m; };
-const GAME_DEEP = [0, 1, 2, 2, 2, 2, 3], gameDeep = g => num(g.lap) * 3 + GAME_DEEP[num(g.area)], /* how good loot is, and the record: the later saferooms and the third quarter don't count as deeper, so a longer floor gives no better grades (v.0613) */
+const GAME_DEEP = [0, 1, 2, 2, 2, 2, 3, 0, 0], gameDeep = g => num(g.lap) * 3 + GAME_DEEP[num(g.area)], /* how good loot is, and the record: the later saferooms and the third quarter don't count as deeper, so a longer floor gives no better grades (v.0613) */
   gRests = g => 1 + Math.max(0, ...gameCrew().map(t => t.g ? gStatsOf(t).z('bed') : 0)) - ((g.rests || {}).lap === num(g.lap) ? num(g.rests.n) : 0), /* rests left on this floor */ gameFavs = g => gFavs(num(g.hype, num(g.views)));
 function gameNode(cls, k) { // buy one level of a node; the class's own Favorites go first, then the shared pool. Returns false if it can't be
   const m = gameMeta(), c = Object.hasOwn(GAME_CLASSES, cls) && m.cls[cls]; if (!c || !Object.hasOwn(GAME_NODES, k) || gFull(c.tree, k) || !gOpen(c.tree, k, cls) || gUnfit(cls, k, c.tree)) return false; const p = gNodePrice(c.tree, k); if (c.fav + m.pool < p) return false; const own = Math.min(c.fav, p); c.fav -= own; m.pool -= p - own; c.tree[k] = gLv(c.tree, k) + 1; gameSave(m); return true; }
@@ -32077,8 +32102,8 @@ const gameTorch = t => { if (!t.dead && !(t.buffs || []).some(b => b.light)) (t.
 /* v.0578 (GM: "is there maybe some room to add more than 1 mob per encounter now"): each room gets one group from GAME_GROUPS for every crawler. Before the first saferoom only the easy ones (GM, v.0575). */
 function gamePeople(L, g, crew, A = {}) {
   const S = crew[0], K = (x, y) => L.cell[y * L.cols + x] === 1, rooms = (L.rooms || []).filter(r => !(S.x >= r.x - 1 && S.x <= r.x + r.w && S.y >= r.y - 1 && S.y <= r.y + r.h)), first = g.area === 0 && !num(g.lap), pool = first ? GAME_GROUPS.easy : GAME_GROUPS[A.groups] && A.groups !== 'easy' ? GAME_GROUPS[A.groups] : GAME_GROUPS.deep, W = sightWalls(), E = g.things.find(t => t.k === 'exit'); let need = g.quest && !g.quest.done ? g.quest.need - g.quest.have : 0;
-  if (A.mini) { const b = gameLairMake(A, L); if (b && A.must && E) { E.lock = b.id; E.by = A.mini; } } // v.0623
-  for (const r of rooms) { if (r.den) continue; const names = []; for (let n = 0; n < crew.length && names.length < 7; n++) { const T = need > 0 ? pool.filter(q => q.includes(g.quest.mob)) : [], from = T.length ? T : pool, q = from[Math.floor(Math.random() * from.length)]; names.push(...q); need -= q.filter(x => g.quest && x === g.quest.mob).length; }
+  if (A.mini || A.nest) { const b = gameLairMake(A, L); if (b && A.must && E) { E.lock = b.id; E.by = A.mini; } } // v.0623
+  for (const r of rooms) { if (r.den) continue; const names = [], step = A.steps && A.steps[L.rooms.indexOf(r)]; if (A.steps && !step) continue; if (step) crew.forEach(() => names.push(...step)); /* v.0626: the sewer is the same every time */ for (let n = 0; !step && n < crew.length && names.length < 7; n++) { const T = need > 0 ? pool.filter(q => q.includes(g.quest.mob)) : [], from = T.length ? T : pool, q = from[Math.floor(Math.random() * from.length)]; names.push(...q); need -= q.filter(x => g.quest && x === g.quest.mob).length; }
     const cells = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (K(x, y)) cells.push([x, y]); if (!cells.length) continue; const away = cells.filter(([x, y]) => !clearSight(S.x + .5, S.y + .5, x + .5, y + .5, W)), from = away.length > 3 ? away : cells, at = from[Math.floor(Math.random() * from.length)], grp = uid();
     for (const n of names) gameMob(n, at[0], at[1], grp); }
 }
@@ -32108,15 +32133,15 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
   if (GM.busy) return; GM.busy = true; const g = state.game, A = g.test ? GAME_TEST : GAME_RUN[i];
   mutate(() => { g.status = 'loading'; g.area = i; g.name = A.name; g.sub = A.sub; g.kind = A.k; g.goal = A.goal; g.things = []; g.pot = []; g.fight = null; state.combat.active = false; state.roll = null; state.rollQueue = []; state.decls = []; state.pending = []; state.drops = []; state.shops = [];
     state.tokens = gameCrew(); gameCrew().forEach(t => { t.scene = 'combat'; delete t.sneak; delete t.walking; delete t.g.f; if (t.dead) { t.dead = false; t.hb = 1; } gFit(t); }); });
-  const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: '', mobs: 0, den: !!A.mini, ...A.gen };
+  const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: '', mobs: 0, den: !!(A.mini || A.nest), ...A.gen };
   GM.L = await genApply(o); for (let k = 0; k < 200 && (state.map.gen || {}).seed !== seed; k++) await gameWait(50); await gameWait(60);
   mutate(() => {
     genSetDark(A.k === 'safe' ? 0 : 100); const L = GM.L, c = num(L.cols), r = num(L.rows), crew = gameCrew(); state.objects = state.objects.filter(x => x.name !== 'Stairwell down');
-    for (const ch of state.objects.filter(x => x.name === 'Treasure Chest')) { const p = gameThing('chest', num(ch.x), num(ch.y), { name: 'Treasure Chest', obj: ch.id }); p.x = Math.floor(num(ch.x)); p.y = Math.floor(num(ch.y)); }
+    for (const ch of state.objects.filter(x => x.name === 'Treasure Chest')) { const p = gameThing('chest', num(ch.x), num(ch.y), { name: 'Treasure Chest', obj: ch.id, ...(A.nest ? { deep: 1 } : {}) }); p.x = Math.floor(num(ch.x)); p.y = Math.floor(num(ch.y)); }
     if (A.k === 'dungeon') { const s = L.stairsAt || [c - 3, r - 3]; gameExit(s[0], s[1], { name: A.exit[0], label: A.exit[1] }); gamePeople(L, g, crew, A); }
     if (A.k === 'safe') {
       state.safe = []; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) if (L.cell[y * c + x] === 1) state.safe.push(CK(x, y));
-      for (const p of GAME_PEOPLE) gameThing('npc', c * p.at[0], r * p.at[1], { npc: p.npc, name: p.name, figure: p.figure }); gameExit(c * 0.93, r * 0.5, { name: A.exit[0], label: A.exit[1], ...(A.lead ? { boss2: A.lead } : {}) });
+      for (const p of A.people === 'guild' ? GUILD_PEOPLE : GAME_PEOPLE) gameThing('npc', c * p.at[0], r * p.at[1], { npc: p.npc, name: p.name, figure: p.figure }); gameExit(c * 0.93, r * 0.5, { name: A.exit[0], label: A.exit[1], ...(A.lead ? { boss2: A.lead } : {}) });
       if (A.lead) { const x = g.things.find(t => t.k === 'exit'), k = x.wall === 'n' || x.wall === 's' ? [1, 0] : [0, 1], S = new Set([-1, 0, 1].map(q => (x.x + k[0] * q) + ',' + (x.y + k[1] * q))); state.objects = state.objects.filter(o => o.flat || !objCells(o).some(c => S.has(c.join()))); } // v.0623: nothing in front of the Boss's doors
       crew.forEach((t, n) => { const p = gameSpot(c * 0.12, r * 0.5 + n); t.x = p.x; t.y = p.y; }); gameShop();
     }
@@ -32124,7 +32149,7 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
       crew.forEach((t, n) => { const p = gameSpot(c * 0.5 + (n % 2 ? -1 : 1) * Math.ceil(n / 2), r - 2); t.x = p.x; t.y = p.y; }); // v.0616: he sits behind his drums at the back of the stage, with a Trash Princess for every crawler and one more (GM: "trash princess guards that help him out"). They're his backup too, so no gold or viewers, and they run when he falls
       const kit = state.objects.find(o => o.name === 'Big Drum Kit'), kx = kit ? kit.x + 1 : c >> 1, ky = kit ? kit.y : 3, b = gameMob('Hide-Hitter Crib Daddy', kx, ky - 1, 'boss'); g.boss = b.id; for (let n = 0; n < 1 + crew.length; n++) { const q = gameMob('Trash Princess', kx + (n % 2 ? -1 : 1) * (4 + (n >> 1)), ky + 1, 'boss'); if (q) q.add = 1; }
     }
-    gameClear(); gasTidy(); state.fog.on = A.k !== 'safe'; state.fog.explored = []; crew.forEach(gameTorch); crew.forEach(gSneak); crew.forEach(t => { t.g.at0 = CK(t.x, t.y); }); if (i > 0) gView(400); g.status = 'play'; g.at = Date.now();
+    gameClear(); gasTidy(); state.fog.on = A.k !== 'safe'; state.fog.explored = []; crew.forEach(gameTorch); crew.forEach(gSneak); crew.forEach(t => { t.g.at0 = CK(t.x, t.y); }); if (i > 0 && i < GAME_START) gView(400); if (i === GAME_START) { g.learn = gameMeta().tut ? 0 : 1; g.step = 0; } if (i === GAME_GUILD) { const m = gameMeta(); if (!m.tut) { m.tut = 1; gameSave(m); } } g.status = 'play'; g.at = Date.now();
   });
   broadcast({ t: 'map', img: mapImage }); g.v = 5; if (!g.test) { GM.cp = JSON.stringify(state); try { localStorage.setItem('checkpoint', GM.cp); } catch (e) {} } saveMap(); GM.busy = false;
 }
@@ -32174,7 +32199,7 @@ function gameShop() { // four pieces of gear and potions; better the deeper you 
 const gRestockCost = t => { const l = gStatsOf(t).z('restock'); return l ? (l > 1 ? 10 : 20) * 2 ** num(state.game.restocks) : 0; };
 const gameCost = (t, n) => Math.max(1, Math.round(n * (1 - gStatsOf(t).z('haggle') / 100))), gameWorth = i => i.gm ? Math.max(2, Math.round(GAME_TIERS[num(i.tier)].gold / 4)) : 0;
 function gameTick() { // is anybody left?
-  const g = state.game; if (!g || GM.busy || GM.striking || g.status !== 'play') return; const crew = gameCrew(); if (!crew.length || !crew.every(t => t.dead)) { GM.downAt = 0; return; }
+  const g = state.game; if (!g || GM.busy || GM.striking || g.status !== 'play') return; const crew = gameCrew(); if (g.learn && g.area === GAME_START && GM.L && GM.L.last) { const n = Math.max(num(g.step), ...gUp().map(t => GM.L.rooms.findIndex(r => !r.den && t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h))); if (n > num(g.step)) mutate(() => { g.step = n; }); } /* v.0626: how far along the tips are */ if (!crew.length || !crew.every(t => t.dead)) { GM.downAt = 0; return; }
   if (!GM.downAt) { GM.downAt = Date.now(); return; } if (Date.now() - GM.downAt < (GM.fast ? 0 : 1600)) return; GM.downAt = 0; mutate(() => { g.status = 'dead'; g.fight = null; g.favs = g.test ? 0 : gameFavs(g); }); if (g.test) { sendAll(); return; } gamePay(g);
   try { localStorage.removeItem('checkpoint'); } catch (e) {} GM.cp = null; sendAll();
 }
@@ -32193,11 +32218,12 @@ function gameNew(crew, m) { // a fresh run with these crawlers
     state = normalize({ mode: 'combat' }); state.mode = 'combat'; state.floor = 1; state.tokens = []; state.game = { v: 5, status: 'loading', run: uid(), lap: 0, area: 0, things: [], kills: 0, views: 0, known: {}, news: [], began: Date.now(), quest: null, fight: null, ...(m.test ? { test: 1 } : {}) };
     for (const w of crew) { const t = gameCrawler(w); state.tokens.push(t); for (let n = gStatsOf(t).z('box'); n > 0; n--) gameBox(t, { name: 'Welcome Gift' }); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
   });
-  return gameArea(0);
+  { const M = gameMeta(); return gameArea(m.test || (m.skip && (M.tut || M.runs)) ? 0 : GAME_START); } // v.0626: the sewer first; whoever has been through it can start in the streets, without its gold and boxes
 }
 function gameTalk(t, how) { // what an NPC does for you; what they say is on the player's screen (1610)
   const g = state.game, q = g.quest;
   if (how === 'rest') { if (gRests(g) < 1) return; if (!gUp().some(c => { const S = gStatsOf(c); return c.hb < S.hpMax || num(c.g.mp) < S.manaMax || num(c.g.favor) < 1 + S.z('favor'); })) return gSay('You don’t need a rest yet. Save it.', 'no'); g.rests = { lap: num(g.lap), n: ((g.rests || {}).lap === num(g.lap) ? num(g.rests.n) : 0) + 1 }; for (const c of gUp()) { const S = gStatsOf(c); c.hb = S.hpMax; c.g.mp = S.manaMax; c.g.favor = Math.max(num(c.g.favor), 1 + S.z('favor')); } gSay('⛺ Rested: full Health and Mana, and the AI likes you again.'); }
+  if (how === 'mend' && g.area === GAME_GUILD) { for (const c of gUp()) { const S = gStatsOf(c); c.hb = S.hpMax; c.g.mp = S.manaMax; } gSay('🩹 Patched up: full Health and Mana.'); } // v.0626: once is all it's good for, there are no fights in here; it doesn't use up the floor's rest
   if (how === 'quest' && !q) g.quest = { on: true, name: 'Pest Control', mob: 'Scat Thug', need: 1 + gameCrew().length, have: 0 };
   if (how === 'claim' && q && q.done && !q.paid) { q.paid = true; for (const c of gUp()) { gameBox(c, { name: 'Quest Box', least: 1, deep: 1 }); gameLevel(c, 'quest complete'); } }
 }
@@ -32217,15 +32243,15 @@ function gameBag(t, m) { // wearing, taking off, opening boxes, buying and selli
 const GAME_OK = ['deckMove', 'deckDoor', 'claim', 'hello', 'deckBug']; // the only table requests the game still answers (doors and walking about are the table's rules)
 handleRequest = (orig => function (m) {
   if (GAME !== 'engine' || !m) return orig.apply(this, arguments); const kind = String(m.kind || '');
-  if (!/^game/.test(kind)) { if (!GAME_OK.includes(kind) || gFight() || GM.striking || GM.lair || (kind === 'deckDoor' && gLairOf(m.door))) return; /* v.0623: a boss's doors only open for a fight */ if (kind === 'deckMove' && m.n) { const t = deckClaimOK(m); if (!t) return; t.g.mn = num(m.n); if (t.x !== m.fx || t.y !== m.fy) return; } /* v.0598: which step this answers; a step that began somewhere else is an old one */ return orig.apply(this, arguments); }
+  if (!/^game/.test(kind)) { if (!GAME_OK.includes(kind) || gFight() || GM.striking || (GM.lair && GM.lair === m.crawlerId) || (kind === 'deckDoor' && gLairOf(m.door))) return; /* v.0623: a boss's doors only open for a fight */ if (kind === 'deckMove' && m.n) { const t = deckClaimOK(m); if (!t) return; t.g.mn = num(m.n); if (t.x !== m.fx || t.y !== m.fy) return; } /* v.0598: which step this answers; a step that began somewhere else is an old one */ return orig.apply(this, arguments); }
   if (kind === 'gameNew') { gameNew((m.crew || []).slice(0, 6), m); return; } if (kind === 'gameLoad') { gameContinue(m); return; } if (kind === 'gameReset') { gameUnspend(m.cls); sendAll(); return; } if (kind === 'gameNode') { gameNode(m.cls, String(m.k)); sendAll(); return; }
-  const g = state.game, t = deckClaimOK(m); if (!g || !t || GM.busy || GM.lair || g.status !== 'play' || t.dead) return; if (kind === 'gameDo') { gDo(t, m); return; } if (kind === 'gameBag') { mutate(() => { gameBag(t, m); }); return; } if (g.fight) return;
+  const g = state.game, t = deckClaimOK(m); if (!g || !t || GM.busy || GM.lair === t.id || g.status !== 'play' || t.dead) return; if (kind === 'gameDo') { gDo(t, m); return; } if (kind === 'gameBag') { mutate(() => { gameBag(t, m); }); return; } if (kind === 'gameUse') { const x = g.things.find(q => q.id === m.id); if (x && x.k === 'lair') { gameLairIn(x, t); return; } } if (g.fight) return;
   if (kind === 'gameUse') {
     const x = g.things.find(q => q.id === m.id); if (!x || distFt(t, { x: x.x, y: x.y, size: 1 }) > 10) return;
-    if (x.k === 'lair') { gameLairIn(x); return; }
-    if (x.k === 'chest' && !x.open) mutate(() => { x.open = true; { const c = state.objects.find(q => q.id === x.obj); if (c) { c.open = 1; c.openAt = Date.now(); } } /* v.0609 (GM: "instead of chests dispearing can they just open") */ gameBox(t, { name: 'Adventurer Box', least: 1, up: gStatsOf(t).z('jackpot') }); g.won = { id: uid(), at: Date.now(), chest: 1, boxes: 1 }; });
+    if (x.k === 'chest' && !x.open) mutate(() => { x.open = true; { const c = state.objects.find(q => q.id === x.obj); if (c) { c.open = 1; c.openAt = Date.now(); } } /* v.0609 (GM: "instead of chests dispearing can they just open") */ gameBox(t, { name: x.deep ? 'Nest Box' : 'Adventurer Box', least: 1, deep: num(x.deep), up: gStatsOf(t).z('jackpot') }); g.won = { id: uid(), at: Date.now(), chest: 1, boxes: 1 }; });
+    if (x.k === 'exit') { const D = g.things.find(q => q.k === 'lair' && !q.open), who = D && gUp().find(c => gInLair(D, c)); if (who) { mutate(() => gSay(`${who.name} is still locked in with ${D.name}.`, 'no')); return; } } // v.0626: nobody gets left behind, or pulled out
     if (x.k === 'exit' && x.lock && state.tokens.some(q => q.id === x.lock && !q.dead)) { mutate(() => gSay(`Locked. ${x.by} has the key.`, 'no')); return; } // v.0613
-    if (x.k === 'exit') { if (g.test) gameArea(0); else if (g.area + 1 < GAME_RUN.length) gameArea(g.area + 1); else { mutate(() => { g.lap = num(g.lap) + 1; }); gameArea(1); } } return;
+    if (x.k === 'exit') { if (g.test) gameArea(0); else if (g.kind !== 'boss') gameArea(gNextArea(g)); else { mutate(() => { g.lap = num(g.lap) + 1; }); gameArea(1); } } return;
   }
   if (kind === 'gameTalk') { if (!g.things.some(q => q.k === 'npc' && distFt(t, { x: q.x, y: q.y, size: 1 }) <= 10)) return; mutate(() => gameTalk(t, m.how)); }
 })(handleRequest);
@@ -32795,8 +32821,9 @@ scenario('Dungeon Diver', 'The Boss’s moves', 'v.0616 (GM): Crib Daddy has all
   const S = gStats(gHero('fighter')), x = { dodge: 0 }, a = gOdds(S, 'strike', x), w = gOdds(S, 'strike', { ...x, woozy: true }), f = gOdds(S, 'strike', { ...x, tired: true }); T.check('Woozy: 15% less to hit', a.hit - w.hit === 15, `${a.hit}% → ${w.hit}%`); T.check('Fatigued: a quarter less damage', f.hi === Math.round(a.hi * .75) || Math.abs(f.hi - a.hi * .75) < 1, `${a.hi} → ${f.hi}`);
 });
 scenario('Dungeon Diver', 'Mini bosses', 'v.0623: each in his own room, no guards. v.0613 (GM): one in each quarter before the Boss, who waits at the end of the floor. They drop a loot box and nothing more. Each has one move of its own.', async T => {
-  const M = GAME_MOBS, L = Object.keys(M).filter(k => M[k].mini), A = GAME_RUN, at = n => A.findIndex(a => a.mini === n); T.check('three quarters, a saferoom after each, then the Boss', A.map(a => a.k).join() === 'dungeon,safe,dungeon,safe,dungeon,safe,boss'); T.check('a mini boss in every quarter: ' + L.join(', '), L.length === 3 && L.map(at).join() === '0,2,4');
+  const M = GAME_MOBS, L = Object.keys(M).filter(k => M[k].mini), A = GAME_RUN, at = n => A.findIndex(a => a.mini === n); T.check('three quarters, a saferoom after each, then the Boss', A.slice(0, 7).map(a => a.k).join() === 'dungeon,safe,dungeon,safe,dungeon,safe,boss'); T.check('a mini boss in every quarter: ' + L.join(', '), L.length === 3 && L.map(at).join() === '0,2,4');
   T.check('tougher than anything ordinary, far from the Boss', L.every(k => M[k].hp < M['Hide-Hitter Crib Daddy'].hp / 3 + 1) && L.slice(1).every(k => M[k].hp > M['Riff Roughers'].hp));
+  T.check('v.0626: a run starts in the sewer, then the guild, then the streets', A[GAME_START].nest === 'Gator Nest' && !A[GAME_START].must && gNextArea({ area: GAME_START }) === GAME_GUILD && gNextArea({ area: GAME_GUILD }) === 0 && gNextArea({ area: 0 }) === 1);
   T.check('v.0623: only the second one has to be beaten', A.filter(q => q.must).map(q => q.mini).join() === 'Old Snapper' && !A.some(q => q.side)); T.check('every boss has a picture for his doors', [...L, 'Hide-Hitter Crib Daddy'].every(k => GAME_BOSS_ART[k]));
   { let bad = 0, top = 0; for (let k = 0; k < 40; k++) { const o = { ...genUI, theme: 'stone', layout: 'dungeon', w: 48, h: 36, rooms: 6, roomMin: 8, roomMax: 11, hallLen: 3, seed: 'den' + k, stairs: true, den: true }, D = genLayout(o), r = D.rooms[D.rooms.length - 1], c = (x, y) => D.cell[y * D.cols + x] === 1; let ways = 0; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) for (const [i, j] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) { const a = x + i, b = y + j; if (c(a, b) && !(a >= r.x && a < r.x + r.w && b >= r.y && b < r.y + r.h)) ways++; } if (!r.den || ways !== 2 || !D.den || D.stairRoom === D.rooms.length - 1) bad++; if (D.den && D.den.wall === 'n') top++; } T.check(`40 maps: a boss room on every one, with one doorway two squares wide (${top} of them in a top wall)`, !bad, bad); }
   T.check('each has one move of its own, and says so', L.every(k => ['shout', 'roll', 'ripo'].filter(q => M[k][q]).length === 1 && M[k].say)); T.check('like the Boss, two crawlers face more Health', gMobDef('Old Snapper', 0, 2).hp === Math.round(170 * 1.6)); T.check('a longer floor gives no better loot grades', Math.max(...GAME_DEEP) === 3 && GAME_DEEP.length === A.length);
@@ -33381,9 +33408,9 @@ function gameGoUse(t) { // walk up to something, then use it
   for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = findPath(me, { x: me.x, y: me.y }, { x: t.x + i, y: t.y + j }); if (p && p.path && (!best || p.path.length < best.length)) best = p.path; }
   if (!best) return gameNote('No way there from here.'); GP.path = best.slice(1); GP.use = t.id; if (GP.path.length) gameMark(GP.path[GP.path.length - 1]);
 }
-function gameUse(t) { GP.path = []; GP.use = ''; if (t.k === 'npc') { GP.talk = { id: t.id, npc: t.npc, name: t.name }; gameUI(); } else if (t.k === 'lair' || t.boss2) { if (t.shut || t.open) return; GP.lair = t.id; GP.win = 'lair'; gameUI(); } else dkSend('gameUse', { id: t.id }); }
+function gameUse(t) { GP.path = []; GP.use = ''; if (t.k === 'npc') { GP.talk = { id: t.id, npc: t.npc, name: t.name }; GP.ask = ''; gameUI(); } else if (t.k === 'lair' || t.boss2) { if (t.open || gInLair(t, dkMe())) return; GP.lair = t.id; GP.win = 'lair'; gameUI(); } else dkSend('gameUse', { id: t.id }); }
 function gameNext() { // what E does right now: the nearest thing in reach, else a closed door
-  if (!gameFree()) return null; const me = dkMe(), t = (state.game.things || []).filter(q => !q.open && !q.shut && gameNear(q)).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
+  if (!gameFree()) { const x = gameMyTurn() && !GP.win && (state.game.things || []).find(q => q.k === 'lair' && !q.open && gameNear(q) && !gInLair(q, dkMe())), f = x && dkMe().g.f; return x && (f.spare || f.atk) ? { label: 'Boss door', go: () => gameUse(x) } : null; } /* v.0626: joining a fight that's on in there */ const me = dkMe(), t = (state.game.things || []).filter(q => !q.open && !(q.k === 'lair' && gInLair(q, me)) && gameNear(q)).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
   if (t) return { label: t.k === 'npc' ? 'Talk to ' + t.name : t.k === 'chest' ? 'Open the chest' : t.k === 'lair' ? 'Boss door' : t.label || 'Go on', go: () => gameUse(t) };
   let w = null, d = 1.3; for (const q of state.walls || []) if (q[4] === 'door' && !gLairOf(q)) { const k = Math.hypot((num(q[0]) + num(q[2])) / 2 - me.x - .5, (num(q[1]) + num(q[3])) / 2 - me.y - .5); if (k < d) { d = k; w = q; } }
   return w ? { label: 'Open the door', go: () => dkSend('deckDoor', { door: w.slice(0, 4), how: 'open' }) } : null;
@@ -33451,7 +33478,7 @@ function gameThings(now) { // people and exits on the 3D board, and the name ove
     if (!o.g && t.k === 'npc' && V25.bodySpec) { const n = dollName(t.figure); if (n && dollLoad(n)) { const b = v25BodyMake(n, 1), g = new T.Group(); g.add(b.m); g.add(v25Blob(0.9, 0.9, 0.006)); g.position.set(t.x + .5, 0, t.y + .5); V25.scene.add(g); Object.assign(o, { g, body: b, sp: b.m, face: Math.PI / 2 }); b.m.position.y = 0; V25.dirty = true; } }
     if (o.body) { const d = Math.hypot(me.x - t.x, me.y - t.y); if (d < 5) o.face = Math.atan2(me.y - t.y, me.x - t.x); v25TokLight(o, o.g.position); v25BodyPose(o, o.g.position, 0.016); V25.dirty = true; }
     if (o.glow) { o.glow.material.opacity = 0.7 + 0.2 * Math.sin(now / 500); if (o.pool) { o.pool.material.opacity = o.glow.material.opacity; if (t.k === 'lair') o.g.visible = !t.open; } }
-    const h = t.k === 'npc' ? 1.75 : t.k === 'chest' ? 0.95 : 1.75, at = gameAt(t); v.set(at.x, h, at.z).project(V25.cam); const on = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && !t.open && !t.shut && Math.hypot(me.x - t.x, me.y - t.y) < 13;
+    const h = t.k === 'npc' ? 1.75 : t.k === 'chest' ? 0.95 : 1.75, at = gameAt(t); v.set(at.x, h, at.z).project(V25.cam); const on = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && !t.open && !(t.k === 'lair' && gInLair(t, me)) && Math.hypot(me.x - t.x, me.y - t.y) < 13;
     o.tag.style.display = on ? '' : 'none'; if (on) o.tag.style.transform = `translate(-50%,-100%) translate(${Math.round(box.left + (v.x + 1) / 2 * box.width)}px,${Math.round(box.top + (1 - v.y) / 2 * box.height)}px)`;
   }
 }
@@ -33480,7 +33507,7 @@ function gameMakeHTML() {
       <ul><li><b>${C.passive[0]}</b> ${esc(C.passive[1])}</li>${abs.map(a => `<li><b>${GAME_AB[a].icon} ${GAME_AB[a].name}</b> ${esc(GAME_AB[a].say)}</li>`).join('')}</ul>
       <p>Carries: ${t.inventory.map(i => esc(i.name) + (num(i.qty, 1) > 1 ? ' ×' + i.qty : '')).join(' · ')}</p><p>Skills: ${Object.keys(t.g.sk).filter(k => { const a = Object.keys(GAME_AB).filter(q => GAME_AB[q].skill === k); return !a.length || a.some(q => S.abs.includes(q)); }).map(esc).join(' · ')}</p></div></div>`}
     <label for="gameName">Name</label><input id="gameName" maxlength="24" placeholder="Leave empty for a random one" value="${esc(M.name)}">
-    <div class="gmGo"><button data-game="title">Back</button><button data-game="tree" data-v="${M.cls}">🌳 ${C.name} upgrades${gPoints(m.cls[M.cls].tree) ? ` (${gPoints(m.cls[M.cls].tree)})` : ''}</button><button class="big pri" data-game="start">Enter the dungeon</button></div></div></div>`;
+    <div class="gmGo"><button data-game="title">Back</button><button data-game="tree" data-v="${M.cls}">🌳 ${C.name} upgrades${gPoints(m.cls[M.cls].tree) ? ` (${gPoints(m.cls[M.cls].tree)})` : ''}</button>${m.tut || m.runs ? `<button data-game="start" data-v="skip" title="Start in the streets, without the sewer’s gold and boxes">Skip the sewer</button>` : ''}<button class="big pri" data-game="start">Enter the dungeon</button></div></div></div>`;
 }
 function gameUI() { // everything flat on top of the board; only what changed is touched (patchHTML)
   if (GAME !== 'play') return; const g = state.game, page = $('#gamePage'), live = gameLive(), m = GP.view === 'title' ? gameMeta() : null; let h = '', saved = false; try { saved = !!localStorage.getItem('checkpoint'); } catch (e) {}
@@ -33489,7 +33516,7 @@ function gameUI() { // everything flat on top of the board; only what changed is
   else if (GP.view === 'make') h = gameMakeHTML(); else if (GP.view === 'tree') h = gameTreeHTML();
   else if (GP.view === 'wait' || (g && g.status === 'loading') || gameCovered()) h = gameLoadHTML(g); // v.0618: until it's all drawn (1616)
   else if (g && g.status === 'dead') h = `<div class="gmTitle"><h1 class="dead">You died</h1><p>${num(g.kills)} Mob${num(g.kills) === 1 ? '' : 's'} went first. You made it to ${esc(g.name)}. This run is over, but people were watching.</p><p class="gmFame">👁️ ${num(g.views).toLocaleString()} watched you go</p><p class="gmFame">${g.test ? '🧪 Only a test street: nothing won, nothing lost' : `⭐ +${num(g.favs).toLocaleString()} Favorites`}</p><button class="big pri" data-game="tree" data-v="${esc(((dkMe() || {}).g || {}).cls || '')}">Spend them</button><button data-game="title">Title</button></div>`;
-  else if (GP.talk && GAME_TALK[GP.talk.npc]) { const T = GAME_TALK[GP.talk.npc](g); h = `<div class="gmTalk"><h2>${esc(GP.talk.name)}</h2><p>${esc(T.say)}</p>${T.tips ? `<ul>${T.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<div class="gmGo">${T.opts.filter(Boolean).map(([k, l]) => `<button class="big pri" data-game="talk" data-v="${k}">${l}</button>`).join('')}<button data-game="bye">Goodbye</button></div></div>`; }
+  else if (GP.talk && GAME_TALK[GP.talk.npc]) { const T = GAME_TALK[GP.talk.npc](g); h = `<div class="gmTalk"><h2>${esc(GP.talk.name)}</h2><p>${esc(T.say)}</p>${T.ask ? `<div class="gmAsk" role="group" aria-label="What to ask about">${T.ask.map(([k, l]) => `<button data-game="ask" data-v="${k}" class="${GP.ask === k ? 'on' : ''}" aria-pressed="${GP.ask === k}">${l}</button>`).join('')}</div>` : ''}${T.tips ? `<ul>${T.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<div class="gmGo">${T.opts.filter(Boolean).map(([k, l]) => `<button class="big pri" data-game="talk" data-v="${k}">${l}</button>`).join('')}<button data-game="bye">Goodbye</button></div></div>`; }
   if (GP.pageH !== h && (h || !GP.lift)) { /* v.0618: the card stays while it fades */ GP.pageH = h; patchHTML(page, h); page.className = !h ? '' : GP.talk && live && g.status === 'play' ? 'talk' : GP.view === 'tree' ? 'full tree' : 'full'; if (GP.view === 'make') gameDoll(); }
   const q = g && g.quest, boss = g && g.boss && tok(g.boss), top = !live || (h && !GP.talk) ? '' : `<b>${esc(g.name)}</b><span>${esc(g.goal)}</span>${q && !q.paid ? `<span class="q">📜 ${esc(q.name)}: ${q.done ? 'done, go and collect' : `${q.have} / ${q.need} ${esc(q.mob)}s`}</span>` : ''}${gFight() ? `<em>${gameMyTurn() ? 'Your turn' : 'The Mobs’ turn'}</em>` : ''}${live && propUnder(dkMe()) ? '<span class="q">⬆️ High ground</span>' : ''}`;
   if (GP.topH !== top) { GP.topH = top; patchHTML($('#gameTop'), top); $('#gameTop').hidden = !top; }
@@ -33500,14 +33527,14 @@ function gameUI() { // everything flat on top of the board; only what changed is
 function gameAct(k, v) {
   const M = GP.make, req = (kind, x) => sendToGM({ t: 'req', kind, crawlerId: deckClaim(), dev: DEV, ...x });
   if (gameHudAct(k, v, req)) { gameUI(); return; } if (k === 'title') { GP.view = 'title'; } else if (k === 'make') { GP.view = 'make'; GP.make = GP.make || gameMakeNew(); GP.tab = 'class'; } else if (k === 'tab') GP.tab = v === 'look' ? 'look' : 'class';
-  else if (k === 'start') { GP.view = 'wait'; req('gameNew', { crew: [{ name: M.name, cls: M.cls, figure: M.figure, weapon: M.weapon }] }); }
+  else if (k === 'start') { GP.view = 'wait'; req('gameNew', { skip: v === 'skip' ? 1 : 0, crew: [{ name: M.name, cls: M.cls, figure: M.figure, weapon: M.weapon }] }); }
   else if (k === 'gaslamp') { const w = GP.make || gameMakeNew(); GP.view = 'wait'; req('gameNew', { test: 1, crew: [{ name: w.name, cls: w.cls, figure: w.figure }] }); } // v.0599
   else if (k === 'continue') { GP.view = 'wait'; req('gameLoad'); }
   else if (k === 'cls') { M.cls = Object.hasOwn(GAME_CLASSES, v) ? v : 'fighter'; M.weapon = ''; } else if (k === 'weapon') { const L = gWeapons(M.cls, gameMeta().cls[M.cls].tree); M.weapon = L[(Math.max(0, L.indexOf(M.weapon)) + num(v) + L.length) % L.length]; } else if (k === 'sex') M.figure = { ...M.figure, sex: v, beard: v === 'female' ? 0 : M.figure.beard, head: Math.min(num(M.figure.head), v === 'female' ? 4 : 5) };
   else if (k === 'fig') { const [q, d] = v.split('|'), n = q === 'head' && M.figure.sex === 'female' ? 5 : DOLL_KEYS.find(x => x[0] === q)[1]; M.figure = { ...M.figure, [q]: (num(M.figure[q]) + num(d) + n) % n }; }
   else if (k === 'dice') { const r = n => Math.floor(Math.random() * n), sex = M.figure.sex, m = sex === 'male'; M.figure = { sex, head: r(m ? 6 : 5), skin: r(DOLL_TONES.length), hair: m ? r(5) : 1 + r(4), beard: m && r(2) ? 1 + r(6) : 0, hc: r(10) ? r(8) : 8 + r(4), top: 1 + r(5), tc: r(DOLL_DYE.length), bottom: 1 + r(4), bc: r(DOLL_DYE.length), shoes: 1 + r(DOLL_SHOES.length - 1) }; }
   else if (k === 'next') { const n = gameNext(); if (n) n.go(); } else if (k === 'thing') { const t = state.game && (state.game.things || []).find(q => q.id === v); if (t && gameFree()) gameGoUse(t); }
-  else if (k === 'bye') GP.talk = null; else if (k === 'talk') { if (v === 'shop') { GP.talk = null; GP.win = 'shop'; } else dkSend('gameTalk', { how: v }); }
+  else if (k === 'ask') GP.ask = GP.ask === v ? '' : v; else if (k === 'bye') GP.talk = null; else if (k === 'talk') { if (v === 'shop') { GP.talk = null; GP.win = 'shop'; } else dkSend('gameTalk', { how: v }); }
   gameUI(); if (GP.view === 'make') gameDoll();
 }
 const gameDollEnd = D => { D.r.setAnimationLoop(null); D.r.dispose(); D.r.forceContextLoss(); D.r.domElement.remove(); if (GP.doll === D) GP.doll = null; }; // v.0612: hands its 3D back; every visit to this screen used to leave one open
@@ -33663,7 +33690,7 @@ if (GAME === 'play') {
   v25AtkBtns = function () { const L = gameLive() ? gameTargets() : []; return new Map(L.map(id => [id, { title: '' }])); }; // who the picked attack can hit: the 3D board rings them in red
   aimFire = function (id) { gameStrike(id); };
   dkPick = function (id) { const m = tok(id); if (m && m.kind === 'mob') gameStrike(id); };
-  v25DoorEl = function () { return null; }; v25DoorClick = function (w) { if (!gameFree() || !w || w[4] !== 'door') return false; { const x = gLairOf(w); if (x) { if (x.shut) gameNote(`Locked until ${x.name} falls.`); else gameGoUse(x); return true; } } const me = dkMe(), mx = (num(w[0]) + num(w[2])) / 2 - .5, my = (num(w[1]) + num(w[3])) / 2 - .5; GP.door = w.slice(0, 4); GP.use = ''; if (Math.hypot(mx - me.x, my - me.y) < 1.3) { GP.path = []; dkSend('deckDoor', { door: GP.door, how: 'open' }); GP.door = null; return true; }
+  v25DoorEl = function () { return null; }; v25DoorClick = function (w) { if (!gameFree() || !w || w[4] !== 'door') return false; { const x = gLairOf(w); if (x) { if (gInLair(x, dkMe())) gameNote('Shut until everything in here is dead.'); else gameGoUse(x); return true; } } const me = dkMe(), mx = (num(w[0]) + num(w[2])) / 2 - .5, my = (num(w[1]) + num(w[3])) / 2 - .5; GP.door = w.slice(0, 4); GP.use = ''; if (Math.hypot(mx - me.x, my - me.y) < 1.3) { GP.path = []; dkSend('deckDoor', { door: GP.door, how: 'open' }); GP.door = null; return true; }
     let best = null; for (let y = Math.floor(my - .6); y <= Math.ceil(my + .6); y++) for (let x = Math.floor(mx - .6); x <= Math.ceil(mx + .6); x++) { const p = findPath(me, { x: me.x, y: me.y }, { x, y }); if (p && p.path && Math.hypot(mx - x, my - y) < 1.3 && (!best || p.cost < best.cost)) best = p; } if (!best) { GP.door = null; gameNote('No way there from here.'); } else GP.path = best.path.slice(1); return true; };
   v25MoveArea = function () { // the squares you can walk to this turn: just their outlines
     const me = dkMe(), F = gFight(), f = me && me.g && me.g.f, acts = f ? num(f.spare) + num(f.atk) : 0, on = gameMyTurn() && !((f.chan > 0 || f.stuckN) && GP.moving !== 'blink') && (GP.moving === 'blink' || f.step >= 5 || acts > 0), cols = num(state.map.cols), rows = num(state.map.rows), key = on ? [F.id, F.n, me.x, me.y, f.step, acts, GP.moving, gFoes().map(m => m.x + ',' + m.y).join()].join('|') : ''; if (key === GP.moveK) return; GP.moveK = key; V25.dirty = true; GP.reach = null; if (!on) { if (V25P.moveMesh) V25P.moveMesh.visible = false; return; }
@@ -33992,34 +34019,39 @@ async function gPetHit(m, p, a, k, X) { // a Mob goes for a minion: 1 blow in 10
   mutate(() => { X.blind = 0; X.taunt = 0; if (X.fear > 0) X.fear--; if (X.pin > 0) X.pin--; if (!X.pin) X.hold = 0; if (ok) gPetHurt(p, n); else floatText(p, 'Dodged', '#8fd0ff'); }); await gWait(200); }
 /* ---------- v.0623 (GM: "add obvious boss doors"; "seperate the mini bosses into there own boss room dead end that you dont need to do in most cases"; "we can make unique boss door art as well"; "make them not have adds") ---------- 💀 boss rooms and their doors
    The generator digs one more room, a dead end behind a doorway two squares wide (genDen, 1564: o.den). Only the mini boss is in it. Its double doors wear that boss's own picture and glow red; the real Boss's glow gold (on the way out of the last saferoom).
-   Doors like these don't open like the others: using one asks first (GP.win 'lair'). Fight brings the whole party in and shuts the doors behind them until he's dead (Claude's call, offered to the GM). He hasn't seen you yet when they close, so a Rogue can still sneak and a Ranger gets the first shot.
-   The door is a thing of the area: { k: 'lair', name, boss: his token, door: [x0, y0, x1, y1], in: squares just inside, wall, shut, open, must }. Which picture a door wears is in doorInfo (art), since the thing itself is only sent once somebody has seen it. */
+   Doors like these don't open like the others: using one asks first (GP.win 'lair').
+   v.0626 (GM: "the doors should be 1 way … you can always move into the room but the doors stay closed so you cant leave once the boss / mobs are dead the doors will open letting you exit"): each crawler goes in on their own, whenever they like, also while the fight in there is on (it takes a move, or the attack). Nobody gets out until everything inside is dead. He hasn't seen you when you come in, so a Rogue can still sneak and a Ranger gets the first shot.
+   A nest (GAME_NESTS) is the same without a boss: the sewer's teaches what the doors mean (GM: "even though its not technically a boss").
+   The door is a thing of the area: { k: 'lair', name, boss: his token, door: [x0, y0, x1, y1], in: squares just inside, room: [x, y, w, h], wall, open, must }. Which picture a door wears is in doorInfo (art), since the thing itself is only sent once somebody has seen it. */
 const GAME_BOSS_ART = { 'Captain Splatter': 'captain-splatter', 'Old Snapper': 'old-snapper', 'Count Coati': 'count-coati', 'Hide-Hitter Crib Daddy': 'crib-daddy' }; // tools/cut_boss_doors.py; a boss without a picture gets the plain doors, still glowing
+const GAME_NESTS = { 'Gator Nest': { mobs: ['Gobblin’ Gators', 'Gobblin’ Gators'], more: 'Gobblin’ Gators', say: 'Two Gators at once. They bite hard, but they’re slow', got: 'A chest, Bronze or better.' } };
+const gInLair = (x, t) => !!x && !!x.room && t.x >= x.room[0] && t.x < x.room[0] + x.room[2] && t.y >= x.room[1] && t.y < x.room[1] + x.room[3];
 const gLairOf = w => (state.game && state.game.things || []).find(t => t.k === 'lair' && w && doorKey(t.door) === doorKey(w));
 /* ----- the hidden game master ----- */
 function gameLairMake(A, L) { // called while an area is filled (gamePeople, 1600): the boss, and his doors
   const D = L.den, r = D && L.rooms.find(q => q.den), g = state.game; if (!r) return null;
   const clear = new Set([...D.front, ...D.way, ...D.in].map(c => c.join())); state.objects = state.objects.filter(o => o.flat || !objCells(o).some(c => clear.has(c.join())));
-  const [dx, dy] = { n: [0, -1], w: [-1, 0], e: [1, 0] }[D.wall], b = gameMob(A.mini, r.x + (r.w - 1) / 2 + dx * r.w * .22, r.y + (r.h - 1) / 2 + dy * r.h * .22, 'lair'); if (!b) return null;
-  const w = state.walls.find(q => doorKey(q) === doorKey(D.door)); if (w) Object.assign(dInfo(w), { kind: 'iron', art: GAME_BOSS_ART[A.mini] || 'plain', swing: D.wall === 'w' ? 1 : -1 }); // they swing inward
-  const [x, y] = D.front[0]; g.things.push({ id: uid(), k: 'lair', name: A.mini, x, y, wall: D.wall, boss: b.id, door: D.door, in: D.in, ...(A.must ? { must: 1 } : {}) }); return b;
+  const [dx, dy] = { n: [0, -1], w: [-1, 0], e: [1, 0] }[D.wall], at = [r.x + (r.w - 1) / 2 + dx * r.w * .22, r.y + (r.h - 1) / 2 + dy * r.h * .22], N = GAME_NESTS[A.nest], name = A.mini || A.nest, list = N ? [...N.mobs, ...gameCrew().slice(1).map(() => N.more)] : [A.mini], b = list.map(n => gameMob(n, ...at, 'lair'))[0]; if (!b) return null;
+  if (N) { const k = r.h * r.w && [r.x + (r.w >> 1) + dx * ((r.w >> 1) - (dx < 0 ? 0 : 1)), r.y + (r.h >> 1) + dy * ((r.h >> 1) - (dy < 0 ? 0 : 1))], t = OBJECT_TEMPLATES.find(q => q.name === 'Treasure Chest'); state.objects = state.objects.filter(o => o.flat || !objCells(o).some(c => c[0] === k[0] && c[1] === k[1])); const o = placeObject(t, k[0], k[1]); o.turn = { n: 0, w: 3, e: 1 }[D.wall]; const c = { id: uid(), k: 'chest', x: k[0], y: k[1], name: 'Treasure Chest', obj: o.id, deep: 1 }; g.things.push(c); } // the nest's chest, against the far wall
+  const w = state.walls.find(q => doorKey(q) === doorKey(D.door)); if (w) Object.assign(dInfo(w), { kind: 'iron', art: GAME_BOSS_ART[name] || 'plain', swing: D.wall === 'w' ? 1 : -1 }); // they swing inward
+  const [x, y] = D.front[0]; g.things.push({ id: uid(), k: 'lair', name, x, y, room: [r.x, r.y, r.w, r.h], ...(N ? { nest: 1 } : {}), wall: D.wall, boss: b.id, door: D.door, in: D.in, ...(A.must ? { must: 1 } : {}) }); return b;
 }
 const gameLairDoor = (x, kind) => { const w = state.walls.find(q => doorKey(q) === doorKey(x.door)); if (w) w[4] = kind; };
-async function gameLairIn(x) { // Fight: open, everybody in, shut
-  if (GM.lair || x.open || x.shut) return; const g = state.game, at = g.at, wait = ms => GM.fast ? Promise.resolve() : gameWait(ms), here = () => state.game === g && g.at === at; GM.lair = 1;
+async function gameLairIn(x, t) { // this one goes in: open, through, shut
+  const g = state.game, F = gFight(), f = t.g.f; if (GM.lair || GM.striking || x.open || gInLair(x, t) || distFt(t, { x: x.x, y: x.y, size: 1 }) > 10) return; if (F && (F.turn !== 'crew' || !f || f.done || f.stuckN || !(f.spare || f.atk))) return;
+  const at = g.at, wait = ms => GM.fast ? Promise.resolve() : gameWait(ms), here = () => state.game === g && g.at === at; GM.lair = t.id; const door = k => { if (!x.open) gameLairDoor(x, k); };
   try {
-    mutate(() => gameLairDoor(x, 'open')); await wait(600); if (!here()) return;
-    mutate(() => { const free = x.in.map(c => [...c]); for (const t of gUp()) { const c = free.shift() || (s => [s.x, s.y])(gameSpot(...x.in[0])); t.x = c[0]; t.y = c[1]; t.g.at0 = CK(t.x, t.y); delete t.walking; } }); await wait(900); if (!here()) return;
-    mutate(() => { gameLairDoor(x, 'door'); x.shut = 1; gSay('🔒 The doors slam shut.'); });
-  } finally { GM.lair = 0; }
+    mutate(() => { if (F) { if (f.spare) f.spare = 0; else f.atk = 0; f.step = 0; f.moved = 1; } door('open'); }); await wait(600); if (!here() || t.dead) return;
+    mutate(() => { const c = x.in.find(c => !state.tokens.some(o => !o.dead && o.x === c[0] && o.y === c[1])) || (s => [s.x, s.y])(gameSpot(...x.in[0])); t.x = c[0]; t.y = c[1]; delete t.walking; if (!gFight()) t.g.at0 = CK(t.x, t.y); }); await wait(800);
+  } finally { if (here()) mutate(() => { door('door'); if (gInLair(x, t)) gSay(`🔒 The doors shut behind ${t.name}.`); if (gFight() && t.g.f) gTurnOver(); }); GM.lair = 0; }
 }
 function gameLairWon(dead) { // called when a fight is won (gameLoot, 1600)
-  for (const x of state.game.things) if (x.k === 'lair' && !x.open && dead.some(m => m.id === x.boss)) { x.open = 1; delete x.shut; gameLairDoor(x, 'open'); gSay(x.must ? '🗝️ He dropped the key. The way out is open.' : '🔓 The doors swing open.'); }
+  for (const x of state.game.things) if (x.k === 'lair' && !x.open && dead.some(m => m.id === x.boss) && !state.tokens.some(m => m.grp === 'lair' && !m.dead)) { x.open = 1; gameLairDoor(x, 'open'); gSay(x.must ? '🗝️ He dropped the key. The way out is open.' : '🔓 The doors swing open.'); }
 }
 /* ----- the player's screen ----- */
 function gameLairHTML() { // who is in there, what you get, and what it costs you
-  const t = (state.game.things || []).find(q => q.id === GP.lair); if (!t) return ''; const name = t.boss2 || t.name, M = GAME_MOBS[name] || {}, art = GAME_BOSS_ART[name], big = !!M.boss, exit = t.k === 'exit';
-  return `<div class="gwBox gwLair ${big ? 'big' : ''}">${art ? `<img src="assets/tiles/doors/bossdoor_${art}.webp" alt="">` : ''}<h2>${esc(name.replace('Hide-Hitter ', ''))}</h2><p class="who">${big ? 'Neighborhood Boss' : t.must ? 'Mini boss. Holds the key to the way out' : 'Mini boss. You can skip this one'}</p><p>⚠️ ${esc(M.say || '')}.</p><p>🎁 ${big ? 'A Silver box or better, and a Level.' : 'A loot box, Bronze or better.'}</p><p>🔒 ${exit ? 'No way back to the saferoom.' : 'The doors lock until he falls.'}</p><div class="gmGo"><button data-game="lair" data-v="no">Leave</button><button class="big pri" data-game="lair" data-v="go">Fight</button></div></div>`;
+  const t = (state.game.things || []).find(q => q.id === GP.lair); if (!t) return ''; const name = t.boss2 || t.name, N = GAME_NESTS[name], M = N || GAME_MOBS[name] || {}, art = GAME_BOSS_ART[name], big = !!M.boss, exit = t.k === 'exit';
+  return `<div class="gwBox gwLair ${big ? 'big' : ''}">${art ? `<img src="assets/tiles/doors/bossdoor_${art}.webp" alt="">` : ''}<h2>${esc(name.replace('Hide-Hitter ', ''))}</h2><p class="who">${big ? 'Neighborhood Boss' : N ? 'A tough fight. You can skip this one' : t.must ? 'Mini boss. Holds the key to the way out' : 'Mini boss. You can skip this one'}</p><p>⚠️ ${esc(M.say || '')}.</p><p>🎁 ${big ? 'A Silver box or better, and a Level.' : N ? N.got : 'A loot box, Bronze or better.'}</p><p>🔒 ${exit ? 'No way back to the saferoom.' : `One way in. The doors only open again when ${N ? 'they’re' : 'he’s'} dead.`}</p><div class="gmGo"><button data-game="lair" data-v="no">Leave</button><button class="big pri" data-game="lair" data-v="go">Go in</button></div></div>`;
 }
 const gameLairAct = v => { const id = GP.lair; GP.win = ''; GP.lair = ''; if (v === 'go') dkSend('gameUse', { id }); };
 const gameLairCol = big => big ? '#ffc23a' : '#ff3a26';
@@ -34059,8 +34091,105 @@ function gProcs(t, S, f, q, h, X, shot) { // t's attack h landed on q; X: what's
 }
 function gCloud(m, F) { const X = F.fx[m.id] || {}, c = X.pois > 0 || X.sick ? Math.max(0, ...gUp().map(t => gStatsOf(t).z('cloud'))) : 0; if (!c) return; let n = 0; for (const o of gNear(m)) if (gLuck(c)) { gPoison(o); n++; } if (n) { pushVfx(m, m, { type: 'burst', color: '#8fe05a' }); gSay('☠️ Plague Cloud!'); } }
 function gDodged(t, S) { if (!t.g.f.hid && gLuck(S.z('gone'))) gHide(t); }
+/* ---------- v.0626 (GM: "id like the tutorial area to end in a tutorial guild instead of a normal safe room where there is an npc that explain mechanics and answers some general questions") ----------
+   • SEWER_TIPS: one short line for each room of the sewer, and a few for a fight, only until you've reached the guild for the first time (meta.tut). How far along you are comes from the game master (g.step)
+   • the Tutorial Guild: a saferoom with Tobin, who patches you up for free and answers questions (GAME_ASK), and a small shop. The names are Claude's (GM: no characters from the books)
+   What's said here has to stay true: change a rule, change its line. */
+const GUILD_PEOPLE = [ { npc: 'master', name: 'Tobin', at: [0.5, 0.36], figure: { sex: 'male', head: 5, skin: 1, hair: 3, beard: 6, hc: 6, top: 5, tc: 5, bottom: 3, bc: 2, shoes: 2 } },
+  { npc: 'shop', name: 'Pinch', at: [0.8, 0.3], figure: { sex: 'female', head: 3, skin: 3, hair: 4, beard: 0, hc: 0, top: 3, tc: 0, bottom: 2, bc: 0, shoes: 3 } } ];
+const SEWER_TIPS = [ // by room, the first to the last
+  ['Click the floor to walk. Drag to turn the view, scroll to zoom.', 'Pick a Mob, then an attack. Right-click the floor to move.'],
+  ['One rat. A good one to start on.', 'Click the rat to attack it. The number over it is your chance to hit.'],
+  ['Two this time. Try your other buttons, 1 to 6.', 'A turn is an attack and a move, or two moves. Guard (Space) ends it.'],
+  ['Gators bite hard, but they’re slow.', 'Hit it, then back off. The water slows you down: stay on the walkway.'],
+  ['The way up is in this room.', 'The rat is quick, the Gator hits hard. Your pick which goes first.'] ];
+const GAME_ASK = { // what Tobin can tell you
+  move: ['Moving', ['Out of a fight, just click where you want to go. E uses whatever is next to you.', 'In a fight, right-click the floor. Green line: one move. Red line: two moves, and no attack.', 'Deep water costs double. Tables and crates can be climbed: from up there you hit 10% more often.']],
+  fight: ['Fighting', ['Your turn is an attack and a move, or two moves.', 'An ability or a potion takes the place of the move.', 'The number over a Mob is your chance to hit it.']],
+  guard: ['Staying alive', ['You dodge and block by yourself.', 'Guard (Space) makes you harder to hurt for a turn.', 'Nothing heals between fights. You can rest once a floor, in a saferoom.', 'AI Favor turns your next miss into a hit.']],
+  sneak: ['Sneaking', ['A Mob that hasn’t seen you isn’t in the fight yet.', 'A Rogue always sneaks. Anybody else has to learn it.', 'The bigger the group, the harder it is to slip past.']],
+  gear: ['Gear and boxes', ['Loot boxes only open in a saferoom. Look in your bag (B).', 'Light armor feeds magic. Medium helps you crit and hide. Heavy stops damage but costs Dodge.', 'Better grades: Bronze, Silver, Gold, Legendary.']],
+  skills: ['Skills', ['A Skill goes up by using it.', 'They start over every run.']],
+  boss: ['Glowing doors', ['Something tough is behind them. They ask before you go in.', 'They only open again when everything in there is dead.', 'You can skip most of them. If one has the key to the way out, it will say so.']],
+  death: ['Dying', ['When everybody is down, the run is over.', 'What you earned stays: Favorites, for the class you played.', 'Spend them on that class’s talents, and go again.']] };
+GAME_TALK.master = g => { const a = GAME_ASK[GP.ask], me = dkMe(), S = me && gStatsOf(me), hurt = me && (me.hb < S.hpMax || num((me.g || {}).mp) < S.manaMax); return { say: a ? a[0] + '. Right.' : 'You made it out of the pipes. Sit. I’ll patch you up, and you can ask me anything.', ask: Object.entries(GAME_ASK).map(([k, v]) => [k, v[0]]), tips: a ? a[1] : null, opts: [hurt ? ['mend', '🩹 Patch me up (free)'] : null] }; };
+GAME_BOSS_ART['Gator Nest'] = 'gator-nest';
+/* the guild hall: a classroom more than a tavern. Books along the back, a map table in the middle, Tobin's desk, benches facing it */
+DRESS.guild = { biome: 'saferoom', name: 'Guild hall', fits: r => r.w > 6, odds: 1, extra: 0, fill: { wall: ['shelf:scholar', 'Potted Fern', 'Cabinet'] }, lay(rm, R) {
+  const X = i => rm.x0 + i, Y = j => rm.y0 + j, w = rm.w, h = rm.h, N = dressTurn(0), S = dressTurn(2), shelf = (x, look) => { const o = rm.put('Bookshelf', x, Y(0), N); if (o) o.look = look; };
+  rm.put('Brick Furnace', X(1), Y(0), N); shelf(X(3), 'scholar'); shelf(X(4), 'scrolls'); shelf(X(6), 'scholar'); shelf(X(7), 'alchemy'); rm.put('Cabinet', X(w - 2), Y(0), N);
+  { const o = rm.put('Long Table', X(Math.floor(w / 2) - 1), Y(4), 0); if (o) { o.look = 'map'; o.look2 = 'map'; } } for (const i of [-1, 0]) rm.put('Stool', X(Math.floor(w / 2) + i), Y(5), 0);
+  for (const i of [1, 2, w - 3, w - 2]) rm.put('Chair', X(i), Y(h - 2), S); rm.put('Suitcases', X(w - 1), Y(h - 1), 1); rm.put('Potted Fern', X(0), Y(h - 1), 0); rm.put('Rain Barrel', X(0), Y(3), 0);
+}, after(rm, R) { for (const n of ['Sheet Music', 'Playing Cards']) { const c = rm.pick(rm.cells), o = rm.lay(n, ...c); if (o) o.turn = Math.floor(R() * 4); } } };
+if (GAME === 'play') { // the tip, under the name of the area
+  const d = document.createElement('div'); d.id = 'gameHint'; d.hidden = true; d.setAttribute('role', 'status'); $('#gameUI').insertBefore(d, $('#gamePage'));
+  gameHud = (orig => function () { orig.apply(this, arguments); const g = state.game, on = gameLive() && g && g.learn && g.area === GAME_START && g.status === 'play' && GP.view === 'play' && !GP.win && !gameCovered() && !!dkMe(), near = on && !gFight() && (g.things || []).find(t => t.k === 'lair' && !t.open && !gInLair(t, dkMe()) && gameNear(t, 25)), t = !on ? '' : near ? 'Glowing doors: a tough fight, and a prize. You can walk past.' : (SEWER_TIPS[num(g.step)] || ['', ''])[gFight() ? 1 : 0]; if (GP.hint === t) return; GP.hint = t; d.textContent = t; d.hidden = !t; })(gameHud);
+}
+/* ---------- v.0626 (GM: "a more dedicated tutorial style area with jobs pack rats and goblin gators that is a sewer biome"; "dirty and dingy and have a ressed section in the middle were the water flows through"; "id like the water to be deep and force slowing down") ----------
+   The sewer, the first area of a run, in the game only (GEN_THEMES.drains), on the GM's own art: green tile over concrete, slab tops, filthy concrete floor.
+     map        always the same shape of thing (genSewer, 1564): five rooms in a row, turning twice, with one channel two squares wide through all of them and a walkway on both sides. A slab crosses it in every room, so nobody ever has to wade
+     channel    its squares are 'deep' water in the rules: walking through costs double. The floor there is drawn half a square lower with slimy concrete sides (looks only: no high ground, no climbing), and murky water runs along it (drainWater)
+     props      shapes for 1598's kit, wearing the Gaslamp's picture, so a room of them is one drawing job
+   Which way the water runs is in map.gen.flow: "x,y,direction;" for each square of the channel. */
+const DRAIN_DROP = 0.5, DRAIN_WATER = -0.27, DRAIN_ROOF = { stone: 70, rings: 18, bars: 5, vault: 5, breach: 2 };
+Object.assign(GAS_PROPS, {
+  'Cage Lamp': { ico: '💡', reg: 4, wall: 1, flat: 1, light: 30, col: '#ffcf86' }, 'Pipe Run': { ico: '🟫', reg: 4, wall: 1, flat: 1, fw: 2 }, 'Valve Pipe': { ico: '🔧', reg: 4, wall: 1, flat: 1 }, 'Slime Drips': { ico: '🟢', reg: 4, wall: 1, flat: 1 }, 'Claw Marks': { ico: '🐾', reg: 4, wall: 1, flat: 1 },
+  'Sludge Barrels': { ico: '🛢️', reg: 4 }, 'Rubbish Heap': { ico: '🗑️', reg: 4 }, 'Rat Nest': { ico: '🐀', reg: 4 }, 'Old Pump': { ico: '⚙️', reg: 4, fw: 2 }, 'Shopping Cart': { ico: '🛒', reg: 4 }, 'Smashed Crate': { ico: '📦', reg: 4 }, 'Pipe Stack': { ico: '🟫', reg: 4, fw: 2, stand: 0.26 },
+  'Rat Bones': { ico: '🦴', reg: 4, flat: 1 }, 'Wet Trash': { ico: '🗞️', reg: 4, flat: 1 } });
+if (GAME) for (const [name, d] of Object.entries(GAS_PROPS)) { if (d.reg !== 4) continue; OBJECT_TEMPLATES.push({ name, icon: d.ico, color: d.col || '#6f6a55', light: d.light || 0, cat: d.flat ? 'Decor' : 'Cover', fw: d.fw || 1, fh: d.fh || 1, flat: !!d.flat, notes: '' }); V25_PROPS.push(name); if (d.wall) V25_BACKED[name] = 0.001; if (d.stand) PROP_STAND[name] = d.stand; }
+function sewerKit(T, { DEF, crate, bottle, lump, leaf }) {
+  const PI = Math.PI, flange = (k, x, y, z, rx = 0, rz = 0, r = 0.2) => { k.cyl(r, r, 0.07, 'iron', x, y, z, 12, rx, 0, rz); for (let i = 0; i < 6; i++) { const a = i * PI / 3; k.inside(k.at(x, y, z, rx, 0, rz), () => k.cyl(0.022, 0.022, 0.11, 'steel', Math.cos(a) * r * 0.8, 0, Math.sin(a) * r * 0.8, 5)); } };
+  const wheel = (k, x, y, z, r, c = 'red') => { k.ring(r, 0.028, c, x, y, z, 0, 0, 16); for (let i = 0; i < 3; i++) k.box(r * 1.9, 0.035, 0.03, c, x, y, z, 0, 0, i * PI / 3); k.cyl(0.05, 0.05, 0.16, 'steel', x, y, z - 0.05, 8, PI / 2); };
+  const barrel = (k, x, z, c, a = 0) => { k.turn([[0.001, 0], [0.27, 0], [0.27, 0.78], [0.24, 0.8], [0.001, 0.78]], c, 13, k.at(x, 0, z, 0, a)); for (const y of [0.06, 0.28, 0.52, 0.75]) k.ring(0.272, 0.014, 'dark', x, y, z); };
+  const bones = (k, x, y, z, n) => { for (let i = 0; i < n; i++) { const a = k.R() * 6, d = k.R() * 0.4, X = x + Math.cos(a) * d, Z = z + Math.sin(a) * d, t = k.R() * 6; k.cyl(0.016, 0.016, 0.2, 'bone', X, y + 0.02, Z, 5, PI / 2, 0, t); for (const q of [-1, 1]) k.add(new T.IcosahedronGeometry(0.028, 0), 'bone', k.at(X + q * Math.sin(-t) * 0.1, y + 0.02, Z + q * Math.cos(t) * 0.1)); } };
+  Object.assign(DEF, {
+    'Cage Lamp': [k => { k.box(0.26, 0.34, 0.06, 'rusty', 0, 2.0, 0.03); k.cyl(0.13, 0.13, 0.05, 'iron', 0, 2.0, 0.09, 12, PI / 2); k.add(new T.SphereGeometry(0.12, 10, 8), 'glow', k.at(0, 2.0, 0.2)); for (let i = 0; i < 4; i++) k.inside(k.at(0, 2.0, 0.2, 0, 0, i * PI / 4), () => k.tube([[-0.16, 0, -0.1], [-0.15, 0, 0.08], [0, 0, 0.17], [0.15, 0, 0.08], [0.16, 0, -0.1]], 0.012, 'iron', 8, 4)); k.ring(0.16, 0.012, 'iron', 0, 2.0, 0.2, 0, 0, 14); k.tube([[0, 2.16, 0.04], [0.02, 2.5, 0.05], [0, 2.86, 0.03]], 0.02, 'iron', 4, 5); }, { wall: 1, high: 1, light: [0, 1.04, 0.14] }],
+    'Pipe Run': [k => { k.cyl(0.15, 0.15, 3.8, 'rusty', 0, 2.3, 0.2, 12, 0, 0, PI / 2); k.cyl(0.09, 0.09, 3.8, 'steel', 0, 1.98, 0.14, 10, 0, 0, PI / 2); for (const x of [-1.2, 1.25]) flange(k, x, 2.3, 0.2, 0, PI / 2, 0.21); for (const x of [-0.4, 0.6]) { k.box(0.07, 0.62, 0.05, 'iron', x, 2.16, 0.03); k.ring(0.17, 0.02, 'iron', x, 2.3, 0.2, 0, PI / 2, 12); } k.tube([[0.9, 2.3, 0.2], [0.9, 1.5, 0.2], [0.9, 0.02, 0.2]], 0.08, 'rusty', 4, 8); flange(k, 0.9, 2.08, 0.2, 0, 0, 0.13); lump(k, 'moss', -0.8, 2.16, 0.24, 0.24, 0.07, 0.12); }, { wall: 1, w: 2, high: 1 }],
+    'Valve Pipe': [k => { k.cyl(0.14, 0.14, 2.86, 'rusty', -0.3, 1.43, 0.18, 12); for (const y of [0.4, 1.6]) flange(k, -0.3, y, 0.18, 0, 0, 0.2); k.tube([[-0.3, 1.1, 0.18], [0.1, 1.1, 0.2], [0.42, 1.0, 0.2], [0.46, 0.5, 0.2], [0.46, 0.02, 0.2]], 0.1, 'rusty', 9, 8); wheel(k, 0.08, 1.1, 0.42, 0.22); k.cyl(0.1, 0.1, 0.08, 'brass', -0.3, 2.1, 0.34, 12, PI / 2); k.add(new T.CircleGeometry(0.08, 12), 'white', k.at(-0.3, 2.1, 0.385)); }, { wall: 1, high: 1 }],
+    'Slime Drips': [k => { for (let i = 0; i < 9; i++) { const x = -0.75 + i * 0.19 + (k.R() - 0.5) * 0.1, l = 0.4 + k.R() * 1.5; k.add(new T.IcosahedronGeometry(1, 1), i % 3 ? 'moss' : 'vine', k.at(x, 2.86 - l / 2, 0.02).multiply(new T.Matrix4().makeScale(0.05 + k.R() * 0.04, l / 2, 0.05))); lump(k, 'moss', x, 2.86 - l, 0.04, 0.06, 0.08, 0.06); } }, { wall: 1, high: 1 }],
+    'Claw Marks': [k => { for (const [x, y, a] of [[-0.3, 1.25, -0.5], [0.42, 0.85, -0.7]]) for (let i = 0; i < 4; i++) k.inside(k.at(x + i * 0.13, y - i * 0.03, 0.012, 0, 0, a), () => { k.box(0.035, 0.72 - Math.abs(i - 1.5) * 0.12, 0.012, 'black', 0, 0, 0); k.box(0.012, 0.66 - Math.abs(i - 1.5) * 0.12, 0.016, 'bone', 0.026, 0, 0); }); }, { wall: 1 }],
+    'Sludge Barrels': [k => { barrel(k, -0.3, -0.22, 'rusty'); barrel(k, 0.32, -0.14, 'teal', 1); k.inside(k.at(0.02, 0.27, 0.46, PI / 2, 0, 0.5), () => barrel(k, 0, 0, 'orange')); for (const [x, z, r] of [[0.3, 0.62, 0.34], [0.55, 0.4, 0.2]]) k.add(new T.CircleGeometry(r, 11).rotateX(-PI / 2), 'vine', k.at(x, 0.012 + r * 0.01, z)); lump(k, 'moss', -0.3, 0.8, -0.22, 0.2, 0.06, 0.2); }, { blocks: 1 }],
+    'Rubbish Heap': [k => { for (const [x, z, a, h] of [[-0.25, -0.15, 0.42, 0.4], [0.34, -0.1, 0.36, 0.32], [0.02, 0.36, 0.34, 0.28], [-0.5, 0.34, 0.24, 0.2]]) { lump(k, 'black', x, h * 0.75, z, a, h, a * 0.9); k.cyl(0.03, 0.06, 0.12, 'black', x, h * 1.72, z, 6); } for (let i = 0; i < 9; i++) k.flat(0.24, 0.3, i % 3 ? 'news' : 'cloth', (k.R() - 0.5) * 1.6, 0.012 + i * 0.002, (k.R() - 0.5) * 1.5, k.R() * 6); bottle(k, 0.5, 0, 0.45, 'glass', 1); bottle(k, -0.62, 0, 0.05, 'amber', 2.4); for (let i = 0; i < 4; i++) k.cyl(0.05, 0.05, 0.12, 'steel', (k.R() - 0.5) * 1.4, 0.05, 0.3 + k.R() * 0.4, 8, PI / 2, 0, k.R() * 6); }, { blocks: 1 }],
+    'Rat Nest': [k => { for (let i = 0; i < 26; i++) { const a = i / 26 * 2 * PI + k.R() * 0.2, r = 0.5 + k.R() * 0.14; k.inside(k.at(Math.cos(a) * r, 0.1 + k.R() * 0.2, Math.sin(a) * r, 0, -a + (k.R() - 0.5), (k.R() - 0.5) * 0.7), () => k.box(0.05, 0.05, 0.62, ['drift', 'reed', 'bark', 'news'][i % 4], 0, 0, 0)); } k.add(new T.CircleGeometry(0.5, 12).rotateX(-PI / 2), 'mud', k.at(0, 0.09, 0)); for (let i = 0; i < 6; i++) k.flat(0.26, 0.2, i % 2 ? 'cloth' : 'news', (k.R() - 0.5) * 0.6, 0.1 + i * 0.006, (k.R() - 0.5) * 0.6, k.R() * 6); bones(k, 0.05, 0.13, 0.05, 6); k.add(new T.IcosahedronGeometry(0.09, 1), 'bone', k.at(-0.16, 0.2, 0.12)); }, { blocks: 1 }],
+    'Old Pump': [k => { k.box(3.1, 0.16, 1.2, 'curb', 0, 0.08, 0); k.cyl(0.46, 0.46, 1.5, 'teal', -0.55, 0.68, 0, 16, 0, 0, PI / 2); for (const x of [-1.3, 0.2]) k.cyl(0.5, 0.5, 0.08, 'iron', x, 0.68, 0, 16, 0, 0, PI / 2); k.turn([[0.001, 0], [0.42, 0], [0.46, 0.5], [0.34, 0.86], [0.16, 0.98], [0.001, 1]], 'rusty', 14, k.at(0.95, 0.16, 0)); k.tube([[0.95, 1.1, 0], [0.95, 1.6, 0], [0.5, 1.8, -0.1], [-0.4, 1.8, -0.3], [-0.5, 1.1, -0.1]], 0.1, 'rusty', 12, 8); wheel(k, 0.95, 0.72, 0.56, 0.24); k.cyl(0.13, 0.13, 0.08, 'brass', -0.6, 1.24, 0.12, 12, PI / 2 - 0.4); k.add(new T.CircleGeometry(0.11, 12), 'white', k.at(-0.6, 1.26, 0.17, -0.4)); for (let i = 0; i < 5; i++) k.box(0.05, 0.05, 0.94, 'dark', -1.0 + i * 0.22, 1.0 - Math.abs(i - 2) * 0.01, 0); k.add(new T.CircleGeometry(0.4, 11).rotateX(-PI / 2), 'vine', k.at(1.3, 0.17, 0.44)); }, { w: 2, d: 1, blocks: 1 }],
+    'Shopping Cart': [k => k.inside(k.at(0, 0.24, 0, 0.1, 0.5, 1.25), () => { for (const q of [-1, 1]) { for (let i = 0; i < 6; i++) k.box(0.02, 0.44, 0.02, 'steel', -0.42 + i * 0.168, 0.55, q * 0.28); for (const y of [0.34, 0.54, 0.76]) k.box(0.88, 0.022, 0.022, 'steel', 0, y, q * 0.28); } for (let i = 0; i < 4; i++) { k.box(0.02, 0.44, 0.02, 'steel', 0.43, 0.55, -0.22 + i * 0.147); k.box(0.88, 0.02, 0.02, 'steel', 0, 0.33, -0.22 + i * 0.147); } k.box(0.05, 0.05, 0.6, 'red', -0.52, 0.84, 0); for (const x of [-0.36, 0.36]) for (const z of [-0.24, 0.24]) { k.box(0.03, 0.2, 0.03, 'steel', x, 0.2, z); k.cyl(0.06, 0.06, 0.04, 'black', x, 0.07, z, 9, PI / 2); } }), { blocks: 1 }],
+    'Smashed Crate': [k => { k.inside(k.at(-0.1, -0.05, -0.05, 0.18, 0.5, 0.24), () => crate(k)); for (let i = 0; i < 7; i++) k.box(0.62, 0.03, 0.12, i % 2 ? 'wood' : 'pale', (k.R() - 0.5) * 1.3, 0.03 + k.R() * 0.1, 0.2 + (k.R() - 0.5) * 0.9, (k.R() - 0.5) * 0.4, k.R() * 6, 0); lump(k, 'moss', 0.1, 0.42, 0, 0.18, 0.06, 0.16); }, { blocks: 1 }],
+    'Pipe Stack': [k => { for (const [y, z] of [[0.17, -0.36], [0.17, 0], [0.17, 0.36], [0.46, -0.18], [0.46, 0.18]]) { const x = (k.R() - 0.5) * 0.2; k.turn2([[0.17, -1.4], [0.17, 1.4], [0.13, 1.4], [0.13, -1.4]], z ? 'rusty' : 'steel', 11, k.at(x, y, z, 0, 0, PI / 2)); for (const q of [-1, 1]) k.add(new T.CircleGeometry(0.13, 11), 'black', k.at(x + q * 1.3, y, z, 0, q * PI / 2)); } for (const x of [-1.0, 1.0]) k.box(0.14, 0.09, 1.2, 'wood', x, 0.03, 0.02); }, { w: 2, d: 1, blocks: 1 }],
+    'Rat Bones': [k => { bones(k, 0, 0, 0, 7); k.add(new T.IcosahedronGeometry(0.075, 1), 'bone', k.at(0.12, 0.05, 0.1)); k.add(new T.ConeGeometry(0.045, 0.1, 6), 'bone', k.at(0.12, 0.04, 0.19, PI / 2)); }, { flat: 1 }],
+    'Wet Trash': [k => { for (let i = 0; i < 5; i++) k.flat(0.22, 0.28, i % 2 ? 'news' : 'cloth', (k.R() - 0.5) * 1.1, 0.012 + i * 0.002, (k.R() - 0.5) * 1.1, k.R() * 6); k.cyl(0.05, 0.05, 0.13, 'red', 0.2, 0.05, -0.25, 8, PI / 2, 0, 1); lump(k, 'moss', -0.3, 0.01, 0.3, 0.2, 0.03, 0.16); }, { flat: 1 }] });
+}
+wildKit = (orig => function (T, h) { orig.apply(this, arguments); sewerKit(T, h); })(wildKit);
+// ----- the channel, on every screen -----
+const drainOn = () => !!GAME && v25Dir() === 'drains', drainFlow = () => String((state.map.gen || {}).flow || '').split(';').filter(Boolean).map(s => { const [x, y, d] = s.split(','); return [+x, +y, d]; });
+v25ElevSync = (orig => function () { orig.apply(this, arguments); if (!drainOn()) return; const on = {}; for (const [x, y] of drainFlow()) on[x + ',' + y] = -DRAIN_DROP / V25_LIFT; V25.elevOn = on; const k = 'drain|' + (state.map.gen || {}).seed; if (k !== V25.elevKey) { V25.elevKey = k; V25.dirty = true; } })(v25ElevSync);
+function drainWater() {
+  const F = drainOn() ? drainFlow() : [], key = F.length ? state.map.gen.seed + '|' + F.length : ''; if (V25.drainKey === key) return; V25.drainKey = key; V25.dirty = true; const T = V25.T;
+  if (V25.drain) { V25.scene.remove(V25.drain); V25.drain.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); V25.drain = null; } if (!F.length) return;
+  if (!V25.drainTex) { // murky: the GM's own water picture, gone brown and green, with scum on it
+    const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), t = V25.drainTex = new T.CanvasTexture(c); g.fillStyle = '#57543a'; g.fillRect(0, 0, 512, 512); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = v25Aniso();
+    const i = new Image(); i.onload = () => { g.filter = 'blur(2.5px)'; g.drawImage(i, 0, 0, 512, 512); g.filter = 'none'; const im = g.getImageData(0, 0, 512, 512), D = im.data; for (let p = 0; p < D.length; p += 4) { const l = (D[p] + D[p + 1] + D[p + 2]) / 765, q = Math.min(1, Math.max(0, (l - .25) * 1.7)); D[p] = 72 + 62 * q; D[p + 1] = 70 + 60 * q; D[p + 2] = 42 + 36 * q; } g.putImageData(im, 0, 0); t.needsUpdate = true; V25.dirty = true; }; i.src = 'assets/tiles/stone/water_full.webp'; }
+  const P = [], U = [], N = [], I = []; for (const [x, y, d] of F) { const b = P.length / 3; for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const X = x + i, Z = y + j; P.push(X, DRAIN_WATER, Z); N.push(0, 1, 0); U.push(...(d === 'E' ? [X / 5, Z / 5] : d === 'S' ? [Z / 5, X / 5] : [-Z / 5, X / 5])); } I.push(b, b + 2, b + 1, b, b + 3, b + 2); }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(U, 2)); g.setIndex(I);
+  const m = V25.drain = new T.Mesh(g, v25Vis(new T.MeshStandardMaterial({ map: V25.drainTex, transparent: true, opacity: 0.9, depthWrite: false, roughness: 0.25, metalness: 0.1 }))); m.renderOrder = -3; m.receiveShadow = true;
+  { // a worn concrete lip along the channel, so its edge reads from above
+    const wet = new Set(F.map(q => q[0] + ',' + q[1])), p = [], n = [], u = [], ix = [], top = 0.035, w = 0.13, quad = (a, k) => { const b = p.length / 3; a.forEach(v => { p.push(...v); n.push(...k); u.push((v[0] + v[2]) / 1.3, k[1] ? .2 + .5 * ((v[0] * 7 + v[2] * 7) % 1) : v[1] * 2 + .4); }); const A = a.map(v => new T.Vector3(...v)), up = A[1].clone().sub(A[0]).cross(A[2].clone().sub(A[0])).dot(new T.Vector3(...k)) > 0; ix.push(...(up ? [b, b + 1, b + 2, b, b + 2, b + 3] : [b, b + 2, b + 1, b, b + 3, b + 2])); };
+    for (const [x, y] of F) for (const [i, j] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { if (wet.has((x + i) + ',' + (y + j))) continue; const ex = x + (i > 0 ? 1 : 0), ez = y + (j > 0 ? 1 : 0), a = j ? [x - .001, ez] : [ex, y - .001], b = j ? [x + 1.001, ez] : [ex, y + 1.001], O = [i * w, j * w]; // from the edge outward onto the walkway
+      quad([[a[0], top, a[1]], [b[0], top, b[1]], [b[0] + O[0], top, b[1] + O[1]], [a[0] + O[0], top, a[1] + O[1]]], [0, 1, 0]); quad([[a[0], -.1, a[1]], [b[0], -.1, b[1]], [b[0], top, b[1]], [a[0], top, a[1]]], [-i, 0, -j]); quad([[a[0] + O[0], 0, a[1] + O[1]], [b[0] + O[0], 0, b[1] + O[1]], [b[0] + O[0], top, b[1] + O[1]], [a[0] + O[0], top, a[1] + O[1]]], [i, 0, j]); }
+    const G = new T.BufferGeometry(); G.setAttribute('position', new T.Float32BufferAttribute(p, 3)); G.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); G.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); G.setIndex(ix); const c = new T.Mesh(G, v25Vis(new T.MeshStandardMaterial({ map: v25Tex('assets/tiles/drains/tex_walk_1.webp', [1, 1]), color: '#d8d2c4', roughness: 0.9 }))); c.receiveShadow = true; m.add(c); }
+  V25.scene.add(m);
+}
+v25Objects = (orig => function () { const r = orig.apply(this, arguments); drainWater(); if (V25.drain) V25.drainTex.offset.x = -(performance.now() / 1000 * 0.05) % 1; return r; })(v25Objects); // it runs whenever the board draws and never makes it draw
+// ----- the rooms -----
+const DRAIN_MORE = ['Rubbish Heap', 'Smashed Crate', 'Sludge Barrels', 'Trash Can', 'Loose Crate'].filter(k => k !== 'Loose Crate');
+const DRAIN_ROOM = (name, odds, wall, lay) => ({ biome: 'drains', name, odds, extra: 0, fits: () => true, fill: { wall: [...wall, ...DRAIN_MORE], bag: 1 }, lay(rm, R) { rm.hung = new Set(); rm.fronts = []; rm.wallNear = (x, y) => [-1, 0, 1].some(j => [-1, 0, 1].some(i => !rm.has(x + i, y + j))); gasHang(rm, R, 'Cage Lamp', 2, [0, 0, 1, 3], false); lay(rm, R); },
+  after(rm, R) { gasHang(rm, R, 'Pipe Run', 1, [0]); gasHang(rm, R, 'Valve Pipe', 1, [0, 1, 3], false); gasHang(rm, R, 'Slime Drips', 2, [0, 0, 1, 3], false); gasLitter(rm, R, ['Rat Bones', 'Wet Trash', 'Wet Trash', 'Loose Bottles'], 3 + Math.round(rm.cells.length / 25)); } });
+if (GAME) Object.assign(DRESS, {
+  drainNest: DRAIN_ROOM('Rat nests', 2, ['Rat Nest', 'Rubbish Heap', 'Rat Nest'], (rm, R) => { gasAlong(rm, R, ['Rat Nest', 'Rubbish Heap', 'Rat Nest'], 3); }),
+  drainPump: DRAIN_ROOM('Pump room', 2, ['Sludge Barrels', 'Pipe Stack'], (rm, R) => { gasAlong(rm, R, ['Old Pump'], 1, 0); gasHang(rm, R, 'Valve Pipe', 1, [0, 1, 3], false); gasAlong(rm, R, ['Pipe Stack'], 1); }),
+  drainDump: DRAIN_ROOM('Dumping ground', 2, ['Shopping Cart', 'Suitcases', 'Rubbish Heap'], (rm, R) => { gasAlong(rm, R, ['Shopping Cart', 'Rubbish Heap', 'Sludge Barrels'], 3); }),
+  drainOutfall: DRAIN_ROOM('Outfall', 1.5, ['Smashed Crate', 'Mossy Rocks'], (rm, R) => { gasHang(rm, R, 'Drain Pipe', 2, [0, 0, 1, 3]); gasAlong(rm, R, ['Mossy Rocks', 'Smashed Crate'], 2); if (R() < .5) rm.put('Glowing Mushrooms', ...rm.pick(rm.cells), 0); }) });
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0625';
+const APP_VERSION = 'v.0626';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
