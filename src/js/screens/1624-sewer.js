@@ -55,9 +55,9 @@ v25Objects = (orig => function () { const r = orig.apply(this, arguments); drain
 // ----- the rooms -----
 const DRAIN_MORE = ['Rubbish Heap', 'Smashed Crate', 'Sludge Barrels', 'Trash Can', 'Loose Crate'].filter(k => k !== 'Loose Crate');
 const DRAIN_ROOM = (name, odds, wall, lay) => ({ biome: 'drains', name, odds, extra: 0, fits: () => true, fill: { wall: [...wall, ...DRAIN_MORE], bag: 1 }, lay(rm, R) { rm.hung = new Set(); rm.fronts = []; rm.wallNear = (x, y) => [-1, 0, 1].some(j => [-1, 0, 1].some(i => !rm.has(x + i, y + j))); gasHang(rm, R, 'Cage Lamp', 2, [0, 0, 1, 3], false); lay(rm, R); },
-  after(rm, R) { gasHang(rm, R, 'Pipe Run', 1, [0]); gasHang(rm, R, 'Valve Pipe', 1, [0, 1, 3], false); gasHang(rm, R, 'Slime Drips', 2, [0, 0, 1, 3], false); gasLitter(rm, R, ['Rat Bones', 'Wet Trash', 'Wet Trash', 'Loose Bottles'], 3 + Math.round(rm.cells.length / 25)); } });
+  after(rm, R) { /* v.0632: the pipes run along all the walls now (1628) */ gasHang(rm, R, 'Slime Drips', 2, [0, 0, 1, 3], false); gasLitter(rm, R, ['Rat Bones', 'Wet Trash', 'Wet Trash', 'Loose Bottles'], 3 + Math.round(rm.cells.length / 25)); } });
 if (GAME) Object.assign(DRESS, {
   drainNest: DRAIN_ROOM('Rat nests', 2, ['Rat Nest', 'Rubbish Heap', 'Rat Nest'], (rm, R) => { gasAlong(rm, R, ['Rat Nest', 'Rubbish Heap', 'Rat Nest'], 3); }),
-  drainPump: DRAIN_ROOM('Pump room', 2, ['Sludge Barrels', 'Pipe Stack'], (rm, R) => { gasAlong(rm, R, ['Old Pump'], 1, 0); gasHang(rm, R, 'Valve Pipe', 1, [0, 1, 3], false); gasAlong(rm, R, ['Pipe Stack'], 1); }),
+  drainPump: DRAIN_ROOM('Pump room', 2, ['Sludge Barrels', 'Pipe Stack'], (rm, R) => { gasAlong(rm, R, ['Old Pump'], 1, 0); gasAlong(rm, R, ['Pipe Stack'], 1); }),
   drainDump: DRAIN_ROOM('Dumping ground', 2, ['Shopping Cart', 'Suitcases', 'Rubbish Heap'], (rm, R) => { gasAlong(rm, R, ['Shopping Cart', 'Rubbish Heap', 'Sludge Barrels'], 3); }),
   drainOutfall: DRAIN_ROOM('Outfall', 1.5, ['Smashed Crate', 'Mossy Rocks'], (rm, R) => { gasHang(rm, R, 'Drain Pipe', 2, [0, 0, 1, 3]); gasAlong(rm, R, ['Mossy Rocks', 'Smashed Crate'], 2); if (R() < .5) rm.put('Glowing Mushrooms', ...rm.pick(rm.cells), 0); }) });

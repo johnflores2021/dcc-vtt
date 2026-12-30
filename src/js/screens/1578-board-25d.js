@@ -268,7 +268,7 @@ function v25Rock() {
    the rock texture. Stone's set serves every map for now (the other biomes are shelved). */
 const V25_WALL_KINDS = [['stone', 78], ['bars', 5], ['breach', 5], ['alcove', 6], ['rings', 6]]; // name, share in %
 const V25_WALL_UP = { drains: 0.42, cypress: 0.42, vibrant: 0.48 }; // v.0616: which part of its plain panel goes on above the first square: a wall with panelling, or ferns, at its foot mustn't start over halfway up
-const V25_WALL_OWN = { drains: [['stone', 60], ['rings', 15], ['bars', 9], ['alcove', 8], ['breach', 8]], vibrant: [['stone', 48], ['bars', 24], ['rings', 14], ['alcove', 10], ['breach', 4]], cypress: [['stone', 54], ['bars', 16], ['alcove', 14], ['rings', 13], ['breach', 3]], stillwaters: [['stone', 58], ['rings', 26], ['bars', 5], ['breach', 5], ['alcove', 6]] }; // v.0615: far more ivy there ('rings' is its ivy panel)
+const V25_WALL_OWN = { drains: [['stone', 75], ['bars', 9], ['alcove', 8], ['breach', 8]], vibrant: [['stone', 48], ['bars', 24], ['rings', 14], ['alcove', 10], ['breach', 4]], cypress: [['stone', 54], ['bars', 16], ['alcove', 14], ['rings', 13], ['breach', 3]], stillwaters: [['stone', 58], ['rings', 26], ['bars', 5], ['breach', 5], ['alcove', 6]] }; // v.0615: far more ivy there ('rings' is its ivy panel)
 const V25_WALL_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 function v25WallKind(x, z, d) {
   if (V25.torchFaces && V25.torchFaces.has(x + ',' + z + ',' + d)) return 'stone'; // v.0548: a torch needs solid stone behind it, not a hole
