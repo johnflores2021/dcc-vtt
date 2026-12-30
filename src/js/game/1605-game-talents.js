@@ -144,7 +144,7 @@ const GAME_NODES = (() => {
     ['Leftovers', 0, 2, 'Killing a Mob with a Spell gives back 2 Mana', { left: 2 }, 'meal', { on: 'zap' }],
     stat('int', 2),
     ['Overload', 3, 1, 'Every 4th Spell is free', { echo: 1 }, 'lightning-tree', { on: 'mana' }],
-    ['Warded Robes', 0, 2, '3% less damage while you have Mana', { robes: 3 }, 'robe', { on: 'mana' }],
+    ['Force Field', 2, 1, 'The Shield Spell: soaks up 15 damage', {}, 'shield-reflect', { ab: 'ward', on: 'mana' }], /* v.0625 (GM: "have shield be in the caster tree instead"): where Warded Robes was, on the way to Mana Shield */
     ['Mana Shield', 3, 1, 'A third of every hit comes out of your Mana instead', { mshield: 33 }, 'magic-shield', { on: 'mana' }]]);
   add('arc', [
     stat('int', 2),
@@ -260,8 +260,8 @@ const GAME_NODES = (() => {
   /* What a class gets in place of the usual. ab: another Skill or Spell; wp: another weapon (null = none); g: bonuses on top; d: what it says */
   const sig = (k, cls, n, d, x) => { (N[k].sig = N[k].sig || {})[cls] = { n, d, ...x }; };
   sig('one.c', 'fighter', 'Lumberjack', '', { wp: 'Battle Axe', icon: 'battle-axe' }); sig('shade.c', 'rogue', 'Fencing Lessons', '', { wp: 'Rapier', icon: 'piercing-sword' }); sig('aim.c', 'ranger', 'Heavy Bolts', '', { wp: 'Crossbow', icon: 'crossbow' }); sig('arc.h', 'wizard', 'Conduit', 'Hits with your staff have a 25% chance to give back 1 Mana', { wp: null, g: { cond: 25 }, icon: 'lightning-arc' });
-  sig('one.n', 'fighter', 'Whirlwind', N['one.n'].d + ', and Cleave is ready 1 turn sooner', { g: { cdCleave: 1 } }); sig('body.n', 'fighter', 'Living Wall', N['body.n'].d + ', and Shield Bash is ready 1 turn sooner', { g: { cdBash: 1 } }); sig('cure.n', 'wizard', 'Aegis', N['cure.n'].d + ', and the Shield Spell soaks up 10 more', { g: { soak: 10 } });
-  sig('mage.c', 'wizard', 'Fire Fingers', '', { ab: 'fire', icon: 'flamer' }); sig('mage.e', 'wizard', 'Frost Scar', 'The Frost Scar Spell: less damage than Lightning Bolt, but the Mob moves half as far for 2 turns', { ab: 'frost', icon: 'ice-bolt' }); sig('mage.n', 'wizard', 'Archmage', 'Every 4th Spell is free, and your Spells are ready 1 turn sooner', { g: { cdBolt: 1, cdWard: 1, cdFrost: 1, cdBlink: 1, cdHeal: 1 } });
+  sig('one.n', 'fighter', 'Whirlwind', N['one.n'].d + ', and Cleave is ready 1 turn sooner', { g: { cdCleave: 1 } }); sig('body.n', 'fighter', 'Living Wall', N['body.n'].d + ', and Shield Bash is ready 1 turn sooner', { g: { cdBash: 1 } }); sig('cure.n', 'wizard', 'Aegis', N['cure.n'].d + ', and your shields soak up 10 more', { g: { soak: 10 } });
+  sig('mage.c', 'wizard', 'Fire Fingers', '', { ab: 'fire', icon: 'flamer' }); sig('mage.e', 'wizard', 'Frost Scar', 'The Frost Scar Spell: less damage than Lightning Bolt, but the Mob moves half as far for 2 turns', { ab: 'frost', icon: 'ice-bolt' }); sig('mage.n', 'wizard', 'Archmage', 'Every 4th Spell is free, and your Spells are ready 1 turn sooner', { g: { cdBolt: 1, cdWard: 1, cdNova: 1, cdFrost: 1, cdBlink: 1, cdHeal: 1 } });
   sig('arc.n', 'wizard', 'Arcane Overdrive', N['arc.n'].d + ', with 25% more damage', { g: { free: 25 } }); sig('star.c', 'fighter', 'Battle Cry', '+15% damage for the whole party, for 2 turns', { ab: 'cry', icon: 'shouting' });
   sig('shade.h', 'rogue', 'Smoke Bomb', 'Mobs within 10 ft miss half the time on their next attack', { ab: 'bomb', icon: 'smoke-bomb' });
   sig('shade.n', 'rogue', 'Assassin', N['shade.n'].d + ', and every 3rd dagger or rapier attack strikes again at half damage', { g: { fang: 1 } }); sig('shade.n', 'ranger', 'Ghost Shot', N['shade.n'].d + ', and attacks from hiding hit 15% harder', { g: { hide: 15 } }); sig('aim.n', 'ranger', 'Hawkeye', N['aim.n'].d + ', and Arrow to the Knee is ready 1 turn sooner', { g: { cdKnee: 1 } });
