@@ -17,7 +17,7 @@ function findPath(t, from, to, limit) { // limit (ft): return every reachable sq
   const s = Math.max(1, num(t.size, 1)), { cols, rows } = gridDims(), walls = moveWalls(), rough = difficultSet();
   const darkRough = !GAME /* v.0579: not in the game, where the outline on the floor has to be exact */ && t.kind === 'crawler' && !seesInDark(t) && state.mode === 'combat' && ambientLight() !== 'bright';
   if (!t.__proxy && typeof swarmSqueezes === 'function' && swarmSqueezes(t)) return swarmFindPath(t, from, to, limit); // v.0241: swarms flow through gaps and crawlers
-  const pass = o => t.passCrawlers && o.kind === 'crawler'; // v.0241: a flowing swarm moves through crawlers' squares
+  const pass = o => (t.passCrawlers && o.kind === 'crawler') || (GAME && o.kind === 'pet' && t.kind === 'crawler') /* v.0622: your own minions never block a doorway */; // v.0241: a flowing swarm moves through crawlers' squares
   const PM = propMap(), up = (x, y) => PM && PM.get(CK(x, y)) > 0 ? 1 : 0; // v.0570: solid and climbable props (1597; the game only)
   const enemyCells = new Set(); state.tokens.filter(o => isEnemy(t, o) && !pass(o)).forEach(o => { for (let y = 0; y < o.size; y++) for (let x = 0; x < o.size; x++) enemyCells.add(CK(o.x + x, o.y + y)); });
   if (tokensBlock()) state.tokens.filter(o => o !== t && o.id !== t.id && !o.dead && inScene(o) && o.x != null && !pass(o)).forEach(o => { for (let y = 0; y < o.size; y++) for (let x = 0; x < o.size; x++) enemyCells.add(CK(Math.round(o.x) + x, Math.round(o.y) + y)); }); // house rule: nobody walks through anybody

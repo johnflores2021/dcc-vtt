@@ -34,7 +34,7 @@ This file is what every change needs. **Before changing anything, read the file 
 4. **Test before shipping, only what the change touches** (GM, Dec 2026: "hold off on the balance sims and limit game tests to the feature being tested and we will occasionally do some big sweeps"):
    - `python build.py --check` must pass.
    - Run the tests for the feature that changed: `python tests/run_scenarios.py --only TEXT` (group or name) and, for the game, `python tests/run_game.py PART` (parts: title, classes, world,
-     fight, saferoom, minis, boss, continue, gaslamp, districts, talents, loading, options, ultra, table). Never ship with a failing test. A color or wording tweak needs the build check and one screenshot.
+     fight, saferoom, minis, boss, continue, gaslamp, districts, talents, minions, loading, options, ultra, table). Never ship with a failing test. A color or wording tweak needs the build check and one screenshot.
    - **No balance sims** (`play_game.py`, `sim_game.js`) unless the GM asks; when a change moves the balance, say that it hasn't been measured.
    - **Big sweep, when the GM asks for one:** every scenario, the whole of `run_game.py`, and the balance sims. Offer one after a batch of rule changes, and when a change touches code the table app shares.
    - Test the actual feature in a headless browser too: open the GM page and a deck (`#deck`, with a claimed crawler) in the

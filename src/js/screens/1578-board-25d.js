@@ -1081,6 +1081,7 @@ const v25FigSlug = s => String(s || '').toLowerCase().normalize('NFKD').replace(
 function v25FigOf(t) {
   if (!V25.figs) return null;
   if (GAME && t.kind === 'mob' && (GAME_MOBS[t.name] || {}).as) return v25FigOf({ kind: 'mob', name: GAME_MOBS[t.name].as }); // v.0613: a mini boss is a bigger one of its kind
+  if (GAME && t.kind === 'pet') return v25FigOf({ kind: 'mob', name: t.fig }); // v.0622: a minion wears the figure of what it was
   if (t.kind === 'mob') { if (num(t.swarm, 1) > 1) return null; const a = v25FigSlug(typeof mobTypeOf === 'function' ? mobTypeOf(t) : t.name), b = v25FigSlug(t.name); return V25.figs[a] ? a : V25.figs[b] ? b : null; }
   if (t.kind !== 'crawler') return null; const n = String(t.name || '').toLowerCase();
   return V25.figs[n] ? n : V25.figs[n.split(/\s+/)[0]] ? n.split(/\s+/)[0] : null;
@@ -1182,7 +1183,7 @@ function v25Tokens(dt) {
       const base = new T.Mesh(new T.CylinderGeometry(0.4 * sz, 0.42 * sz, 0.1, 40), v25BaseMats(t));
       base.position.y = 0.05; base.receiveShadow = true; if (V25_BASES) g.add(base); else { if (!V25.gPick) { V25.gPick = new T.CircleGeometry(1, 24).rotateX(-Math.PI / 2); V25.mPick = new T.MeshBasicMaterial({ visible: false }); } const pick = new T.Mesh(V25.gPick, V25.mPick); pick.scale.setScalar(0.44 * sz); pick.position.y = 0.02; g.add(pick); } /* v.0601: no base to see, but the ground inside the ring still counts as clicking them (1579 asks the first piece) */ // no shadow: a gliding token would mean new shadows every frame
       // friend/foe stays at a glance (blue crawlers, red Mobs, as on the 2D board): a coloured glow ring on the floor round the base
-      const ring = new T.Mesh(new T.RingGeometry((V25_BASES ? 0.42 : 0.4) * sz, (V25_BASES ? 0.5 : 0.44) * sz, 48), new T.MeshBasicMaterial({ color: t.kind === 'crawler' ? '#3b82f6' : t.kind === 'mob' ? '#ef4444' : '#a3a3a3', transparent: true, opacity: 0.75, depthWrite: false }));
+      const ring = new T.Mesh(new T.RingGeometry((V25_BASES ? 0.42 : 0.4) * sz, (V25_BASES ? 0.5 : 0.44) * sz, 48), new T.MeshBasicMaterial({ color: t.kind === 'crawler' ? '#3b82f6' : t.kind === 'mob' ? '#ef4444' : t.kind === 'pet' ? '#2dd4bf' : '#a3a3a3', transparent: true, opacity: 0.75, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; g.add(ring);
       // v.0490: the still sheet is drawn on a canvas wide enough for its widest view (the top-down view is about square)
       const body = bod ? v25BodyMake(bod, sz) : null, figs = bod ? {} : fig ? Object.fromEntries((V25.figs[fig].views || ['front', 'side', 'back']).map(v => [v, v25FigTex(t, fig, v)])) : null;
@@ -1197,7 +1198,7 @@ function v25Tokens(dt) {
       // v.0522: figH = the figure's height share (manifest "h"), so damage numbers and spell effects find a low animal's head
       o = { g, sp, feet, look, figs, body, bodyName: bod, face: o0face(t), figH: fig && !bod ? Math.min(1, Math.max(0.2, num(V25.figs[fig].h, 1))) : 1 }; if (GAME && t.kind === 'mob') { o.big = num((GAME_MOBS[t.name] || {}).big, 1); o.figH *= o.big; } V25.toks.set(t.id, o); V25.dirty = true;
     }
-    const op = t.hidden ? 0.45 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
+    const op = t.hidden ? 0.45 : t.kind === 'pet' ? 0.86 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
     // v.0570: a longer move walks its route in 3D too (as v.0468 on the 2D board); it used to glide in a straight line through walls, and now props
     if (o.at !== t.x + ',' + t.y) { const was = o.at && o.at.split(',').map(Number); o.at = t.x + ',' + t.y; if (o.way) o.way.push({ x: num(t.x), y: num(t.y) }); else if (was && Math.max(Math.abs(was[0] - t.x), Math.abs(was[1] - t.y)) > 1) { let r = null; try { r = findPath(t, { x: was[0], y: was[1] }, { x: t.x, y: t.y }); } catch (e) {} if (r && r.path && r.path.length > 2 && r.path.length <= 30) { o.way = r.path.slice(1); o.pace = GAME ? 1000 / GAME_SQ_MS : Math.max(9, o.way.length / 1.3); } } }
     while (o.way && Math.hypot(o.way[0].x + sz / 2 - o.g.position.x, o.way[0].y + sz / 2 - o.g.position.z) < (GAME ? 0.2 : 0.12)) { o.way.shift(); if (!o.way.length) o.way = null; }
@@ -1220,7 +1221,7 @@ function v25Tokens(dt) {
         if (tex.offset.x !== f / A.frames) { tex.offset.x = f / A.frames; V25.dirty = true; }
       }
     }
-    v25TokLight(o, p); v25TokTurn(o, p, dt);
+    v25TokLight(o, p); if (t.kind === 'pet') { const c = o.sp.material.color; c.setRGB(c.r * .5, Math.max(.5, c.g * 1.12), Math.max(.46, c.b * 1.05)); } /* v.0622: minions have a cold green glow */ v25TokTurn(o, p, dt);
   }
   for (const [id, o] of V25.toks) if (!seen.has(id)) { V25.dirty = true; V25.scene.remove(o.g); v25TokDispose(o); V25.toks.delete(id); }
 }

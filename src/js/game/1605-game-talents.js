@@ -5,7 +5,7 @@
    A talent: [name, shape, points, what one point does, bonuses, icon, extra]. Shape: 0 hexagon (a strong passive, 2 points a step), 1 diamond (a small stat, 1 point), 2 octagon (a Skill, Spell or game changer, 3 points), 3 circle (capstone, 5 points).
    Bonuses are numbers added to the crawler (gStats) and read by name in 1601 (odds, defense) and 1602 (everything that happens in a fight). extra: ab = the Skill or Spell it gives (GAME_AB); on = the weapon it needs (gIs, gFits); wp = the weapon it opens up; stat = one of the five stats; soon = not built; all = every number grows with the points.
    GM: a talent never sells something that does nothing. One whose weapon a class can't hold, or that isn't built, can't be bought (gUnfit); the talent after it opens from the one before it, but never two in a row. */
-const GAME_BRANCH = [['two', 'Two-handed', '#f7ee4f'], ['one', 'One-handed', '#ffa63d'], ['fist', 'Unarmed', '#ff6248'], ['body', 'Toughness', '#63d3e6'], ['cure', 'Healing', '#5fe39a'], ['mage', 'Magic', '#5f9dff'], ['arc', 'Battlemage', '#8f7bff'], ['star', 'Charisma', '#ff6fc8'], ['luck', 'Fortune', '#e8c65a'], ['shade', 'Stealth', '#c07bff'], ['aim', 'Ranged', '#b4ec4a']];
+const GAME_BRANCH = [['two', 'Two-handed', '#f7ee4f'], ['one', 'One-handed', '#ffa63d'], ['fist', 'Unarmed', '#ff6248'], ['body', 'Toughness', '#63d3e6'], ['cure', 'Healing', '#5fe39a'], ['summ', 'Summoning', '#e9dcc0'], ['mage', 'Magic', '#5f9dff'], ['arc', 'Battlemage', '#8f7bff'], ['star', 'Charisma', '#ff6fc8'], ['luck', 'Fortune', '#e8c65a'], ['shade', 'Stealth', '#c07bff'], ['aim', 'Ranged', '#b4ec4a']];
 /* v.0604 (GM: "every single tree should start with talents that give +1 to a related [stat]"; "about 50% of all talents should be similar style"; "peppered in the tree more like connecting nodes"; "if a talent provides health it should not provide anything else"): the five stats. Every other talent on a path is one: 8 of each branch's 16.
    What a point does is the GM's list (v.0607), plus two of Claude's the GM was asked about: Dexterity for bows and crossbows, Intelligence for Spell, wand and healing strength; it's only written here (GAME_STATS says it, gStats and gOdds do it). [name, what one point does (l = points), icon] */
 const GAME_STATS = { str: ['Strength', l => `+${2 * l}% melee and unarmed damage (not with daggers or rapiers), ${l}% less damage taken`, 'biceps'], dex: ['Dexterity', l => `+${l}% Accuracy with weapons and unarmed (not wands), +${l}% damage with daggers, rapiers, bows and crossbows`, 'acrobatic'], con: ['Constitution', l => `+${5 * l} Health`, 'heart-organ'], int: ['Intelligence', l => `+${l}% Accuracy and damage with Spells and wands, +${l}% from the Heal Spell, +${l} Mana if you have Mana`, 'brain'], cha: ['Charisma', l => `+${2 * l}% viewers and Favorites, ${2 * l}% cheaper shops`, 'star-struck'] };
@@ -14,12 +14,12 @@ const gGives = (cls, k) => { const N = GAME_NODES[k], s = (N.sig || {})[cls]; re
 const gWeapons = (cls, tree = {}) => [GAME_CLASSES[cls].weapon, ...GAME_WEAPON_NODES.filter(k => gLv(tree, k)).map(k => gGives(cls, k)).filter(Boolean)].filter((w, i, L) => L.indexOf(w) === i);
 /* What a weapon is (gIs: for the rules) and whether a class can get at one at all with this tree (gFits: for buying talents) */
 const gIs = { two: W => !!W.both && W.far <= 20, one: W => !W.both && !W.fist && W.far <= 20, fist: W => !!W.fist, far: W => W.far > 20 && !W.wand, wand: W => !!W.wand, staff: W => !!W.staff, arc: W => !!(W.wand || W.staff), blade: W => W.far <= 20 && !W.fist };
-const gFits = { ...Object.fromEntries(Object.keys(gIs).map(k => [k, (cls, tree) => gWeapons(cls, tree).some(w => gIs[k](GAME_WEAPONS[w]))])), sh: cls => !!GAME_CLASSES[cls].shield, off: cls => !!(GAME_CLASSES[cls].shield || GAME_CLASSES[cls].off), mana: (cls, tree) => GAME_CLASSES[cls].mana > 0 || gLv(tree, 'mage.c') > 0 || gLv(tree, 'cure.c') > 0, zap: (cls, tree) => GAME_CLASSES[cls].mana > 0 || gLv(tree, 'mage.c') > 0, heal: (cls, tree) => gLv(tree, 'cure.c') > 0 };
+const gFits = { ...Object.fromEntries(Object.keys(gIs).map(k => [k, (cls, tree) => gWeapons(cls, tree).some(w => gIs[k](GAME_WEAPONS[w]))])), sh: cls => !!GAME_CLASSES[cls].shield, off: cls => !!(GAME_CLASSES[cls].shield || GAME_CLASSES[cls].off), mana: (cls, tree) => GAME_CLASSES[cls].mana > 0 || ['mage.c', 'cure.c', 'summ.c'].some(k => gLv(tree, k) > 0), pet: (cls, tree) => gLv(tree, 'summ.c') > 0, zap: (cls, tree) => GAME_CLASSES[cls].mana > 0 || gLv(tree, 'mage.c') > 0, heal: (cls, tree) => gLv(tree, 'cure.c') > 0 };
 { const f = gFits.fist; gFits.fist = (cls, tree) => f(cls, tree) || gLv(tree, 'fist.e') > 0 || gLv(tree, 'fist.j') > 0; }
-const GAME_FIT_SAY = { two: 'a two-handed weapon. Big Blade gives you one', one: 'a one-handed weapon. Good Steel, in One-handed, gives you one', far: 'a bow. Bow Season gives you one', staff: 'a staff. Walking Stick gives you one', wand: 'a wand. Wand License gives you one', arc: 'a wand or a staff. Wand License and Walking Stick give you one', fist: 'Brass Knuckles, Stomp or Grapple', sh: 'a shield, and only a Fighter carries one', off: 'a shield or an off-hand blade, and only a Fighter or a Rogue has one', zap: 'an attack Spell. Spark, in Magic, gives you one', mana: 'Mana. Spark, in Magic, and Mending, in Healing, give you some', heal: 'the Heal Spell. Mending gives it to you' };
+const GAME_FIT_SAY = { two: 'a two-handed weapon. Big Blade gives you one', one: 'a one-handed weapon. Good Steel, in One-handed, gives you one', far: 'a bow. Bow Season gives you one', staff: 'a staff. Walking Stick gives you one', wand: 'a wand. Wand License gives you one', arc: 'a wand or a staff. Wand License and Walking Stick give you one', fist: 'Brass Knuckles, Stomp or Grapple', sh: 'a shield, and only a Fighter carries one', off: 'a shield or an off-hand blade, and only a Fighter or a Rogue has one', zap: 'an attack Spell. Spark, in Magic, gives you one', mana: 'Mana. Spark, in Magic, Mending, in Healing, and Grave Call, in Summoning, give you some', pet: 'a minion. Grave Call gives you one', heal: 'the Heal Spell. Mending gives it to you' };
 const GAME_NODES = (() => {
-  const N = {}, one = (b, k, [n, shape, max, d, g, icon, x = {}], more) => ({ b, k, n, shape, max, d, g, icon, cost: [2, 1, 3, 5][shape] /* v.0604 (GM: "diamond is 1, hexagon is 2, octogon 3 and circle is 5"): points for each step; Health in the middle is 1 */, need: [], any: null, ...x, ...more }), BEFORE = { a: '', b: 'a', c: 'b', d: 'c', e: 'd', f: 'e', g: 'a', h: 'g', i: 'h', j: 'i', k: 'j', l: 'fk', m: 'l', n: 'm', o: 'l', p: 'o' };
-  const add = (b, L) => L.forEach((q, i) => { const k = 'abcdefghijklmnop'[i], p = [...BEFORE[k]].map(c => b + '.' + c); N[b + '.' + k] = one(b, k, q, { need: p }); }), link = (id, x, y, q) => { N[id] = one('', '', q, { need: [x, y] }); };
+  const N = {}, one = (b, k, [n, shape, max, d, g, icon, x = {}], more) => ({ b, k, n, shape, max, d, g, icon, cost: [2, 1, 3, 5][shape] /* v.0604 (GM: "diamond is 1, hexagon is 2, octogon 3 and circle is 5"): points for each step; Health in the middle is 1 */, need: [], any: null, ...x, ...more }), BEFORE = { a: '', b: 'a', c: 'b', d: 'c', e: 'd', f: 'e', g: 'a', h: 'g', i: 'h', j: 'i', k: 'j', l: 'fk', m: 'l', n: 'm', o: 'l', p: 'o', q: 'f', r: 'k', s: 'ch', t: 'm' /* v.0622: q and r work with the neighbour on that side, s and t happen by themselves in a fight */ };
+  const add = (b, L) => L.forEach((q, i) => { const k = 'abcdefghijklmnopqrst'[i], p = [...BEFORE[k]].map(c => b + '.' + c); N[b + '.' + k] = one(b, k, q, { need: p }); }), link = (id, x, y, q) => { N[id] = one('', '', q, { need: [x, y] }); };
   N.health = one('', '', ['Tougher', 3, 5, '+5 Health', { hp: 5 }, 'g-health'], { cost: 1 });
   const stat = (k, max) => [GAME_STATS[k][0], 1, max, '', { [k]: 1 }, GAME_STATS[k][2], { stat: k }];
   add('two', [
@@ -107,6 +107,28 @@ const GAME_NODES = (() => {
     ['Overflow', 3, 1, 'Healing also gives a shield for 30% of it', { over: 30 }, 'heart-shield'],
     ['Backup Plan', 0, 2, 'Potions are 10% stronger while you are under half Health', { backup: 10 }, 'potion-ball'],
     ['Emergency Dose', 3, 1, 'Once a fight, at 25% Health or less, you drink a potion for free', { dose: 1 }, 'syringe']]);
+  /* v.0622 (GM: "lets start by getting summoning tree online"; "2 synergys 1 for each ajoining tree and 2 proc style effects … they should be chances and not garanteed unless its a conditional thing"): the first branch with the four extra talents (q r s t). Minions are in 1620 */
+  add('summ', [
+    stat('int', 2),
+    stat('con', 1),
+    ['Grave Call', 2, 1, '', { call: 1 }, 'raise-skeleton', { ab: 'raise' }],
+    stat('int', 2),
+    ['Raise Dead', 2, 1, 'The Raise Dead Spell: a Mob that died in this fight gets up and fights for you, with a third of its Health and half its damage', {}, 'raise-zombie', { on: 'mana', ab: 'wake' }],
+    stat('con', 2),
+    stat('con', 1),
+    ['Sharp Teeth', 0, 3, 'Your minions do 10% more damage', { petDmg: 10 }, 'fangs', { on: 'pet' }],
+    stat('cha', 2),
+    ['Corpse Bomb', 2, 1, 'Blow up a minion, and hurt every Mob within 10 ft of it. The healthier the minion, the bigger the blast', {}, 'burning-skull', { on: 'pet', ab: 'burst' }],
+    stat('con', 2),
+    ['Thick Bones', 0, 2, 'Your minions have 15% more Health', { petHp: 15 }, 'crossed-bones', { on: 'pet' }],
+    stat('cha', 2),
+    ['Army of the Dead', 3, 1, 'Grave Call brings 2 Bone Rats at once, and you can have 4 minions instead of 2', { petN: 2 }, 'minions', { on: 'pet' }],
+    ['Bone Shield', 0, 2, '3% less damage while you have a minion', { boneS: 3 }, 'skull-crossed-bones', { on: 'pet' }],
+    ['Soul Link', 3, 1, 'A third of every hit on you lands on a minion instead', { link: 33 }, 'crossed-chains', { on: 'pet' }],
+    ['Shared Pulse', 0, 2, 'Healing yourself in a fight heals your minions for 25% as much', { petHeal: 25 }, 'pulse', { on: 'pet' }],
+    ['Fetch', 0, 2, 'When your Spell hits a Mob, each minion beside it has a 25% chance to bite it too', { fetch: 25 }, 'wolf-head', { on: 'pet' }],
+    ['Plague Carrier', 0, 2, 'When a minion dies, each Mob beside it has a 40% chance to be poisoned: 5 a turn for 3 turns', { plague: 40 }, 'death-juice', { on: 'pet' }],
+    ['From the Grave', 0, 2, 'A Mob you kill has a 15% chance to get up and fight for you', { grave: 15 }, 'hasty-grave', { on: 'pet' }]]);
   add('mage', [
     stat('int', 2),
     stat('con', 1),
@@ -211,7 +233,8 @@ const GAME_NODES = (() => {
     ['Disengage', 3, 1, 'Once a fight, when a Mob reaches you, you jump back out of its reach for free', { diseng: 1 }, 'jump-across']]);
   link('x.juggernaut', 'fist.i', 'body.d', ['Juggernaut', 2, 1, '+6% damage in melee', { mDmg: 6 }, 'rhinoceros-horn']);
   link('x.fieldsurgeon', 'body.i', 'cure.d', ['Field Surgeon', 2, 1, 'Healing yourself also gives 8% less damage until your next turn', { surg: 8 }, 'scalpel']);
-  link('x.battlemedic', 'cure.i', 'mage.d', ['Battle Medic', 2, 1, 'Healing is 15% stronger', { healUp: 15 }, 'caduceus']);
+  link('x.battlemedic', 'cure.i', 'summ.d' /* v.0622: it was Magic's; Summoning stands between them now */, ['Battle Medic', 2, 1, 'Healing is 15% stronger', { healUp: 15 }, 'caduceus']);
+  link('x.darkpact', 'summ.i', 'mage.d', ['Dark Pact', 2, 1, 'Your Spells do 4% more damage for each minion you have', { pact: 4 }, 'daemon-skull', { on: 'zap' }]);
   link('x.dualcaster', 'mage.i', 'arc.d', ['Dual Caster', 2, 1, '+6% damage with Spells', { spell: 6 }, 'burning-embers', { on: 'zap' }]);
   link('x.showstopper', 'arc.i', 'star.d', ['Showstopper', 2, 1, 'Critical Hits with Spells frighten the Mob for a turn', { show: 1 }, 'screaming', { on: 'zap' }]);
   link('x.sponsored', 'star.i', 'luck.d', ['Sponsored', 2, 1, '+15% gold', { gold: 15 }, 'price-tag']);
@@ -242,9 +265,9 @@ const gSpentAt = n => { let a = 0; for (let i = n; i > 0; i--) a += gPointPrice(
 const gNodePrice = (tree, k) => { const n = gPoints(tree); return gSpentAt(n + GAME_NODES[k].cost) - gSpentAt(n); };
 /* v.0592 (GM: "when putting points into sword arm it should say 3% then 6% 9%"): what a talent gives in all with l points in it: its first number times l, or a line of its own here. A talent must read right at every one of its points.
    v.0593 (GM: "get rid of technical speech"): just the thing you get; no "teaches you", no "first … then". */
-const gManaSay = (cls, k, tree, spell) => { const own = Object.keys(tree).filter(q => /^(mage|cure)\.c$/.test(q) && gLv(tree, q)); return `${GAME_CLASSES[cls].mana || (own.length && own[0] !== k) ? '+2' : 6} Mana and ${spell}`; }; // whichever was bought first is the one that gave the 6
+const gManaSay = (cls, k, tree, spell) => { const own = Object.keys(tree).filter(q => /^(mage|cure|summ)\.c$/.test(q) && gLv(tree, q)); return `${GAME_CLASSES[cls].mana || (own.length && own[0] !== k) ? '+2' : 6} Mana and ${spell}`; }; // whichever was bought first is the one that gave the 6
 const gWeaponSay = w => { const W = GAME_WEAPONS[w]; return `You can start runs with ${/^[AEIOU]/.test(w) ? 'an' : W.fist ? '' : 'a'} ${W.fist ? 'Brass Knuckles' : w}: ${W.lo}–${W.hi} damage, ${W.fist ? 'counts as unarmed' : W.both ? 'both hands' : 'one hand'}${W.far > 5 ? `, up to ${W.far} ft` : ''}`.replace(/  +/g, ' '); };
 const GAME_NODE_SAY = {
-  'mage.c': (cls, l, tree) => cls === 'wizard' ? '+2 Mana and the Fire Fingers Spell: short range, and the Mob burns for 4 a turn, for 3 turns' : gManaSay(cls, 'mage.c', tree, 'the Dirt Clod Spell'), 'cure.c': (cls, l, tree) => gManaSay(cls, 'cure.c', tree, 'the Heal Spell'),
+  'mage.c': (cls, l, tree) => cls === 'wizard' ? '+2 Mana and the Fire Fingers Spell: short range, and the Mob burns for 4 a turn, for 3 turns' : gManaSay(cls, 'mage.c', tree, 'the Dirt Clod Spell'), 'cure.c': (cls, l, tree) => gManaSay(cls, 'cure.c', tree, 'the Heal Spell'), 'summ.c': (cls, l, tree) => gManaSay(cls, 'summ.c', tree, 'the Grave Call Spell: a Bone Rat fights for you until the fight ends'),
   'luck.o': (cls, l) => `Restock a shop for ${l > 1 ? 10 : 20} gold. The price doubles each time you use it there`, 'mage.h': (cls, l) => `+1 Mana every ${l > 1 ? 'turn' : '2 turns'} in a fight`, 'shade.h': () => 'Sneak (C, outside fights). 30 to 40% chance to slip past a Mob', 'cure.j': (cls, l) => `Rest in saferooms ${l + 1} times a floor instead of once`, 'luck.e': (cls, l) => `${l} in 10 loot drops are a grade better` };
 const gNodeText = (cls, k, l = 1, tree = {}) => { const N = GAME_NODES[k], s = N.sig && N.sig[cls], many = d => l < 2 ? d : N.all ? d.replace(/\d+/g, q => q * l) : d.replace(/\d+/, q => q * l); const n = s ? s.n : N.n, w = gGives(cls, k), D = N.stat ? `+${l} ${N.n}: ${GAME_STATS[N.stat][1](l)}` : w ? gWeaponSay(w) : GAME_NODE_SAY[k] && !(s && s.d) ? GAME_NODE_SAY[k](cls, l, tree) : s && s.d || many(N.d), t = D.startsWith(n + ': ') || D.startsWith(n + '. ') ? D.slice(n.length + 2) : D; return { n, d: t[0].toUpperCase() + t.slice(1), icon: s && s.icon || N.icon }; };
