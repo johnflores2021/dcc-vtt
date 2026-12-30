@@ -1,7 +1,7 @@
 /* Plays thousands of quick made-up fights and runs with the game's real rules (src/js/game/1601-game-rules.js), to see whether the numbers are fair.
    No board: distance is a guess (a Mob that has to walk up loses its first turn against somebody who shoots), the player is decent but not clever, sneaking past rooms isn't counted.
    node tests/sim_game.js            every class: fights, the Boss, whole runs, and how many runs until the first Boss kill */
-const fs = require('fs'), path = require('path'), G = {}; new Function('G', ['1601-game-rules', '1605-game-talents'].map(f => fs.readFileSync(path.join(__dirname, '../src/js/game/' + f + '.js'), 'utf8')).join('\n') + ';Object.assign(G,{GAME_CLASSES,GAME_AB,GAME_NODES,GAME_GROUPS,GAME_MOBS,GAME_TIERS,gMobDef,gStats,gOdds,gRoll,gDefend,gUse,gHero,gCd,gStep,gAt,gOpen,gLv,gFull,gPoints,gPointPrice,gNodePrice,gGearBase,gGearRoll,gTierRoll,gSkillOf})')(G);
+const fs = require('fs'), path = require('path'), G = {}; new Function('G', "const GAME = '', num = (v, d = 0) => Number.isFinite(+v) && v !== null && v !== '' ? +v : d;\n" + ['1601-game-rules', '1605-game-talents', '1629-game-mastery', '1630-game-spells'].map(f => fs.readFileSync(path.join(__dirname, '../src/js/game/' + f + '.js'), 'utf8')).join('\n') + ';Object.assign(G,{GAME_CLASSES,GAME_AB,GAME_NODES,GAME_GROUPS,GAME_MOBS,GAME_TIERS,gMobDef,gStats,gOdds,gRoll,gDefend,gUse,gHero,gCd,gStep,gAt,gOpen,gLv,gFull,gPoints,gPointPrice,gNodePrice,gGearBase,gGearRoll,gTierRoll,gSkillOf})')(G);
 const R = Math.random, p = v => R() * 100 < v, BOSS = 'Hide-Hitter Crib Daddy', avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 const gearOf = cls => G.GAME_CLASSES[cls].armor.map(a => ({ kind: a[0], gm: G.gGearBase(a[0], 0) }));
 function crew(cls, tree = {}, ranks) { const c = G.gHero(cls, tree); if (ranks) for (const k in c.sk) c.sk[k].r = Math.max(c.sk[k].r, ranks); c.gear = gearOf(cls); return ready(c); }
@@ -35,7 +35,7 @@ function fight(c, names, o = {}) {
       const a = m.D.atk[0], D = G.gDefend(S, G.gRoll(a[1], a[2]) * half, { acc: m.D.acc, guard, low: c.hp < S.hpMax / 2, fear: m.fear > 0, pin: m.pin > 0, far: rng }); if (m.fear > 0) m.fear--; G.gUse(c, 'Dodge'); if (S.shield) G.gUse(c, 'Shield Block');
       const s = Math.min(soak, D.n); soak -= s; c.hp -= D.n - s; if (D.n && z('thorns') && !rng) m.hp -= 5; if (c.hp <= 0 && z('last') && last) { last = 0; c.hp = 1; } if (c.hp <= 0) break;
       if (c.cls === 'fighter' && wind && c.hp <= S.hpMax * .3) { wind = 0; heal(30); } if (z('dose') && dose && c.hp <= S.hpMax * .25) { dose = 0; heal(50); } if (z('smoke') && smoke && c.hp <= S.hpMax * .4) { smoke = 0; hid = true; } }
-    if (c.hp <= 0) break; for (const k in cd) cd[k]--; c.mp = Math.min(S.manaMax, c.mp + S.manaBack); if (play > 0) play--; attack(); spare(); }
+    if (c.hp <= 0) break; for (const k in cd) cd[k]--; if (play > 0) play--; attack(); spare(); }
   c.S = S; log.r = r; log.dead = c.hp <= 0; log.hurt = Math.max(0, log.crew0 - Math.max(0, c.hp)); return log;
 }
 const back = c => { const S = c.S; c.hp += Math.ceil((S.hpMax - c.hp) * (S.z('rest')) / 100); c.mp = Math.max(c.mp, Math.ceil(S.manaMax * .4)); };

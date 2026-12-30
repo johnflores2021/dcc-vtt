@@ -8,7 +8,7 @@
 const GAME_BRANCH = [['two', 'Two-handed', '#f7ee4f'], ['one', 'One-handed', '#ffa63d'], ['fist', 'Unarmed', '#ff6248'], ['body', 'Toughness', '#63d3e6'], ['cure', 'Healing', '#5fe39a'], ['summ', 'Summoning', '#e9dcc0'], ['mage', 'Magic', '#5f9dff'], ['arc', 'Battlemage', '#8f7bff'], ['star', 'Charisma', '#ff6fc8'], ['luck', 'Fortune', '#e8c65a'], ['shade', 'Stealth', '#c07bff'], ['aim', 'Ranged', '#b4ec4a']];
 /* v.0604 (GM: "every single tree should start with talents that give +1 to a related [stat]"; "about 50% of all talents should be similar style"; "peppered in the tree more like connecting nodes"; "if a talent provides health it should not provide anything else"): the five stats. Every other talent on a path is one: 8 of each branch's 16.
    What a point does is the GM's list (v.0607), plus two of Claude's the GM was asked about: Dexterity for bows and crossbows, Intelligence for Spell, wand and healing strength; it's only written here (GAME_STATS says it, gStats and gOdds do it). [name, what one point does (l = points), icon] */
-const GAME_STATS = { str: ['Strength', l => `+${2 * l}% melee and unarmed damage (not with daggers or rapiers), ${l}% less damage taken`, 'biceps'], dex: ['Dexterity', l => `+${l}% Accuracy with weapons and unarmed (not wands), +${l}% damage with daggers, rapiers, bows and crossbows`, 'acrobatic'], con: ['Constitution', l => `+${5 * l} Health`, 'heart-organ'], int: ['Intelligence', l => `+${l}% Accuracy and damage with Spells and wands, +${l}% from the Heal Spell, +${l} Mana if you have Mana`, 'brain'], cha: ['Charisma', l => `+${2 * l}% viewers and Favorites, ${2 * l}% cheaper shops`, 'star-struck'] };
+const GAME_STATS = { str: ['Strength', l => `+${2 * l}% melee and unarmed damage (not with daggers or rapiers), ${l}% less damage taken`, 'biceps'], dex: ['Dexterity', l => `+${l}% Accuracy with weapons and unarmed, +${l}% damage with daggers, rapiers, bows and crossbows`, 'acrobatic'], con: ['Constitution', l => `+${5 * l} Health`, 'heart-organ'], int: ['Intelligence', l => `+${l}% Accuracy with Spells, +${l}% Spell and wand damage, +${l}% from the Heal Spell, +${l} Mana if you have Mana`, 'brain'], cha: ['Charisma', l => `+${2 * l}% viewers and Favorites, ${2 * l}% cheaper shops`, 'star-struck'] };
 /* v.0604 (GM: "every tree that focuses on a weapon should have early ish hexagon talent that provides that weapon as a starting option"): the weapons a class can begin a run with, its own first. wp on a talent = the weapon it opens up. The choice is made while making the crawler (1610). */
 const gGives = (cls, k) => { const N = GAME_NODES[k], s = (N.sig || {})[cls]; return s && s.wp !== undefined ? s.wp : N.wp; };
 const gWeapons = (cls, tree = {}) => [GAME_CLASSES[cls].weapon, ...GAME_WEAPON_NODES.filter(k => gLv(tree, k)).map(k => gGives(cls, k)).filter(Boolean)].filter((w, i, L) => L.indexOf(w) === i);
@@ -107,19 +107,19 @@ const GAME_NODES = (() => {
     ['Overflow', 3, 1, 'Healing also shields you for 30% of it', { over: 30 }, 'heart-shield'],
     ['Backup Plan', 0, 2, '+10% potion healing under half Health', { backup: 10 }, 'potion-ball'],
     ['Emergency Dose', 3, 1, 'Once a fight, at 25% Health: a free potion', { dose: 1 }, 'syringe'],
-    ['Second Opinion', 2, 1, 'Pick another Healing Spell', {}, 'caduceus', { pick: 'healing', on: 'heal' }]]);
+    ['Second Opinion', 2, 1, 'Unlock another Healing Spell', {}, 'caduceus', { pick: 'healing', on: 'heal' }]]);
   /* v.0622 (GM: "lets start by getting summoning tree online"; "2 synergys 1 for each ajoining tree and 2 proc style effects … they should be chances and not garanteed unless its a conditional thing"): the first branch with the four extra talents (q r s t). Minions are in 1620 */
   add('summ', [
     stat('int', 2),
     stat('con', 1),
     ['Gravedigger', 2, 1, 'Mana and a Summoning Spell', { call: 1 }, 'raise-skeleton', { pick: 'summoning' }],
     stat('int', 2),
-    ['Dark Student', 2, 1, 'Pick another Summoning Spell', {}, 'raise-zombie', { on: 'mana', pick: 'summoning' }],
+    ['Dark Student', 2, 1, 'Unlock another Summoning Spell', {}, 'raise-zombie', { on: 'mana', pick: 'summoning' }],
     stat('con', 2),
     stat('con', 1),
     ['Sharp Teeth', 0, 3, '+10% minion damage', { petDmg: 10 }, 'fangs', { on: 'pet' }],
     stat('cha', 2),
-    ['Necromancer', 2, 1, 'Pick another Summoning Spell', {}, 'burning-skull', { on: 'pet', pick: 'summoning' }],
+    ['Necromancer', 2, 1, 'Unlock another Summoning Spell', {}, 'burning-skull', { on: 'pet', pick: 'summoning' }],
     stat('con', 2),
     ['Thick Bones', 0, 2, '+15% minion Health', { petHp: 15 }, 'crossed-bones', { on: 'pet' }],
     stat('cha', 2),
@@ -135,12 +135,12 @@ const GAME_NODES = (() => {
     stat('con', 1),
     ['Spark', 2, 1, 'Mana and a Magic Spell', { magic: 1 }, 'embrassed-energy', { pick: 'magic' }] /* v.0635: talents give picks from a list now, not Spells (1630) */,
     stat('int', 2),
-    ['Student', 2, 1, 'Pick another Magic Spell', {}, 'burning-embers', { pick: 'magic', on: 'mana' }],
+    ['Student', 2, 1, 'Unlock another Magic Spell', {}, 'burning-embers', { pick: 'magic', on: 'mana' }],
     stat('con', 2),
     stat('int', 1),
-    ['Flow', 0, 2, '+1 Mana every 2 turns in a fight', { flow: 0.5 }, 'at-sea', { on: 'mana' }],
+    ['Flow', 0, 2, '2 Mana back when you win a fight', { flow: 2 }, 'at-sea', { on: 'mana' }],
     stat('int', 2),
-    ['Scholar', 2, 1, 'Pick another Magic Spell', {}, 'magic-swirl', { pick: 'magic', on: 'mana' }],
+    ['Scholar', 2, 1, 'Unlock another Magic Spell', {}, 'magic-swirl', { pick: 'magic', on: 'mana' }],
     stat('con', 2),
     ['Leftovers', 0, 2, 'Spell kills give 2 Mana', { left: 2 }, 'meal', { on: 'zap' }],
     stat('int', 2),
@@ -153,16 +153,16 @@ const GAME_NODES = (() => {
     ['Deep Pockets', 2, 1, 'Bring 1 more Spell', { slot: 1 }, 'swap-bag', { on: 'mana' }]]);
   add('arc', [
     stat('int', 2),
-    stat('str', 1),
+    stat('dex', 1),
     ['Wand License', 0, 1, '', {}, 'crystal-wand', { wp: 'Wand' }],
     stat('int', 2),
     ['Arc Zap', 2, 1, 'A wand bolt that jumps to 2 more Mobs for half damage, and costs no Mana', {}, 'chain-lightning', { on: 'wand', ab: 'zap' }],
-    stat('str', 2),
+    stat('dex', 2),
     stat('int', 1),
     ['Walking Stick', 0, 1, '', {}, 'wizard-staff', { wp: 'Quarterstaff' }],
     stat('int', 2),
     ['Channel', 2, 1, 'Your Spells do 25% more damage for 2 turns, but you can’t move', {}, 'ringed-beam', { on: 'staff', ab: 'channel' }],
-    stat('str', 2),
+    stat('dex', 2),
     ['Spellstrike', 0, 2, '+10% wand and staff damage right after a Spell', { after: 10 }, 'magic-swirl', { on: 'arc' }],
     stat('int', 2),
     ['Arcane Overdrive', 3, 1, 'Every 3rd wand or staff hit: a free attack Spell', { over3: 1 }, 'embrassed-energy', { on: 'arc' }],
@@ -289,7 +289,7 @@ const gNodePrice = (tree, k) => { const n = gPoints(tree); return gSpentAt(n + G
 const gManaSay = (cls, k, tree, spell) => { const own = Object.keys(tree).filter(q => /^(mage|cure|summ)\.c$/.test(q) && gLv(tree, q)); return `+${GAME_CLASSES[cls].mana || (own.length && own[0] !== k) ? 2 : 6} Mana. ${spell}`; }; // whichever was bought first is the one that gave the 6
 const gNewSay = id => `New ${GAME_AB[id].spell ? 'Spell' : 'Skill'}: ${GAME_AB[id].name}`;
 const GAME_NODE_SAY = {
-  'mage.c': (cls, l, tree) => gManaSay(cls, 'mage.c', tree, 'Pick a Magic Spell'), 'cure.c': (cls, l, tree) => gManaSay(cls, 'cure.c', tree, 'Pick a Healing Spell'), 'summ.c': (cls, l, tree) => gManaSay(cls, 'summ.c', tree, 'Pick a Summoning Spell'),
+  'mage.c': (cls, l, tree) => gManaSay(cls, 'mage.c', tree, 'Unlock a Magic Spell'), 'cure.c': (cls, l, tree) => gManaSay(cls, 'cure.c', tree, 'Unlock a Healing Spell'), 'summ.c': (cls, l, tree) => gManaSay(cls, 'summ.c', tree, 'Unlock a Summoning Spell'),
   'luck.o': (cls, l) => `Restock a shop for ${l > 1 ? 10 : 20} gold`, 'mage.h': (cls, l) => `+1 Mana every ${l > 1 ? 'turn' : '2 turns'} in a fight`, 'shade.h': () => 'New Skill: Sneak', 'luck.e': (cls, l) => `${l} in 10 loot drops: 1 grade better` };
 /* v.0628 (GM: "take all the extra text out of talents it should just be +1 dex and you can mouse over dex to get details … same for all talents"): a talent says what you get in as few words as it can. A stat, Skill, Spell, weapon or effect named in it is underlined, and pointing at it (or tabbing to it) explains it: gTerms puts the marks in, GAME_TERMS and gTermSay have the words. A new talent keeps to this; a new effect gets its line here */
 const gNodeText = (cls, k, l = 1, tree = {}) => { const N = GAME_NODES[k], s = N.sig && N.sig[cls], many = d => l < 2 ? d : d.replace(/\d+/, q => q * l), w = gGives(cls, k), ab = s && s.ab || N.ab, D = N.stat ? `+${l} ${N.n}` : w ? `Start runs with ${GAME_WEAPONS[w].fist ? 'Brass Knuckles' : (/^[AEIOU]/.test(w) ? 'an ' : 'a ') + w}` : GAME_NODE_SAY[k] && !(s && s.d) ? GAME_NODE_SAY[k](cls, l, tree) : ab ? gNewSay(ab) : s && s.d || many(N.d); return { n: s ? s.n : N.n, d: D, icon: s && s.icon || N.icon }; };

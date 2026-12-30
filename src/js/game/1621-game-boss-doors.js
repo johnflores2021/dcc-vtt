@@ -31,8 +31,13 @@ function gameLairWon(dead) { // called when a fight is won (gameLoot, 1600)
 }
 /* ----- the player's screen ----- */
 function gameLairHTML() { // who is in there, what you get, and what it costs you
-  const t = (state.game.things || []).find(q => q.id === GP.lair); if (!t) return ''; const name = t.boss2 || t.name, N = GAME_NESTS[name], M = N || GAME_MOBS[name] || {}, art = GAME_BOSS_ART[name], big = !!M.boss, exit = t.k === 'exit';
+  const t = (state.game.things || []).find(q => q.id === GP.lair); if (!t) return ''; if (t.k === 'exit' && !t.boss2) return gameLeaveHTML(t); const name = t.boss2 || t.name, N = GAME_NESTS[name], M = N || GAME_MOBS[name] || {}, art = GAME_BOSS_ART[name], big = !!M.boss, exit = t.k === 'exit';
   return `<div class="gwBox gwLair ${big ? 'big' : ''}">${art ? `<img src="assets/tiles/doors/bossdoor_${art}.webp" alt="">` : ''}<h2>${esc(name.replace('Hide-Hitter ', ''))}</h2><p class="who">${big ? 'Neighborhood Boss' : N ? 'A tough fight. You can skip this one' : t.must ? 'Mini boss. Holds the key to the way out' : 'Mini boss. You can skip this one'}</p><p>⚠️ ${esc(M.say || '')}.</p><p>🎁 ${big ? 'A Silver box or better, and a Level.' : N ? N.got : 'A loot box, Bronze or better.'}</p><p>🔒 ${exit ? 'No way back to the saferoom.' : `One way in. The doors only open again when ${N ? 'they’re' : 'he’s'} dead.`}</p><div class="gmGo"><button data-game="lair" data-v="no">Leave</button><button class="big pri" data-game="lair" data-v="go">Go in</button></div></div>`;
+}
+/* v.0636 (GM: "add a safe room comfirmation button asking if they want to enter to avoid accidently clicking it which is easy to do"): every way out of an area asks, since none of them leads back */
+function gameLeaveHTML(t) {
+  const safe = state.game.kind === 'safe', boxes = safe && dkMe() ? dkMe().inventory.filter(i => i.gbox).length : 0, left = safe ? 0 : (state.game.things || []).filter(q => q.k === 'chest' && !q.open).length, what = /safe|guild/i.test(t.name) ? 'Enter the saferoom?' : safe ? 'Leave the saferoom?' : /stairs/i.test(t.name) ? 'Take the stairs?' : 'Move on?';
+  return `<div class="gwBox gwLair leave"><h2>${what}</h2><p>There is no way back${safe ? ' to it' : ' here'}.</p>${boxes ? `<p>🎁 You still have ${boxes === 1 ? 'a box' : boxes + ' boxes'} to open. They only open in a saferoom.</p>` : left ? `<p>🎁 ${left === 1 ? 'A chest you’ve seen is' : `${left} chests you’ve seen are`} still shut.</p>` : ''}<div class="gmGo"><button data-game="lair" data-v="no">Stay</button><button class="big pri" data-game="lair" data-v="go">${esc(t.label || 'Go on')}</button></div></div>`;
 }
 const gameLairAct = v => { const id = GP.lair; GP.win = ''; GP.lair = ''; if (v === 'go') dkSend('gameUse', { id }); };
 const gameLairCol = big => big ? '#ffc23a' : '#ff3a26';

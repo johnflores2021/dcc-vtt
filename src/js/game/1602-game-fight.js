@@ -77,26 +77,30 @@ async function gLoop(id) { // the whole fight, turn by turn
   while (gOn(id)) {
     await gWalked(); if (!gOn(id) || gEnd()) return; mutate(() => { const F = gFight(); F.turn = 'mobs'; F.n++; gBackup(F); });
     for (const p of gPets()) { if (!gOn(id)) return; await gPetTurn(p, id); } if (!gOn(id) || gEnd()) return; // v.0622: minions go right after you
-    for (const mid of [...gFight().ids]) { if (!gOn(id)) return; const m = tok(mid); if (m && !m.dead) await gMobTurn(m, id); if (!gUp().length) return; }
+    for (const mid of [...gFight().ids]) { if (!gOn(id)) return; const m = tok(mid); if (m && !m.dead && m.came !== gFight().n /* just walked on */) await gMobTurn(m, id); if (!gUp().length) return; }
     if (!gOn(id) || gEnd()) return; mutate(gCrewTurn); const F0 = gFight();
     while (gOn(id) && F0.id === gFight().id && gFight().turn === 'crew') { if (GM.fast) { await gBot(); if (gEnd()) return; await new Promise(r => setTimeout(r, 0)); } else await gWait(120); if (gEnd()) return; }
   }
 }
 /* v.0608 (GM: "Bosses should generally have adds in there fights that will continue to spawn as the fight continues"): every GAME_BACKUP rounds a Boss calls one Mob for each crawler, up to two each at a time. They're worth no gold and no viewers (or a Boss would be a farm), and run when he falls. */
 const GAME_BACKUP = 4;
+/* v.0636 (GM: "avoid the mobs spawning right on the player they should spawn on the stage and not get an immediate free attack on the player either"): on the stage, 20 ft or more from everybody (or as far as it gets), and they do nothing the round they come in (gLoop). It was the corners of the hall */
+function gBackupSpot() {
+  const up = gUp(), R = findPath(up[0], up[0], null, 9999), far = c => Math.min(...up.map(t => gDist(t, { x: c[0], y: c[1], size: 1 }))), L = state.objects.filter(o => o.name === 'Stage').flatMap(o => objCells(o)).filter(c => R.has(CK(c[0], c[1])) && !state.tokens.some(o => !o.dead && o.x != null && gDist({ x: c[0], y: c[1], size: 1 }, o) < 5)); if (!L.length) return null;
+  const ok = L.filter(c => far(c) >= 20); return ok.length ? ok[Math.floor(Math.random() * ok.length)] : L.sort((a, b) => far(b) - far(a))[0];
+}
 function gBackup(F) {
   const g = state.game, b = tok(g.boss), n = gUp().length; if (!b || b.dead || !F.ids.includes(b.id) || F.n % GAME_BACKUP) return; const have = gFoes().filter(m => m.add).length, L = GM.L, pool = ['Trash Princess'], new_ = []; // v.0616: his own guards, no longer Pack Rats
-  for (let k = have; k < Math.min(have + n, 2 * n); k++) { const m = gameMob(pool[Math.floor(Math.random() * pool.length)], num(L.cols) * (Math.random() < .5 ? .15 : .85), num(L.rows) * (Math.random() < .5 ? .15 : .85), 'add'); if (m) { m.add = 1; new_.push(m); } }
+  for (let k = have; k < Math.min(have + n, 2 * n); k++) { const m = gameMob(pool[Math.floor(Math.random() * pool.length)], ...(gBackupSpot() || [num(L.cols) / 2, 1]), 'add'); if (m) { m.add = 1; m.came = F.n; new_.push(m); } }
   if (new_.length) { gJoin(new_); gSay('🥁 The Boss calls for backup.'); }
 }
 function gCrewTurn() {
   const F = gFight(); { const b = tok(state.game.boss), up = b && !b.dead && F.ids.includes(b.id); for (const t of gUp()) { const f = t.g.f; f.smell = up && gDist(t, b) <= 5 ? num(f.smell) + 1 : 0; if (f.smell >= 3 && !(f.sepsis > 0)) { f.sepsis = 1; gSay('🤢 He reeks. Sepsis: get away from him.'); } if (f.sepsis > 0) { f.sepsis--; gHurt(t, 5); floatText(t, 'Sepsis −5', '#9fd06a'); } } } /* v.0616: Smelly */ F.turn = 'crew'; if (F.play > 0) F.play--; if (F.cry > 0) F.cry--;
-  for (const t of gUp()) { const S = gStatsOf(t), f = t.g.f; f.atk = 1; f.spare = 1; f.step = 0; f.moved = 0; f.guard = 0; f.evade = 0; f.stuckN = f.held ? 1 : 0; f.held = 0; f.woozy = f.woozyN ? 1 : 0; f.woozyN = 0; f.tired = f.tiredN ? 1 : 0; f.tiredN = 0; f.done = 0; f.turns = num(f.turns) + 1; f.after = 0; f.surg = 0; f.slipT = 0; if (f.bedN > 0 && !--f.bedN) f.bed = 0; for (const k of ['iron', 'chan']) if (f[k] > 0) f[k]--; if (f.decoy && !--f.decoy.n) delete f.decoy; if (f.sip > 0) { f.sip--; gHeal(t, S.z('sip')); } if (f.regen) { gHeal(t, f.regen.n); if (!--f.regen.t) delete f.regen; } for (const k in f.cd) if (f.cd[k] > 0) f.cd[k]--; if (f.hid > 0) f.hid--; if (f.hid === 0) delete f.hid;
-    f.mfl = num(f.mfl) + S.manaBack; const w = Math.floor(f.mfl); f.mfl -= w; if (F.n > 0) gMana(t, S, w); }
+  for (const t of gUp()) { const S = gStatsOf(t), f = t.g.f; f.atk = 1; f.spare = 1; f.step = 0; f.moved = 0; f.guard = 0; f.evade = 0; f.stuckN = f.held ? 1 : 0; f.held = 0; f.woozy = f.woozyN ? 1 : 0; f.woozyN = 0; f.tired = f.tiredN ? 1 : 0; f.tiredN = 0; f.done = 0; f.turns = num(f.turns) + 1; f.after = 0; f.surg = 0; f.slipT = 0; if (f.bedN > 0 && !--f.bedN) f.bed = 0; for (const k of ['iron', 'chan']) if (f[k] > 0) f[k]--; if (f.decoy && !--f.decoy.n) delete f.decoy; if (f.sip > 0) { f.sip--; gHeal(t, S.z('sip')); } if (f.regen) { gHeal(t, f.regen.n); if (!--f.regen.t) delete f.regen; } for (const k in f.cd) if (f.cd[k] > 0) f.cd[k]--; if (f.hid > 0) f.hid--; if (f.hid === 0) delete f.hid; }
 }
 /* v.0610 (GM: "you shouldnt heal between fights without taking a talent for that and even those should provide much less healing mana can refill a bit after a fight maybe refilling to 40%"): it was half of what was missing, of both */
 const GAME_MANA_BACK = 40;
-function gBreath(t, S = gStatsOf(t)) { t.hb += Math.ceil((S.hpMax - t.hb) * S.z('rest') / 100); t.g.mp = Math.max(num(t.g.mp), Math.ceil(S.manaMax * GAME_MANA_BACK / 100)); gMana(t, S, S.manaWon); }
+function gBreath(t, S = gStatsOf(t)) { t.hb += Math.ceil((S.hpMax - t.hb) * S.z('rest') / 100); gMana(t, S, Math.max(S.manaWon, Math.ceil(S.manaMax * GAME_MANA_BACK / 100) - num(t.g.mp))); } // v.0636 (GM: "untie mana regen from rounds of combat and just make it at the end of combat regen like 8 mana"): what you regain, or up to 40%, whichever is more
 function gMana(t, S, n) { const was = num(t.g.mp); t.g.mp = Math.min(S.manaMax, was + num(n)); if (t.id && t.g.mp > was) floatText(t, `+${t.g.mp - was} Mana`, '#6fb4ff'); } // v.0635: Mana Regen, shown over his head
 function gEnd() { // over? (every Mob down; or they've lost you for three rounds, or nobody has got a blow in for six: neither side can get at the other)
   const F = gFight(); if (!F) return true; if (GM.striking || !gUp().length) return false; { const L = gFoes(), b = state.game.boss && F.ids.includes(state.game.boss) && tok(state.game.boss); if (L.length && L.every(m => m.add) && (!b || b.dead)) mutate(() => { state.tokens = state.tokens.filter(m => !m.add); gSay('The rest of them run for it.'); }); } const live = gFoes(); if (live.length && F.lost < 3 && F.n - num(F.blow) < 6) return false;
