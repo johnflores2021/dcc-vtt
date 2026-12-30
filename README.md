@@ -34,6 +34,10 @@ You only need Python 3. There are no packages to install.
 | `desktop/` | The installed Windows app (Electron): Host / Join launcher, game server and relay, updater, installer script |
 | `maps/` | All neighborhoods and their maps (`maps/<Neighborhood>/neighborhood.json` + one file per map). A **read-only library**: the GM app's 🗺 Map library shows them and imports one onto the board being edited (`1416-online-maps.js`, `1417-map-gallery.js`); maps are added or removed in the repo, not from the app. Saved, already-set-up boards are separate (`boards/`). This repo is public: no licensed map art here |
 
+## Rules and notes
+
+`CLAUDE.md` holds the rules every change needs. `docs/GAME.md` is the game, `docs/VTT.md` the table app, `docs/BOARD-3D.md` the 3D board and `docs/MAPS.md` maps and the generator (both apps). `docs/HISTORY.md` is old notes, for searching.
+
 ## How the code fits together
 
 - **All `src/js` files run as one script, in number order.** The folders are only for finding things. `0230-gm-side-panel.js` runs before `1190-loot-names.js` no matter which folder each is in. A later file can use, or wrap, anything defined in an earlier one.
