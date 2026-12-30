@@ -10,7 +10,8 @@ const GAS_CURB = 0.07, gasLit = () => ['gaslamp', 'cypress'].includes(v25Dir());
 // ----- the sidewalk -----
 function genWalk(L) { // the squares it covers, as "x,y"
   const fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] > 0, out = new Set();
-  for (const r of L.rooms || []) { if (Math.min(r.w, r.h) < 5) continue; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y) && [-1, 0, 1].some(j => [-1, 0, 1].some(i => !fl(x + i, y + j)))) out.add(x + ',' + y); }
+  /* v.0627 (GM: "make it so that side walks appear along all walls"): every wall, also between the rooms (it was only inside rooms). A gap one or two squares wide is all sidewalk; three or more keep street down the middle */
+  { for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (fl(x, y) && [-1, 0, 1].some(j => [-1, 0, 1].some(i => !fl(x + i, y + j)))) out.add(x + ',' + y); }
   return out;
 }
 const genWalkPack = L => { let s = ''; for (let i = 0; i < L.cols * L.rows; i += 4) { let v = 0; for (let k = 0; k < 4; k++) if (L.walk.has((i + k) % L.cols + ',' + Math.floor((i + k) / L.cols))) v |= 1 << k; s += v.toString(16); } return s; }; // four squares to a letter, so it stays small in the shared state
