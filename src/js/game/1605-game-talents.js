@@ -213,7 +213,12 @@ const GAME_NODES = (() => {
     stat('dex', 2),
     ['First Blood', 3, 1, 'Your first hit in a fight is a Critical Hit', { blood: 1 }, 'bloody-sword'],
     ['Slip Away', 0, 2, 'After a hit, 4% less damage until your next turn', { slipA: 4 }, 'dodge'],
-    ['Vanish', 3, 1, 'Mobs lose track of you, and your next attack is from hiding', {}, 'invisible', { ab: 'vanish' }]]); // v.0608 (GM: "move deep into the stealth tree")
+    ['Vanish', 3, 1, 'Mobs lose track of you, and your next attack is from hiding', {}, 'invisible', { ab: 'vanish' }],
+    /* v.0624: the four extras (see Summoning) */
+    ['Finders Keepers', 0, 2, 'A kill from hiding has a 15% chance to drop a Healing Potion', { keepers: 15 }, 'swap-bag'],
+    ['Marked', 0, 2, 'A Mob you hit from hiding takes 6% more damage from everybody for 2 turns', { mark: 6 }, 'human-target'],
+    ['Plague Cloud', 0, 2, 'A poisoned Mob that dies has a 40% chance to poison each Mob beside it', { cloud: 40 }, 'poison-cloud'],
+    ['Gone', 0, 2, 'Dodging a hit has a 15% chance to hide you', { gone: 15 }, 'cloak-dagger']]); // v.0608 (GM: "move deep into the stealth tree")
   add('aim', [
     stat('dex', 2),
     stat('con', 1),
@@ -230,7 +235,11 @@ const GAME_NODES = (() => {
     stat('dex', 2),
     ['Deadeye', 3, 1, 'Critical Hits at range do 2.5 times the damage', { deadeye: 0.5 }, 'bullseye', { on: 'far' }],
     ['Long Shot', 0, 3, '+6% damage to Mobs more than 20 ft away', { long: 6 }, 'on-target', { on: 'far' }],
-    ['Disengage', 3, 1, 'Once a fight, when a Mob reaches you, you jump back out of its reach for free', { diseng: 1 }, 'jump-across']]);
+    ['Disengage', 3, 1, 'Once a fight, when a Mob reaches you, you jump back out of its reach for free', { diseng: 1 }, 'jump-across'],
+    ['Quiet Shot', 0, 2, 'A kill with a bow or a crossbow has a 20% chance to hide you', { qshot: 20 }, 'silenced', { on: 'far' }],
+    ['Point Blank', 0, 2, 'Shots at a Mob beside you have a 25% chance to push it back 10 ft', { pblank: 25 }, 'push', { on: 'far' }],
+    ['Barbed', 0, 2, 'Shots have a 15% chance to slow the Mob for a turn', { barb: 15 }, 'barbed-arrow', { on: 'far' }],
+    ['Ricochet', 0, 2, 'Critical Hits with a bow or a crossbow have a 40% chance to hit a second Mob for half damage', { rico: 40 }, 'ricochet', { on: 'far' }]]);
   link('x.juggernaut', 'fist.i', 'body.d', ['Juggernaut', 2, 1, '+6% damage in melee', { mDmg: 6 }, 'rhinoceros-horn']);
   link('x.fieldsurgeon', 'body.i', 'cure.d', ['Field Surgeon', 2, 1, 'Healing yourself also gives 8% less damage until your next turn', { surg: 8 }, 'scalpel']);
   link('x.battlemedic', 'cure.i', 'summ.d' /* v.0622: it was Magic's; Summoning stands between them now */, ['Battle Medic', 2, 1, 'Healing is 15% stronger', { healUp: 15 }, 'caduceus']);
@@ -239,7 +248,12 @@ const GAME_NODES = (() => {
   link('x.showstopper', 'arc.i', 'star.d', ['Showstopper', 2, 1, 'Critical Hits with Spells frighten the Mob for a turn', { show: 1 }, 'screaming', { on: 'zap' }]);
   link('x.sponsored', 'star.i', 'luck.d', ['Sponsored', 2, 1, '+15% gold', { gold: 15 }, 'price-tag']);
   link('x.stickyfingers', 'luck.i', 'shade.d', ['Sticky Fingers', 2, 1, 'The first Mob you hit from hiding each fight drops 10 gold', { sticky: 10 }, 'robber-hand']);
-  link('x.sniper', 'shade.i', 'aim.d', ['Sniper', 2, 1, '+10% damage when you attack from hiding', { hide: 10 }, 'crosshair']);
+  /* v.0624 (GM: "link each tree about 50% down with a group of 3 talents that link the trees together"): a bridge. One talent hangs on each tree, and the one in the middle needs both. It takes the place of the single link (Sniper here, paid back: gameMeta, 1600) */
+  const bridge = (l, r, A, B, M) => { const [ia, a] = A, [ib, b] = B, [im, m] = M; N[ia] = one('', '', a, { need: [l + '.i'], br: l, side: -1, tint: l }); N[ib] = one('', '', b, { need: [r + '.d'], br: l, side: 1, tint: r }); N[im] = one('', '', m, { need: [ia, ib], br: l, side: 0, all: 1 }); };
+  bridge('shade', 'aim',
+    ['x.venomtips', ['Venom Tips', 0, 2, 'Your first shot from hiding in a fight has a 50% chance to poison the Mob', { vtips: 50 }, 'chemical-arrow', { on: 'far' }]],
+    ['x.weakspot', ['Weak Spot', 0, 2, 'Shots do 8% more damage to poisoned Mobs', { wspot: 8 }, 'archery-target', { on: 'far' }]],
+    ['x.venomburst', ['Venom Burst', 2, 1, 'A Critical Hit on a poisoned Mob has a 40% chance to poison each Mob beside it', { vburst: 40 }, 'poison-gas']]);
   link('x.switchhitter', 'aim.i', 'two.d', ['Switch Hitter', 2, 1, '+8% damage when you switch between melee and ranged', { swap: 8 }, 'switch-weapon']);
   link('x.weaponmaster', 'two.i', 'one.d', ['Weapon Master', 2, 1, '+4% Accuracy in melee', { mAcc: 4 }, 'all-for-one']);
   link('x.barfight', 'one.i', 'fist.d', ['Bar Fight', 2, 1, 'Your one-handed attacks have a 20% chance to add a free kick', { kickin: 20 }, 'beer-stein', { on: 'one' }]);
@@ -255,7 +269,7 @@ const GAME_NODES = (() => {
 })(), GAME_WEAPON_NODES = Object.keys(GAME_NODES).filter(k => GAME_NODES[k].wp);
 const gLv = (tree, k) => Math.max(0, Math.min(GAME_NODES[k] ? GAME_NODES[k].max : 0, Number((tree || {})[k]) || 0)), gFull = (tree, k) => gLv(tree, k) >= GAME_NODES[k].max;
 const gUnfit = (cls, k, tree = {}) => { const N = GAME_NODES[k]; return N.soon ? 'This one isn’t in the game yet.' : N.on && !gFits[N.on](cls, tree) ? `Needs ${GAME_FIT_SAY[N.on]}.` : ''; }; // why this class can't have it yet ('' = it can)
-const gOpen = (tree, k, cls) => { const L = GAME_NODES[k].need; return !L.length || L.some(q => gFull(tree, q) || (cls && gUnfit(cls, q, tree) && GAME_NODES[q].need.some(w => gFull(tree, w)))); };
+const gOpen = (tree, k, cls) => { const L = GAME_NODES[k].need; if (GAME_NODES[k].all) return L.every(q => gFull(tree, q) || (cls && gUnfit(cls, q, tree))) && L.some(q => gFull(tree, q)); /* v.0624: the middle of a bridge needs both sides */ return !L.length || L.some(q => gFull(tree, q) || (cls && gUnfit(cls, q, tree) && GAME_NODES[q].need.some(w => gFull(tree, w)))); };
 /* v.0604: what the tree of v.0602 and v.0603 cost, so it can be paid back */
 const gOldPoints = tree => Object.keys(tree || {}).reduce((a, k) => a + num0(tree[k]) * (/^[a-z]+\.[np]$/.test(k) && !/^x\./.test(k) ? 3 : /^x\.|\.(c|j)$|^(cure|mage|shade)\.a$/.test(k) || k === 'cure.e' || k === 'shade.f' ? /^cure\.[cj]$/.test(k) ? 1 : 2 : 1), 0), num0 = v => Math.max(0, Number(v) || 0);
 const gPoints = tree => Object.keys(GAME_NODES).reduce((a, k) => a + gLv(tree, k) * GAME_NODES[k].cost, 0);

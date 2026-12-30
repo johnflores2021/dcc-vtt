@@ -13,7 +13,7 @@ const gBlastFrom = t => gPetsOf(t).map(p => [p, gFoes().filter(m => gDist(p, m) 
 function gPetWhy(t, id, S) { // why there's no summoning right now ('' = there is)
   if (id === 'raise' || id === 'wake') { if (gPetsOf(t).length >= gPetMax(S)) return `You can’t control more than ${gPetMax(S)} minions.`; if (id === 'wake' && !(gFight().fallen || []).length) return 'Nobody has died yet.'; }
   if (id === 'burst') return !gPetsOf(t).length ? 'You have no minion.' : gBlastFrom(t) ? '' : 'No Mob is close enough to a minion.'; return ''; }
-function gFell(m) { const F = gFight(), D = m.kind === 'mob' && gDef(m); if (F && D && !D.boss && !D.mini) F.fallen = [...(F.fallen || []), m.name].slice(-6); } // who could be raised
+function gFell(m) { const F = gFight(), D = m.kind === 'mob' && gDef(m); if (F && D) gCloud(m, F); if (F && D && !D.boss && !D.mini) F.fallen = [...(F.fallen || []), m.name].slice(-6); } // who could be raised
 function gRise(t, S, name, hp, lo, hi, far, skill) { // one minion gets up beside you, on the side the Mobs are
   const to = [...findPath(t, t, null, 20).keys()].map(k => k.split(',').map(Number)).filter(([x, y]) => gPetFree(null, x, y) && losOK(t, { ...t, x, y })).map(([x, y]) => ({ x, y, d: Math.min(999, ...gFoes().map(m => gDist({ x, y, size: 1 }, m))) + gDist(t, { x, y, size: 1 }) / 2 })).sort((a, b) => a.d - b.d)[0]; if (!to) return null;
   const p = gameMob(name || 'Pack Rat', to.x, to.y, ''); if (!p) return null; const h = Math.max(1, Math.round(hp * (1 + S.z('petHp') / 100))), k = 1 + S.z('petDmg') / 100; delete p.unaware; delete p.grp;
@@ -33,7 +33,7 @@ async function gPetTurn(p, id) { // one minion's turn: walk up, bite
   if (!hits(p)) { const R = findPath(p, p, null, 15); let b = null; for (const [k, c] of R) { const [x, y] = k.split(',').map(Number); if (gPetFree(p, x, y) && hits({ ...p, x, y }) && (!b || c < b.c)) b = { x, y, c }; }
     if (!b) { let to = null; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const q = findPath(p, p, { x: m.x + i, y: m.y + j }); if (q && (!to || q.cost < to.cost)) to = q; } if (to) for (const q of to.path) if (R.has(CK(q.x, q.y)) && gPetFree(p, q.x, q.y)) b = q; }
     if (b && (b.x !== p.x || b.y !== p.y)) { const from = { x: p.x, y: p.y }; mutate(() => { p.x = b.x; p.y = b.y; }); await gWait(80 + gWalkMs((findPath(p, from, b) || {}).path)); if (!gOn(id)) return; } }
-  if (!hits(p) || m.dead) return; const X = gFx(m), ok = Math.random() * 100 < p.acc - (X.stag > 0 || X.pin > 0 ? 0 : gDef(m).dodge), n = gRoll(p.lo, p.hi);
+  if (!hits(p) || m.dead) return; const X = gFx(m), ok = Math.random() * 100 < p.acc - (X.stag > 0 || X.pin > 0 ? 0 : gDef(m).dodge), n = Math.round(gRoll(p.lo, p.hi) * (1 + (X.mark > 0 ? num(X.markP) : 0) / 100));
   mutate(() => { gFight().blow = gFight().n; pushVfx(p, m, { name: 'Bite', range: p.far, miss: !ok }); }); await gWait(p.far > 10 ? 480 : 320); if (!gOn(id)) return;
   mutate(() => { if (m.dead) return; if (!ok) { floatText(m, 'Miss', '#b9c0cc'); return; } gHurt(m, n); floatText(m, `−${n}`, '#7ff0dc'); log(`${p.name} hits ${m.name} for ${n}.`); if (m.dead && !m.add) gView(100); }); await gWait(160);
 }
