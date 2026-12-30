@@ -29,7 +29,7 @@ function fight(c, names, o = {}) {
     if (can('bash')) { if (hit('bash', big)) big.stag = 1; go('bash'); return; } if (can('knee')) { if (hit('knee', big)) big.pin = 2; go('knee'); return; }
     if (can('vanish')) { if (p(S.vanishP - avg(L.map(m => m.D.eye)))) hid = true; go('vanish'); return; } if (can('play') && o.boss) { play = 1 + z('play'); go('play'); return; } if (can('intimidate')) { if (p(58 + 2 * S.rk('Intimidate') + z('scare') - big.D.nerve + 20)) big.fear = 3; go('intimidate'); return; } guard = 10 + z('guard');
   }
-  if (c.cls === 'ranger') { hit('strike', ms[0]); } if (hid || far) { attack(); }
+  if (hid || far) { attack(); }
   while (live().length && c.hp > 0 && r < 60) { r++;
     for (const m of live()) { if (m.bleed > 0) { m.hp -= z('bleed'); m.bleed--; if (m.hp <= 0) continue; } if (m.lose > 0) { m.lose--; continue; } if (m.late > 0) { m.late--; continue; } let half = 1; if (m.stag > 0) { m.stag--; if (!m.D.boss) continue; half = .5; } const rng = m.D.atk[m.D.atk.length - 1][3] > 5; if (m.pin > 0) { m.pin--; if (!rng) continue; } if (hid) continue;
       const a = m.D.atk[0], D = G.gDefend(S, G.gRoll(a[1], a[2]) * half, { acc: m.D.acc, guard, low: c.hp < S.hpMax / 2, fear: m.fear > 0, pin: m.pin > 0, far: rng }); if (m.fear > 0) m.fear--; G.gUse(c, 'Dodge'); if (S.shield) G.gUse(c, 'Shield Block');

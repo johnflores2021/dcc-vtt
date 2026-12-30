@@ -74,7 +74,6 @@ function gJoin(mobs, why, who) { // these Mobs (and the rest of their groups) ar
 const gOn = id => { const F = gFight(); return !!F && F.id === id && state.game.status === 'play' && !GM.busy; };
 async function gLoop(id) { // the whole fight, turn by turn
   if (!gOn(id)) return; await gWait(450);
-  for (const t of gUp()) if (t.g.cls === 'ranger' && gStatsOf(t).ranged && gOn(id) && !t.g.f.opened) { t.g.f.opened = 1; const m = gFoes().filter(q => losOK(t, q)).sort((a, b) => a.hb - b.hb)[0]; if (m) { mutate(() => gSay('🏹 Opening Shot.')); await gStrike(t, 'strike', m, { free: 1 }); } }
   while (gOn(id)) {
     await gWalked(); if (!gOn(id) || gEnd()) return; mutate(() => { const F = gFight(); F.turn = 'mobs'; F.n++; gBackup(F); });
     for (const p of gPets()) { if (!gOn(id)) return; await gPetTurn(p, id); } if (!gOn(id) || gEnd()) return; // v.0622: minions go right after you
@@ -113,7 +112,7 @@ function gSwing(t, id, m, k = 1) { // one attack against one Mob, worked out (no
 const gVfx = (t, id, m) => { const A = GAME_AB[id], w = t.g ? gStatsOf(t).weapon : '', n = id === 'clod' ? 'Dirt Clod' : id === 'bolt' || id === 'frost' ? 'Lightning Bolt' : id === 'fire' ? 'Dirt Clod' : A.fist || id === 'cleave' || id === 'bash' ? 'Longsword slash' : id === 'fangs' || id === 'knee' || id === 'power' ? 'Bow' : w; const st = t.g ? gStreakOf(gStatsOf(t), id) : ''; return A.spell || !t.g || S_far(w) ? { name: n, st } : { name: n, st, color: '#dfe7f2' }; }, S_far = w => (GAME_WEAPONS[w] || {}).far > 20; // v.0591: a crawler's cut flashes silver on the target too
 /* v.0590 (GM: "when you attack a mob your token should face the mob your attacking"): every screen turns the figure that way and plays the swing, if there is one (1610) */
 const gFace = (t, m, k) => { t.g.sw = { id: uid(), x: m.x + num(m.size, 1) / 2, y: m.y + num(m.size, 1) / 2, k: k || '' }; };
-const gPush = (a, m, n) => { const dx = Math.sign(m.x - a.x), dy = Math.sign(m.y - a.y); for (let i = 0; i < n; i++) { const p = findPath(m, m, { x: m.x + dx, y: m.y + dy }); if (!p || p.cost > 8 || state.tokens.some(o => o !== m && !o.dead && o.x != null && gDist({ x: m.x + dx, y: m.y + dy, size: m.size }, o) < 5)) return; m.x += dx; m.y += dy; } }; // shoved straight back, as far as there's room
+const gPush = (a, m, n) => { const dx = Math.sign(m.x - a.x), dy = Math.sign(m.y - a.y); for (let i = 0; i < n; i++) { const p = findPath(m, m, { x: m.x + dx, y: m.y + dy }); if (!p || !p.path || p.path.length > 2 /* one step, straight there; v.0629: into deep water too, which costs double to wade */ || state.tokens.some(o => o !== m && !o.dead && o.x != null && gDist({ x: m.x + dx, y: m.y + dy, size: m.size }, o) < 5)) return; m.x += dx; m.y += dy; } }; // shoved straight back, as far as there's room
 async function gStrike(t, id, m, o = {}) { // the attack itself: shown first, felt when it lands
   const S = gStatsOf(t), A = GAME_AB[id], F = gFight(), f = t.g.f, sk = gSkillOf(S, id), z = S.z, arm = gArm(S, id), fist = gFist(S, id), main = A.use === 'atk', hit = []; if (F) F.blow = F.n; GM.striking = num(GM.striking) + 1;
   try {
@@ -150,7 +149,7 @@ async function gDo(t, m) { // a player's request: { a: 'use' | 'move' | 'end' | 
   if (m.a === 'use' && m.ab === 'blink') { const no = gWhy(t, 'blink'), x = Math.round(num(m.x)), y = Math.round(num(m.y)); if (no || !gBlinkTo(t).has(CK(x, y))) { mutate(() => gSay(no || 'You can’t jump there.', 'no')); return; } gSelf(t, 'blink', { x, y }); if (gFight()) mutate(gTurnOver); return; }
   if (m.a === 'move') return gMove(t, Math.round(num(m.x)), Math.round(num(m.y)), m.acts); if (m.a !== 'use') return;
   const id = String(m.ab), q = m.target && tok(m.target), A = Object.hasOwn(GAME_AB, id) && GAME_AB[id]; if (!A) return; if (!A.self && !GM.fast && num(GM.walkT) > Date.now()) { await gWalked(); if (F && !gFight()) return; } const no = gWhy(t, id, q); if (no) { mutate(() => gSay(no, 'no')); return; }
-  if (!A.self) { const sneaky = !!(t.sneak || (f && f.hid)); if (id === 'intimidate') { gScare(t, q); } else { const cold = !F; if (cold) { mutate(() => { gJoin([q], `${t.name} strikes first.`, t); t.g.f.opened = 1; }); } await gStrike(t, id, q, { free: cold, sneaky: cold && sneaky }); } }
+  if (!A.self) { const sneaky = !!(t.sneak || (f && f.hid)); if (id === 'intimidate') { gScare(t, q); } else { const cold = !F; if (cold) { mutate(() => { gJoin([q], `${t.name} strikes first.`, t); }); } await gStrike(t, id, q, { free: cold, sneaky: cold && sneaky }); } }
   else gSelf(t, id); if (gFight()) mutate(gTurnOver);
 }
 function gScare(t, q) { mutate(() => { gFace(t, q); const S = gStatsOf(t), f = t.g.f, X = gFight().fx[q.id], p = gScareOdds(S, gDef(q)); f.spare = 0; f.cd.intimidate = gCd(S, 'intimidate'); gLearn(t, 'Intimidate', 4); if (Math.random() * 100 < p) { X.fear = 3; floatText(q, 'Scared', '#e0b0ff'); } else floatText(q, 'Unmoved', '#b9c0cc'); }); }
