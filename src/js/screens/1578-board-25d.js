@@ -370,7 +370,7 @@ function v25WallsKey(geomOnly) {
   for (const w of state.walls || []) {
     for (let i = 0; i < 4; i++) h = (h * 31 + Math.round(num(w[i]) * 16)) | 0;
     const k = String(w[4] || ''); if (geomOnly) h = (h * 31 + k.length) | 0; else for (const ch of k) h = (h * 31 + ch.charCodeAt(0)) | 0;
-    h = (h * 31 + (doorBroken(w) ? 7 : 0)) | 0;
+    h = (h * 31 + (doorBroken(w) ? 7 : 0)) | 0; if (GAME && !geomOnly && k === 'door') h = (h * 31 + String(dInfoPeek(w).art || '').length) | 0; // v.0623: a boss's picture comes in just after the walls
   }
   return geomOnly ? String(h) : h + '|' + !!V25.hasRock;
 }

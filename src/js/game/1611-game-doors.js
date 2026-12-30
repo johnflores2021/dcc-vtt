@@ -7,8 +7,8 @@ function gameDoorLeaves(w, grp, mats) { // called while the walls are built (157
   let [ax, ay, bx, by] = w.map(num); if (bx < ax || by < ay) [ax, ay, bx, by] = [bx, by, ax, ay]; // the same way round as doorNormal
   const len = Math.hypot(bx - ax, by - ay), shut = w[4] === 'door', side = num((((state.doorInfo || {})[doorKey(w)]) || {}).swing, 1) || 1, n = len > 1.5 ? 2 : 1, L = len / n, base = -Math.atan2(by - ay, bx - ax);
   for (let i = 0; i < n; i++) {
-    const b = new T.Mesh(new T.BoxGeometry(L - 0.03, V25_H - 0.01, 0.16).translate((i ? -1 : 1) * L / 2, V25_H / 2, 0), mats(L)), hinge = new T.Group(), key = [state.game.run, state.game.lap, state.game.area, ax, ay, bx, by, i].join('|'), to = shut ? 0 : (i ? 1 : -1) * side * GAME_DOOR.open;
-    if (!GAME_DOOR.ang.has(key)) GAME_DOOR.ang.set(key, to); // first seen: already where it belongs, no show
+    const art = n > 1 && dInfoPeek(w).art, /* v.0623: a boss's own picture (1621) */ b = new T.Mesh(new T.BoxGeometry(L - 0.03, V25_H - 0.01, 0.16).translate((i ? -1 : 1) * L / 2, V25_H / 2, 0), art && art !== 'plain' ? gameLairMats()(art) : mats(L)), hinge = new T.Group(), key = [state.game.run, state.game.lap, state.game.area, ax, ay, bx, by, i].join('|'), to = shut ? 0 : (i ? 1 : -1) * side * GAME_DOOR.open;
+    if (art && art !== 'plain') gameLairUV(b.geometry, i); if (!GAME_DOOR.ang.has(key)) GAME_DOOR.ang.set(key, to); // first seen: already where it belongs, no show
     hinge.position.set(i ? bx : ax, 0, i ? by : ay); hinge.rotation.y = base + GAME_DOOR.ang.get(key); b.castShadow = b.receiveShadow = true; if (shut) b.userData.door = w; hinge.add(b); grp.add(hinge); const at = b.geometry.attributes.position, fr = new T.BufferAttribute(new Float32Array(at.count * 2), 2); b.geometry.setAttribute('aFront', fr);
     const ux = (bx - ax) / len, uy = (by - ay) / len, q = { hinge, key, base, to, fr, shut, n: [-uy, ux], mid: [ax + ux * (i ? len - L / 2 : L / 2), ay + uy * (i ? len - L / 2 : L / 2)], in: [ux * (i ? -.35 : .35), uy * (i ? -.35 : .35)] }; GAME_DOOR.leaves.push(q); gameDoorLight(q);
   }

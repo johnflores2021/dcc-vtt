@@ -8,14 +8,14 @@
 const GAME_ZONE = 'Neighborhood: Bogbricks'; // the first neighborhood: every Mob in it has the GM's own art
 const GAME_RUN = [
   /* v.0601 (GM: "go live with the new zone as the starting area It should be a challenge for a lvl 0 crawler to even reach the first safe room"): the Gaslamp District, six streets with a group in five of them (it was four fights in small stone rooms) */
-  { k: 'dungeon', name: 'Gaslamp District', sub: 'The Bogbricks', goal: 'Find a saferoom', mini: 'Captain Splatter', side: 'Scat Thug', groups: 'easy', exit: ['Saferoom door', 'Go in'], gen: { theme: 'gaslamp', w: 50, h: 38, rooms: 6, roomMin: 8, roomMax: 11, hallLen: 3, water: 0, boxes: 1, traps: 0 } },
+  { k: 'dungeon', name: 'Gaslamp District', sub: 'The Bogbricks', goal: 'Find a saferoom', mini: 'Captain Splatter', groups: 'easy', exit: ['Saferoom door', 'Go in'], gen: { theme: 'gaslamp', w: 50, h: 38, rooms: 6, roomMin: 8, roomMax: 11, hallLen: 3, water: 0, boxes: 1, traps: 0 } },
   { k: 'safe', name: 'The Leaky Mug', sub: 'Saferoom', goal: 'Rest, trade, open your boxes', exit: ['Back door', 'Head deeper'], gen: { w: 13, h: 10, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: true, themes: ['tavern'] } },
-  /* v.0613 (GM: "we should include some mini bosses and the current boss should move the end of floor 1"): three quarters of the Bogbricks, a saferoom after each, and the Boss in the fourth. A mini boss holds the way out of the second and third; the one in the first sits in a side room and can be left alone. */
-  { k: 'dungeon', name: 'Still Waters', sub: 'The Bogbricks', goal: 'Find the next saferoom', mini: 'Old Snapper', exit: ['Saferoom door', 'Go in'], gen: { theme: 'stillwaters', w: 46, h: 36, rooms: 6, roomMin: 8, roomMax: 11, hallLen: 3, water: 0, boxes: 2, traps: 2, torches: 0 } },
+  /* v.0613 (GM: "we should include some mini bosses and the current boss should move the end of floor 1"): three quarters of the Bogbricks, a saferoom after each, and the Boss in the fourth. v.0623 (GM): each has a mini boss in a room of his own (1621). Only the second one has to be beaten (must): he has the key to the way out. */
+  { k: 'dungeon', name: 'Still Waters', sub: 'The Bogbricks', goal: 'Find the next saferoom', mini: 'Old Snapper', must: 1, exit: ['Saferoom door', 'Go in'], gen: { theme: 'stillwaters', w: 46, h: 36, rooms: 6, roomMin: 8, roomMax: 11, hallLen: 3, water: 0, boxes: 2, traps: 2, torches: 0 } },
   { k: 'safe', name: 'The Dry Dock', sub: 'Saferoom', goal: 'Rest, trade, open your boxes', exit: ['Back door', 'Head deeper'], gen: { w: 13, h: 10, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: true, themes: ['tavern'] } },
   { k: 'dungeon', name: 'Vibrant Walls', sub: 'The Bogbricks', goal: 'Find the last saferoom', mini: 'Count Coati', groups: 'late', exit: ['Saferoom door', 'Go in'], gen: { theme: 'vibrant', w: 48, h: 38, rooms: 7, roomMin: 8, roomMax: 11, hallLen: 3, water: 0, boxes: 2, traps: 2, torches: 0 } },
   /* v.0596 (GM: "can we do a safe room before the boss room but healing in a safe room should be limited to once per floor") */
-  { k: 'safe', name: 'The Last Drop', sub: 'Saferoom', goal: 'Get ready. The Boss is next', exit: ['Rusted gate', 'Face the Boss'], gen: { w: 13, h: 10, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: true, themes: ['tavern'] } },
+  { k: 'safe', name: 'The Last Drop', sub: 'Saferoom', goal: 'Get ready. The Boss is next', exit: ['Stage door', 'Face the Boss'], lead: 'Hide-Hitter Crib Daddy', gen: { w: 13, h: 10, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: true, themes: ['tavern'] } },
   { k: 'boss', name: 'Cypress Halls', sub: 'Neighborhood Boss', goal: 'Beat the Boss', exit: ['Stairs down', 'Take the stairs'], gen: { theme: 'cypress', w: 26, h: 21, rooms: 2, water: 0, boxes: 0, traps: 0, layout: 'arena', shapes: 0, whole: 'south', torches: 12 } } ];
 /* v.0599 (GM picked "one test room, so you can try it on your laptop before it spreads"): a street in the Gaslamp District on its own (gameAct('gaslamp') in the console; its button on the title went in v.0601, when the district became the first area). Nothing about it counts: no Favorites, and the saved run is left as it was. Its exit leads to another one. */
 const GAME_TEST = { k: 'dungeon', name: 'Gaslamp District', sub: 'Test street', goal: 'Look around. The exit makes a new street', exit: ['Alley door', 'Try another street'], gen: { theme: 'gaslamp', w: 44, h: 32, rooms: 3, roomMin: 8, roomMax: 12, hallLen: 3, water: 0, boxes: 1, traps: 0 } };
@@ -37,7 +37,7 @@ const GAME_DEEP = [0, 1, 2, 2, 2, 2, 3], gameDeep = g => num(g.lap) * 3 + GAME_D
 function gameNode(cls, k) { // buy one level of a node; the class's own Favorites go first, then the shared pool. Returns false if it can't be
   const m = gameMeta(), c = Object.hasOwn(GAME_CLASSES, cls) && m.cls[cls]; if (!c || !Object.hasOwn(GAME_NODES, k) || gFull(c.tree, k) || !gOpen(c.tree, k, cls) || gUnfit(cls, k, c.tree)) return false; const p = gNodePrice(c.tree, k); if (c.fav + m.pool < p) return false; const own = Math.min(c.fav, p); c.fav -= own; m.pool -= p - own; c.tree[k] = gLv(c.tree, k) + 1; gameSave(m); return true; }
 function gameUnspend(cls) { const m = gameMeta(), c = Object.hasOwn(GAME_CLASSES, cls) && m.cls[cls]; if (!c) return; c.fav += gSpent(c.tree); c.tree = {}; gameSave(m); } // free, as often as wanted (GM)
-const GM = { busy: false, L: null, cp: null, striking: 0, fast: false, downAt: 0 };
+const GM = { busy: false, lair: 0, L: null, cp: null, striking: 0, fast: false, downAt: 0 };
 const gameCrew = () => state.tokens.filter(t => t.kind === 'crawler');
 if (GAME) walkAnimate = (orig => function () { if (GAME === 'engine' || V25.on) return; return orig.apply(this, arguments); })(walkAnimate); // v.0598: the flat board's own walking, unseen here
 if (GAME) { // v.0598: and its fog, darkness, glow and wall edges. The 3D board makes its own; these were drawn for nobody, twice (here and at the game master's), at every step
@@ -60,18 +60,10 @@ if (GAME === 'engine') {
 }
 const gameTorch = t => { if (!t.dead && !(t.buffs || []).some(b => b.light)) (t.buffs = t.buffs || []).push({ name: 'Lit torch', mods: {}, light: 20 }); }; // the dungeon is dark and this is a game to look at: everybody always carries a light (bright 20 ft, dim 20 more)
 /* v.0578 (GM: "is there maybe some room to add more than 1 mob per encounter now"): each room gets one group from GAME_GROUPS for every crawler. Before the first saferoom only the easy ones (GM, v.0575). */
-/* v.0613: where the mini boss stands. One that holds the way out: the room with the exit. The one with a `side` (its guards): the room furthest off the way there. */
-function gameDen(rooms, S, E, side) {
-  const inR = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h, mid = r => Math.hypot(r.x + r.w / 2 - E.x, r.y + r.h / 2 - E.y), out = rooms.find(r => inR(r, E.x, E.y)) || rooms.slice().sort((a, b) => mid(a) - mid(b))[0]; if (!side) return out;
-  const keep = state.walls; let p = null; state.walls = keep.map(w => w[4] === 'door' ? [...w.slice(0, 4), 'open', ...w.slice(5)] : w); propsOff = true; try { for (const [i, j] of [[0, 0], [0, 1], [1, 0], [0, -1], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { p = findPath(S, S, { x: E.x + i, y: E.y + j }); if (p && p.path) break; } } finally { propsOff = false; state.walls = keep; }
-  const on = r => ((p && p.path) || []).filter(q => inR(r, q.x, q.y)).length, L = rooms.filter(r => r !== out); return L.sort((a, b) => on(a) - on(b) || mid(b) - mid(a))[0] || null;
-}
 function gamePeople(L, g, crew, A = {}) {
-  const S = crew[0], K = (x, y) => L.cell[y * L.cols + x] === 1, rooms = (L.rooms || []).filter(r => !(S.x >= r.x - 1 && S.x <= r.x + r.w && S.y >= r.y - 1 && S.y <= r.y + r.h)), first = g.area === 0 && !num(g.lap), pool = first ? GAME_GROUPS.easy : GAME_GROUPS[A.groups] && A.groups !== 'easy' ? GAME_GROUPS[A.groups] : GAME_GROUPS.deep, W = sightWalls(), E = g.things.find(t => t.k === 'exit'), den = A.mini && E ? gameDen(rooms, S, E, A.side) : null; let need = g.quest && !g.quest.done ? g.quest.need - g.quest.have : 0;
-  if (den) { // v.0613
-    const at = A.side ? { x: den.x + den.w / 2, y: den.y + den.h / 2 } : { x: E.x + ({ w: 2, e: -2 }[E.wall] || 0), y: E.y + ({ n: 2, s: -2 }[E.wall] || 0) }, grp = uid(), b = gameMob(A.mini, at.x, at.y, grp); if (b && !A.side) { E.lock = b.id; E.by = A.mini; } if (b && A.side) for (let n = 0; n < 1 + crew.length; n++) gameMob(A.side, at.x, at.y, grp);
-  }
-  for (const r of rooms) { if (r === den) continue; const names = []; for (let n = 0; n < crew.length && names.length < 7; n++) { const T = need > 0 ? pool.filter(q => q.includes(g.quest.mob)) : [], from = T.length ? T : pool, q = from[Math.floor(Math.random() * from.length)]; names.push(...q); need -= q.filter(x => g.quest && x === g.quest.mob).length; }
+  const S = crew[0], K = (x, y) => L.cell[y * L.cols + x] === 1, rooms = (L.rooms || []).filter(r => !(S.x >= r.x - 1 && S.x <= r.x + r.w && S.y >= r.y - 1 && S.y <= r.y + r.h)), first = g.area === 0 && !num(g.lap), pool = first ? GAME_GROUPS.easy : GAME_GROUPS[A.groups] && A.groups !== 'easy' ? GAME_GROUPS[A.groups] : GAME_GROUPS.deep, W = sightWalls(), E = g.things.find(t => t.k === 'exit'); let need = g.quest && !g.quest.done ? g.quest.need - g.quest.have : 0;
+  if (A.mini) { const b = gameLairMake(A, L); if (b && A.must && E) { E.lock = b.id; E.by = A.mini; } } // v.0623
+  for (const r of rooms) { if (r.den) continue; const names = []; for (let n = 0; n < crew.length && names.length < 7; n++) { const T = need > 0 ? pool.filter(q => q.includes(g.quest.mob)) : [], from = T.length ? T : pool, q = from[Math.floor(Math.random() * from.length)]; names.push(...q); need -= q.filter(x => g.quest && x === g.quest.mob).length; }
     const cells = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (K(x, y)) cells.push([x, y]); if (!cells.length) continue; const away = cells.filter(([x, y]) => !clearSight(S.x + .5, S.y + .5, x + .5, y + .5, W)), from = away.length > 3 ? away : cells, at = from[Math.floor(Math.random() * from.length)], grp = uid();
     for (const n of names) gameMob(n, at[0], at[1], grp); }
 }
@@ -88,8 +80,8 @@ function gameSpot(x, y) { // the nearest open floor to a place: no wall, prop, p
 /* v.0586 (GM: "you have the safe room door floating in the rooms instead of in a wall … can you put that portal on a wall"): every exit stands in a flat stretch of wall, three squares wide, as near as it can to where it was wanted.
    Top walls first (the camera looks at those), then the sides, the bottom only if there's nothing else; never over a torch, or in water (v.0597: with furniture on a puddle the door was pushed off its wall, about 1 map in 50). `wall` is the side of the square it's on. */
 function gameWallSpot(x, y) {
-  const L = GM.L, shops = new Set((state.objects || []).filter(o => o.flat && Object.hasOwn(GAS_PROPS, o.name) && GAS_PROPS[o.name].looks).flatMap(o => objCells(o).map(c => c.join()))), /* v.0600: rather not where a shop front is */ fl = (i, j) => i >= 0 && j >= 0 && i < L.cols && j < L.rows && L.cell[j * L.cols + i] === 1, free = (i, j) => { const p = gameSpot(i, j); return p.x === i && p.y === j; }, all = [], home = state.game.kind === 'dungeon' && (L.rooms || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h), out = (i, j) => home && !(i >= home.x && i < home.x + home.w && j >= home.y && j < home.y + home.h) ? 30 : 0; // in the room it was meant for, if that has a wall for it
-  for (let j = 0; j < L.rows; j++) for (let i = 0; i < L.cols; i++) if (fl(i, j) && !(state.fog.water || {})[CK(i, j)]) for (const [w, dx, dy, pen] of [['n', 0, -1, 0], ['w', -1, 0, 8], ['e', 1, 0, 8], ['s', 0, 1, 16]]) {
+  const L = GM.L, den = (L.rooms || []).find(r => r.den), shops = new Set((state.objects || []).filter(o => o.flat && Object.hasOwn(GAS_PROPS, o.name) && GAS_PROPS[o.name].looks).flatMap(o => objCells(o).map(c => c.join()))), /* v.0600: rather not where a shop front is */ fl = (i, j) => i >= 0 && j >= 0 && i < L.cols && j < L.rows && L.cell[j * L.cols + i] === 1, free = (i, j) => { const p = gameSpot(i, j); return p.x === i && p.y === j; }, all = [], home = state.game.kind === 'dungeon' && (L.rooms || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h), out = (i, j) => home && !(i >= home.x && i < home.x + home.w && j >= home.y && j < home.y + home.h) ? 30 : 0; // in the room it was meant for, if that has a wall for it
+  for (let j = 0; j < L.rows; j++) for (let i = 0; i < L.cols; i++) if (fl(i, j) && !(state.fog.water || {})[CK(i, j)] && !(den && i >= den.x - 1 && i <= den.x + den.w && j >= den.y - 1 && j <= den.y + den.h) /* v.0623: never in the boss's room */) for (const [w, dx, dy, pen] of [['n', 0, -1, 0], ['w', -1, 0, 8], ['e', 1, 0, 8], ['s', 0, 1, 16]]) {
     if ([-1, 0, 1].some(k => fl(i + dx + k * dy, j + dy + k * dx) || !fl(i + k * dy, j + k * dx))) continue; const fx = i + .5 + dx / 2, fy = j + .5 + dy / 2; if ((state.lights || []).some(l => l.x != null && Math.hypot(num(l.x) - fx, num(l.y) - fy) < 1)) continue; all.push({ x: i, y: j, wall: w, d: Math.hypot(i - x, j - y) + pen + out(i, j) + ([-1, 0, 1].some(k => shops.has((i + k * dy) + ',' + (j + k * dx))) ? 9 : 0) }); }
   // furniture in the way of the best wall is taken out, but it would rather use a clear stretch close by
   const by = (i, j) => (state.objects || []).filter(o => !o.flat && objCells(o).some(c => c[0] === i && c[1] === j)); for (const q of all) { q.ok = free(q.x, q.y); if (!q.ok) { q.cut = by(q.x, q.y); q.d += 4; } }
@@ -101,7 +93,7 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
   if (GM.busy) return; GM.busy = true; const g = state.game, A = g.test ? GAME_TEST : GAME_RUN[i];
   mutate(() => { g.status = 'loading'; g.area = i; g.name = A.name; g.sub = A.sub; g.kind = A.k; g.goal = A.goal; g.things = []; g.pot = []; g.fight = null; state.combat.active = false; state.roll = null; state.rollQueue = []; state.decls = []; state.pending = []; state.drops = []; state.shops = [];
     state.tokens = gameCrew(); gameCrew().forEach(t => { t.scene = 'combat'; delete t.sneak; delete t.walking; delete t.g.f; if (t.dead) { t.dead = false; t.hb = 1; } gFit(t); }); });
-  const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: '', mobs: 0, ...A.gen };
+  const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: '', mobs: 0, den: !!A.mini, ...A.gen };
   GM.L = await genApply(o); for (let k = 0; k < 200 && (state.map.gen || {}).seed !== seed; k++) await gameWait(50); await gameWait(60);
   mutate(() => {
     genSetDark(A.k === 'safe' ? 0 : 100); const L = GM.L, c = num(L.cols), r = num(L.rows), crew = gameCrew(); state.objects = state.objects.filter(x => x.name !== 'Stairwell down');
@@ -109,7 +101,8 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
     if (A.k === 'dungeon') { const s = L.stairsAt || [c - 3, r - 3]; gameExit(s[0], s[1], { name: A.exit[0], label: A.exit[1] }); gamePeople(L, g, crew, A); }
     if (A.k === 'safe') {
       state.safe = []; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) if (L.cell[y * c + x] === 1) state.safe.push(CK(x, y));
-      for (const p of GAME_PEOPLE) gameThing('npc', c * p.at[0], r * p.at[1], { npc: p.npc, name: p.name, figure: p.figure }); gameExit(c * 0.93, r * 0.5, { name: A.exit[0], label: A.exit[1] });
+      for (const p of GAME_PEOPLE) gameThing('npc', c * p.at[0], r * p.at[1], { npc: p.npc, name: p.name, figure: p.figure }); gameExit(c * 0.93, r * 0.5, { name: A.exit[0], label: A.exit[1], ...(A.lead ? { boss2: A.lead } : {}) });
+      if (A.lead) { const x = g.things.find(t => t.k === 'exit'), k = x.wall === 'n' || x.wall === 's' ? [1, 0] : [0, 1], S = new Set([-1, 0, 1].map(q => (x.x + k[0] * q) + ',' + (x.y + k[1] * q))); state.objects = state.objects.filter(o => o.flat || !objCells(o).some(c => S.has(c.join()))); } // v.0623: nothing in front of the Boss's doors
       crew.forEach((t, n) => { const p = gameSpot(c * 0.12, r * 0.5 + n); t.x = p.x; t.y = p.y; }); gameShop();
     }
     if (A.k === 'boss') {
@@ -153,7 +146,7 @@ function gameLoot() { // the fight is won: gold, and from a Boss a box
   const g = state.game, dead = g.pot || [], crew = gUp(); g.pot = [];
   if (!dead.length || !crew.length) return; const got = { gold: 0, boxes: 0 }, boss = dead.some(m => m.id === g.boss); for (const m of dead) { const to = crew[Math.floor(Math.random() * crew.length)], n = gGold(to, dN(1, 6) + 1 + gStatsOf(to).z('coins')); if (Math.random() * 100 < gStatsOf(to).z('drop')) { gameGivePotion(to, 'potion', 1); gSay('🧪 It dropped a Healing Potion.'); } to.gold = num(to.gold) + n; got.gold += n; }
   if (boss) { g.bosses = num(g.bosses) + 1; gView(Math.round(2000 * (1 + avgOf(crew.map(t => gStatsOf(t).z('favBoss'))) / 100))); for (const c of crew) { gameBox(c, { name: 'Boss Box', least: 2, up: gStatsOf(c).z('jackpot') }); gameLevel(c, 'the Boss is dead'); got.boxes++; } } // v.0608 (GM: "fights should not drop loot boxes other than bosses")
-  if (dead.some(m => (GAME_MOBS[m.name] || {}).mini)) for (const c of crew) { gameBox(c, { name: 'Mini Boss Box', least: 1, up: gStatsOf(c).z('jackpot') }); got.boxes++; } // v.0613 (GM: "mini bosses will drop a loot box it wont provide any other bonuses for now")
+  gameLairWon(dead); if (dead.some(m => (GAME_MOBS[m.name] || {}).mini)) for (const c of crew) { gameBox(c, { name: 'Mini Boss Box', least: 1, up: gStatsOf(c).z('jackpot') }); got.boxes++; } // v.0613 (GM: "mini bosses will drop a loot box it wont provide any other bonuses for now")
   g.won = { id: uid(), at: Date.now(), ...got, mobs: dead.length };
   if (boss) { const b = dead.find(m => m.id === g.boss); g.goal = 'Take the stairs'; const A = GAME_RUN[g.area]; gameExit(b.x + 1, b.y, { name: A.exit[0], label: A.exit[1], known: 1 }); /* v.0594: shown wherever they are; in a wall nobody had looked at yet, they stayed hidden */ }
 }
@@ -181,7 +174,7 @@ function gameCrawler(w) { // { name, cls, figure }
 const GAME_NAMES = ['Ash', 'Bix', 'Cass', 'Dell', 'Ember', 'Finch', 'Gale', 'Harlow', 'Indy', 'Juno', 'Knox', 'Lux', 'Moss', 'Nell', 'Odd', 'Pike', 'Quill', 'Reed', 'Sable', 'Tamsin', 'Vesper', 'Wren'];
 function gameNew(crew, m) { // a fresh run with these crawlers
   if (m.test && state.game && !state.game.test && state.game.status === 'play') try { localStorage.setItem('checkpoint', JSON.stringify(state)); } catch (e) {} // the run that was open is kept as it stands
-  GM.busy = false; GM.striking = 0; mutate(() => {
+  GM.busy = false; GM.striking = 0; GM.lair = 0; mutate(() => {
     state = normalize({ mode: 'combat' }); state.mode = 'combat'; state.floor = 1; state.tokens = []; state.game = { v: 5, status: 'loading', run: uid(), lap: 0, area: 0, things: [], kills: 0, views: 0, known: {}, news: [], began: Date.now(), quest: null, fight: null, ...(m.test ? { test: 1 } : {}) };
     for (const w of crew) { const t = gameCrawler(w); state.tokens.push(t); for (let n = gStatsOf(t).z('box'); n > 0; n--) gameBox(t, { name: 'Welcome Gift' }); (state.claims = state.claims || {})[t.id] = { dev: m.dev, at: Date.now(), fbUid: null }; }
   });
@@ -209,13 +202,14 @@ function gameBag(t, m) { // wearing, taking off, opening boxes, buying and selli
 const GAME_OK = ['deckMove', 'deckDoor', 'claim', 'hello', 'deckBug']; // the only table requests the game still answers (doors and walking about are the table's rules)
 handleRequest = (orig => function (m) {
   if (GAME !== 'engine' || !m) return orig.apply(this, arguments); const kind = String(m.kind || '');
-  if (!/^game/.test(kind)) { if (!GAME_OK.includes(kind) || gFight() || GM.striking) return; if (kind === 'deckMove' && m.n) { const t = deckClaimOK(m); if (!t) return; t.g.mn = num(m.n); if (t.x !== m.fx || t.y !== m.fy) return; } /* v.0598: which step this answers; a step that began somewhere else is an old one */ return orig.apply(this, arguments); }
+  if (!/^game/.test(kind)) { if (!GAME_OK.includes(kind) || gFight() || GM.striking || GM.lair || (kind === 'deckDoor' && gLairOf(m.door))) return; /* v.0623: a boss's doors only open for a fight */ if (kind === 'deckMove' && m.n) { const t = deckClaimOK(m); if (!t) return; t.g.mn = num(m.n); if (t.x !== m.fx || t.y !== m.fy) return; } /* v.0598: which step this answers; a step that began somewhere else is an old one */ return orig.apply(this, arguments); }
   if (kind === 'gameNew') { gameNew((m.crew || []).slice(0, 6), m); return; } if (kind === 'gameLoad') { gameContinue(m); return; } if (kind === 'gameReset') { gameUnspend(m.cls); sendAll(); return; } if (kind === 'gameNode') { gameNode(m.cls, String(m.k)); sendAll(); return; }
-  const g = state.game, t = deckClaimOK(m); if (!g || !t || GM.busy || g.status !== 'play' || t.dead) return; if (kind === 'gameDo') { gDo(t, m); return; } if (kind === 'gameBag') { mutate(() => { gameBag(t, m); }); return; } if (g.fight) return;
+  const g = state.game, t = deckClaimOK(m); if (!g || !t || GM.busy || GM.lair || g.status !== 'play' || t.dead) return; if (kind === 'gameDo') { gDo(t, m); return; } if (kind === 'gameBag') { mutate(() => { gameBag(t, m); }); return; } if (g.fight) return;
   if (kind === 'gameUse') {
     const x = g.things.find(q => q.id === m.id); if (!x || distFt(t, { x: x.x, y: x.y, size: 1 }) > 10) return;
+    if (x.k === 'lair') { gameLairIn(x); return; }
     if (x.k === 'chest' && !x.open) mutate(() => { x.open = true; { const c = state.objects.find(q => q.id === x.obj); if (c) { c.open = 1; c.openAt = Date.now(); } } /* v.0609 (GM: "instead of chests dispearing can they just open") */ gameBox(t, { name: 'Adventurer Box', least: 1, up: gStatsOf(t).z('jackpot') }); g.won = { id: uid(), at: Date.now(), chest: 1, boxes: 1 }; });
-    if (x.k === 'exit' && x.lock && state.tokens.some(q => q.id === x.lock && !q.dead)) { mutate(() => gSay(`${x.by} is guarding the way out.`, 'no')); return; } // v.0613
+    if (x.k === 'exit' && x.lock && state.tokens.some(q => q.id === x.lock && !q.dead)) { mutate(() => gSay(`Locked. ${x.by} has the key.`, 'no')); return; } // v.0613
     if (x.k === 'exit') { if (g.test) gameArea(0); else if (g.area + 1 < GAME_RUN.length) gameArea(g.area + 1); else { mutate(() => { g.lap = num(g.lap) + 1; }); gameArea(1); } } return;
   }
   if (kind === 'gameTalk') { if (!g.things.some(q => q.k === 'npc' && distFt(t, { x: q.x, y: q.y, size: 1 }) <= 10)) return; mutate(() => gameTalk(t, m.how)); }

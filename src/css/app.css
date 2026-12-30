@@ -1292,3 +1292,5 @@ body.gameFight #gameTags{visibility:hidden}
 /* v.0611 (GM: "just make it highlight the boarder instead" of a ring round it): the selected talent */
 .gtN.sel .rim,.gtN.sel.full .rim{stroke:#fff;stroke-width:13}
 #gameDoll canvas{display:block;width:100%;height:100%} #game3d .k{font:600 15px monospace;color:#fff} #game3d .why{color:#a99f8e;font-size:13px;word-break:break-word}
+/* v.0623: the boss door's question */
+#gameWin .gwLair{width:min(420px,100%);border-color:#a8321f;box-shadow:0 0 40px #ff3a2640,0 14px 50px #000b} #gameWin .gwLair.big{border-color:#c79a35;box-shadow:0 0 40px #ffc23a40,0 14px 50px #000b} .gwLair img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;object-position:50% 30%;border-radius:8px;margin-bottom:12px} .gwLair h2{margin:0} .gwLair p{margin:8px 0} .gwLair .who{margin:0 0 12px;color:#bdb3a2} .gameTag.lair{border-color:#ff5038;color:#ffd0c4}

@@ -141,7 +141,24 @@ function genPacked(o) { // v.0535: the dungeon with short hallways: every room g
   const near = []; rooms.forEach((a, i) => rooms.forEach((b, j) => { if (j <= i || links.has(i + ',' + j)) return; const g = facing(a, b); if (g != null && g <= gapMax) near.push([i, j, g]); })); // loops: other rooms that already sit side by side
   for (let k = Math.round(rooms.length * clamp(num(o.loops, 30), 0, 100) / 100); k > 0 && near.length; k--) { const [i, j] = near.splice(ri(0, near.length - 1), 1)[0]; genJoin(rooms[i], rooms[j], cell, cols, R, ri, o, doors); }
   const cand = rooms.map((r, i) => [i, Math.min(r.w, r.h) >= 4 ? r.w * r.h : 0]).filter(([, a]) => a >= 16); if (cand.length) { const [i] = cand[ri(0, Math.min(2, cand.length - 1))]; rooms.unshift(rooms.splice(i, 1)[0]); } // the entrance is a proper room (v.0446)
-  return { cols, rows, cell, rooms, doors: genDoorsFit(doors, cell, cols, rows), rubble: new Set(), seed: o.seed, count: rooms.length };
+  const L = { cols, rows, cell, rooms, doors: genDoorsFit(doors, cell, cols, rows), rubble: new Set(), seed: o.seed, count: rooms.length }; return o.den ? genDen(L) : L;
+}
+/* v.0623 (GM: mini bosses in "there own boss room dead end"): the game's boss room (o.den). One more room off an ordinary one, joined by nothing but a doorway two squares wide, in a wall the camera sees (top, else a side). If there's no space for it the map grows at the top.
+   L.den = { wall, door: the double doors (a wall two squares long, L.wide), front: the squares before them, way: the doorway, in: the squares just inside }; the room itself is the last of L.rooms, with den: 1. */
+function genDen(L) {
+  const R = genRng(L.seed + '|den'), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), W = ri(9, 10), H = ri(8, 9), S = L.rooms[0];
+  for (let tries = 0; tries < 2; tries++) {
+    const { cols, rows, cell } = L, fl = (x, y) => x >= 0 && y >= 0 && x < cols && y < rows && cell[y * cols + x] === 1, rock = (x0, y0, x1, y1) => { if (x0 < 0 || y0 < 0 || x1 >= cols || y1 >= rows) return false; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (cell[y * cols + x]) return false; return true; }, all = [];
+    L.rooms.forEach((r, i) => { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) for (const [s, dx, dy] of [['n', 0, -1], ['w', -1, 0], ['e', 1, 0]]) {
+      const ax = dy ? 1 : 0, ay = dx ? 1 : 0; if (![-1, 0, 1, 2].every(k => fl(x + ax * k, y + ay * k)) || ![0, 1].every(k => fl(x + ax * k - dx, y + ay * k - dy)) || fl(x + dx, y + dy)) continue;
+      const w = s === 'n' ? W : H, h = s === 'n' ? H : W; // it's deeper than it is wide from the sides
+      for (let k = 1; k < (s === 'n' ? w : h) - 2; k++) { const X = s === 'n' ? x - k : s === 'w' ? x - 1 - w : x + 2, Y = s === 'n' ? y - 1 - h : y - k; if (X < 1 || Y < 1 || X + w > cols - 1 || Y + h > rows - 1 || !rock(X - 1 + (s === 'e' ? 0 : 0), Y - 1, X + w, Y + h)) continue;
+        all.push({ s, x, y, X, Y, w, h, v: (i ? 0 : 60) + (s === 'n' ? 0 : 5) + Math.abs(k - ((s === 'n' ? w : h) - 2) / 2) - Math.min(12, Math.hypot(r.cx - S.cx, r.cy - S.cy) / 3) + R() * 6 }); break; } } });
+    if (all.length) { const p = all.sort((a, b) => a.v - b.v)[0], n = p.s === 'n', d = n ? -1 : p.s === 'w' ? -1 : 1, sq = (k, m) => n ? [p.x + m, p.y - k] : [p.x + d * k, p.y + m], two = k => [sq(k, 0), sq(k, 1)], r = { ...genRoom(p.X, p.Y, p.w, p.h, { shape: 'rect', q: 0, n: 1 }), den: 1 };
+      genCarve(r, cell, cols); two(1).forEach(([x, y]) => { cell[y * cols + x] = 1; }); L.rooms.push(r); const e = n ? p.y : p.s === 'w' ? p.x : p.x + 1; L.den = { wall: p.s, door: n ? [p.x, e, p.x + 2, e] : [e, p.y, e, p.y + 2], front: [...two(0), ...two(-1)], way: two(1), in: [...two(2), ...two(3), ...two(4)] }; L.wide = [L.den.door]; return L; }
+    const g = H + 3; L.rows = Math.min(rows + g, 80); const c2 = new Uint8Array(cols * L.rows); c2.set(cell.subarray(0, cols * (L.rows - g)), cols * g); L.cell = c2; L.rooms.forEach(r => { r.y += g; r.cy += g; }); L.doors.forEach(q => { q.y += g; });
+  }
+  return L;
 }
 function genBig(o, two) { // v.0535: the Arena and Two big rooms layouts
   const cols = clamp(num(o.w, 32), 8, 80), rows = clamp(num(o.h, 22), 8, 60), len = clamp(num(o.hallLen, GEN_HALL_ANY), 1, GEN_HALL_ANY), R = genRng(`${o.seed}|${two ? 'halls' : 'arena'}|${cols}x${rows}|${o.shapes}|${two ? [len, o.hallW, o.loops, o.doors].join('|') : ''}`), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
@@ -298,7 +315,7 @@ function genMaze(o) { // a maze of 1-wide passages, braided by "Extra hallways",
 function genSpecials(L, o) { // the stairwell (the far end) and the saferoom (a mid-way room with a wall on top for its glowing doorway)
   L.special = new Map(); L.safeRoom = -1; const fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
   const mask = (x, y) => (!fl(x, y - 1) ? 1 : 0) | (!fl(x + 1, y) ? 2 : 0) | (!fl(x, y + 1) ? 4 : 0) | (!fl(x - 1, y) ? 8 : 0);
-  const d = (r) => (r.cx - L.rooms[0].cx) ** 2 + (r.cy - L.rooms[0].cy) ** 2, order = L.rooms.map((r, i) => i).slice(1).sort((a, b) => d(L.rooms[b]) - d(L.rooms[a]));
+  const d = (r) => (r.cx - L.rooms[0].cx) ** 2 + (r.cy - L.rooms[0].cy) ** 2, order = L.rooms.map((r, i) => i).slice(1).filter(i => !L.rooms[i].den).sort((a, b) => d(L.rooms[b]) - d(L.rooms[a]));
   const cellsOf = r => { const out = []; for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (fl(x, y)) out.push([x, y]); return out; };
   if (o.stairs && order.length) { const r = L.rooms[order[0]], c = cellsOf(r).find(([x, y]) => !mask(x, y)) || [r.cx, r.cy]; L.special.set(c.join(','), 'stairs'); L.stairsAt = c; L.stairRoom = order[0]; }
   /* v.0458 (GM ruling): saferooms are an Explore thing; battle maps never get one (the ⛺ checkbox is gone from the generator). */
@@ -322,6 +339,7 @@ function genWalls(L) {
     const wall = y < rows && fl(x - 1, y) !== fl(x, y);
     if (wall && run == null) run = y; if ((!wall || y === rows) && run != null) { walls.push([x, run, x, y, 'wall']); run = null; } } }
   for (const k of doorEdge) { const [kx, ky] = k.slice(1).split(',').map(Number); walls.push(k[0] === 'h' ? [kx, ky, kx + 1, ky, 'door'] : [kx, ky, kx, ky + 1, 'door']); }
+  for (const w of L.wide || []) walls.push([...w, 'door']); // v.0623: a boss's double doors
   return walls;
 }
 // ---- art ----
@@ -712,7 +730,7 @@ function genFurnish(L, o) { // treasure chests, hidden traps and wall torches, f
   o = genFull(o); const torches = o.torches == null ? clamp(Math.round(L.rooms.length * .75), 2, 14) : num(o.torches); // v.0549
   const R = genRng(L.seed + '|stuff'), ri = (a, b) => a + Math.floor(R() * (b - a + 1)), fl = (x, y) => x >= 0 && y >= 0 && x < L.cols && y < L.rows && L.cell[y * L.cols + x] === 1;
   const used = new Set(L.special ? [...L.special.keys()] : []), pickIn = r => { for (let k = 0; k < 30; k++) { const x = ri(r.x, r.x + r.w - 1), y = ri(r.y, r.y + r.h - 1), key = x + ',' + y; if (fl(x, y) && !used.has(key)) { used.add(key); return [x, y]; } } return null; };
-  const later = L.rooms.slice(1); if (!later.length) return;
+  const later = L.rooms.slice(1); if (!later.length) return; if (L.den) [...L.den.front, ...L.den.way, ...L.den.in].forEach(c => used.add(c.join())); // v.0623: nothing in a boss's doorway
   state.fog.difficult = [...(L.rubble || [])];
   // v.0540 (GM): no treasure piles on the floor any more; treasure comes in chests, and what's in one gets its own rules (GM to set)
   const hall = []; for (let y = 0; y < L.rows; y++) for (let x = 0; x < L.cols; x++) if (fl(x, y) && !L.rooms.some(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h)) hall.push([x, y]);
@@ -724,7 +742,7 @@ function genFurnish(L, o) { // treasure chests, hidden traps and wall torches, f
   if (L.stairsAt) placeObject({ name: 'Stairwell down', icon: '🪜', color: '#93c5fd', light: 0, cat: 'Object', notes: 'Stairs down to the next floor.' }, L.stairsAt[0], L.stairsAt[1]);
   if (B.tiles === 'stone' || B.dress) dressRooms(L, o, cellsOf, fl, used); // v.0541: rooms laid out by purpose (1587); shelved biomes only scatter their few cover objects
   else { const covers = OBJECT_TEMPLATES.filter(t => t.cat === 'Cover' && B.cover.includes(t.name)); for (let i = 0; i < num(o.props) / 20 && covers.length; i++) { const p = pickIn(later[ri(0, later.length - 1)]); if (p) placeObject(covers[ri(0, covers.length - 1)], p[0], p[1]); } }
-  for (let i = 0, k = 0; i < num(o.boxes) && k < 40; k++) { const v = k === 0 ? Object.entries(L.dress || {}).find(e => e[1] === 'vault') : null, n = L.safeRoom >= 0 && k === 0 ? L.safeRoom : ri(1, L.rooms.length - 1), r = L.rooms[v && v[0] > 0 ? +v[0] : n]; if (dressChest(L, cellsOf(r), fl, used, R, !!v)) i++; } // v.0546: a vault gets the first one
+  for (let i = 0, k = 0; i < num(o.boxes) && k < 40; k++) { const v = k === 0 ? Object.entries(L.dress || {}).find(e => e[1] === 'vault') : null, n = L.safeRoom >= 0 && k === 0 ? L.safeRoom : ri(1, L.rooms.length - (L.den ? 2 : 1)) /* v.0623: no free chest in a boss room */, r = L.rooms[v && v[0] > 0 ? +v[0] : n]; if (dressChest(L, cellsOf(r), fl, used, R, !!v)) i++; } // v.0546: a vault gets the first one
   // v.0409 (GM request): flooded rooms (knee-deep water everywhere) and deep-water rooms (a shallow rim you can wade, deep in the
   // middle). Painted like the Liquid brush, so the liquid rules (difficult terrain, swimming in deep water) apply as usual.
   const Fm = {}, paint = (x, y, kind) => { for (let j = 0; j < WSUB; j++) for (let k = 0; k < WSUB; k++) Fm[CK(x * WSUB + k, y * WSUB + j)] = kind; };
@@ -788,6 +806,7 @@ function genFurnish(L, o) { // treasure chests, hidden traps and wall torches, f
       const half = Math.abs(ux) * (x1 - x0) / 2 + Math.abs(uy) * (y1 - y0) / 2, hx = fx0 - ux * half, hy = fy0 - uy * half; hd = rot(ax + (hx - ax) * S, ay + (hy - ay) * S, k).map((v, i) => +(v + (i ? y : x)).toFixed(3)); }
     state.lights.push({ id: 'gen' + uid(), x: x + px, y: y + py, r, color: '#ffb057', name: kind === 'stand' ? 'Brazier' : 'Torch', fx: 'flicker', ...(art ? { sprite: { dir: LA.dir, f: art.file, fl: art.flame || null, x, y, k, s: S, a: [ax, ay], ...(hd ? { h: hd } : {}) } } : {}) });
     used.add(x + ',' + y); };
+  if (L.den && torches) { const r = L.rooms.find(q => q.den); for (const k of [1, r.w - 2]) for (const [y, side] of [[r.y, 0], [r.y + r.h - 1, 2]]) if (!used.has((r.x + k) + ',' + y) && !fl(r.x + k, y + (side ? 1 : -1))) { addLight(r.x + k, y, 'wall', side, 4); break; } } // v.0623: a boss room is always lit
   for (let i = 0; i < torches; i++) {
     const roll = R();
     /* v.0443 (GM request): only the four wall torches from the GM's newest torch row are used (the fire basket's angle was

@@ -67,11 +67,11 @@ function gameGoUse(t) { // walk up to something, then use it
   for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = findPath(me, { x: me.x, y: me.y }, { x: t.x + i, y: t.y + j }); if (p && p.path && (!best || p.path.length < best.length)) best = p.path; }
   if (!best) return gameNote('No way there from here.'); GP.path = best.slice(1); GP.use = t.id; if (GP.path.length) gameMark(GP.path[GP.path.length - 1]);
 }
-function gameUse(t) { GP.path = []; GP.use = ''; if (t.k === 'npc') { GP.talk = { id: t.id, npc: t.npc, name: t.name }; gameUI(); } else dkSend('gameUse', { id: t.id }); }
+function gameUse(t) { GP.path = []; GP.use = ''; if (t.k === 'npc') { GP.talk = { id: t.id, npc: t.npc, name: t.name }; gameUI(); } else if (t.k === 'lair' || t.boss2) { if (t.shut || t.open) return; GP.lair = t.id; GP.win = 'lair'; gameUI(); } else dkSend('gameUse', { id: t.id }); }
 function gameNext() { // what E does right now: the nearest thing in reach, else a closed door
-  if (!gameFree()) return null; const me = dkMe(), t = (state.game.things || []).filter(q => !q.open && gameNear(q)).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
-  if (t) return { label: t.k === 'npc' ? 'Talk to ' + t.name : t.k === 'chest' ? 'Open the chest' : t.label || 'Go on', go: () => gameUse(t) };
-  let w = null, d = 1.3; for (const q of state.walls || []) if (q[4] === 'door') { const k = Math.hypot((num(q[0]) + num(q[2])) / 2 - me.x - .5, (num(q[1]) + num(q[3])) / 2 - me.y - .5); if (k < d) { d = k; w = q; } }
+  if (!gameFree()) return null; const me = dkMe(), t = (state.game.things || []).filter(q => !q.open && !q.shut && gameNear(q)).sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
+  if (t) return { label: t.k === 'npc' ? 'Talk to ' + t.name : t.k === 'chest' ? 'Open the chest' : t.k === 'lair' ? 'Boss door' : t.label || 'Go on', go: () => gameUse(t) };
+  let w = null, d = 1.3; for (const q of state.walls || []) if (q[4] === 'door' && !gLairOf(q)) { const k = Math.hypot((num(q[0]) + num(q[2])) / 2 - me.x - .5, (num(q[1]) + num(q[3])) / 2 - me.y - .5); if (k < d) { d = k; w = q; } }
   return w ? { label: 'Open the door', go: () => dkSend('deckDoor', { door: w.slice(0, 4), how: 'open' }) } : null;
 }
 /* ---------- v.0598 (GM: "right now moving feels weird kinda unresponsive and jumpy a bit"; "lets focus on mouse movement") ----------
@@ -120,7 +120,7 @@ function gameMarkDraw(now) { // v.0598: a ring where you clicked, there the mome
   if (!r) { r = GP.markRing = new T.Mesh(new T.RingGeometry(0.27, 0.35, 40).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: '#9fdcff', transparent: true, depthWrite: false, toneMapped: false })); r.renderOrder = 3; } if (r.parent !== V25.scene) V25.scene.add(r);
   const q = Math.min(1, Math.max(0, now - k.at) / 220), s = 1.7 - .7 * q; if (!r.visible || q < 1 || r.position.x !== k.x + .5 || r.position.z !== k.y + .5) V25.dirty = true; r.visible = true; r.position.set(k.x + .5, v25LiftTok(k.x + .5, k.y + .5, 1) + .025, k.y + .5); r.scale.set(s, 1, s); r.material.opacity = .9 - .3 * q;
 }
-const gameAt = t => { const d = { n: [0, -1, 0], s: [0, 1, Math.PI], w: [-1, 0, Math.PI / 2], e: [1, 0, -Math.PI / 2] }[t.wall]; return d ? { x: t.x + .5 + d[0] * .44, z: t.y + .5 + d[1] * .44, r: d[2] } : { x: t.x + .5, z: t.y + .5, r: 0 }; }; // v.0586: an exit stands in its wall, facing the room
+const gameAt = t => { const d = { n: [0, -1, 0], s: [0, 1, Math.PI], w: [-1, 0, Math.PI / 2], e: [1, 0, -Math.PI / 2] }[t.wall]; const k = t.k === 'lair' ? .5 : 0, a = k ? .5 : .44; /* v.0623: a boss's doors are two squares wide */ return d ? { x: t.x + .5 + d[0] * a + (d[1] ? k : 0), z: t.y + .5 + d[1] * a + (d[0] ? k : 0), r: d[2], wide: k || !!t.boss2 } : { x: t.x + .5, z: t.y + .5, r: 0 }; }; // v.0586: an exit stands in its wall, facing the room
 function gameArch(t) { // an exit: two posts and a beam round a glow, blue for a saferoom, red for the Boss, gold otherwise
   const T = V25.T, g = new T.Group(), col = /safe/i.test(t.name) ? '#4fb8ff' : /gate/i.test(t.name) ? '#ff5038' : /stairs/i.test(t.name) ? '#b48cff' : '#ffc25a', st = new T.MeshBasicMaterial({ color: '#8d8a86', map: v25Tex(`assets/tiles/${v25Dir()}/wall3d_stone.webp`) });
   for (const x of [-0.44, 0.44]) { const m = new T.Mesh(new T.BoxGeometry(0.2, 1.3, 0.28), st); m.position.set(x, 0.65, 0); g.add(m); } const b = new T.Mesh(new T.BoxGeometry(1.16, 0.22, 0.32), st); b.position.y = 1.38; g.add(b);
@@ -132,12 +132,12 @@ function gameThings(now) { // people and exits on the 3D board, and the name ove
   for (const [id, o] of GP.things) if (!ids.has(id) || o.run !== run) { if (o.g) V25.scene.remove(o.g); o.tag.remove(); GP.things.delete(id); V25.dirty = true; }
   const box = V25.r.domElement.getBoundingClientRect(), v = GP.v3 || (GP.v3 = new T.Vector3());
   for (const t of list) {
-    let o = GP.things.get(t.id); if (!o) { const tag = document.createElement('button'); tag.className = 'gameTag ' + t.k; tag.dataset.game = 'thing'; tag.dataset.v = t.id; tag.textContent = t.name; $('#gameTags').appendChild(tag); o = { tag, run }; GP.things.set(t.id, o); }
-    if (!o.g && t.k === 'exit') { const a = gameArch(t); o.g = a.g; o.glow = a.glow; const q = gameAt(t); o.g.position.set(q.x, 0, q.z); o.g.rotation.y = q.r; V25.scene.add(o.g); V25.dirty = true; }
+    let o = GP.things.get(t.id); if (!o) { const tag = document.createElement('button'); tag.className = 'gameTag ' + t.k; tag.dataset.game = 'thing'; tag.dataset.v = t.id; tag.textContent = t.k === 'lair' ? '💀 ' + t.name : t.name; $('#gameTags').appendChild(tag); o = { tag, run }; GP.things.set(t.id, o); }
+    if (!o.g && (t.k === 'exit' || t.k === 'lair')) { const a = t.k === 'lair' || t.boss2 ? gameLairThing(t) : gameArch(t); o.g = a.g; o.glow = a.glow; o.pool = a.pool; const q = gameAt(t); o.g.position.set(q.x, 0, q.z); o.g.rotation.y = q.r; V25.scene.add(o.g); V25.dirty = true; }
     if (!o.g && t.k === 'npc' && V25.bodySpec) { const n = dollName(t.figure); if (n && dollLoad(n)) { const b = v25BodyMake(n, 1), g = new T.Group(); g.add(b.m); g.add(v25Blob(0.9, 0.9, 0.006)); g.position.set(t.x + .5, 0, t.y + .5); V25.scene.add(g); Object.assign(o, { g, body: b, sp: b.m, face: Math.PI / 2 }); b.m.position.y = 0; V25.dirty = true; } }
     if (o.body) { const d = Math.hypot(me.x - t.x, me.y - t.y); if (d < 5) o.face = Math.atan2(me.y - t.y, me.x - t.x); v25TokLight(o, o.g.position); v25BodyPose(o, o.g.position, 0.016); V25.dirty = true; }
-    if (o.glow) { o.glow.material.opacity = 0.7 + 0.2 * Math.sin(now / 500); }
-    const h = t.k === 'npc' ? 1.75 : t.k === 'chest' ? 0.95 : 1.75, at = gameAt(t); v.set(at.x, h, at.z).project(V25.cam); const on = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && !t.open && Math.hypot(me.x - t.x, me.y - t.y) < 13;
+    if (o.glow) { o.glow.material.opacity = 0.7 + 0.2 * Math.sin(now / 500); if (o.pool) { o.pool.material.opacity = o.glow.material.opacity; if (t.k === 'lair') o.g.visible = !t.open; } }
+    const h = t.k === 'npc' ? 1.75 : t.k === 'chest' ? 0.95 : 1.75, at = gameAt(t); v.set(at.x, h, at.z).project(V25.cam); const on = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && !t.open && !t.shut && Math.hypot(me.x - t.x, me.y - t.y) < 13;
     o.tag.style.display = on ? '' : 'none'; if (on) o.tag.style.transform = `translate(-50%,-100%) translate(${Math.round(box.left + (v.x + 1) / 2 * box.width)}px,${Math.round(box.top + (1 - v.y) / 2 * box.height)}px)`;
   }
 }
