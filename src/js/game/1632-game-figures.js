@@ -1,0 +1,39 @@
+/* ---------- v.0638 (GM: "jazz up the character models and hair and armor to look better i feel like the 3d mobs look cooler than the players"): crawlers drawn richer ----------
+   The game only; the table app keeps its plain ones. The shapes and pictures are made by the tools (build_armor3d.py, build_robe3d.py, build_hair3d.py); this is how light falls on them:
+   • figShade: once for each look, every corner learns how closed in it is (under a hat, a chin, an arm, the hem of a coat): those places are darker, like on the Mobs' paintings. And what it's made of (FIG_STUFF).
+   • figMat: relief from the picture itself (stitches, folds, rivets, locks of hair), a warm light side and a cool shadow side, a shine that fits the material, and a pale edge against the dark behind.
+   Cheap: a few steps in one drawing, no lights or shadows of its own. Look only. */
+const FIG_STUFF = { cloth: [.06, 0], skin: [.16, 0], hair: [.5, 0], leather: [.34, 0], plate: [.95, 1], mail: [.7, 1], gear: [.8, .5], eyes: [1, 0] }; // [how much it shines, how much like metal; a half: by its color, so a blade does and its grip doesn't]
+const FIG_PIECE = [[/^Atorso(front|rear|cowl|rope|knot|end)/, 'cloth'], [/^Atorso(belt|strap|pouch)/, 'leather'], [/^Atorso(tas|buck)/, 'plate']];
+const figStuff = (pn, W) => { const E = FIG_PIECE.find(q => q[0].test(pn)); if (E) return FIG_STUFF[E[1]]; const A = /^A(head|torso|arms|legs|feet|gloves)/.exec(pn); if (A) { const n = (W.wear || []).find(w => ARMOR_RE.test(w)), ty = n ? ARMOR_TYPES[+n[1 + ARMOR_SLOTS.indexOf(A[1])]] : ''; return FIG_STUFF[ty] || (ty === 'bush' ? FIG_STUFF.leather : FIG_STUFF.cloth); } return /^G[RL]$/.test(pn) || pn === 'cane' ? FIG_STUFF.gear : pn[0] === 'G' ? FIG_STUFF.leather : /^(hair|beard)$/.test(pn) ? FIG_STUFF.hair : pn === 'eyes' ? FIG_STUFF.eyes : /^shoe/.test(pn) ? FIG_STUFF.leather : /^(head|torso|arm|leg|foot|hand)/.test(pn) ? FIG_STUFF.skin : FIG_STUFF.cloth; };
+function figShade(g, W) {
+  const T = V25.T, P = g.attributes.position, N = g.attributes.normal, n = P.count, S = g.userData.spans, I = g.index.array, C = .0125, NX = 88, NY = 96, NZ = 64, full = new Uint8Array(NX * NY * NZ), cell = (x, y, z) => { const i = Math.floor(x / C + NX / 2), j = Math.floor(y / C + 2), k = Math.floor(z / C + NZ / 2); return i < 0 || j < 0 || k < 0 || i >= NX || j >= NY || k >= NZ ? -1 : (j * NZ + k) * NX + i; };
+  const mat = new Float32Array(n * 3), held = new Uint8Array(n); S.forEach(([pn, a], q) => { const b = q + 1 < S.length ? S[q + 1][1] : n, m = figStuff(pn, W), hair = /^(hair|beard)$/.test(pn) ? 1 : /^(head|torso|arm|leg|foot|hand)/.test(pn) ? .5 : 0; for (let i = a; i < b; i++) { mat[i * 3] = m[0]; mat[i * 3 + 1] = m[1]; mat[i * 3 + 2] = hair; held[i] = /^G[RL]$/.test(pn) || pn === 'cane' ? 1 : 0; } });
+  for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t], I[t + 1], I[t + 2]]; if (held[a]) continue; for (const [u, v] of [[0, 0], [1, 0], [0, 1], [.5, 0], [0, .5], [.5, .5], [.33, .33]]) { const w = 1 - u - v, k = cell(P.getX(a) * w + P.getX(b) * u + P.getX(c) * v, P.getY(a) * w + P.getY(b) * u + P.getY(c) * v, P.getZ(a) * w + P.getZ(b) * u + P.getZ(c) * v); if (k >= 0) full[k] = 1; } }
+  const D = []; for (let i = 0; i < 26; i++) { const y = 1 - 2 * (i + .5) / 26, r = Math.sqrt(1 - y * y), a = i * 2.39996; D.push([Math.cos(a) * r, y, Math.sin(a) * r]); } let ao = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i), x = P.getX(i) + nx * .02, y = P.getY(i) + ny * .02, z = P.getZ(i) + nz * .02; let open = 0, all = 0; if (held[i]) { ao[i] = 1; continue; }
+    for (const [dx, dy, dz] of D) { const d = dx * nx + dy * ny + dz * nz; if (d < .15) continue; const w = d * (1 + .5 * dy); all += w; let hit = 0; for (let s = 1; s < 9; s++) { const q = s * .016, k = cell(x + dx * q, y + dy * q, z + dz * q); if (k >= 0 && full[k]) { hit = 1 - (s - 1) / 10; break; } } open += w * (1 - hit); } ao[i] = all ? open / all : 1; }
+  for (let r = 0; r < 2; r++) { const s = new Float32Array(n), c = new Float32Array(n); for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { const a = I[t + k], b = I[t + (k + 1) % 3]; s[a] += ao[b]; c[a]++; s[b] += ao[a]; c[b]++; } ao = ao.map((v, i) => c[i] ? v * .5 + s[i] / c[i] * .5 : v); } // softened over its neighbours
+  g.setAttribute('figAO', new T.BufferAttribute(ao, 1)); g.setAttribute('figMat', new T.BufferAttribute(mat, 3));
+}
+function figMat(tex, alpha, uKey, D) {
+  const T = V25.T, mat = new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide, alphaTest: alpha }), px = new T.Vector2(1 / D.size, 1 / D.high); mat.customProgramCacheKey = () => 'figMat';
+  mat.onBeforeCompile = sh => { sh.uniforms.uKey = uKey; sh.uniforms.uPx = { value: px };
+    sh.vertexShader = 'attribute float figAO; attribute vec3 figMat; varying float vAO; varying vec3 vStuff, vBN, vBP;\n' + sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  vBN = mat3(modelMatrix) * objectNormal; vBP = (modelMatrix * vec4(transformed, 1.)).xyz; vAO = figAO; vStuff = figMat;');
+    sh.fragmentShader = 'varying float vAO; varying vec3 vStuff, vBN, vBP; uniform vec3 uKey; uniform vec2 uPx;\n' + sh.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nfloat figLum(vec2 p){ return dot(texture2D(map, p).rgb, vec3(.35, .5, .15)); }').replace('#include <map_fragment>', `#include <map_fragment>
+      float side = gl_FrontFacing ? 1. : -1.; vec3 N = normalize(vBN) * side, V = normalize(cameraPosition - vBP), K = normalize(uKey);
+      vec2 dx = dFdx(vMapUv), dy = dFdy(vMapUv); vec3 px = dFdx(vBP), py = dFdy(vBP); float far = clamp(1. - max(length(dx / uPx), length(dy / uPx)) / 9., 0., 1.); // relief: the picture's light and dark as heights
+      float hx = figLum(vMapUv + vec2(uPx.x * 1.5, 0.)) - figLum(vMapUv - vec2(uPx.x * 1.5, 0.)), hy = figLum(vMapUv + vec2(0., uPx.y * 1.5)) - figLum(vMapUv - vec2(0., uPx.y * 1.5)), det = dx.x * dy.y - dx.y * dy.x;
+      if (abs(det) > 1e-12) { vec3 tu = (px * dy.y - py * dx.y) / det, tv = (py * dx.x - px * dy.x) / det; N = normalize(N - (normalize(tu) * hx + normalize(tv) * hy) * (vStuff.z > .4 && vStuff.z < .6 ? .5 : 1.5) * far); }
+      vec3 base = diffuseColor.rgb; float lum = dot(base, vec3(.35, .5, .15)), top = max(base.r, max(base.g, base.b)), sat = top > 0. ? (top - min(base.r, min(base.g, base.b))) / top : 0.;
+      float metal = vStuff.y > .9 ? 1. : vStuff.y > .4 ? max(smoothstep(.42, .22, sat), smoothstep(.34, .5, lum)) : 0., gloss = vStuff.y > .4 && vStuff.y < .9 ? mix(.12, vStuff.x, metal) : vStuff.x;
+      float ao = clamp(vAO, 0., 1.), cave = mix(.42, 1., smoothstep(.15, .85, ao)), d = dot(N, K), lit = smoothstep(-.55, 1., d);
+      vec3 warm = vec3(1.17, 1.09, .98), cool = vec3(.40, .43, .54); if (vStuff.z > .4 && vStuff.z < .6) cool = vec3(.56, .42, .43); // skin goes red in the shade, not blue
+      vec3 col = base * mix(cool, warm, lit) * cave * (.94 + .1 * N.y);
+      vec3 H = normalize(K + V); float nh = max(dot(N, H), 0.), nv = max(dot(N, V), 0.);
+      if (vStuff.z > .9) { float up = dot(N, normalize(V + vec3(0., .9, 0.) + K * .5)); col += (base * 1.3 + .05) * gloss * smoothstep(.80, .97, up) * cave; } // hair: a band of light over the crown
+      else { col += mix(vec3(1.), base * 1.7, metal) * gloss * cave * (pow(nh, mix(14., 46., gloss)) * (.35 + 1.1 * metal)); if (metal > 0.) { vec3 R = reflect(-V, N); float sky = smoothstep(-.15, .75, R.y), hor = exp(-pow((R.y - .08) * 5., 2.)); col = mix(col, base * (.34 + 1.05 * sky + .75 * hor) * cave * mix(cool + .25, warm, lit), .62 * metal * gloss); } }
+      if (gl_FrontFacing) col += (base * .9 + vec3(.10, .13, .18)) * pow(1. - nv, 3.) * smoothstep(-.3, .7, N.y) * .85 * smoothstep(.35, .85, ao); // the edge, a little sky on it
+      diffuseColor.rgb = col * (gl_FrontFacing ? 1. : .55);`); };
+  return mat;
+}

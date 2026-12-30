@@ -54,6 +54,7 @@ Shared by the table app and the game. This is what holds now; how it got here, a
   - Heads: brow pulled back (`eyebrows-trans-backward`), forehead a little forward (`forehead-trans-forward` ~.5), never `forehead-nubian-incr`.
   - No real brands on clothes (public repo).
 - **Armor (`1595`, `tools/build_armor3d.py`)** is looks only; no rule reads it. An item's `armor` field picks the look (empty = from its name, 'none' = don't show). Keep `CELL` and `ARMOR_CELLS` the same.
+- **The game's crawlers look richer (v.0638, GM: "jazz up the character models and hair and armor"), the game only:** `tools/build_fig3d.py` makes its own set from the table app's armor, hair and clothes → `assets/bodies/game/` (run it again after changing any of those tools): belts, cowls, a surcoat, pouches, locks of hair, wear and dirt. `1632-game-figures.js` lights them: darker where parts close in on each other, relief from the picture, steel and hair that shine. A new armor piece that isn't of its look's own material gets a line in `FIG_PIECE`. Heads are 12% smaller than the table app's. Common cloth is a plain brown robe (`rough`, GM: "just be a brown robe"); the starry one is for Bronze and up.
 - **Held and worn gear (`1596`, `tools/build_gear3d.py`)**: a new one is one more `Thing` plus a `GEAR_NAMES` entry. Shields go on the left arm, bows in the left hand. Colours: an item's `dye`, else its name (`ARMOR_DYES`).
 - **Test Dummy (GM):** every new wearable or held 3D piece is added to the Test Dummy in `crawlers/roster.json` in the same change.
 
