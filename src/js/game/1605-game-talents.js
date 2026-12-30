@@ -16,10 +16,10 @@ const gWeapons = (cls, tree = {}) => [GAME_CLASSES[cls].weapon, ...GAME_WEAPON_N
 const gIs = { two: W => !!W.both && W.far <= 20, one: W => !W.both && !W.fist && W.far <= 20, fist: W => !!W.fist, far: W => W.far > 20 && !W.wand, wand: W => !!W.wand, staff: W => !!W.staff, arc: W => !!(W.wand || W.staff), blade: W => W.far <= 20 && !W.fist };
 const gFits = { ...Object.fromEntries(Object.keys(gIs).map(k => [k, (cls, tree) => gWeapons(cls, tree).some(w => gIs[k](GAME_WEAPONS[w]))])), sh: cls => !!GAME_CLASSES[cls].shield, off: cls => !!(GAME_CLASSES[cls].shield || GAME_CLASSES[cls].off), mana: (cls, tree) => GAME_CLASSES[cls].mana > 0 || ['mage.c', 'cure.c', 'summ.c'].some(k => gLv(tree, k) > 0), pet: (cls, tree) => gLv(tree, 'summ.c') > 0, zap: (cls, tree) => GAME_CLASSES[cls].mana > 0 || gLv(tree, 'mage.c') > 0, heal: (cls, tree) => gLv(tree, 'cure.c') > 0 };
 { const f = gFits.fist; gFits.fist = (cls, tree) => f(cls, tree) || gLv(tree, 'fist.e') > 0 || gLv(tree, 'fist.j') > 0; }
-const GAME_FIT_SAY = { two: 'a two-handed weapon. Big Blade gives you one', one: 'a one-handed weapon. Good Steel, in One-handed, gives you one', far: 'a bow. Bow Season gives you one', staff: 'a staff. Walking Stick gives you one', wand: 'a wand. Wand License gives you one', arc: 'a wand or a staff. Wand License and Walking Stick give you one', fist: 'Brass Knuckles, Stomp or Grapple', sh: 'a shield, and only a Fighter carries one', off: 'a shield or an off-hand blade, and only a Fighter or a Rogue has one', zap: 'an attack Spell. Spark, in Magic, gives you one', mana: 'Mana. Spark, in Magic, Mending, in Healing, and Grave Call, in Summoning, give you some', pet: 'a minion. Grave Call gives you one', heal: 'the Heal Spell. Mending gives it to you' };
+const GAME_FIT_SAY = { two: 'a two-handed weapon. Big Blade gives you one', one: 'a one-handed weapon. Good Steel, in One-handed, gives you one', far: 'a bow. Bow Season gives you one', staff: 'a staff. Walking Stick gives you one', wand: 'a wand. Wand License gives you one', arc: 'a wand or a staff. Wand License and Walking Stick give you one', fist: 'Brass Knuckles, Stomp or Grapple', sh: 'a shield, and only a Fighter carries one', off: 'a shield or an off-hand blade, and only a Fighter or a Rogue has one', zap: 'an attack Spell. Spark, in Magic, gives you one', mana: 'Mana. Spark, in Magic, Mending, in Healing, and Gravedigger, in Summoning, give you some', pet: 'a minion. Gravedigger gets you one', heal: 'a Healing Spell. Mending gets you one' };
 const GAME_NODES = (() => {
   const N = {}, one = (b, k, [n, shape, max, d, g, icon, x = {}], more) => ({ b, k, n, shape, max, d, g, icon, cost: [2, 1, 3, 5][shape] /* v.0604 (GM: "diamond is 1, hexagon is 2, octogon 3 and circle is 5"): points for each step; Health in the middle is 1 */, need: [], any: null, ...x, ...more }), BEFORE = { a: '', b: 'a', c: 'b', d: 'c', e: 'd', f: 'e', g: 'a', h: 'g', i: 'h', j: 'i', k: 'j', l: 'fk', m: 'l', n: 'm', o: 'l', p: 'o', q: 'f', r: 'k', s: 'ch', t: 'm' /* v.0622: q and r work with the neighbour on that side, s and t happen by themselves in a fight */ };
-  const add = (b, L) => L.forEach((q, i) => { const k = 'abcdefghijklmnopqrst'[i], p = [...BEFORE[k]].map(c => b + '.' + c); N[b + '.' + k] = one(b, k, q, { need: p }); }), link = (id, x, y, q) => { N[id] = one('', '', q, { need: [x, y] }); };
+  const add = (b, L) => L.forEach((q, i) => { if (!q) return; const k = 'abcdefghijklmnopqrst'[i], p = [...BEFORE[k]].map(c => b + '.' + c); N[b + '.' + k] = one(b, k, q, { need: p }); }), link = (id, x, y, q) => { N[id] = one('', '', q, { need: [x, y] }); };
   N.health = one('', '', ['Tougher', 3, 5, '+5 Health', { hp: 5 }, 'g-health'], { cost: 1 });
   const stat = (k, max) => [GAME_STATS[k][0], 1, max, '', { [k]: 1 }, GAME_STATS[k][2], { stat: k }];
   add('two', [
@@ -93,7 +93,7 @@ const GAME_NODES = (() => {
   add('cure', [
     stat('int', 2),
     stat('int', 1),
-    ['Mending', 2, 1, 'Mana and the Heal Spell', { heal: 1 }, 'healing', { ab: 'heal' }],
+    ['Mending', 2, 1, 'Mana and a Healing Spell', { heal: 1 }, 'healing', { pick: 'healing' }],
     stat('int', 2),
     ['Critical Care', 0, 2, '+15% healing under half Health', { care: 15 }, 'heart-beats'],
     stat('int', 2),
@@ -106,23 +106,24 @@ const GAME_NODES = (() => {
     stat('int', 2),
     ['Overflow', 3, 1, 'Healing also shields you for 30% of it', { over: 30 }, 'heart-shield'],
     ['Backup Plan', 0, 2, '+10% potion healing under half Health', { backup: 10 }, 'potion-ball'],
-    ['Emergency Dose', 3, 1, 'Once a fight, at 25% Health: a free potion', { dose: 1 }, 'syringe']]);
+    ['Emergency Dose', 3, 1, 'Once a fight, at 25% Health: a free potion', { dose: 1 }, 'syringe'],
+    ['Second Opinion', 2, 1, 'Pick another Healing Spell', {}, 'caduceus', { pick: 'healing', on: 'heal' }]]);
   /* v.0622 (GM: "lets start by getting summoning tree online"; "2 synergys 1 for each ajoining tree and 2 proc style effects … they should be chances and not garanteed unless its a conditional thing"): the first branch with the four extra talents (q r s t). Minions are in 1620 */
   add('summ', [
     stat('int', 2),
     stat('con', 1),
-    ['Grave Call', 2, 1, '', { call: 1 }, 'raise-skeleton', { ab: 'raise' }],
+    ['Gravedigger', 2, 1, 'Mana and a Summoning Spell', { call: 1 }, 'raise-skeleton', { pick: 'summoning' }],
     stat('int', 2),
-    ['Raise Dead', 2, 1, 'The Raise Dead Spell: a Mob that died in this fight gets up and fights for you, with a third of its Health and half its damage', {}, 'raise-zombie', { on: 'mana', ab: 'wake' }],
+    ['Dark Student', 2, 1, 'Pick another Summoning Spell', {}, 'raise-zombie', { on: 'mana', pick: 'summoning' }],
     stat('con', 2),
     stat('con', 1),
     ['Sharp Teeth', 0, 3, '+10% minion damage', { petDmg: 10 }, 'fangs', { on: 'pet' }],
     stat('cha', 2),
-    ['Corpse Bomb', 2, 1, 'Blow up a minion, and hurt every Mob within 10 ft of it. The healthier the minion, the bigger the blast', {}, 'burning-skull', { on: 'pet', ab: 'burst' }],
+    ['Necromancer', 2, 1, 'Pick another Summoning Spell', {}, 'burning-skull', { on: 'pet', pick: 'summoning' }],
     stat('con', 2),
     ['Thick Bones', 0, 2, '+15% minion Health', { petHp: 15 }, 'crossed-bones', { on: 'pet' }],
     stat('cha', 2),
-    ['Army of the Dead', 3, 1, 'Up to 4 minions, and Grave Call brings 2', { petN: 2 }, 'minions', { on: 'pet' }],
+    ['Army of the Dead', 3, 1, 'Up to 4 minions. Grave Call, if you brought it, raises 2', { petN: 2 }, 'minions', { on: 'pet' }],
     ['Bone Shield', 0, 2, '3% less damage taken with a minion out', { boneS: 3 }, 'skull-crossed-bones', { on: 'pet' }],
     ['Soul Link', 3, 1, 'A third of each hit goes to a minion', { link: 33 }, 'crossed-chains', { on: 'pet' }],
     ['Shared Pulse', 0, 2, 'Healing yourself: minions get 25% of it', { petHeal: 25 }, 'pulse', { on: 'pet' }],
@@ -132,20 +133,24 @@ const GAME_NODES = (() => {
   add('mage', [
     stat('int', 2),
     stat('con', 1),
-    ['Spark', 2, 1, 'Mana and the Dirt Clod Spell', { magic: 1 }, 'stone-pile', { ab: 'clod' }],
+    ['Spark', 2, 1, 'Mana and a Magic Spell', { magic: 1 }, 'embrassed-energy', { pick: 'magic' }] /* v.0635: talents give picks from a list now, not Spells (1630) */,
     stat('int', 2),
-    ['Storm Student', 2, 1, 'The Lightning Bolt Spell. It jumps to a second Mob for half damage', {}, 'lightning-storm', { ab: 'bolt', on: 'mana' }],
+    ['Student', 2, 1, 'Pick another Magic Spell', {}, 'burning-embers', { pick: 'magic', on: 'mana' }],
     stat('con', 2),
     stat('int', 1),
     ['Flow', 0, 2, '+1 Mana every 2 turns in a fight', { flow: 0.5 }, 'at-sea', { on: 'mana' }],
     stat('int', 2),
-    ['Blink', 2, 1, 'The Blink Spell: jump up to 20 ft, as your spare Action', {}, 'teleport', { ab: 'blink', on: 'mana' }],
+    ['Scholar', 2, 1, 'Pick another Magic Spell', {}, 'magic-swirl', { pick: 'magic', on: 'mana' }],
     stat('con', 2),
     ['Leftovers', 0, 2, 'Spell kills give 2 Mana', { left: 2 }, 'meal', { on: 'zap' }],
     stat('int', 2),
     ['Overload', 3, 1, 'Every 4th Spell is free', { echo: 1 }, 'lightning-tree', { on: 'mana' }],
-    ['Force Field', 2, 1, 'The Shield Spell: soaks up 15 damage', {}, 'shield-reflect', { ab: 'ward', on: 'mana' }], /* v.0625 (GM: "have shield be in the caster tree instead"): where Warded Robes was, on the way to Mana Shield */
-    ['Mana Shield', 3, 1, 'A third of each hit drains Mana instead', { mshield: 33 }, 'magic-shield', { on: 'mana' }]]);
+    ['Elementalist', 2, 1, 'Fire, Frost and Storm Spells: +10% damage', { elem: 10 }, 'lightning-tree', { on: 'zap' }], /* v.0635: Shield is a Spell to pick. v.0625 (GM: "have shield be in the caster tree instead"): where Warded Robes was, on the way to Mana Shield */
+    ['Mana Shield', 3, 1, 'A third of each hit drains Mana instead', { mshield: 33 }, 'magic-shield', { on: 'mana' }],
+    ['Fire Starter', 0, 2, 'Fire Spells: +10% damage', { tFire: 10 }, 'flame', { on: 'zap' }],
+    ['Cold Snap', 0, 1, 'Frost Spells slow and hold Mobs 1 turn longer', { cold: 1 }, 'ice-bolt', { on: 'mana' }],
+    ['Storm Chaser', 0, 1, 'Lightning Bolt jumps to 1 more Mob', { hop: 1 }, 'chain-lightning', { on: 'zap' }],
+    ['Deep Pockets', 2, 1, 'Bring 1 more Spell', { slot: 1 }, 'swap-bag', { on: 'mana' }]]);
   add('arc', [
     stat('int', 2),
     stat('str', 1),
@@ -162,7 +167,9 @@ const GAME_NODES = (() => {
     stat('int', 2),
     ['Arcane Overdrive', 3, 1, 'Every 3rd wand or staff hit: a free attack Spell', { over3: 1 }, 'embrassed-energy', { on: 'arc' }],
     ['Grounded', 0, 2, '2% less damage taken with a wand or staff', { ground: 2 }, 'anchor', { on: 'arc' }],
-    ['Backfire', 3, 1, 'Once a fight, a melee hit on you: blast the Mob back 15 ft, off balance', { blast: 1 }, 'mine-explosion']]);
+    ['Backfire', 3, 1, 'Once a fight, a melee hit on you: blast the Mob back 15 ft, off balance', { blast: 1 }, 'mine-explosion'],
+    null, null, null,
+    ['Spell Holster', 2, 1, 'Bring 1 more Spell', { slot: 1 }, 'robe', { on: 'mana' }]]);
   add('star', [
     stat('cha', 2),
     stat('con', 1),
@@ -261,7 +268,7 @@ const GAME_NODES = (() => {
   const sig = (k, cls, n, d, x) => { (N[k].sig = N[k].sig || {})[cls] = { n, d, ...x }; };
   sig('one.c', 'fighter', 'Lumberjack', '', { wp: 'Battle Axe', icon: 'battle-axe' }); sig('shade.c', 'rogue', 'Fencing Lessons', '', { wp: 'Rapier', icon: 'piercing-sword' }); sig('aim.c', 'ranger', 'Heavy Bolts', '', { wp: 'Crossbow', icon: 'crossbow' }); sig('arc.h', 'wizard', 'Conduit', 'Staff hits: 25% chance of 1 Mana', { wp: null, g: { cond: 25 }, icon: 'lightning-arc' });
   sig('one.n', 'fighter', 'Whirlwind', N['one.n'].d + '. Cleave ready 1 turn sooner', { g: { cdCleave: 1 } }); sig('body.n', 'fighter', 'Living Wall', N['body.n'].d + '. Shield Bash ready 1 turn sooner', { g: { cdBash: 1 } }); sig('cure.n', 'wizard', 'Aegis', N['cure.n'].d + '. Your shields soak 10 more', { g: { soak: 10 } });
-  sig('mage.c', 'wizard', 'Fire Fingers', '', { ab: 'fire', icon: 'flamer' }); sig('mage.e', 'wizard', 'Frost Scar', '', { ab: 'frost', icon: 'ice-bolt' }); sig('mage.n', 'wizard', 'Archmage', 'Every 4th Spell is free. Spells ready 1 turn sooner', { g: { cdBolt: 1, cdWard: 1, cdNova: 1, cdFrost: 1, cdBlink: 1, cdHeal: 1 } });
+  sig('mage.n', 'wizard', 'Archmage', 'Every 4th Spell is free. Spells ready 1 turn sooner', { g: { cdBolt: 1, cdWard: 1, cdNova: 1, cdFrost: 1, cdBlink: 1, cdHeal: 1, cdBall: 1, cdLeech: 1, cdRenew: 1, cdCleanse: 1, cdRaise: 1, cdWake: 1, cdGator: 1, cdRay: 1 } });
   sig('arc.n', 'wizard', 'Arcane Overdrive', N['arc.n'].d + ', at +25% damage', { g: { free: 25 } }); sig('star.c', 'fighter', 'Battle Cry', '', { ab: 'cry', icon: 'shouting' });
   sig('shade.h', 'rogue', 'Smoke Bomb', '', { ab: 'bomb', icon: 'smoke-bomb' });
   sig('shade.n', 'rogue', 'Assassin', N['shade.n'].d + '. Every 3rd dagger or rapier attack strikes again for half', { g: { fang: 1 } }); sig('shade.n', 'ranger', 'Ghost Shot', N['shade.n'].d + '. +15% damage from hiding', { g: { hide: 15 } }); sig('aim.n', 'ranger', 'Hawkeye', N['aim.n'].d + '. Arrow to the Knee ready 1 turn sooner', { g: { cdKnee: 1 } });
@@ -282,14 +289,14 @@ const gNodePrice = (tree, k) => { const n = gPoints(tree); return gSpentAt(n + G
 const gManaSay = (cls, k, tree, spell) => { const own = Object.keys(tree).filter(q => /^(mage|cure|summ)\.c$/.test(q) && gLv(tree, q)); return `+${GAME_CLASSES[cls].mana || (own.length && own[0] !== k) ? 2 : 6} Mana. ${spell}`; }; // whichever was bought first is the one that gave the 6
 const gNewSay = id => `New ${GAME_AB[id].spell ? 'Spell' : 'Skill'}: ${GAME_AB[id].name}`;
 const GAME_NODE_SAY = {
-  'mage.c': (cls, l, tree) => gManaSay(cls, 'mage.c', tree, gNewSay(cls === 'wizard' ? 'fire' : 'clod')), 'cure.c': (cls, l, tree) => gManaSay(cls, 'cure.c', tree, gNewSay('heal')), 'summ.c': (cls, l, tree) => gManaSay(cls, 'summ.c', tree, gNewSay('raise')),
+  'mage.c': (cls, l, tree) => gManaSay(cls, 'mage.c', tree, 'Pick a Magic Spell'), 'cure.c': (cls, l, tree) => gManaSay(cls, 'cure.c', tree, 'Pick a Healing Spell'), 'summ.c': (cls, l, tree) => gManaSay(cls, 'summ.c', tree, 'Pick a Summoning Spell'),
   'luck.o': (cls, l) => `Restock a shop for ${l > 1 ? 10 : 20} gold`, 'mage.h': (cls, l) => `+1 Mana every ${l > 1 ? 'turn' : '2 turns'} in a fight`, 'shade.h': () => 'New Skill: Sneak', 'luck.e': (cls, l) => `${l} in 10 loot drops: 1 grade better` };
 /* v.0628 (GM: "take all the extra text out of talents it should just be +1 dex and you can mouse over dex to get details … same for all talents"): a talent says what you get in as few words as it can. A stat, Skill, Spell, weapon or effect named in it is underlined, and pointing at it (or tabbing to it) explains it: gTerms puts the marks in, GAME_TERMS and gTermSay have the words. A new talent keeps to this; a new effect gets its line here */
 const gNodeText = (cls, k, l = 1, tree = {}) => { const N = GAME_NODES[k], s = N.sig && N.sig[cls], many = d => l < 2 ? d : d.replace(/\d+/, q => q * l), w = gGives(cls, k), ab = s && s.ab || N.ab, D = N.stat ? `+${l} ${N.n}` : w ? `Start runs with ${GAME_WEAPONS[w].fist ? 'Brass Knuckles' : (/^[AEIOU]/.test(w) ? 'an ' : 'a ') + w}` : GAME_NODE_SAY[k] && !(s && s.d) ? GAME_NODE_SAY[k](cls, l, tree) : ab ? gNewSay(ab) : s && s.d || many(N.d); return { n: s ? s.n : N.n, d: D, icon: s && s.icon || N.icon }; };
 const GAME_TERMS = [ // [what it matches, what it means]
   ['off balance', 'Loses its next attack. A Boss hits half as hard instead.'], ['poison(?:ed)?', '5 damage a turn, for 3 turns.'], ['slow(?:ed)?', 'Moves half as far on its next turn.'], ['pinned', 'Can’t move or dodge, and shoots badly.'], ['frighten(?:ed)?', 'Hits 25% less hard.'], ['push back', 'As far as there is room.'],
   ['hiding|hide', 'Mobs can’t target you, and your next attack counts as from hiding.'], ['Sneak', 'Press C outside fights. Mobs may not notice you.'], ['Guard', '+10% Block with a shield, or Dodge without, until your next turn.'], ['Block', 'Chance that your shield stops part of a hit.'], ['Parry', 'Turns a melee hit aside.'], ['Dodge', 'Chance that a hit misses you.'],
-  ['AI Favor', 'Turns your next miss into a hit.'], ['crits?', 'A Critical Hit does double damage.'], ['minions?', 'Fights beside you until the fight ends. You can have 2.'], ['Accuracy', 'Your chance to hit. Every 1% past 100% is 0.5% crit.'], ['grade', 'Common, Bronze, Silver, Gold, Legendary.'], ['rest', 'Fills your Health in a saferoom. Once a floor.'], ['Restock', 'New items. The price doubles each time you use it in that shop.'],
+  ['(?:Magic|Healing|Summoning) Spell', 'You choose which one in the Spells tab, and can change it between runs.'], ['on fire|[Bb]urns', '4 damage a turn, for 3 turns.'], ['bleed(?:ing)?', '6 damage a turn, for 3 turns.'], ['AI Favor', 'Turns your next miss into a hit.'], ['crits?', 'A Critical Hit does double damage.'], ['minions?', 'Fights beside you until the fight ends. You can have 2.'], ['Accuracy', 'Your chance to hit. Every 1% past 100% is 0.5% crit.'], ['grade', 'Common, Bronze, Silver, Gold, Legendary.'], ['rest', 'Fills your Health in a saferoom. Once a floor.'], ['Restock', 'New items. The price doubles each time you use it in that shop.'],
   ['Favorites', 'What you buy talents with.'], ['viewers', 'More viewers, more Favorites.'], ['ready', 'How soon you can use it again.'], ['shields?', 'Soaks up damage before your Health does.'], ['free kick', 'An unarmed attack that costs nothing.'], ['skill damage', 'Attacks other than your plain weapon attack.'] ];
 const gTermSay = (cls, w) => { // what a marked word means ('' = nothing to say)
   const st = Object.keys(GAME_STATS).find(k => GAME_STATS[k][0] === w); if (st) return 'Each point: ' + GAME_STATS[st][1](1) + '.'; const a = Object.values(GAME_AB).find(q => q.name === w); if (a) return [a.use === 'atk' ? 'Attack.' : 'Spare Action.', a.spell ? a.mana ? `${a.mana} Mana.` : 'No Mana.' : '', a.cd && a.cd[0] ? `Every ${a.cd[0]} turns.` : '', a.say].filter(Boolean).join(' ');
