@@ -22,7 +22,7 @@ pushVfx = (orig => function (src, dst, opts = {}) {
   if (melee && !state.fxOff) { src.bumpAt = Date.now(); src.bumpTo = tokCenter(dst); }
   const ev = (state.vfxq || []).slice(-1)[0];
   if (ev && ev.id !== before) ev.snd = spell ? 'spell' : src.kind === 'mob' && src !== dst ? (opts.miss ? 'whiff' : 'mob:' + type) : '';
-  if (opts.miss && dst !== src) floatText(dst, 'MISSED', '#9ca3af');
+  if (opts.miss && dst !== src && !GAME /* v.0628 (GM: "seeing dodge and miss seperately"): the game says what happened itself, once it lands */) floatText(dst, 'MISSED', '#9ca3af');
 })(pushVfx);
 spawnVfx = (orig => function (ev) {
   orig(ev); const v = FXI[FXI.length - 1];

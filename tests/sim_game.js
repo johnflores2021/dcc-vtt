@@ -12,12 +12,12 @@ function fight(c, names, o = {}) {
   const heal = n => { n = Math.round(n * (1 + z('healUp') / 100)); c.hp = Math.min(S.hpMax, c.hp + n); if (z('over')) soak = Math.max(soak, n * .3); };
   const hit = (id, m, opt = {}) => { const x = { dodge: m.D.dodge, hidden: hid, weak: m.stag > 0 || m.pin > 0 || m.bleed > 0, low: m.hp < m.D.hp / 2, dist: far ? 30 : 5, still: 1, play: play > 0, first, blood }, O = G.gOdds(S, id, x); let ok = p(O.hit); if (!ok && c.favor > 0) { c.favor--; ok = true; if (z('favHeal')) c.hp = Math.min(S.hpMax, c.hp + 15); }
     first = 0; if (!ok) return false; const cr = p(O.crit); blood = 0; const d = Math.round(G.gRoll(O.lo, O.hi) * (cr ? O.x2 : 1) * (opt.k || 1)); m.hp -= d; if (cr) { log.crits++; if (z('bleed') && !far) m.bleed = 3; } if (m.hp <= 0 && z('leech')) c.hp = Math.min(S.hpMax, c.hp + 10); return true; };
-  const cast = id => { const A = G.GAME_AB[id]; if (!A.spell) return; if (z('echo') && ++ec % 4 === 0) return; c.mp -= A.mana; };
+  const cast = id => { const A = G.GAME_AB[id]; if (!A.spell) return; if (!A.mana || z('echo') && ++ec % 4 === 0) return; c.mp -= A.mana; };
   const can = id => S.abs.includes(id) && !(cd[id] > 0) && (G.GAME_AB[id].mana || 0) <= c.mp, go = id => { cd[id] = G.gCd(S, id); const s = G.gSkillOf(S, id); if (s && G.gUse(c, s, Math.max(1, cd[id] || 0))) { S = c.S = G.gStats(c, c.gear.map(g => g.gm)); } };
   function attack() {
     const L = live(); if (!L.length) return; const t = L.slice().sort((a, b) => a.hp - b.hp)[0], big = L.slice().sort((a, b) => b.hp - a.hp)[0];
-    if (can('bolt') && big.hp > 18) { cast('bolt'); if (hit('bolt', big)) for (const m of L) if (m !== big) m.hp -= Math.round(45 * G.gStep(S.rk('Lightning Bolt'), G.GAME_AB.bolt.arc)); go('bolt'); }
-    else if (L.length > 1 && can('cleave')) { for (const m of L.slice(0, G.gStep(S.rk('Cleave'), G.GAME_AB.cleave.many))) hit('cleave', m); go('cleave'); } else if (L.length > 1 && can('wyvern')) { for (const m of L.slice(0, G.gStep(S.rk('Wyvern Shot'), G.GAME_AB.wyvern.many))) hit('wyvern', m); go('wyvern'); }
+    if (can('bolt') && big.hp > 18) { cast('bolt'); if (hit('bolt', big)) for (const m of L.filter(m => m !== big).slice(0, G.gStep(S.rk('Lightning Bolt'), G.GAME_AB.bolt.hop))) m.hp -= 22; go('bolt'); }
+    else if (L.length > 1 && can('cleave')) { for (const m of L.slice(0, G.gStep(S.rk('Cleave'), G.GAME_AB.cleave.many))) hit('cleave', m); go('cleave'); } else if (L.length > 1 && can('fangs')) { for (const m of L.slice(0, 2)) hit('fangs', m); go('fangs'); }
     else if (can('clod') && (c.cls === 'wizard')) { cast('clod'); hit('clod', t); go('clod'); }
     else { const stab = c.cls === 'rogue' && (hid || t.bleed > 0); hit('strike', t); go('strike'); if (stab) G.gUse(c, 'Backstab', 2); if (!far && z('flurry') && ++n3 % 3 === 0 && t.hp > 0) hit('strike', t, { k: .5 }); if (S.ranged && z('twin') && ++n4 % 4 === 0 && t.hp > 0) hit('strike', t); }
     hid = false;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0627</title>
+<title>DCC VTT — Combat Core v.0628</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -1262,7 +1262,8 @@ body.game{--dkw:0px!important;overflow:hidden!important} body.game #deckApp,body
 #gameMini{position:fixed;right:14px;top:54px;border-radius:8px;border:1px solid #6b5a3c;background:#0d0b0ab8;pointer-events:none} #gameMini[hidden]{display:none}
 #gameNews{position:fixed;left:18px;bottom:170px;display:flex;flex-direction:column;gap:5px;max-width:330px;font:600 14px/1.35 Inter,sans-serif;color:#f3e6c8;text-shadow:0 1px 3px #000,0 0 8px #000} #gameNews div{transition:opacity .5s;padding:3px 0} #gameNews .no{color:#ffb39a} #gameNews .up{color:#a9ec9d} #gameNews .off{opacity:0}
 #gameTip{position:fixed;left:0;top:0;width:210px;padding:9px 12px;border-radius:8px;background:#14100ef2;border:1px solid #8a7148;color:#d9d0c0;font:500 13px/1.45 Inter,sans-serif;display:flex;flex-direction:column} #gameTip b{color:#f3d9a0;font:700 16px Cinzel,serif} #gameTip em{font-style:normal;color:#a99f8e} #gameTip strong{font-size:20px;color:#fff} #gameTip i{font-style:normal;color:#ffb39a} #gameTip small{color:#a99f8e;font-size:12px}
-#gameBars{position:fixed;inset:0;pointer-events:none} .gbar{position:absolute;left:0;top:0;width:58px;height:8px;border-radius:3px;background:#1a0f0d;border:1px solid #000;box-shadow:0 0 0 1px #6b3a30} .gbar.pal{width:44px;height:6px;box-shadow:0 0 0 1px #1d6b62} .gbar.pal>i{background:#2dd4bf} .gbar b{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);color:#fff;font:800 15px Inter,sans-serif;text-shadow:0 1px 2px #000,0 0 6px #000} .gbar b:empty{display:none} .gbar.boss{width:110px;height:11px} .gbar i{display:block;height:100%;border-radius:2px;background:linear-gradient(#ff7a5c,#b8331f);transform-origin:left;transition:transform .3s} .gbar span{position:absolute;left:0;right:0;bottom:calc(100% + 2px);text-align:center;font-size:14px}
+#gameBars{position:fixed;inset:0;pointer-events:none} .gbar{position:absolute;left:0;top:0;width:58px;height:8px;border-radius:3px;background:#1a0f0d;border:1px solid #000;box-shadow:0 0 0 1px #6b3a30} .gtNode{position:relative} .gtTerm{border-bottom:1px dotted currentColor;cursor:help} .gtTerm>i{position:absolute;left:10px;right:10px;top:calc(100% + 8px);z-index:5;padding:10px 12px;border-radius:8px;background:#0c0d11;border:1px solid #63d3e6;color:#e8eaf2;font-style:normal;font-weight:500;text-align:left;visibility:hidden;opacity:0;transition:opacity .12s;pointer-events:none} .gtTerm:hover>i,.gtTerm:focus>i{visibility:visible;opacity:1}
+.gbar.pal{width:44px;height:6px;box-shadow:0 0 0 1px #1d6b62} .gbar.pal>i{background:#2dd4bf} .gbar b{position:absolute;left:50%;bottom:calc(100% + 2px);transform:translateX(-50%);color:#fff;font:800 15px Inter,sans-serif;text-shadow:0 1px 2px #000,0 0 6px #000} .gbar b:empty{display:none} .gbar.boss{width:110px;height:11px} .gbar i{display:block;height:100%;border-radius:2px;background:linear-gradient(#ff7a5c,#b8331f);transform-origin:left;transition:transform .3s} .gbar span{position:absolute;left:0;right:0;bottom:calc(100% + 2px);text-align:center;font-size:14px}
 #gameWin{position:fixed;inset:0;display:grid;place-items:center;padding:20px 20px 150px;pointer-events:none;color:#e9e4d8;font-family:Inter,sans-serif} #gameWin>*{pointer-events:auto;background:#1b1613f7;border:1px solid #6b5a3c;border-radius:12px;box-shadow:0 14px 50px #000b;padding:20px 24px;max-height:100%;overflow:auto;position:relative} .gwPage{width:min(900px,100%)} .gwPage.slim{width:min(520px,100%)} .gwBox{width:min(420px,100%);display:flex;flex-direction:column;gap:8px}
 #gameWin h2{font:700 24px Cinzel,serif;color:#f3d9a0;margin:0 0 6px} #gameWin h3{font:700 15px Inter,sans-serif;color:#d8ae62;margin:10px 0 4px} #gameWin p{margin:0 0 6px;color:#c9c0b0;font-size:14px;line-height:1.5} .gwCols{display:grid;grid-template-columns:1fr 1fr;gap:26px}
 #gameUI #gameWin button{min-height:34px;padding:0 12px;border-radius:7px;border:1px solid #6b5a3c;background:#2a221c;color:#e9e4d8;font:600 13px Inter,sans-serif;cursor:pointer;white-space:nowrap} #gameUI #gameWin button.big{background:#a8541d;border-color:#e08a43;color:#fff8ec} #gameUI #gameWin button:disabled{opacity:.5;cursor:default} #gameUI #gameWin .gwX{position:absolute;right:14px;top:14px;width:34px;padding:0}
@@ -10106,7 +10107,7 @@ pushVfx = (orig => function (src, dst, opts = {}) {
   if (melee && !state.fxOff) { src.bumpAt = Date.now(); src.bumpTo = tokCenter(dst); }
   const ev = (state.vfxq || []).slice(-1)[0];
   if (ev && ev.id !== before) ev.snd = spell ? 'spell' : src.kind === 'mob' && src !== dst ? (opts.miss ? 'whiff' : 'mob:' + type) : '';
-  if (opts.miss && dst !== src) floatText(dst, 'MISSED', '#9ca3af');
+  if (opts.miss && dst !== src && !GAME /* v.0628 (GM: "seeing dodge and miss seperately"): the game says what happened itself, once it lands */) floatText(dst, 'MISSED', '#9ca3af');
 })(pushVfx);
 spawnVfx = (orig => function (ev) {
   orig(ev); const v = FXI[FXI.length - 1];
@@ -32280,7 +32281,7 @@ const GAME_WEAPONS = { Longsword: { lo: 12, hi: 28, far: 5 }, Dagger: { lo: 10, 
 const GAME_CLASSES = {
   fighter: { icon: '⚔️', name: 'Fighter', say: 'Sword, shield and plate. Outlasts everything.', hp: 110, mana: 0, crit: 5, weapon: 'Longsword', shield: 1, armor: [['heavy', 'torso'], ['heavy', 'arms']], attacks: ['strike', 'cleave'], spare: ['bash', 'intimidate'], passive: ['Second Wind', 'Once a floor, dropping to 30% Health or less in a fight heals you for 30.'], skills: { Longsword: 1, Cleave: 1, 'Shield Bash': 1, 'Shield Block': 1, Dodge: 1, Intimidate: 1, Taunt: 1 }, gold: 0, home: ['melee', 'tough'] },
   rogue: { icon: '🗡️', name: 'Rogue', say: 'Picks a target, strikes from hiding, hard to hit.', hp: 90, mana: 0, crit: 7, weapon: 'Dagger', off: 'offhand', /* v.0595 (GM: "a variety of dagger built for offhand that just gives a stat kinda how the sheild gives warriors block offhand dagger gives rogue maybe parry") */ armor: [['medium', 'torso'], ['medium', 'head']], attacks: ['strike'], spare: ['evade'], passive: ['Backstab', 'With a one-handed weapon, attacks from hiding, or on a Mob that is off balance, hit much harder.'], skills: { Dagger: 1, Backstab: 1, Evasion: 1, Stealth: 1, Dodge: 6, 'Detect Trap': 1 }, gold: 15, home: ['stealth', 'melee'] },
-  ranger: { icon: '🏹', name: 'Ranger', say: 'Keeps its distance and controls the fight.', hp: 100, mana: 0, crit: 5, weapon: 'Bow', armor: [['medium', 'torso'], ['medium', 'gloves']], attacks: ['strike', 'wyvern'], spare: ['knee'], passive: ['Opening Shot', 'With a bow or a crossbow, you get one free shot when a fight starts, before anybody moves.'], skills: { Bow: 1, 'Wyvern Shot': 1, 'Arrow to the Knee': 1, Aiming: 1, Dodge: 3 }, gold: 0, home: ['ranged', 'stealth'] },
+  ranger: { icon: '🏹', name: 'Ranger', say: 'Keeps its distance and controls the fight.', hp: 100, mana: 0, crit: 5, weapon: 'Bow', armor: [['medium', 'torso'], ['medium', 'gloves']], attacks: ['strike', 'fangs'], spare: ['knee'], passive: ['Opening Shot', 'With a bow or a crossbow, you get one free shot when a fight starts, before anybody moves.'], skills: { Bow: 1, 'Twin Fangs': 1, 'Arrow to the Knee': 1, Aiming: 1, Dodge: 3 }, gold: 0, home: ['ranged', 'stealth'] },
   wizard: { icon: '🔮', name: 'Wizard', say: 'The hardest start, and the strongest finish.', hp: 75, mana: 10, crit: 5, weapon: 'Quarterstaff', armor: [['light', 'torso'], ['light', 'head']], attacks: ['clod', 'bolt', 'strike'], spare: ['nova'], /* v.0625 (GM: "remove shield from the wizards starting kit and swap to something else more interesting"; "frost nova to root enemies in place") */ passive: ['Staff', 'While you hold a staff, 1 Mana comes back every turn of a fight.'], skills: { Quarterstaff: 1, 'Dirt Clod': 1, 'Lightning Bolt': 1, 'Frost Nova': 1, Lore: 1, Dodge: 1 }, gold: 0, home: ['magic', 'healing'] } };
 /* v.0590: how a weapon is swung (BODY_SWINGS, 1594), and when its blow lands (ms). GM: "use the same swing animations for most 1h weapons as sword like ax mace": every melee weapon swings like the sword unless it's listed here or takes both hands (`both` in GAME_WEAPONS). */
 const GAME_SWING = { Dagger: { k: 'daggers', wide: 'wide', ms: 500, two: 220 } }, GAME_SWORD = { k: 'sword', wide: 'wide', ms: 300 }, gSwingOf = (w, off = true) => (off && GAME_SWING[w]) /* one dagger alone cuts once */ || ((W => W && W.far <= 20 && !W.both)(GAME_WEAPONS[w]) ? GAME_SWORD : null);
@@ -32288,9 +32289,10 @@ const GAME_SWING = { Dagger: { k: 'daggers', wide: 'wide', ms: 500, two: 220 } }
 const GAME_AB = {
   strike: { use: 'atk', icon: '⚔️' },
   cleave: { use: 'atk', on: 'blade', name: 'Cleave', icon: '🌀', skill: 'Cleave', k: [.7, .8, .9, 1], acc: -5, cd: [3, 3, 2, 2], many: [2, 3, 3, 9], say: 'One swing through every Mob beside you.' },
-  wyvern: { use: 'atk', on: 'far', name: 'Wyvern Shot', icon: '🐉', skill: 'Wyvern Shot', k: [.8, .9, 1, 1.1], acc: -5, cd: [3, 3, 2, 2], many: [2, 3, 3, 9], line: 1, say: 'One arrow through several Mobs in a row.' },
+  /* v.0628 (GM: "change up wyvern shot to twin fangs that shoots 2 arrows that do 70% dmg that will hit the mob and the next closest mob both shots can not hit the same target"): always two arrows, each with its own chance to hit; with one Mob there, only one flies. Ranks add damage */
+  fangs: { use: 'atk', on: 'far', name: 'Twin Fangs', icon: '🐍', skill: 'Twin Fangs', k: [.7, .75, .8, .9], cd: [3, 3, 2, 2], many: [2, 2, 2, 2], next: 1, say: 'Two arrows at 70% damage: one at your target, one at the Mob nearest to it. Never both at the same Mob.' },
   clod: { use: 'atk', name: 'Dirt Clod', icon: '🪨', skill: 'Dirt Clod', spell: 1, far: 100, k: [.9, .95, 1, 1.1], cd: [0, 0, 0, 0], say: 'Free and dependable.' }, /* v.0625 (GM): the basic Spells, this one and Fire Fingers, cost no Mana */
-  bolt: { use: 'atk', name: 'Lightning Bolt', icon: '⚡', skill: 'Lightning Bolt', spell: 1, mana: 5, far: 100, k: [2, 2.15, 2.3, 2.5], cd: [3, 3, 3, 3], arc: [0, 0, .25, .4], say: 'Your big one.' },
+  bolt: { use: 'atk', name: 'Lightning Bolt', icon: '⚡', skill: 'Lightning Bolt', spell: 1, mana: 5, far: 100, k: [2, 2.15, 2.3, 2.5], cd: [3, 3, 3, 3], hop: [1, 1, 2, 3], say: 'Your big one. Jumps to 1 more Mob for half damage.' } /* v.0628 (GM: "bounces to 1 additional target for 50%"): from Rank 1; 2 Mobs from Rank 10, 3 at Rank 15 (it was everybody near, for 25 and 40%, and nothing before Rank 10) */,
   bash: { use: 'spare', name: 'Shield Bash', icon: '🛡️', skill: 'Shield Bash', k: [.3, .4, .5, .6], acc: 5, cd: [3, 3, 3, 2], stag: 1, say: 'The Mob loses its next attack.' },
   knee: { use: 'spare', on: 'far', name: 'Arrow to the Knee', icon: '🦵', skill: 'Arrow to the Knee', k: [.3, .4, .5, .6], acc: 5, cd: [4, 4, 3, 3], pin: 2, say: 'The Mob can’t move for 2 turns, and shoots badly.' },
   /* v.0608 (GM: Vanish "is way to powerful … swap that out from starter kit"; "an evasion skill … a super guard that gives like 30% bonus chance to dodge"): dodge = the bonus by Rank. A melee Mob you dodge meanwhile is left open to a Backstab (Claude's call, so a Rogue can still set one up in a fight) */
@@ -32311,7 +32313,7 @@ const GAME_AB = {
   poison: { use: 'spare', name: 'Poison Blade', icon: '🧫', skill: 'Poison Blade', self: 1, cd: [5, 5, 4, 4], say: 'Your next 3 attacks poison for 5 a turn, for 3 turns.' }, bomb: { use: 'spare', name: 'Smoke Bomb', icon: '💨', skill: 'Smoke Bomb', self: 1, cd: [4, 4, 3, 3], say: 'Mobs within 10 ft miss half the time on their next attack.' }, decoy: { use: 'spare', name: 'Decoy', icon: '🎭', skill: 'Decoy', self: 1, cd: [6, 6, 5, 5], say: 'A fake you. Mobs that go for you hit it instead: 2 hits, for up to 2 turns.' },
   power: { use: 'atk', on: 'far', name: 'Power Shot', icon: '🎯', skill: 'Power Shot', k: [2, 2.1, 2.2, 2.4], acc: -5, cd: [4, 4, 4, 3], say: 'One heavy shot for double damage.' }, channel: { use: 'spare', on: 'staff', name: 'Channel', icon: '🌟', skill: 'Channel', self: 1, cd: [5, 5, 4, 4], say: 'Your Spells do 25% more damage for 2 turns, but you can’t move.' },
   fire: { use: 'atk', name: 'Fire Fingers', icon: '🔥', skill: 'Fire Fingers', spell: 1, far: 15, k: [.8, .85, .9, 1], cd: [0, 0, 0, 0], burn: 3, say: 'Free, but short range. The Mob burns for 4 a turn, for 3 turns.' }, frost: { use: 'atk', name: 'Frost Scar', icon: '❄️', skill: 'Frost Scar', spell: 1, mana: 4, far: 100, k: [1.4, 1.5, 1.6, 1.8], cd: [3, 3, 3, 3], slow: 2, say: 'The Mob moves half as far for 2 turns.' },
-  zap: { use: 'atk', on: 'wand', name: 'Arc Zap', icon: '🔌', skill: 'Arc Zap', k: [.9, .95, 1, 1.1], cd: [3, 3, 2, 2], hop: 2, say: 'Jumps to 2 more Mobs for half damage. No Mana.' },
+  zap: { use: 'atk', on: 'wand', name: 'Arc Zap', icon: '🔌', skill: 'Arc Zap', k: [.9, .95, 1, 1.1], cd: [3, 3, 2, 2], hop: [2, 2, 2, 2], say: 'Jumps to 2 more Mobs for half damage. No Mana.' },
   blink: { use: 'spare', name: 'Blink', icon: '✨', skill: 'Blink', spell: 1, self: 1, spot: 1, mana: 3, cd: [4, 4, 3, 3], say: 'You jump to a square you can see, up to 20 ft away.' },
   /* v.0622: minions (1620). hp / k = a Bone Rat's Health and share of its damage by Rank; blast = Corpse Bomb's damage before the minion's own Health is added */
   raise: { use: 'spare', name: 'Grave Call', icon: '🦴', skill: 'Grave Call', spell: 1, self: 1, mana: 3, hp: [12, 15, 18, 22], k: [1, 1.15, 1.35, 1.6], cd: [2, 2, 2, 2], say: 'A Bone Rat fights for you until the fight ends.' }, wake: { use: 'spare', name: 'Raise Dead', icon: '🧟', skill: 'Raise Dead', spell: 1, self: 1, mana: 4, hp: [.35, .4, .45, .55], k: [.5, .55, .6, .7], cd: [4, 4, 3, 3], say: 'The last Mob to die gets up and fights for you, with a third of its Health and half its damage.' }, burst: { use: 'spare', name: 'Corpse Bomb', icon: '💀', skill: 'Corpse Bomb', self: 1, blast: [8, 10, 13, 16], cd: [3, 3, 2, 2], say: 'Blows up the minion with the most Mobs near it. Hurts every Mob within 10 ft of it. No Mana.' },
@@ -32481,7 +32483,7 @@ const gDrink = t => { const S = gStatsOf(t), f = t.g.f || {}, low = t.hb < S.hpM
 function gHeal(t, n) { const S = gStatsOf(t), f = t.g.f || (t.g.f = {}); n = Math.round(n * (1 + (S.z('healUp') + (t.hb < S.hpMax / 2 ? S.z('care') : 0)) / 100)); if (gFight()) { if (S.z('surg')) f.surg = 1; if (S.z('bedside')) { f.bed = S.z('bedside'); f.bedN = 2; } } const was = t.hb; t.hb = Math.min(S.hpMax, t.hb + n); if (S.z('petHeal') && gFight()) for (const p of gPetsOf(t)) { const k = Math.min(p.hbSlots - p.hb, Math.round(n * S.z('petHeal') / 100)); if (k > 0) { p.hb += k; floatText(p, `+${k}`, '#6fe08a'); } } if (S.z('over') && gFight()) f.soak = Math.max(num(f.soak), Math.round(n * S.z('over') / 100) + S.z('soak')); if (t.hb > was) floatText(t, `+${t.hb - was}`, '#6fe08a'); }
 function gLearn(t, skill, n = 1) { const r = gUse(t.g, skill, n); if (r) { gSay(`📈 ${skill} is now Rank ${r}.`, 'up'); gFit(t); } }
 function gFit(t) { // maximums follow the gear, the tree and the level
-  const S = gStatsOf(t), up = S.hpMax - num(t.hbSlots); t.hbSlots = S.hpMax; t.hb = Math.min(t.hb, S.hpMax); if (t.g.mp == null) t.g.mp = S.manaMax; t.g.mp = Math.max(0, Math.min(t.g.mp, S.manaMax)); t.int = 1; t.level = num(t.g.level, 1); return up; }
+  const S = gStatsOf(t), up = S.hpMax - num(t.hbSlots); if (t.g.sk) { const K = t.g.sk; if (K['Wyvern Shot']) { K['Twin Fangs'] = K['Wyvern Shot']; delete K['Wyvern Shot']; } for (const a of S.abs) { const s = GAME_AB[a].skill; if (s && !K[s]) K[s] = { r: 1, x: 0 }; } } /* v.0628: a run that was going when a kit changed gets the new Skill, so it can climb */ t.hbSlots = S.hpMax; t.hb = Math.min(t.hb, S.hpMax); if (t.g.mp == null) t.g.mp = S.manaMax; t.g.mp = Math.max(0, Math.min(t.g.mp, S.manaMax)); t.int = 1; t.level = num(t.g.level, 1); return up; }
 /* ----- a fight begins, grows and ends ----- */
 function gJoin(mobs, why, who) { // these Mobs (and the rest of their groups) are in it now; starts the fight if there was none
   const g = state.game; let F = g.fight; const L = new Set(); for (const m of mobs) if (m && !m.dead) { L.add(m); for (const o of state.tokens) if (o.kind === 'mob' && !o.dead && o.grp && o.grp === m.grp) L.add(o); }
@@ -32529,7 +32531,7 @@ function gSwing(t, id, m, k = 1) { // one attack against one Mob, worked out (no
   const S = gStatsOf(t), f = t.g.f || {}, A = GAME_AB[id], x = gCtx(t, m, id), O = gOdds(S, id, x); let ok = Math.random() * 100 < O.hit, fav = 0; if (!ok && num(t.g.favor) > 0) { t.g.favor--; fav = 1; ok = true; if (S.z('favHeal')) gHeal(t, S.z('favHeal')); }
   if (t.g.f) t.g.f.first = 0; const crit = ok && Math.random() * 100 < O.crit; if (ok && t.g.f) t.g.f.blood = 0; return { id: m.id, ab: id, ok, fav, crit, hid: x.hidden, n: ok ? Math.max(1, Math.round(gRoll(O.lo, O.hi) * (crit ? O.x2 : 1) * k)) : 0, graze: !ok && S.two && gArm(S, id) && S.z('graze') ? Math.max(1, Math.round((O.lo + O.hi) / 2 * S.z('graze') / 100)) : 0, O };
 }
-const gVfx = (t, id, m) => { const A = GAME_AB[id], w = t.g ? gStatsOf(t).weapon : '', n = id === 'clod' ? 'Dirt Clod' : id === 'bolt' || id === 'frost' ? 'Lightning Bolt' : id === 'fire' ? 'Dirt Clod' : A.fist || id === 'cleave' || id === 'bash' ? 'Longsword slash' : id === 'wyvern' || id === 'knee' || id === 'power' ? 'Bow' : w; const st = t.g ? gStreakOf(gStatsOf(t), id) : ''; return A.spell || !t.g || S_far(w) ? { name: n, st } : { name: n, st, color: '#dfe7f2' }; }, S_far = w => (GAME_WEAPONS[w] || {}).far > 20; // v.0591: a crawler's cut flashes silver on the target too
+const gVfx = (t, id, m) => { const A = GAME_AB[id], w = t.g ? gStatsOf(t).weapon : '', n = id === 'clod' ? 'Dirt Clod' : id === 'bolt' || id === 'frost' ? 'Lightning Bolt' : id === 'fire' ? 'Dirt Clod' : A.fist || id === 'cleave' || id === 'bash' ? 'Longsword slash' : id === 'fangs' || id === 'knee' || id === 'power' ? 'Bow' : w; const st = t.g ? gStreakOf(gStatsOf(t), id) : ''; return A.spell || !t.g || S_far(w) ? { name: n, st } : { name: n, st, color: '#dfe7f2' }; }, S_far = w => (GAME_WEAPONS[w] || {}).far > 20; // v.0591: a crawler's cut flashes silver on the target too
 /* v.0590 (GM: "when you attack a mob your token should face the mob your attacking"): every screen turns the figure that way and plays the swing, if there is one (1610) */
 const gFace = (t, m, k) => { t.g.sw = { id: uid(), x: m.x + num(m.size, 1) / 2, y: m.y + num(m.size, 1) / 2, k: k || '' }; };
 const gPush = (a, m, n) => { const dx = Math.sign(m.x - a.x), dy = Math.sign(m.y - a.y); for (let i = 0; i < n; i++) { const p = findPath(m, m, { x: m.x + dx, y: m.y + dy }); if (!p || p.cost > 8 || state.tokens.some(o => o !== m && !o.dead && o.x != null && gDist({ x: m.x + dx, y: m.y + dy, size: m.size }, o) < 5)) return; m.x += dx; m.y += dy; } }; // shoved straight back, as far as there's room
@@ -32540,7 +32542,7 @@ async function gStrike(t, id, m, o = {}) { // the attack itself: shown first, fe
     mutate(() => {
       if (!o.free && f) { f[main ? 'atk' : 'spare'] = 0; if (A.cd) f.cd[id] = gCd(S, id); } if (A.spell && f) { const c = gCost(S, id, f); if (!c && A.mana) gSay('🔁 That Spell was free.'); t.g.mp -= c; if (A.mana) f.ec = num(f.ec) + 1; /* v.0625: a Spell that is free anyway doesn't use up Overload's free one */ }
       const stab = gOdds(S, id, gCtx(t, m, id)).stab; let L = [m]; const many = A.around ? 99 : A.many ? gStep(S.rk(A.skill), A.many) : 1, was = f && f.lastT;
-      if (many > 1) { const line = q => { const ax = m.x - t.x, ay = m.y - t.y, l = Math.hypot(ax, ay) || 1, bx = q.x - t.x, by = q.y - t.y; return (ax * bx + ay * by) > 0 && Math.abs(ax * by - ay * bx) / l <= 1.6; }; L = [m, ...gFoes().filter(q => q !== m && losOK(t, q) && (A.line ? line(q) : gDist(t, q) <= 5)).sort((a, b) => gDist(t, a) - gDist(t, b))].slice(0, many); }
+      if (many > 1) { const from = A.next ? m : t; L = [m, ...gFoes().filter(q => q !== m && losOK(t, q) && gDist(t, q) <= (A.next ? gFar(S, id) : 5)).sort((a, b) => gDist(from, a) - gDist(from, b))].slice(0, many); }
       for (const q of L) { const h = gSwing(t, id, q); hit.push(h); pushVfx(t, q, { ...gVfx(t, id, q), miss: !h.ok }); }
       gFace(t, m, gSwingFor(t, S, id));
       const more = (q, ab, k, say) => hit.push({ ...gSwing(t, ab, q, k), more: say }), near = q => gDist(t, q) <= 5, nth = (k, n) => (f[k] = num(f[k]) + 1) % n === 0; if (A.twice) more(m, id, 1);
@@ -32549,7 +32551,7 @@ async function gStrike(t, id, m, o = {}) { // the attack itself: shown first, fe
         if (arm && S.two && h.ok && z('wreck') && nth('n5', 3)) { h.n = Math.round(h.n * 1.5); h.stag = 1; h.more = '💥 Wrecking Ball'; } if (fist && z('onetwo') && Math.random() * 100 < z('onetwo')) more(m, id, 1, '👊 One-Two'); if (z('extra') && near(m)) more(m, 'punch', 1, '👊 Flurry of Fists');
         if (arm && S.arc && h.ok) { if (z('cond') && S.staff && Math.random() * 100 < z('cond')) t.g.mp = Math.min(S.manaMax, num(t.g.mp) + 1); if (z('over3') && nth('n6', 3)) { const sp = S.abs.filter(a => GAME_AB[a].spell && !GAME_AB[a].self).sort((a, b) => GAME_AB[a].mana - GAME_AB[b].mana)[0]; if (sp) { more(m, sp, 1 + z('free') / 100, '✨ Arcane Overdrive'); pushVfx(t, m, gVfx(t, sp, m)); } } }
       }
-      const arc = !hit[0].ok ? 0 : id === 'bolt' ? gStep(S.rk('Lightning Bolt'), A.arc) : A.hop ? .5 : 0; if (arc) for (const q of gFoes().filter(q => q !== m && gDist(q, m) <= 15 && losOK(m, q)).sort((a, b) => gDist(a, m) - gDist(b, m)).slice(0, A.hop || 99)) { pushVfx(m, q, { name: 'Lightning Bolt', st: 'arc' }); hit.push({ id: q.id, ab: id, ok: true, n: Math.max(1, Math.round((hit[0].O.lo + hit[0].O.hi) / 2 * arc)), O: hit[0].O }); }
+      const hops = hit[0].ok && A.hop ? gStep(S.rk(A.skill), A.hop) : 0; if (hops) for (const q of gFoes().filter(q => q !== m && gDist(q, m) <= 15 && losOK(m, q)).sort((a, b) => gDist(a, m) - gDist(b, m)).slice(0, hops)) { pushVfx(m, q, { name: 'Lightning Bolt', st: 'arc' }); hit.push({ id: q.id, ab: id, ok: true, n: Math.max(1, Math.round((hit[0].O.lo + hit[0].O.hi) / 4)), O: hit[0].O }); }
       if (f) { f.run = was === m.id ? num(f.run) + 1 : 1; f.lastT = m.id; if (main) { f.pay = 0; f.coin = 0; } if (A.spell) { f.lastSp = id; f.after = 1; } else if (arm) f.after = 0; if (!A.spell) f.kind = fist || !S.ranged ? 'near' : 'far'; if ((arm || fist) && f.poison > 0) { f.poison--; for (const h of hit) if (h.ok) h.pois = 1; } }
       if (sk) gLearn(t, sk, Math.max(1, gCd(S, id))); if (stab) gLearn(t, 'Backstab', 2); if (S.cls === 'ranger' && arm && f && !f.moved) gLearn(t, 'Aiming'); if (f && f.hid) delete f.hid; delete t.sneak;
     });
@@ -32643,7 +32645,7 @@ async function gBot() {
     if (melee && !L.some(m => gDist(t, m) <= 5)) { const R = findPath(t, t, null, GAME_MOVE * 2), taken = (x, y) => state.tokens.some(o => o !== t && !o.dead && o.x === x && o.y === y); let b = null; for (const [k, c] of R) { if (c > GAME_MOVE) continue; const [x, y] = k.split(',').map(Number); if (taken(x, y)) continue; const at = { ...t, x, y }; for (const m of gFoes()) if (gDist(at, m) <= 5 && losOK(at, m)) { if (!b || c < b.c) b = { x, y, c }; } }
       if (!b) { let to = null; for (const m of gFoes()) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const p = findPath(t, t, { x: m.x + i, y: m.y + j }); if (p && (!to || p.cost < to.cost)) to = p; } if (to) for (const q of to.path) if (R.has(CK(q.x, q.y)) && !taken(q.x, q.y)) b = q; } if (b && (b.x !== t.x || b.y !== t.y)) gMove(t, b.x, b.y); if (!gFight() || gFight().id !== F.id) return; }
     L = see(); const big = L.slice().sort((a, b) => b.hb - a.hb)[0], weak = L.slice().sort((a, b) => a.hb - b.hb), use = async (id, m) => { await gDo(t, { a: 'use', ab: id, target: m && m.id }); }; const target = weak.find(m => can('strike', m) || can('clod', m)), beside = L.filter(m => gDist(t, m) <= 5);
-    const attack = async () => { if (!num(f.atk) || !gFight()) return; if (big && big.hb > 18 && can('bolt', big)) await use('bolt', big); else if (beside.length > 1 && can('cleave', beside[0])) await use('cleave', beside[0]); else if (L.length > 1 && can('wyvern', target)) await use('wyvern', target); else if (target && can('clod', target) && (S.cls === 'wizard' || !can('strike', target))) await use('clod', target); else if (target && can('strike', target)) await use('strike', target); };
+    const attack = async () => { if (!num(f.atk) || !gFight()) return; if (big && big.hb > 18 && can('bolt', big)) await use('bolt', big); else if (beside.length > 1 && can('cleave', beside[0])) await use('cleave', beside[0]); else if (L.length > 1 && can('fangs', target)) await use('fangs', target); else if (target && can('clod', target) && (S.cls === 'wizard' || !can('strike', target))) await use('clod', target); else if (target && can('strike', target)) await use('strike', target); };
     const low = t.hb <= S.hpMax * .35; if (low && can('potion')) await use('potion'); await attack(); if (!gFight() || gFight().id !== F.id) return; const B = gFoes().filter(m => losOK(t, m)).sort((a, b) => b.hb - a.hb).find(m => gDist(t, m) <= (S.ranged ? 100 : 5));
     if (num(f.spare)) { if (t.hb < S.hpMax * .6 && can('heal')) await use('heal'); else if (can('raise')) await use('raise'); else if (can('nova')) await use('nova'); else if (can('ward')) await use('ward'); else if (B && can('bash', B)) await use('bash', B); else if (B && can('knee', B)) await use('knee', B); else if (can('vanish')) await use('vanish'); else if (can('evade') && gFoes().some(m => gDist(t, m) <= 10)) await use('evade'); else if (B && can('intimidate', B)) await use('intimidate', B); else if (can('guard')) await use('guard'); } if (!gFight() || gFight().id !== F.id) return; mutate(() => { f.done = 1; gTurnOver(); }); /* v.0598: it still asked for the End turn that went in v.0589, and hung with feet left over */ }
 }
@@ -32781,7 +32783,7 @@ scenario('Dungeon Diver', 'The talent tree', 'v.0602: twelve branches for every 
   T.check('no weapon for it, not for sale; with the weapon, it is', !!gUnfit('fighter', 'two.e') && !gUnfit('fighter', 'two.e', { 'two.c': 1 }) && !!gUnfit('rogue', 'aim.e') && !gUnfit('rogue', 'aim.e', { 'aim.c': 1 }) && !gUnfit('fighter', 'two.a')); T.check('one such talent in the way is stepped over', gOpen({ 'body.d': 2 }, 'body.f', 'rogue') && !gOpen({ 'body.d': 2 }, 'body.f', 'fighter') && !gOpen({ 'body.c': 1 }, 'body.f', 'rogue'));
   { const G = (c, w, t = {}) => gStats(gHero(c, t, w)), d = { dodge: 0 }, up = (S0, S1, id = 'strike') => gOdds(S1, id, d).hi - gOdds(S0, id, d).hi, F = G('fighter'), s4 = { 'two.a': 2, 'two.d': 2 }; T.check('4 Strength: +8% with a sword, 4% less damage taken', G('fighter', '', s4).less === F.less + 4 && gOdds(G('fighter', '', s4), 'strike', d).hi === Math.round(28 * 1.08), gOdds(G('fighter', '', s4), 'strike', d).hi); T.check('it does nothing for a bow; Dexterity does, and adds Accuracy', up(G('ranger'), G('ranger', '', s4)) === 0 && up(G('ranger'), G('ranger', '', { 'aim.a': 2, 'aim.d': 2, 'aim.g': 1, 'aim.i': 2 })) > 0 && gOdds(G('ranger', '', { 'aim.a': 2 }), 'strike', { dodge: 40 }).hit === gOdds(G('ranger'), 'strike', { dodge: 40 }).hit + 2);
     T.check('3 Constitution: +15 Health', G('fighter', '', { 'body.a': 2, 'cure.g': 1 }).hpMax === F.hpMax + 15); T.check('2 Intelligence: +2 Mana for a Wizard, none for somebody without Mana; +2% Spell Accuracy', gOdds(G('wizard', '', { 'mage.a': 2 }), 'clod', d).hit === 52 && G('wizard', '', { 'mage.a': 2 }).manaMax === G('wizard').manaMax + 2 && G('fighter', '', { 'mage.a': 2 }).manaMax === 0); T.check('2 Charisma: +4% viewers and Favorites, 4% off in shops', G('rogue', '', { 'star.a': 2 }).z('views') === 4 && G('rogue', '', { 'star.a': 2 }).z('haggle') === 4);
-    const big = G('fighter', 'Greatsword', { 'two.c': 1 }); T.check('a Fighter with a Greatsword: no shield, no Shield Bash, still Cleaves', big.weapon === 'Greatsword' && !big.shield && !big.abs.includes('bash') && big.abs.includes('cleave')); T.check('you can’t start with one you haven’t opened up', G('fighter', 'Greatsword').weapon === 'Longsword'); const w = G('ranger', 'Longsword', { 'one.c': 1 }); T.check('a Ranger with a sword has no bow tricks', !w.abs.includes('wyvern') && !w.abs.includes('knee')); T.check('what the old tree cost comes back to the point', gOldPoints({ health: 5, 'one.a': 2, 'one.c': 1, 'one.n': 1, 'x.sniper': 1, 'cure.c': 2, 'cure.a': 1, 'shade.f': 1 }) === 5 + 2 + 2 + 3 + 2 + 2 + 2 + 2); }
+    const big = G('fighter', 'Greatsword', { 'two.c': 1 }); T.check('a Fighter with a Greatsword: no shield, no Shield Bash, still Cleaves', big.weapon === 'Greatsword' && !big.shield && !big.abs.includes('bash') && big.abs.includes('cleave')); T.check('you can’t start with one you haven’t opened up', G('fighter', 'Greatsword').weapon === 'Longsword'); const w = G('ranger', 'Longsword', { 'one.c': 1 }); T.check('a Ranger with a sword has no bow tricks', !w.abs.includes('fangs') && !w.abs.includes('knee')); T.check('what the old tree cost comes back to the point', gOldPoints({ health: 5, 'one.a': 2, 'one.c': 1, 'one.n': 1, 'x.sniper': 1, 'cure.c': 2, 'cure.a': 1, 'shade.f': 1 }) === 5 + 2 + 2 + 3 + 2 + 2 + 2 + 2); }
   for (const c of C) { const t = {}; let more = true; while (more) { more = false; for (const k of ks) if (!gFull(t, k) && gOpen(t, k, c) && !gUnfit(c, k, t)) { t[k] = N[k].max; more = true; } } const S = gStats(gHero(c, t)), left = ks.filter(k => !t[k] && !gUnfit(c, k, t)); T.check(`${GAME_CLASSES[c].name} with everything it can buy (${gPoints(t)} points): ${S.hpMax} Health, ${S.abs.length} attacks and skills, sums all work`, [S.hpMax, S.manaMax, S.dodgeP, S.critAll, S.less, ...S.abs.filter(a => !GAME_AB[a].self && a !== 'intimidate').flatMap(a => Object.values(gOdds(S, a, { dodge: 40, hidden: true, low: true, weak: true, dist: 30, play: true, stag: true, pin: true, moved: true, kills: 3, crits: 2, run: 4, coin: 2, good: 4 })).filter(v => typeof v === 'number'))].every(Number.isFinite) && S.abs.every(a => GAME_AB[a]), left.join()); }
   { let low = 999, who = ''; ks.forEach((a, i) => { for (const b of ks.slice(i + 1)) { const [x, y] = TAL_POS[a], [X, Y] = TAL_POS[b], d = Math.hypot(x - X, y - Y) - (TAL_SIZE[N[a].shape] + TAL_SIZE[N[b].shape]) / 2; if (d < low) { low = d; who = N[a].n + ' and ' + N[b].n; } } }); T.check(`no two talents crowd each other on the screen (closest: ${Math.round(low)})`, low >= 28, who); }
   const src = [gStats, gOdds, gDefend, gBreath, gSwing, gStrike, gSelf, gHurt, gHeal, gDrink, gMobTurn, gCrewTurn, gKill, gCost, gGood, gMoveFt, gWalkFt, gBlinkTo, gStatsOf, gFar, gCd, gSneakOdds, gRests, gameBox, gameLoot, gameShop, gameLootItem, gameCost, gRestockCost, gGold, gameCrawler, gameNew, gView, gJoin, gScareOdds, gEnd, gPetMax, gRise, gPetCast, gFetch, gPetDie, gProcs, gCloud, gDodged, walkSeers, handleRequest].map(String).join('\n'), keys = [...new Set(ks.filter(k => !N[k].stat).flatMap(k => [N[k].g, ...Object.values(N[k].sig || {}).map(q => q.g || {})]).flatMap(Object.keys))].filter(k => !/^cd|W$|^(static|quiet)$/.test(k)), dead = keys.filter(k => !new RegExp(`(z|top)\\('${k}'\\)`).test(src)); T.check(`every bonus is read by the rules (${keys.length})`, !dead.length, dead.join());
@@ -32833,10 +32835,10 @@ scenario('Dungeon Diver', 'Moving in a fight', 'v.0579: a move is 15 ft. A turn 
   const sn = (c, t = {}) => gStats(gHero(c, t)).sneaks; T.check('only the Rogue sneaks from the start; Soft Steps gives it to anybody else', sn('rogue') && !sn('fighter') && !sn('ranger') && !sn('wizard') && sn('ranger', { 'shade.h': 1 }));
   const all = [...new Set(Object.keys(GAME_CLASSES).flatMap(c => Object.keys(gHero(c, { 'cure.c': 1, 'mage.c': 1, ...Object.fromEntries(Object.keys(GAME_NODES).map(k => [k, 1])) }).sk)))], mute = all.filter(n => !gSkillSay(n)); T.check(`every Skill says what it does (${all.length})`, !mute.length, mute.join());
   GAME_WEAPONS.Testaxe = { lo: 1, hi: 2, far: 5 }; const sg = ['Longsword', 'Testaxe', 'Dagger', 'Bow', 'Quarterstaff'].map(w => (gSwingOf(w) || {}).k || '-').join(); delete GAME_WEAPONS.Testaxe; T.check('one-handed weapons swing like the sword, daggers twice', sg === 'sword,sword,daggers,-,-', sg);
-  const tx = (k, l, c = 'fighter', t = {}) => gNodeText(c, k, l, t).d; T.check('Strength reads +1 for 2% and 1%, +2 for 4% and 2%', [1, 2].map(l => tx('one.a', l).match(/\d+/g).join('/')).join() === '1/2/1,2/4/2', tx('one.a', 2));
+  const tx = (k, l, c = 'fighter', t = {}) => gNodeText(c, k, l, t).d; T.check('v.0628: a stat just says +2 Strength; pointing at it says what a point does', tx('one.a', 2) === '+2 Strength' && /2%.*1%/.test(gTermSay('fighter', 'Strength')) && gTerms('fighter', '+2 Strength').includes('role="tooltip"')); { const say = k => gNodeText('wizard', k).d, dumb = Object.keys(GAME_NODES).filter(k => (GAME_NODES[k].stat || GAME_NODES[k].ab || gGives('wizard', k)) && !gTerms('wizard', say(k)).includes('gtTerm')), long = Object.keys(GAME_NODES).filter(k => say(k).length > 78); T.check('every stat, Skill, Spell and weapon a talent gives explains itself', !dumb.length, dumb.join()); T.check('no talent says more than a line or two', !long.length, long.map(say).join(' / ')); }
   const same = Object.keys(GAME_CLASSES).flatMap(c => Object.keys(GAME_NODES).filter(k => { const m = GAME_NODES[k].max, L = Array.from({ length: m }, (_, i) => tx(k, i + 1, c)); return new Set(L).size < m; })); T.check('every talent reads differently with each point', !same.length, [...new Set(same)].join());
   const mn = (c, t) => gStats(gHero(c, t)).manaMax, say = (k, c, t) => +tx(k, 1, c, t).match(/(\d+) Mana/)[1], A = 'mage.c', H = 'cure.c'; T.check('the Mana they promise is the Mana you get', say(A, 'rogue') === mn('rogue', { [A]: 1 }) && say(A, 'wizard') === mn('wizard', { [A]: 1 }) - mn('wizard', {}) && [{ [A]: 1, [H]: 1 }, { [H]: 1, [A]: 1 }].every(t => say(A, 'rogue', t) + say(H, 'rogue', t) === mn('rogue', t)));
-  T.check('without Mana: 6 Mana and the Heal Spell; with it: +2', tx(H, 1, 'rogue') === '6 Mana and the Heal Spell' && tx(H, 1, 'wizard') === '+2 Mana and the Heal Spell' && tx(H, 1, 'rogue', { [A]: 1 }) === '+2 Mana and the Heal Spell', tx(H, 1, 'rogue')); T.check('no "first … then" or "teaches"', !Object.keys(GAME_CLASSES).some(c => Object.keys(GAME_NODES).some(k => /first:|then|teach|learn/i.test(tx(k, 1, c)))));
+  T.check('without Mana: +6 Mana and the Heal Spell; with it: +2', tx(H, 1, 'rogue', {}) === '+6 Mana. New Spell: Heal' && tx(H, 1, 'wizard', {}) === '+2 Mana. New Spell: Heal', tx(H, 1, 'rogue', {})); T.check('no "first … then" or "teaches"', !Object.keys(GAME_CLASSES).some(c => Object.keys(GAME_NODES).some(k => /first:|\bthen\b|teach|learn/i.test(tx(k, 1, c)))));
   { const rg = gStats(gHero('rogue'), [gGearBase('offhand', 0)]), ft = gStats(gHero('fighter'), [gGearBase('offhand', 0)]); let near = 0, far = 0, sum = 0; for (let i = 0; i < 6000; i++) { const a = gDefend(rg, 20, { acc: 100 }), b = gDefend(rg, 20, { acc: 100, far: true }); if (a.how === 'parry') { near++; sum += a.n; } if (b.how === 'parry') far++; }
     T.check('a Rogue’s off-hand dagger: 6% Parry, melee only, and a parried hit does nothing', rg.parryP === 6 && Math.abs(near / 60 - 6 * .8) < 1.3 && !far && !sum, `${(near / 60).toFixed(1)}% of all hits (Dodge comes first)`); T.check('nobody else can parry', ft.parryP === 0); }
   T.check('a move is 15 ft, two are 30', GAME_MOVE === 15); T.check('no Mob walks more than 15 ft in one move, the Boss 20', Object.values(GAME_MOBS).every(m => m.move <= (m.boss ? 20 : 15) && m.move >= 10), Object.entries(GAME_MOBS).map(([k, m]) => `${k} ${m.move}`).join(', '));
@@ -32873,15 +32875,15 @@ const GAME_NODES = (() => {
     ['Charge', 2, 1, 'Rush a Mob up to 30 ft away and hit it, in one attack', {}, 'g-charge', { on: 'two', ab: 'charge' }],
     stat('con', 2),
     stat('str', 1),
-    ['Bloodlust', 0, 2, 'Killing a Mob heals you for 5', { killHp: 5 }, 'heart-drop'],
+    ['Bloodlust', 0, 2, 'Kills heal you for 5', { killHp: 5 }, 'heart-drop'],
     stat('str', 2),
     ['Ground Slam', 2, 1, 'Hits every Mob beside you for light damage, and each loses its next attack', {}, 'quake-stomp', { on: 'two', ab: 'slam' }],
     stat('con', 2),
     ['Finish It', 0, 2, '+10% damage to Mobs under half Health', { exec: 10 }, 'g-finish-it'],
     stat('str', 2),
-    ['Wrecking Ball', 3, 1, 'Every 3rd hit with a two-handed weapon does 50% more, and the Mob loses its next attack', { wreck: 1 }, 'wrecking-ball', { on: 'two' }],
-    ['Planted', 0, 2, '3% less damage on turns you do not move', { plant: 3 }, 'tree-roots'],
-    ['Unstoppable', 3, 1, 'Once a fight, you shrug off a whole hit', { shrug: 1 }, 'bull-horns']]);
+    ['Wrecking Ball', 3, 1, 'Every 3rd two-handed hit: 50% more damage and off balance', { wreck: 1 }, 'wrecking-ball', { on: 'two' }],
+    ['Planted', 0, 2, '3% less damage taken on turns you don’t move', { plant: 3 }, 'tree-roots'],
+    ['Unstoppable', 3, 1, 'Once a fight: ignore a hit', { shrug: 1 }, 'bull-horns']]);
   add('one', [
     stat('str', 2),
     stat('dex', 1),
@@ -32890,15 +32892,15 @@ const GAME_NODES = (() => {
     ['Double Strike', 2, 1, 'Two quick hits at 60% damage each', {}, 'crossed-swords', { on: 'one', ab: 'dbl' }],
     stat('dex', 2),
     stat('str', 1),
-    ['Keen Edge', 0, 3, '+2% crit with one-handed weapons', { crit1: 2 }, 'g-keen-edge', { on: 'one' }],
+    ['Keen Edge', 0, 3, '+2% one-handed crit', { crit1: 2 }, 'g-keen-edge', { on: 'one' }],
     stat('str', 2),
     ['Disarm', 2, 1, 'A light hit, and the Mob hits 40% less hard for 2 turns', {}, 'drop-weapon', { on: 'one', ab: 'disarm' }],
     stat('dex', 2),
-    ['Practiced', 0, 2, 'Your one-handed skills hit 10% harder', { skill1: 10 }, 'g-practiced', { on: 'one' }],
+    ['Practiced', 0, 2, '+10% one-handed skill damage', { skill1: 10 }, 'g-practiced', { on: 'one' }],
     stat('str', 2),
-    ['Flurry', 3, 1, 'Every 3rd attack with a one-handed weapon strikes again at half damage', { flurry: 1 }, 'g-whirlwind', { on: 'one' }],
-    ['Footwork', 0, 2, '+5 ft on your moves in fights', { step: 5 }, 'leather-boot'],
-    ['Riposte', 3, 1, 'When you block or parry a melee hit, you hit back for half damage', { ripo: 1 }, 'g-juggernaut', { on: 'off' }]]);
+    ['Flurry', 3, 1, 'Every 3rd one-handed attack strikes again for half', { flurry: 1 }, 'g-whirlwind', { on: 'one' }],
+    ['Footwork', 0, 2, '+5 ft moves in fights', { step: 5 }, 'leather-boot'],
+    ['Riposte', 3, 1, 'Block or Parry: hit back for half', { ripo: 1 }, 'g-juggernaut', { on: 'off' }]]);
   add('fist', [
     stat('str', 2),
     stat('dex', 1),
@@ -32911,45 +32913,45 @@ const GAME_NODES = (() => {
     stat('str', 2),
     ['Grapple', 2, 1, 'Grabs a Mob and pins it for 2 turns', {}, 'grab', { ab: 'grab' }],
     stat('dex', 2),
-    ['One-Two', 0, 2, '8% chance for an unarmed attack to strike twice', { onetwo: 8 }, 'boxing-glove', { on: 'fist' }],
+    ['One-Two', 0, 2, 'Unarmed attacks: 8% chance to strike twice', { onetwo: 8 }, 'boxing-glove', { on: 'fist' }],
     stat('str', 2),
-    ['Flurry of Fists', 3, 1, 'One extra unarmed strike every turn', { extra: 1 }, 'mailed-fist'],
-    ['Stubborn', 0, 2, '4% less damage while under half Health', { grit: 4 }, 'ram-profile'],
-    ['Not Dead Yet', 3, 1, 'Once a floor, a killing blow leaves you at 30% Health', { yet: 1 }, 'raise-zombie']]);
+    ['Flurry of Fists', 3, 1, '1 extra punch every turn', { extra: 1 }, 'mailed-fist'],
+    ['Stubborn', 0, 2, '4% less damage taken under half Health', { grit: 4 }, 'ram-profile'],
+    ['Not Dead Yet', 3, 1, 'Once a floor: survive a killing blow at 30% Health', { yet: 1 }, 'raise-zombie']]);
   add('body', [
     stat('con', 2),
     stat('str', 1),
     ['Iron Skin', 2, 1, '40% less damage for 2 turns', {}, 'metal-golem-head', { ab: 'iron' }],
     stat('con', 2),
-    ['Brace', 0, 3, '+3% Block with your shield', { block: 3 }, 'g-pointed', { on: 'sh' }],
+    ['Brace', 0, 3, '+3% Block', { block: 3 }, 'g-pointed', { on: 'sh' }],
     stat('str', 2),
     stat('con', 1),
-    ['Grit', 0, 2, '5% less damage while under half Health', { grit: 5 }, 'g-grit'],
+    ['Grit', 0, 2, '5% less damage taken under half Health', { grit: 5 }, 'g-grit'],
     stat('con', 2),
-    ['Last Stand', 2, 1, 'Once a fight, a killing blow leaves you at 1 Health', { last: 1 }, 'g-last-stand'],
+    ['Last Stand', 2, 1, 'Once a fight: survive a killing blow at 1 Health', { last: 1 }, 'g-last-stand'],
     stat('str', 2),
-    ['Set Your Feet', 0, 2, 'Guard gives 5% more', { guard: 5 }, 'g-set-feet'],
+    ['Set Your Feet', 0, 2, '+5% Guard', { guard: 5 }, 'g-set-feet'],
     stat('con', 2),
-    ['Bulwark', 3, 1, '8% less damage', { red: 8 }, 'g-living-wall'],
-    ['Prickly', 0, 2, 'Mobs that hit you in melee take 2', { prick: 2 }, 'spiked-shell'],
-    ['Payback', 3, 1, 'Mobs that hit you in melee take back 20% of the damage', { back: 20 }, 'return-arrow']]);
+    ['Bulwark', 3, 1, '8% less damage taken', { red: 8 }, 'g-living-wall'],
+    ['Prickly', 0, 2, 'Melee hits on you deal 2 back', { prick: 2 }, 'spiked-shell'],
+    ['Payback', 3, 1, 'Melee hits on you deal 20% back', { back: 20 }, 'return-arrow']]);
   add('cure', [
     stat('int', 2),
     stat('int', 1),
     ['Mending', 2, 1, 'Mana and the Heal Spell', { heal: 1 }, 'healing', { ab: 'heal' }],
     stat('int', 2),
-    ['Critical Care', 0, 2, 'Healing is 15% stronger while you are under half Health', { care: 15 }, 'heart-beats'],
+    ['Critical Care', 0, 2, '+15% healing under half Health', { care: 15 }, 'heart-beats'],
     stat('int', 2),
     stat('con', 1),
-    ['Catch Your Breath', 0, 3, '5% of your missing Health back after a fight', { rest: 5 }, 'lungs'],
+    ['Catch Your Breath', 0, 3, 'After a fight: heal 5% of missing Health', { rest: 5 }, 'lungs'],
     stat('con', 2),
-    ['Room Service', 0, 2, '1 more saferoom rest a floor', { bed: 1 }, 'bed'],
+    ['Room Service', 0, 2, '+1 rest a floor', { bed: 1 }, 'bed'],
     stat('con', 2),
-    ['Triage', 0, 2, 'Your first heal each fight costs 2 less Mana', { triage: 2 }, 'first-aid-kit', { on: 'heal' }],
+    ['Triage', 0, 2, 'First heal each fight: 2 less Mana', { triage: 2 }, 'first-aid-kit', { on: 'heal' }],
     stat('int', 2),
-    ['Overflow', 3, 1, 'Healing also gives a shield for 30% of it', { over: 30 }, 'heart-shield'],
-    ['Backup Plan', 0, 2, 'Potions are 10% stronger while you are under half Health', { backup: 10 }, 'potion-ball'],
-    ['Emergency Dose', 3, 1, 'Once a fight, at 25% Health or less, you drink a potion for free', { dose: 1 }, 'syringe']]);
+    ['Overflow', 3, 1, 'Healing also shields you for 30% of it', { over: 30 }, 'heart-shield'],
+    ['Backup Plan', 0, 2, '+10% potion healing under half Health', { backup: 10 }, 'potion-ball'],
+    ['Emergency Dose', 3, 1, 'Once a fight, at 25% Health: a free potion', { dose: 1 }, 'syringe']]);
   /* v.0622 (GM: "lets start by getting summoning tree online"; "2 synergys 1 for each ajoining tree and 2 proc style effects … they should be chances and not garanteed unless its a conditional thing"): the first branch with the four extra talents (q r s t). Minions are in 1620 */
   add('summ', [
     stat('int', 2),
@@ -32959,36 +32961,36 @@ const GAME_NODES = (() => {
     ['Raise Dead', 2, 1, 'The Raise Dead Spell: a Mob that died in this fight gets up and fights for you, with a third of its Health and half its damage', {}, 'raise-zombie', { on: 'mana', ab: 'wake' }],
     stat('con', 2),
     stat('con', 1),
-    ['Sharp Teeth', 0, 3, 'Your minions do 10% more damage', { petDmg: 10 }, 'fangs', { on: 'pet' }],
+    ['Sharp Teeth', 0, 3, '+10% minion damage', { petDmg: 10 }, 'fangs', { on: 'pet' }],
     stat('cha', 2),
     ['Corpse Bomb', 2, 1, 'Blow up a minion, and hurt every Mob within 10 ft of it. The healthier the minion, the bigger the blast', {}, 'burning-skull', { on: 'pet', ab: 'burst' }],
     stat('con', 2),
-    ['Thick Bones', 0, 2, 'Your minions have 15% more Health', { petHp: 15 }, 'crossed-bones', { on: 'pet' }],
+    ['Thick Bones', 0, 2, '+15% minion Health', { petHp: 15 }, 'crossed-bones', { on: 'pet' }],
     stat('cha', 2),
-    ['Army of the Dead', 3, 1, 'Grave Call brings 2 Bone Rats at once, and you can have 4 minions instead of 2', { petN: 2 }, 'minions', { on: 'pet' }],
-    ['Bone Shield', 0, 2, '3% less damage while you have a minion', { boneS: 3 }, 'skull-crossed-bones', { on: 'pet' }],
-    ['Soul Link', 3, 1, 'A third of every hit on you lands on a minion instead', { link: 33 }, 'crossed-chains', { on: 'pet' }],
-    ['Shared Pulse', 0, 2, 'Healing yourself in a fight heals your minions for 25% as much', { petHeal: 25 }, 'pulse', { on: 'pet' }],
-    ['Fetch', 0, 2, 'When your Spell hits a Mob, each minion beside it has a 25% chance to bite it too', { fetch: 25 }, 'wolf-head', { on: 'pet' }],
-    ['Plague Carrier', 0, 2, 'When a minion dies, each Mob beside it has a 40% chance to be poisoned: 5 a turn for 3 turns', { plague: 40 }, 'death-juice', { on: 'pet' }],
-    ['From the Grave', 0, 2, 'A Mob you kill has a 15% chance to get up and fight for you', { grave: 15 }, 'hasty-grave', { on: 'pet' }]]);
+    ['Army of the Dead', 3, 1, 'Up to 4 minions, and Grave Call brings 2', { petN: 2 }, 'minions', { on: 'pet' }],
+    ['Bone Shield', 0, 2, '3% less damage taken with a minion out', { boneS: 3 }, 'skull-crossed-bones', { on: 'pet' }],
+    ['Soul Link', 3, 1, 'A third of each hit goes to a minion', { link: 33 }, 'crossed-chains', { on: 'pet' }],
+    ['Shared Pulse', 0, 2, 'Healing yourself: minions get 25% of it', { petHeal: 25 }, 'pulse', { on: 'pet' }],
+    ['Fetch', 0, 2, 'Spell hits: 25% chance a minion beside the Mob bites too', { fetch: 25 }, 'wolf-head', { on: 'pet' }],
+    ['Plague Carrier', 0, 2, 'A minion dies: 40% chance to poison Mobs beside it', { plague: 40 }, 'death-juice', { on: 'pet' }],
+    ['From the Grave', 0, 2, 'Kills: 15% chance the Mob rises as your minion', { grave: 15 }, 'hasty-grave', { on: 'pet' }]]);
   add('mage', [
     stat('int', 2),
     stat('con', 1),
     ['Spark', 2, 1, 'Mana and the Dirt Clod Spell', { magic: 1 }, 'stone-pile', { ab: 'clod' }],
     stat('int', 2),
-    ['Storm Student', 2, 1, 'The Lightning Bolt Spell', {}, 'lightning-storm', { ab: 'bolt', on: 'mana' }],
+    ['Storm Student', 2, 1, 'The Lightning Bolt Spell. It jumps to a second Mob for half damage', {}, 'lightning-storm', { ab: 'bolt', on: 'mana' }],
     stat('con', 2),
     stat('int', 1),
     ['Flow', 0, 2, '+1 Mana every 2 turns in a fight', { flow: 0.5 }, 'at-sea', { on: 'mana' }],
     stat('int', 2),
     ['Blink', 2, 1, 'The Blink Spell: jump up to 20 ft, as your spare Action', {}, 'teleport', { ab: 'blink', on: 'mana' }],
     stat('con', 2),
-    ['Leftovers', 0, 2, 'Killing a Mob with a Spell gives back 2 Mana', { left: 2 }, 'meal', { on: 'zap' }],
+    ['Leftovers', 0, 2, 'Spell kills give 2 Mana', { left: 2 }, 'meal', { on: 'zap' }],
     stat('int', 2),
     ['Overload', 3, 1, 'Every 4th Spell is free', { echo: 1 }, 'lightning-tree', { on: 'mana' }],
     ['Force Field', 2, 1, 'The Shield Spell: soaks up 15 damage', {}, 'shield-reflect', { ab: 'ward', on: 'mana' }], /* v.0625 (GM: "have shield be in the caster tree instead"): where Warded Robes was, on the way to Mana Shield */
-    ['Mana Shield', 3, 1, 'A third of every hit comes out of your Mana instead', { mshield: 33 }, 'magic-shield', { on: 'mana' }]]);
+    ['Mana Shield', 3, 1, 'A third of each hit drains Mana instead', { mshield: 33 }, 'magic-shield', { on: 'mana' }]]);
   add('arc', [
     stat('int', 2),
     stat('str', 1),
@@ -33001,11 +33003,11 @@ const GAME_NODES = (() => {
     stat('int', 2),
     ['Channel', 2, 1, 'Your Spells do 25% more damage for 2 turns, but you can’t move', {}, 'ringed-beam', { on: 'staff', ab: 'channel' }],
     stat('str', 2),
-    ['Spellstrike', 0, 2, 'Your next wand or staff attack after a Spell does 10% more damage', { after: 10 }, 'magic-swirl', { on: 'arc' }],
+    ['Spellstrike', 0, 2, '+10% wand and staff damage right after a Spell', { after: 10 }, 'magic-swirl', { on: 'arc' }],
     stat('int', 2),
-    ['Arcane Overdrive', 3, 1, 'Every 3rd hit with a wand or staff also casts your cheapest attack Spell for free', { over3: 1 }, 'embrassed-energy', { on: 'arc' }],
-    ['Grounded', 0, 2, '2% less damage while you hold a wand or staff', { ground: 2 }, 'anchor', { on: 'arc' }],
-    ['Backfire', 3, 1, 'Once a fight, the first Mob to hit you in melee is blasted back 15 ft and loses its next attack', { blast: 1 }, 'mine-explosion']]);
+    ['Arcane Overdrive', 3, 1, 'Every 3rd wand or staff hit: a free attack Spell', { over3: 1 }, 'embrassed-energy', { on: 'arc' }],
+    ['Grounded', 0, 2, '2% less damage taken with a wand or staff', { ground: 2 }, 'anchor', { on: 'arc' }],
+    ['Backfire', 3, 1, 'Once a fight, a melee hit on you: blast the Mob back 15 ft, off balance', { blast: 1 }, 'mine-explosion']]);
   add('star', [
     stat('cha', 2),
     stat('con', 1),
@@ -33018,11 +33020,11 @@ const GAME_NODES = (() => {
     stat('cha', 2),
     ['Call a Play', 2, 1, '+10% Accuracy and damage for the whole party, for 2 turns', {}, 'megaphone', { ab: 'play' }],
     stat('con', 2),
-    ['Crowd Work', 0, 2, 'Each kill gives +3% damage for the rest of the fight', { crowd: 3 }, 'public-speaker'],
+    ['Crowd Work', 0, 2, '+3% damage per kill this fight', { crowd: 3 }, 'public-speaker'],
     stat('cha', 2),
-    ['Headliner', 3, 1, '+25% Favorites and a bigger crowd', { views: 25 }, 'light-projector'],
-    ['Trash Talk', 0, 2, 'Mobs beside you have 3% less Accuracy', { trash: 3 }, 'talk'],
-    ['Big Entrance', 3, 1, 'Each Mob has a 45% chance to waste its first turn', { entrance: 45 }, 'theater-curtains']]);
+    ['Headliner', 3, 1, '+25% viewers and Favorites', { views: 25 }, 'light-projector'],
+    ['Trash Talk', 0, 2, 'Mobs beside you: 3% less Accuracy', { trash: 3 }, 'talk'],
+    ['Big Entrance', 3, 1, 'Mobs: 45% chance to lose their first turn', { entrance: 45 }, 'theater-curtains']]);
   add('luck', [
     stat('cha', 2),
     stat('dex', 1),
@@ -33031,15 +33033,15 @@ const GAME_NODES = (() => {
     ['Good Eye', 0, 2, '1 in 10 loot drops is a grade better', { luck: 1 }, 'magnifying-glass'],
     stat('dex', 2),
     stat('cha', 1),
-    ['Bigger Shelves', 0, 3, 'Shops stock 1 more item', { stock: 1 }, 'price-tag'],
+    ['Bigger Shelves', 0, 3, '+1 shop item', { stock: 1 }, 'price-tag'],
     stat('cha', 2),
     ['Coin Flip', 2, 1, 'Heads: your next attack does double damage. Tails: half', {}, 'coinflip', { ab: 'flip' }],
     stat('dex', 2),
-    ['Hot Streak', 0, 2, 'Each Critical Hit gives +2% crit for the rest of the fight', { hot: 2 }, 'flame'],
+    ['Hot Streak', 0, 2, '+2% crit per crit this fight', { hot: 2 }, 'flame'],
     stat('cha', 2),
-    ['Jackpot', 3, 1, 'Boss Boxes and chests are one grade better', { jackpot: 1 }, 'cherry'],
+    ['Jackpot', 3, 1, 'Boss Boxes and chests: 1 grade better', { jackpot: 1 }, 'cherry'],
     ['Restock', 0, 2, 'Restock a shop for 20 gold. The price doubles each time you use it there', { restock: 1 }, 'coinflip'],
-    ['Lucky Break', 3, 1, '12% of the hits on you miss after all', { luckyMiss: 12 }, 'horseshoe']]);
+    ['Lucky Break', 3, 1, '12% of hits on you miss', { luckyMiss: 12 }, 'horseshoe']]);
   add('shade', [
     stat('dex', 2),
     stat('con', 1),
@@ -33052,16 +33054,16 @@ const GAME_NODES = (() => {
     stat('dex', 2),
     ['Decoy', 2, 1, 'A fake you that takes the next 2 hits meant for you, for up to 2 turns', {}, 'scarecrow', { ab: 'decoy' }],
     stat('con', 2),
-    ['Cheap Shot', 0, 3, '+8% damage to Mobs that are off balance, pinned or poisoned', { cheap: 8 }, 'backstab'],
+    ['Cheap Shot', 0, 3, '+8% damage to Mobs off balance, pinned or poisoned', { cheap: 8 }, 'backstab'],
     stat('dex', 2),
-    ['First Blood', 3, 1, 'Your first hit in a fight is a Critical Hit', { blood: 1 }, 'bloody-sword'],
-    ['Slip Away', 0, 2, 'After a hit, 4% less damage until your next turn', { slipA: 4 }, 'dodge'],
+    ['First Blood', 3, 1, 'First hit each fight is a crit', { blood: 1 }, 'bloody-sword'],
+    ['Slip Away', 0, 2, 'After you’re hit: 4% less damage taken until your turn', { slipA: 4 }, 'dodge'],
     ['Vanish', 3, 1, 'Mobs lose track of you, and your next attack is from hiding', {}, 'invisible', { ab: 'vanish' }],
     /* v.0624: the four extras (see Summoning) */
-    ['Finders Keepers', 0, 2, 'A kill from hiding has a 15% chance to drop a Healing Potion', { keepers: 15 }, 'swap-bag'],
-    ['Marked', 0, 2, 'A Mob you hit from hiding takes 6% more damage from everybody for 2 turns', { mark: 6 }, 'human-target'],
-    ['Plague Cloud', 0, 2, 'A poisoned Mob that dies has a 40% chance to poison each Mob beside it', { cloud: 40 }, 'poison-cloud'],
-    ['Gone', 0, 2, 'Dodging a hit has a 15% chance to hide you', { gone: 15 }, 'cloak-dagger']]); // v.0608 (GM: "move deep into the stealth tree")
+    ['Finders Keepers', 0, 2, 'Kills from hiding: 15% chance of a Healing Potion', { keepers: 15 }, 'swap-bag'],
+    ['Marked', 0, 2, 'Hits from hiding: the Mob takes 6% more damage for 2 turns', { mark: 6 }, 'human-target'],
+    ['Plague Cloud', 0, 2, 'Poisoned Mobs that die: 40% chance to poison those beside them', { cloud: 40 }, 'poison-cloud'],
+    ['Gone', 0, 2, 'Dodge: 15% chance to hide', { gone: 15 }, 'cloak-dagger']]); // v.0608 (GM: "move deep into the stealth tree")
   add('aim', [
     stat('dex', 2),
     stat('con', 1),
@@ -33070,44 +33072,44 @@ const GAME_NODES = (() => {
     ['Power Shot', 2, 1, 'One heavy shot for double damage', {}, 'heavy-arrow', { on: 'far', ab: 'power' }],
     stat('con', 2),
     stat('dex', 1),
-    ['Sharp Eye', 0, 3, '+2% crit at range', { rCrit: 2 }, 'hawk-emblem', { on: 'far' }],
+    ['Sharp Eye', 0, 3, '+2% ranged crit', { rCrit: 2 }, 'hawk-emblem', { on: 'far' }],
     stat('dex', 2),
     ['Double Shot', 2, 1, 'Every 4th shot fires twice', { twin: 1 }, 'split-arrows', { on: 'far' }],
     stat('con', 2),
-    ['Trick Shots', 0, 2, 'Your ranged skills hit 10% harder', { shotAb: 10 }, 'bowman', { on: 'far' }],
+    ['Trick Shots', 0, 2, '+10% ranged skill damage', { shotAb: 10 }, 'bowman', { on: 'far' }],
     stat('dex', 2),
-    ['Deadeye', 3, 1, 'Critical Hits at range do 2.5 times the damage', { deadeye: 0.5 }, 'bullseye', { on: 'far' }],
-    ['Long Shot', 0, 3, '+6% damage to Mobs more than 20 ft away', { long: 6 }, 'on-target', { on: 'far' }],
-    ['Disengage', 3, 1, 'Once a fight, when a Mob reaches you, you jump back out of its reach for free', { diseng: 1 }, 'jump-across'],
-    ['Quiet Shot', 0, 2, 'A kill with a bow or a crossbow has a 20% chance to hide you', { qshot: 20 }, 'silenced', { on: 'far' }],
-    ['Point Blank', 0, 2, 'Shots at a Mob beside you have a 25% chance to push it back 10 ft', { pblank: 25 }, 'push', { on: 'far' }],
-    ['Barbed', 0, 2, 'Shots have a 15% chance to slow the Mob for a turn', { barb: 15 }, 'barbed-arrow', { on: 'far' }],
-    ['Ricochet', 0, 2, 'Critical Hits with a bow or a crossbow have a 40% chance to hit a second Mob for half damage', { rico: 40 }, 'ricochet', { on: 'far' }]]);
-  link('x.juggernaut', 'fist.i', 'body.d', ['Juggernaut', 2, 1, '+6% damage in melee', { mDmg: 6 }, 'rhinoceros-horn']);
-  link('x.fieldsurgeon', 'body.i', 'cure.d', ['Field Surgeon', 2, 1, 'Healing yourself also gives 8% less damage until your next turn', { surg: 8 }, 'scalpel']);
-  link('x.battlemedic', 'cure.i', 'summ.d' /* v.0622: it was Magic's; Summoning stands between them now */, ['Battle Medic', 2, 1, 'Healing is 15% stronger', { healUp: 15 }, 'caduceus']);
-  link('x.darkpact', 'summ.i', 'mage.d', ['Dark Pact', 2, 1, 'Your Spells do 4% more damage for each minion you have', { pact: 4 }, 'daemon-skull', { on: 'zap' }]);
-  link('x.dualcaster', 'mage.i', 'arc.d', ['Dual Caster', 2, 1, '+6% damage with Spells', { spell: 6 }, 'burning-embers', { on: 'zap' }]);
-  link('x.showstopper', 'arc.i', 'star.d', ['Showstopper', 2, 1, 'Critical Hits with Spells frighten the Mob for a turn', { show: 1 }, 'screaming', { on: 'zap' }]);
+    ['Deadeye', 3, 1, 'Ranged crits do 2.5× damage', { deadeye: 0.5 }, 'bullseye', { on: 'far' }],
+    ['Long Shot', 0, 3, '+6% damage past 20 ft', { long: 6 }, 'on-target', { on: 'far' }],
+    ['Disengage', 3, 1, 'Once a fight: leap away when a Mob reaches you', { diseng: 1 }, 'jump-across'],
+    ['Quiet Shot', 0, 2, 'Ranged kills: 20% chance to hide', { qshot: 20 }, 'silenced', { on: 'far' }],
+    ['Point Blank', 0, 2, 'Point-blank shots: 25% chance to push back 10 ft', { pblank: 25 }, 'push', { on: 'far' }],
+    ['Barbed', 0, 2, 'Shots: 15% chance to slow', { barb: 15 }, 'barbed-arrow', { on: 'far' }],
+    ['Ricochet', 0, 2, 'Ranged crits: 40% chance to hit a second Mob for half', { rico: 40 }, 'ricochet', { on: 'far' }]]);
+  link('x.juggernaut', 'fist.i', 'body.d', ['Juggernaut', 2, 1, '+6% melee damage', { mDmg: 6 }, 'rhinoceros-horn']);
+  link('x.fieldsurgeon', 'body.i', 'cure.d', ['Field Surgeon', 2, 1, 'Healing yourself: 8% less damage taken until your turn', { surg: 8 }, 'scalpel']);
+  link('x.battlemedic', 'cure.i', 'summ.d' /* v.0622: it was Magic's; Summoning stands between them now */, ['Battle Medic', 2, 1, '+15% healing', { healUp: 15 }, 'caduceus']);
+  link('x.darkpact', 'summ.i', 'mage.d', ['Dark Pact', 2, 1, '+4% Spell damage per minion', { pact: 4 }, 'daemon-skull', { on: 'zap' }]);
+  link('x.dualcaster', 'mage.i', 'arc.d', ['Dual Caster', 2, 1, '+6% Spell damage', { spell: 6 }, 'burning-embers', { on: 'zap' }]);
+  link('x.showstopper', 'arc.i', 'star.d', ['Showstopper', 2, 1, 'Spell crits frighten the Mob', { show: 1 }, 'screaming', { on: 'zap' }]);
   link('x.sponsored', 'star.i', 'luck.d', ['Sponsored', 2, 1, '+15% gold', { gold: 15 }, 'price-tag']);
-  link('x.stickyfingers', 'luck.i', 'shade.d', ['Sticky Fingers', 2, 1, 'The first Mob you hit from hiding each fight drops 10 gold', { sticky: 10 }, 'robber-hand']);
+  link('x.stickyfingers', 'luck.i', 'shade.d', ['Sticky Fingers', 2, 1, 'First hit from hiding each fight: 10 gold', { sticky: 10 }, 'robber-hand']);
   /* v.0624 (GM: "link each tree about 50% down with a group of 3 talents that link the trees together"): a bridge. One talent hangs on each tree, and the one in the middle needs both. It takes the place of the single link (Sniper here, paid back: gameMeta, 1600) */
   const bridge = (l, r, A, B, M) => { const [ia, a] = A, [ib, b] = B, [im, m] = M; N[ia] = one('', '', a, { need: [l + '.i'], br: l, side: -1, tint: l }); N[ib] = one('', '', b, { need: [r + '.d'], br: l, side: 1, tint: r }); N[im] = one('', '', m, { need: [ia, ib], br: l, side: 0, all: 1 }); };
   bridge('shade', 'aim',
-    ['x.venomtips', ['Venom Tips', 0, 2, 'Your first shot from hiding in a fight has a 50% chance to poison the Mob', { vtips: 50 }, 'chemical-arrow', { on: 'far' }]],
-    ['x.weakspot', ['Weak Spot', 0, 2, 'Shots do 8% more damage to poisoned Mobs', { wspot: 8 }, 'archery-target', { on: 'far' }]],
-    ['x.venomburst', ['Venom Burst', 2, 1, 'A Critical Hit on a poisoned Mob has a 40% chance to poison each Mob beside it', { vburst: 40 }, 'poison-gas']]);
-  link('x.switchhitter', 'aim.i', 'two.d', ['Switch Hitter', 2, 1, '+8% damage when you switch between melee and ranged', { swap: 8 }, 'switch-weapon']);
-  link('x.weaponmaster', 'two.i', 'one.d', ['Weapon Master', 2, 1, '+4% Accuracy in melee', { mAcc: 4 }, 'all-for-one']);
-  link('x.barfight', 'one.i', 'fist.d', ['Bar Fight', 2, 1, 'Your one-handed attacks have a 20% chance to add a free kick', { kickin: 20 }, 'beer-stein', { on: 'one' }]);
+    ['x.venomtips', ['Venom Tips', 0, 2, 'First shot from hiding: 50% chance to poison', { vtips: 50 }, 'chemical-arrow', { on: 'far' }]],
+    ['x.weakspot', ['Weak Spot', 0, 2, '+8% ranged damage to poisoned Mobs', { wspot: 8 }, 'archery-target', { on: 'far' }]],
+    ['x.venomburst', ['Venom Burst', 2, 1, 'Crits on poisoned Mobs: 40% chance to poison those beside them', { vburst: 40 }, 'poison-gas']]);
+  link('x.switchhitter', 'aim.i', 'two.d', ['Switch Hitter', 2, 1, '+8% damage after switching melee and ranged', { swap: 8 }, 'switch-weapon']);
+  link('x.weaponmaster', 'two.i', 'one.d', ['Weapon Master', 2, 1, '+4% melee Accuracy', { mAcc: 4 }, 'all-for-one']);
+  link('x.barfight', 'one.i', 'fist.d', ['Bar Fight', 2, 1, 'One-handed attacks: 20% chance of a free kick', { kickin: 20 }, 'beer-stein', { on: 'one' }]);
   /* What a class gets in place of the usual. ab: another Skill or Spell; wp: another weapon (null = none); g: bonuses on top; d: what it says */
   const sig = (k, cls, n, d, x) => { (N[k].sig = N[k].sig || {})[cls] = { n, d, ...x }; };
-  sig('one.c', 'fighter', 'Lumberjack', '', { wp: 'Battle Axe', icon: 'battle-axe' }); sig('shade.c', 'rogue', 'Fencing Lessons', '', { wp: 'Rapier', icon: 'piercing-sword' }); sig('aim.c', 'ranger', 'Heavy Bolts', '', { wp: 'Crossbow', icon: 'crossbow' }); sig('arc.h', 'wizard', 'Conduit', 'Hits with your staff have a 25% chance to give back 1 Mana', { wp: null, g: { cond: 25 }, icon: 'lightning-arc' });
-  sig('one.n', 'fighter', 'Whirlwind', N['one.n'].d + ', and Cleave is ready 1 turn sooner', { g: { cdCleave: 1 } }); sig('body.n', 'fighter', 'Living Wall', N['body.n'].d + ', and Shield Bash is ready 1 turn sooner', { g: { cdBash: 1 } }); sig('cure.n', 'wizard', 'Aegis', N['cure.n'].d + ', and your shields soak up 10 more', { g: { soak: 10 } });
-  sig('mage.c', 'wizard', 'Fire Fingers', '', { ab: 'fire', icon: 'flamer' }); sig('mage.e', 'wizard', 'Frost Scar', 'The Frost Scar Spell: less damage than Lightning Bolt, but the Mob moves half as far for 2 turns', { ab: 'frost', icon: 'ice-bolt' }); sig('mage.n', 'wizard', 'Archmage', 'Every 4th Spell is free, and your Spells are ready 1 turn sooner', { g: { cdBolt: 1, cdWard: 1, cdNova: 1, cdFrost: 1, cdBlink: 1, cdHeal: 1 } });
-  sig('arc.n', 'wizard', 'Arcane Overdrive', N['arc.n'].d + ', with 25% more damage', { g: { free: 25 } }); sig('star.c', 'fighter', 'Battle Cry', '+15% damage for the whole party, for 2 turns', { ab: 'cry', icon: 'shouting' });
-  sig('shade.h', 'rogue', 'Smoke Bomb', 'Mobs within 10 ft miss half the time on their next attack', { ab: 'bomb', icon: 'smoke-bomb' });
-  sig('shade.n', 'rogue', 'Assassin', N['shade.n'].d + ', and every 3rd dagger or rapier attack strikes again at half damage', { g: { fang: 1 } }); sig('shade.n', 'ranger', 'Ghost Shot', N['shade.n'].d + ', and attacks from hiding hit 15% harder', { g: { hide: 15 } }); sig('aim.n', 'ranger', 'Hawkeye', N['aim.n'].d + ', and Arrow to the Knee is ready 1 turn sooner', { g: { cdKnee: 1 } });
+  sig('one.c', 'fighter', 'Lumberjack', '', { wp: 'Battle Axe', icon: 'battle-axe' }); sig('shade.c', 'rogue', 'Fencing Lessons', '', { wp: 'Rapier', icon: 'piercing-sword' }); sig('aim.c', 'ranger', 'Heavy Bolts', '', { wp: 'Crossbow', icon: 'crossbow' }); sig('arc.h', 'wizard', 'Conduit', 'Staff hits: 25% chance of 1 Mana', { wp: null, g: { cond: 25 }, icon: 'lightning-arc' });
+  sig('one.n', 'fighter', 'Whirlwind', N['one.n'].d + '. Cleave ready 1 turn sooner', { g: { cdCleave: 1 } }); sig('body.n', 'fighter', 'Living Wall', N['body.n'].d + '. Shield Bash ready 1 turn sooner', { g: { cdBash: 1 } }); sig('cure.n', 'wizard', 'Aegis', N['cure.n'].d + '. Your shields soak 10 more', { g: { soak: 10 } });
+  sig('mage.c', 'wizard', 'Fire Fingers', '', { ab: 'fire', icon: 'flamer' }); sig('mage.e', 'wizard', 'Frost Scar', '', { ab: 'frost', icon: 'ice-bolt' }); sig('mage.n', 'wizard', 'Archmage', 'Every 4th Spell is free. Spells ready 1 turn sooner', { g: { cdBolt: 1, cdWard: 1, cdNova: 1, cdFrost: 1, cdBlink: 1, cdHeal: 1 } });
+  sig('arc.n', 'wizard', 'Arcane Overdrive', N['arc.n'].d + ', at +25% damage', { g: { free: 25 } }); sig('star.c', 'fighter', 'Battle Cry', '', { ab: 'cry', icon: 'shouting' });
+  sig('shade.h', 'rogue', 'Smoke Bomb', '', { ab: 'bomb', icon: 'smoke-bomb' });
+  sig('shade.n', 'rogue', 'Assassin', N['shade.n'].d + '. Every 3rd dagger or rapier attack strikes again for half', { g: { fang: 1 } }); sig('shade.n', 'ranger', 'Ghost Shot', N['shade.n'].d + '. +15% damage from hiding', { g: { hide: 15 } }); sig('aim.n', 'ranger', 'Hawkeye', N['aim.n'].d + '. Arrow to the Knee ready 1 turn sooner', { g: { cdKnee: 1 } });
   return N;
 })(), GAME_WEAPON_NODES = Object.keys(GAME_NODES).filter(k => GAME_NODES[k].wp);
 const gLv = (tree, k) => Math.max(0, Math.min(GAME_NODES[k] ? GAME_NODES[k].max : 0, Number((tree || {})[k]) || 0)), gFull = (tree, k) => gLv(tree, k) >= GAME_NODES[k].max;
@@ -33122,12 +33124,23 @@ const gSpentAt = n => { let a = 0; for (let i = n; i > 0; i--) a += gPointPrice(
 const gNodePrice = (tree, k) => { const n = gPoints(tree); return gSpentAt(n + GAME_NODES[k].cost) - gSpentAt(n); };
 /* v.0592 (GM: "when putting points into sword arm it should say 3% then 6% 9%"): what a talent gives in all with l points in it: its first number times l, or a line of its own here. A talent must read right at every one of its points.
    v.0593 (GM: "get rid of technical speech"): just the thing you get; no "teaches you", no "first … then". */
-const gManaSay = (cls, k, tree, spell) => { const own = Object.keys(tree).filter(q => /^(mage|cure|summ)\.c$/.test(q) && gLv(tree, q)); return `${GAME_CLASSES[cls].mana || (own.length && own[0] !== k) ? '+2' : 6} Mana and ${spell}`; }; // whichever was bought first is the one that gave the 6
-const gWeaponSay = w => { const W = GAME_WEAPONS[w]; return `You can start runs with ${/^[AEIOU]/.test(w) ? 'an' : W.fist ? '' : 'a'} ${W.fist ? 'Brass Knuckles' : w}: ${W.lo}–${W.hi} damage, ${W.fist ? 'counts as unarmed' : W.both ? 'both hands' : 'one hand'}${W.far > 5 ? `, up to ${W.far} ft` : ''}`.replace(/  +/g, ' '); };
+const gManaSay = (cls, k, tree, spell) => { const own = Object.keys(tree).filter(q => /^(mage|cure|summ)\.c$/.test(q) && gLv(tree, q)); return `+${GAME_CLASSES[cls].mana || (own.length && own[0] !== k) ? 2 : 6} Mana. ${spell}`; }; // whichever was bought first is the one that gave the 6
+const gNewSay = id => `New ${GAME_AB[id].spell ? 'Spell' : 'Skill'}: ${GAME_AB[id].name}`;
 const GAME_NODE_SAY = {
-  'mage.c': (cls, l, tree) => cls === 'wizard' ? '+2 Mana and the Fire Fingers Spell: short range, and the Mob burns for 4 a turn, for 3 turns' : gManaSay(cls, 'mage.c', tree, 'the Dirt Clod Spell'), 'cure.c': (cls, l, tree) => gManaSay(cls, 'cure.c', tree, 'the Heal Spell'), 'summ.c': (cls, l, tree) => gManaSay(cls, 'summ.c', tree, 'the Grave Call Spell: a Bone Rat fights for you until the fight ends'),
-  'luck.o': (cls, l) => `Restock a shop for ${l > 1 ? 10 : 20} gold. The price doubles each time you use it there`, 'mage.h': (cls, l) => `+1 Mana every ${l > 1 ? 'turn' : '2 turns'} in a fight`, 'shade.h': () => 'Sneak (C, outside fights). 30 to 40% chance to slip past a Mob', 'cure.j': (cls, l) => `Rest in saferooms ${l + 1} times a floor instead of once`, 'luck.e': (cls, l) => `${l} in 10 loot drops are a grade better` };
-const gNodeText = (cls, k, l = 1, tree = {}) => { const N = GAME_NODES[k], s = N.sig && N.sig[cls], many = d => l < 2 ? d : N.all ? d.replace(/\d+/g, q => q * l) : d.replace(/\d+/, q => q * l); const n = s ? s.n : N.n, w = gGives(cls, k), D = N.stat ? `+${l} ${N.n}: ${GAME_STATS[N.stat][1](l)}` : w ? gWeaponSay(w) : GAME_NODE_SAY[k] && !(s && s.d) ? GAME_NODE_SAY[k](cls, l, tree) : s && s.d || many(N.d), t = D.startsWith(n + ': ') || D.startsWith(n + '. ') ? D.slice(n.length + 2) : D; return { n, d: t[0].toUpperCase() + t.slice(1), icon: s && s.icon || N.icon }; };
+  'mage.c': (cls, l, tree) => gManaSay(cls, 'mage.c', tree, gNewSay(cls === 'wizard' ? 'fire' : 'clod')), 'cure.c': (cls, l, tree) => gManaSay(cls, 'cure.c', tree, gNewSay('heal')), 'summ.c': (cls, l, tree) => gManaSay(cls, 'summ.c', tree, gNewSay('raise')),
+  'luck.o': (cls, l) => `Restock a shop for ${l > 1 ? 10 : 20} gold`, 'mage.h': (cls, l) => `+1 Mana every ${l > 1 ? 'turn' : '2 turns'} in a fight`, 'shade.h': () => 'New Skill: Sneak', 'luck.e': (cls, l) => `${l} in 10 loot drops: 1 grade better` };
+/* v.0628 (GM: "take all the extra text out of talents it should just be +1 dex and you can mouse over dex to get details … same for all talents"): a talent says what you get in as few words as it can. A stat, Skill, Spell, weapon or effect named in it is underlined, and pointing at it (or tabbing to it) explains it: gTerms puts the marks in, GAME_TERMS and gTermSay have the words. A new talent keeps to this; a new effect gets its line here */
+const gNodeText = (cls, k, l = 1, tree = {}) => { const N = GAME_NODES[k], s = N.sig && N.sig[cls], many = d => l < 2 ? d : d.replace(/\d+/, q => q * l), w = gGives(cls, k), ab = s && s.ab || N.ab, D = N.stat ? `+${l} ${N.n}` : w ? `Start runs with ${GAME_WEAPONS[w].fist ? 'Brass Knuckles' : (/^[AEIOU]/.test(w) ? 'an ' : 'a ') + w}` : GAME_NODE_SAY[k] && !(s && s.d) ? GAME_NODE_SAY[k](cls, l, tree) : ab ? gNewSay(ab) : s && s.d || many(N.d); return { n: s ? s.n : N.n, d: D, icon: s && s.icon || N.icon }; };
+const GAME_TERMS = [ // [what it matches, what it means]
+  ['off balance', 'Loses its next attack. A Boss hits half as hard instead.'], ['poison(?:ed)?', '5 damage a turn, for 3 turns.'], ['slow(?:ed)?', 'Moves half as far on its next turn.'], ['pinned', 'Can’t move or dodge, and shoots badly.'], ['frighten(?:ed)?', 'Hits 25% less hard.'], ['push back', 'As far as there is room.'],
+  ['hiding|hide', 'Mobs can’t target you, and your next attack counts as from hiding.'], ['Sneak', 'Press C outside fights. Mobs may not notice you.'], ['Guard', '+10% Block with a shield, or Dodge without, until your next turn.'], ['Block', 'Chance that your shield stops part of a hit.'], ['Parry', 'Turns a melee hit aside.'], ['Dodge', 'Chance that a hit misses you.'],
+  ['AI Favor', 'Turns your next miss into a hit.'], ['crits?', 'A Critical Hit does double damage.'], ['minions?', 'Fights beside you until the fight ends. You can have 2.'], ['Accuracy', 'Your chance to hit. Every 1% past 100% is 0.5% crit.'], ['grade', 'Common, Bronze, Silver, Gold, Legendary.'], ['rest', 'Fills your Health in a saferoom. Once a floor.'], ['Restock', 'New items. The price doubles each time you use it in that shop.'],
+  ['Favorites', 'What you buy talents with.'], ['viewers', 'More viewers, more Favorites.'], ['ready', 'How soon you can use it again.'], ['shields?', 'Soaks up damage before your Health does.'], ['free kick', 'An unarmed attack that costs nothing.'], ['skill damage', 'Attacks other than your plain weapon attack.'] ];
+const gTermSay = (cls, w) => { // what a marked word means ('' = nothing to say)
+  const st = Object.keys(GAME_STATS).find(k => GAME_STATS[k][0] === w); if (st) return 'Each point: ' + GAME_STATS[st][1](1) + '.'; const a = Object.values(GAME_AB).find(q => q.name === w); if (a) return [a.use === 'atk' ? 'Attack.' : 'Spare Action.', a.spell ? a.mana ? `${a.mana} Mana.` : 'No Mana.' : '', a.cd && a.cd[0] ? `Every ${a.cd[0]} turns.` : '', a.say].filter(Boolean).join(' ');
+  const g = w === 'Brass Knuckles' ? 'Knuckles' : w; if (Object.hasOwn(GAME_WEAPONS, g)) { const W = GAME_WEAPONS[g]; return `${W.lo}–${W.hi} damage. ${W.fist ? 'Counts as unarmed' : W.both ? 'Both hands' : 'One hand'}${W.far > 5 ? `, up to ${W.far} ft` : ''}.`; } const t = GAME_TERMS.find(q => new RegExp(`^(?:${q[0]})$`).test(w)); return t ? t[1] : ''; };
+const gTermRe = (() => { const names = [...Object.values(GAME_STATS).map(q => q[0]), ...Object.values(GAME_AB).map(q => q.name).filter(Boolean), ...Object.keys(GAME_WEAPONS).filter(w => w !== 'Knuckles'), 'Brass Knuckles'].sort((a, b) => b.length - a.length); return new RegExp(`(?<![\\w-])(?:${[...names, ...GAME_TERMS.map(q => q[0])].join('|')})(?![\\w])`, 'g'); })();
+const gTerms = (cls, text) => { const seen = new Set(); let out = '', at = 0; for (const m of text.matchAll(gTermRe)) { const w = m[0], say = gTermSay(cls, w); if (!say || seen.has(say)) continue; seen.add(say); out += esc(text.slice(at, m.index)) + `<span class="gtTerm" tabindex="0">${esc(w)}<i role="tooltip">${esc(say)}</i></span>`; at = m.index + w.length; } return out + esc(text.slice(at)); };
 /* ---------- v.0609 (GM: "shrink the safe room size a bit and add additional details to it to improve the look"): the saferoom is a small tavern ----------
    11 x 8 squares inside (it was 14 x 10). Up the far wall: the hearth on the left, the bar on the right, with Pinch behind the counter. Tables in the middle, a corner for the band, ferns, luggage by the door.
    DRESS.tavern lays out real props (they block, like everywhere); gameCozy() adds what is only looks: rugs, the fire's glow and a string of lights along the walls. Two rooms of the same kind differ by their seed. */
@@ -33733,7 +33746,7 @@ if (GAME === 'play') { const c = document.createElement('canvas'); c.id = 'gameM
    Places are worked out from the shape of a branch (TAL_AT: how far out, how far to the side), so a branch can be moved or added without drawing anything.
    Smooth: dragging only moves the map (transform). Nothing is redrawn until something is bought or picked. */
 const TAL_AT = { a: [340, 0], b: [485, -66], c: [625, -95], d: [762, -140], e: [1000, -100], f: [1130, -132], g: [485, 66], h: [625, 95], i: [762, 140], j: [1000, 100], k: [1130, 132], l: [1250, 0], m: [1372, 0], n: [1515, 0], o: [1122, 0], p: [862, 0], q: [1270, -215], r: [1270, 215], s: [712, 0], t: [1410, 150] /* v.0622; v.0624: everything past the fourth talent moved out, which leaves a ring for the bridges */ }, TAL_SIZE = [92, 84, 108, 132] /* v.0603 (GM: octagons were "nearly touching"): kept at least 28 apart, checked by a scenario */, TAL_R = 1690;
-const TAL_SHAPE = ['M56 128L92 64H164L200 128L164 192H92Z', 'M128 57L199 128L128 199L57 128Z', 'M97 57H159L199 97V159L159 199H97L57 159V97Z', 'M128 59A69 69 0 1 1 127.9 59Z'], TAL_FILL = [[64, 128], [62, 132], [57, 142], [59, 138]], TAL_KIND = ['Passive', 'Stat', 'Skill, Spell or game changer', 'Capstone'];
+const TAL_SHAPE = ['M56 128L92 64H164L200 128L164 192H92Z', 'M128 57L199 128L128 199L57 128Z', 'M97 57H159L199 97V159L159 199H97L57 159V97Z', 'M128 59A69 69 0 1 1 127.9 59Z'], TAL_FILL = [[64, 128], [62, 132], [57, 142], [59, 138]];
 const TAL_POS = (() => { const P = { health: [0, 0] }, n = GAME_BRANCH.length, at = (i, r, v) => { const t = i * 2 * Math.PI / n; return [Math.round(r * Math.sin(t) + v * Math.cos(t)), Math.round(-r * Math.cos(t) + v * Math.sin(t))]; }; GAME_BRANCH.forEach(([b], i) => { for (const k in TAL_AT) if (GAME_NODES[b + '.' + k]) P[b + '.' + k] = at(i, ...TAL_AT[k]); }); for (const k in GAME_NODES) if (!P[k]) { const N = GAME_NODES[k]; P[k] = at(GAME_BRANCH.findIndex(q => q[0] === (N.br || N.need[0].split('.')[0])) + .5, N.side ? 900 : 1026, 64 * (N.side || 0)); } /* a link, or the three of a bridge */ return P; })();
 const TAL_LINES = Object.keys(GAME_NODES).flatMap(k => (k === 'health' ? [] : GAME_NODES[k].need.length ? GAME_NODES[k].need : ['health']).map(q => [q, k]));
 const talColor = k => { const b = GAME_NODES[k].b || GAME_NODES[k].tint, B = b && GAME_BRANCH.find(q => q[0] === b); return B ? B[2] : k === 'health' ? '#ff7a6b' : '#d7dbe6'; };
@@ -33753,9 +33766,9 @@ function gameTreeHTML() {
       <div class="talMini"><svg id="talMini" viewBox="${-TAL_R} ${-TAL_R} ${2 * TAL_R} ${2 * TAL_R}" role="img" aria-label="The whole tree">${Object.keys(N).map(k => { const [x, y] = TAL_POS[k]; return `<circle cx="${x}" cy="${y}" r="${k === 'health' ? 90 : 26 + 8 * N[k].shape}" fill="${S[k].l ? talColor(k) : S[k].no ? '#33353e' : '#5c5f6b'}"/>`; }).join('')}<rect id="talBox"/></svg><div><button data-game="talzoom" data-v="1.3" aria-label="Closer">+</button><button data-game="talzoom" data-v="0.77" aria-label="Farther away">−</button></div></div></div>
     <aside><div class="gtCls">${Object.entries(GAME_CLASSES).map(([q, D]) => `<button data-game="tree" data-v="${q}" class="${q === cls ? 'on' : ''}" title="${D.name}" aria-label="${D.name}">${D.icon}</button>`).join('')}</div><h2>${C.name}</h2>
       <p class="gtFav"><b>${c.fav.toLocaleString()}</b> Favorites</p><p class="gtS">${m.pool ? `+ ${m.pool.toLocaleString()} for any class · ` : ''}${gPoints(T)} points spent · ${c.runs} run${c.runs === 1 ? '' : 's'}</p>
-      <div class="gtNode ${talClass(sel, s)}" style="--c:${talColor(sel)}"><svg viewBox="-75 -75 150 150" aria-hidden="true" class="gtN ${talClass(sel, s)}">${talNode(sel, { ...s, icon: X.icon }, 0, 0, 140)}</svg><h3>${esc(X.n)}</h3><em>${K.max > 1 ? `${s.l} of ${K.max}` : TAL_KIND[K.shape]} · ${K.cost} point${K.cost > 1 ? 's' : ''}${K.max > 1 && K.cost > 1 ? ' each' : ''}</em>
-        <p>${s.l && K.max > 1 ? '<b>Now:</b> ' : ''}${esc(X.d)}.</p>${s.l && !full ? `<p class="nx"><b>Next point:</b> ${esc(gNodeText(cls, sel, s.l + 1, T).d)}.</p>` : ''}
-        ${full ? '<p class="done">Done.</p>' : s.no ? `<p class="bad">${esc(s.no)}</p>` : !s.open ? `<p class="bad">First finish ${need.length ? need.map(name).join(K.all ? ' and ' : ' or ') : 'what comes before it'}.</p>` : `<button class="buy" data-game="buy" ${have >= price && GP.ready ? '' : 'disabled'}>Buy for ${price.toLocaleString()}</button>${have < price ? `<p class="bad">${(price - have).toLocaleString()} short.</p>` : ''}`}</div>
+      <div class="gtNode ${talClass(sel, s)}" style="--c:${talColor(sel)}"><svg viewBox="-75 -75 150 150" aria-hidden="true" class="gtN ${talClass(sel, s)}">${talNode(sel, { ...s, icon: X.icon }, 0, 0, 140)}</svg><h3>${esc(X.n)}</h3><em>${K.max > 1 ? `${s.l} of ${K.max} · ` : ''}${K.cost} point${K.cost > 1 ? 's' : ''}${K.max > 1 && K.cost > 1 ? ' each' : ''}</em>
+        <p>${s.l && K.max > 1 ? '<b>Now:</b> ' : ''}${gTerms(cls, X.d)}</p>${s.l && !full ? `<p class="nx"><b>Next:</b> ${gTerms(cls, gNodeText(cls, sel, s.l + 1, T).d)}</p>` : ''}
+        ${full ? '<p class="done">Done.</p>' : s.no ? `<p class="bad">${esc(s.no)}</p>` : !s.open ? `<p class="bad">First finish ${need.length ? need.map(name).filter((n, i, L) => L.indexOf(n) === i).join(K.all ? ' and ' : ' or ') : 'what comes before it'}.</p>` : `<button class="buy" data-game="buy" ${have >= price && GP.ready ? '' : 'disabled'}>Buy for ${price.toLocaleString()}</button>${have < price ? `<p class="bad">${(price - have).toLocaleString()} short.</p>` : ''}`}</div>
       <div class="gtEnd">${gPoints(T) ? `<button data-game="unspend">Take it all back (${gSpent(T).toLocaleString()})</button>` : ''}<div><button data-game="title">Back</button><button class="go" data-game="make">New run</button></div></div></aside></div>`;
 }
 /* ----- moving about on it ----- */
@@ -34190,7 +34203,7 @@ if (GAME) Object.assign(DRESS, {
   drainDump: DRAIN_ROOM('Dumping ground', 2, ['Shopping Cart', 'Suitcases', 'Rubbish Heap'], (rm, R) => { gasAlong(rm, R, ['Shopping Cart', 'Rubbish Heap', 'Sludge Barrels'], 3); }),
   drainOutfall: DRAIN_ROOM('Outfall', 1.5, ['Smashed Crate', 'Mossy Rocks'], (rm, R) => { gasHang(rm, R, 'Drain Pipe', 2, [0, 0, 1, 3]); gasAlong(rm, R, ['Mossy Rocks', 'Smashed Crate'], 2); if (R() < .5) rm.put('Glowing Mushrooms', ...rm.pick(rm.cells), 0); }) });
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0627';
+const APP_VERSION = 'v.0628';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
