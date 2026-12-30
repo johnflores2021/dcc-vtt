@@ -38,6 +38,7 @@ const gameMeta = () => { let m = null; try { m = JSON.parse(localStorage.getItem
     for (const k in m.cls || {}) { const c = m.cls[k]; let n = 0; for (const q in c.tree || {}) n += num(c.tree[q]) * (/\.[ef]$/.test(q) || q === 'fortune.c' ? 2 : 1); c.fav = num(c.fav) + gSpentAt(n); c.tree = {}; } m.v = 5; try { localStorage.setItem('meta', JSON.stringify(m)); } catch (e) {} }
   if (num(m.v) < 5) { for (const k in m.cls || {}) { const c = m.cls[k]; c.fav = num(c.fav) + gSpentAt(gOldPoints(c.tree)); c.tree = {}; } m.v = 5; try { localStorage.setItem('meta', JSON.stringify(m)); } catch (e) {} } // v.0604: the tree was laid out again, so it's all paid back once more
   for (const [v, R] of GAME_RETIRED) if (num(m.v) < v) { for (const k in m.cls || {}) gRetire(m.cls[k], R); m.v = v; try { localStorage.setItem('meta', JSON.stringify(m)); } catch (e) {} } // v.0624: bridges took the place of some links
+  if (num(m.v) < 8) { for (const w in m.wm || {}) m.wm[w].pt = Math.ceil(num(m.wm[w].pt) / 4); m.v = 8; try { localStorage.setItem('meta', JSON.stringify(m)); } catch (e) {} } // v.0634: mastery points are for kills now, not attacks, and worth about four times as much; levels bought stay
   m = { pool: 0, runs: 0, best: 0, cls: {}, wm: {}, ...m }; for (const k in GAME_CLASSES) m.cls[k] = { fav: 0, runs: 0, best: 0, boss: 0, ...(m.cls[k] || {}), tree: { ...((m.cls[k] || {}).tree || {}) } }; return m; };
 const GAME_DEEP = [0, 1, 2, 2, 2, 2, 3, 0, 0], gameDeep = g => num(g.lap) * 3 + GAME_DEEP[num(g.area)], /* how good loot is, and the record: the later saferooms and the third quarter don't count as deeper, so a longer floor gives no better grades (v.0613) */
   gRests = g => 1 + Math.max(0, ...gameCrew().map(t => t.g ? gStatsOf(t).z('bed') : 0)) - ((g.rests || {}).lap === num(g.lap) ? num(g.rests.n) : 0), /* rests left on this floor */ gameFavs = g => gFavs(num(g.hype, num(g.views)));
@@ -61,7 +62,7 @@ if (GAME === 'engine') {
   editFreeze = function () {}; setupEditEnter = function () {}; swapScene = function () {};
   tidy = (orig => function () { // counted as they fall: bodies are cleared away before the fight is over
     const r = orig.apply(this, arguments), g = state.game; if (!g) return r;
-    for (const m of state.tokens) if (m.kind === 'mob' && m.dead && !m.gameCounted) { m.gameCounted = 1; if (m.add) continue; g.kills = num(g.kills) + 1; (g.known = g.known || {})[m.name] = 1; (g.pot = g.pot || []).push({ id: m.id, name: m.name, x: Math.round(m.x), y: Math.round(m.y) }); const q = g.quest; if (q && q.on && !q.done && m.name === q.mob) { q.have++; if (q.have >= q.need) { q.done = true; gSay(`📜 Quest done: ${q.name}. Go back to a saferoom to collect.`); } } }
+    for (const m of state.tokens) if (m.kind === 'mob' && m.dead && !m.gameCounted) { m.gameCounted = 1; if (m.add) continue; gMastKill(m); /* v.0634 */ g.kills = num(g.kills) + 1; (g.known = g.known || {})[m.name] = 1; (g.pot = g.pot || []).push({ id: m.id, name: m.name, x: Math.round(m.x), y: Math.round(m.y) }); const q = g.quest; if (q && q.on && !q.done && m.name === q.mob) { q.have++; if (q.have >= q.need) { q.done = true; gSay(`📜 Quest done: ${q.name}. Go back to a saferoom to collect.`); } } }
     return r;
   })(tidy);
 }
