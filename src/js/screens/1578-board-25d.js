@@ -1186,7 +1186,7 @@ function v25Tokens(dt) {
       const ring = new T.Mesh(new T.RingGeometry((V25_BASES ? 0.42 : 0.4) * sz, (V25_BASES ? 0.5 : 0.44) * sz, 48), new T.MeshBasicMaterial({ color: t.kind === 'crawler' ? '#3b82f6' : t.kind === 'mob' ? '#ef4444' : t.kind === 'pet' ? '#2dd4bf' : '#a3a3a3', transparent: true, opacity: 0.75, depthWrite: false }));
       ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; g.add(ring);
       // v.0490: the still sheet is drawn on a canvas wide enough for its widest view (the top-down view is about square)
-      const body = bod ? v25BodyMake(bod, sz) : null, figs = bod ? {} : fig ? Object.fromEntries((V25.figs[fig].views || ['front', 'side', 'back']).map(v => [v, v25FigTex(t, fig, v)])) : null;
+      const body = bod ? v25BodyMake(bod, sz, t) : null, figs = bod ? {} : fig ? Object.fromEntries((V25.figs[fig].views || ['front', 'side', 'back']).map(v => [v, v25FigTex(t, fig, v)])) : null;
       // v.0497: the figure is a panel standing on the base (was a sprite, which no light can touch); its colour is the light
       // where it stands (v25TokLight), so a torch warms it and a dark corridor darkens it
       if (!V25.gStand) { V25.gStand = new T.PlaneGeometry(1, 1).translate(0, 0.5, 0); V25.gFlat = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); }
@@ -1196,7 +1196,7 @@ function v25Tokens(dt) {
       const feet = v25Blob(0.42 * sz, 0.42 * sz, V25_FOOT + 0.002); g.add(feet); // and a small one on the base under the feet
       g.position.set(num(t.x) + sz / 2, v25LiftTok(num(t.x) + sz / 2, num(t.y) + sz / 2, sz), num(t.y) + sz / 2); V25.scene.add(g);
       // v.0522: figH = the figure's height share (manifest "h"), so damage numbers and spell effects find a low animal's head
-      o = { g, sp, feet, look, figs, body, bodyName: bod, face: o0face(t), figH: fig && !bod ? Math.min(1, Math.max(0.2, num(V25.figs[fig].h, 1))) : 1 }; if (GAME && t.kind === 'mob') { o.big = num((GAME_MOBS[t.name] || {}).big, 1); o.figH *= o.big; } V25.toks.set(t.id, o); V25.dirty = true;
+      o = { g, sp, feet, look, figs, body, bodyName: bod, face: o0face(t), figH: fig && !bod ? Math.min(1, Math.max(0.2, num(V25.figs[fig].h, 1))) : body && body.beast ? BEASTS[body.beast].high : 1 }; if (GAME && t.kind === 'mob') { o.big = num((GAME_MOBS[t.name] || {}).big, 1); o.figH *= o.big; } V25.toks.set(t.id, o); V25.dirty = true;
     }
     const op = t.hidden ? 0.45 : t.kind === 'pet' ? 0.86 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
     // v.0570: a longer move walks its route in 3D too (as v.0468 on the 2D board); it used to glide in a straight line through walls, and now props
@@ -1223,7 +1223,7 @@ function v25Tokens(dt) {
     }
     v25TokLight(o, p); if (t.kind === 'pet') { const c = o.sp.material.color; c.setRGB(c.r * .5, Math.max(.5, c.g * 1.12), Math.max(.46, c.b * 1.05)); } /* v.0622: minions have a cold green glow */ v25TokTurn(o, p, dt);
   }
-  for (const [id, o] of V25.toks) if (!seen.has(id)) { V25.dirty = true; V25.scene.remove(o.g); v25TokDispose(o); V25.toks.delete(id); }
+  for (const [id, o] of V25.toks) if (!seen.has(id)) { V25.dirty = true; V25.toks.delete(id); if (o.body && o.body.beast && beastFalls(id, o)) continue; V25.scene.remove(o.g); v25TokDispose(o); }
 }
 // ----- the loop -----
 let v25Last = 0, v25SyncAt = 0;

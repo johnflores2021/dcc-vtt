@@ -117,20 +117,25 @@ function v25BodyGeo(name) { // the body and what it wears as one shape, shared b
   const N = g.attributes.normal, v = new T.Vector3(), w = new T.Vector3(); for (const [a, b] of seams) { v.fromBufferAttribute(N, a).add(w.fromBufferAttribute(N, b)).normalize(); N.setXYZ(a, v.x, v.y, v.z); N.setXYZ(b, v.x, v.y, v.z); } // no crease where a tube's two edges meet
   g.boundingSphere = new T.Sphere(new T.Vector3(0, 0.5, 0), 0.75); g.userData.shared = true; return (K[name] = g);
 }
-function v25BodyMake(name, sz) {
-  const T = V25.T, S = V25.bodySpec, uKey = { value: new T.Vector3(0.3, 0.8, 0.5) }, bones = {}, list = [];
-  for (const [n, [par, at]] of Object.entries(S.bones)) { const b = bones[n] = new T.Bone(); b.name = n; const o = par ? S.bones[par][1] : [0, 0, 0]; b.position.set(at[0] - o[0], at[1] - o[1], at[2] - o[2]); b.userData.y = b.position.y; if (par) bones[par].add(b); list.push(b); }
-  const mat = new T.MeshBasicMaterial({ map: DOLL[name].tex, transparent: true, side: T.DoubleSide, alphaTest: v25BodyDef(name).alpha || 0 });
+function v25BodyMat(tex, alpha, uKey) { // a figure's skin: its picture, shaded by whichever way its light comes from (v.0631: the game's 3D Mobs wear it too, 1626)
+  const T = V25.T;
+  const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide, alphaTest: alpha });
   mat.customProgramCacheKey = () => 'v25body'; mat.onBeforeCompile = sh => { sh.uniforms.uKey = uKey;
     sh.vertexShader = 'varying vec3 vBN;\n' + sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  vBN = mat3(modelMatrix) * objectNormal;');
     sh.fragmentShader = 'varying vec3 vBN;\nuniform vec3 uKey;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
       vec3 bn = normalize(vBN) * (gl_FrontFacing ? 1.0 : -1.0); float bk = dot(bn, normalize(uKey)) * 0.5 + 0.5;
       diffuseColor.rgb *= (0.56 + 0.5 * bk * bk + 0.08 * bn.y) * (gl_FrontFacing ? 1.0 : 0.6); // the inside of a cloak is darker`); };
-  const m = new T.SkinnedMesh(v25BodyGeo(name), mat); m.add(bones.hips); m.updateMatrixWorld(true); m.bind(new T.Skeleton(list)); m.frustumCulled = false; m.scale.setScalar(V25_FIG_H * sz); m.position.y = V25_FOOT;
+  return mat;
+}
+function v25BodyMake(name, sz) {
+  const T = V25.T, S = V25.bodySpec, uKey = { value: new T.Vector3(0.3, 0.8, 0.5) }, bones = {}, list = [];
+  for (const [n, [par, at]] of Object.entries(S.bones)) { const b = bones[n] = new T.Bone(); b.name = n; const o = par ? S.bones[par][1] : [0, 0, 0]; b.position.set(at[0] - o[0], at[1] - o[1], at[2] - o[2]); b.userData.y = b.position.y; if (par) bones[par].add(b); list.push(b); }
+  const m = new T.SkinnedMesh(v25BodyGeo(name), v25BodyMat(DOLL[name].tex, v25BodyDef(name).alpha || 0, uKey)); m.add(bones.hips); m.updateMatrixWorld(true); m.bind(new T.Skeleton(list)); m.frustumCulled = false; m.scale.setScalar(V25_FIG_H * sz); m.position.y = V25_FOOT;
   const box = V25.bodyBox || (V25.bodyBox = new T.Mesh(new T.CylinderGeometry(0.24, 0.24, 1, 10).translate(0, 0.5, 0), new T.MeshBasicMaterial())); m.raycast = (ray, hits) => { const h = []; box.matrixWorld.copy(m.matrixWorld); T.Mesh.prototype.raycast.call(box, ray, h); h.forEach(x => { x.object = m; hits.push(x); }); }; // clicks test a simple post, not every triangle
   return { m, bones, uKey, walk: 0, step: 0, turn: null, seed: Math.random() * 9, x: null, z: null };
 }
 function v25BodyPose(o, p, dt) { // facing, walking, breathing
+  if (o.body.beast) return beastPose(o, p, dt); // v.0631: a 3D Mob (1626)
   const b = o.body, J = b.bones, now = performance.now() / 1000, want = Math.PI / 2 - (o.face == null ? Math.PI / 2 : o.face);
   if (b.turn == null) b.turn = want; const d = Math.atan2(Math.sin(want - b.turn), Math.cos(want - b.turn)); if (Math.abs(d) > 0.004) { b.turn += d * Math.min(1, dt * 12); V25.dirty = true; } b.m.rotation.y = b.turn;
   const went = b.x == null ? 0 : Math.hypot(p.x - b.x, p.z - b.z); b.x = p.x; b.z = p.z; b.step += Math.min(went, 0.3) * 5.2; const on = went > 0.0005 ? 1 : 0; if (Math.abs(on - b.walk) > 0.01) { b.walk += (on - b.walk) * Math.min(1, dt * 9); V25.dirty = true; } else b.walk = on;

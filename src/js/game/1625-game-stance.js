@@ -15,6 +15,10 @@ const BODY_STANCE = {
   bow: { yaw: -.7, deep: .85, lean: .03, R: [-.75, .55, -1.35, null, .75], L: [-.96, .17, -.58, .12, .48], acts: ['draw'] },
   aim: { yaw: -.3, deep: .9, lean: .06, R: [.31, .18, -1.82, 0, 1], L: [-.87, .94, -.32, null, .34], acts: ['sight'] },
   fists: { yaw: -.35, deep: 1.1, lean: .14, R: [-.3, .28, -2.01, null, .9], L: [-.69, .45, -1.44, null, .6], acts: ['jabs', 'weave'] } };
+/* v.0631 (GM: "you dont hold your blades up in front of you when your walking around … hold them to your side more naturally"): how each is carried out of a fight, standing or walking. The arms are the same six numbers; an empty hand hangs as it did. */
+const BODY_CARRY = {
+  shield: { R: [.02, .1, -.3, 2.3, .06], L: [-.02, .08, -.45, 0, .08] }, sword: { R: [.02, .1, -.3, 2.3, .06], L: [-.02, .1, -.3, 2.4, .06] }, daggers: { R: [.02, .1, -.32, 2.45, .06], L: [.02, .1, -.32, 2.45, .06] }, rapier: { R: [0, .08, -.34, 2.2, .06], L: [.02, .1, -.3, 2.5, .06] },
+  heavy: { R: [.05, -.06, -2, -.85, 0, .42] }, staff: { R: [-.2, .02, -.72, .05, .05] }, wand: { R: [.02, .1, -.3, 2.2, .06] }, bow: { L: [-.04, .06, -.3, .3, .06] }, aim: { R: [-.02, .1, -.4, .7, .08] }, fists: { R: [-.02, .12, -.3, .5, .08], L: [.02, .1, -.3, 2.45, .06] } };
 /* What they do with themselves. Each is a list of moments: [ms, { R, L: an arm as above, S: spine and D: head, added to the pose (bend, turn, tip), dip: knees }]. What a moment leaves out goes back to the pose. */
 const BODY_ACTS = {
   look: [[0, {}], [500, { S: [0, .22, 0], D: [0, .5, 0] }], [1300, { S: [0, .22, 0], D: [0, .5, 0] }], [2000, { S: [0, -.2, 0], D: [0, -.55, 0] }], [2900, { S: [0, -.2, 0], D: [.05, -.55, 0] }], [3500, {}]],
@@ -28,7 +32,7 @@ const BODY_ACTS = {
   spin: [[0, {}], [250, { R: [-.3, .15, -1.15, .2, .1] }], [600, { R: [-.4, .15, -1.05, 3.6, .1] }], [900, { R: [-.3, .15, -1.15, 6.48, .1] }], [1300, {}]],
   flipR: [[0, {}], [200, { R: [-.35, .15, -1.25, .3, .2] }], [420, { R: [-.55, .15, -1.3, 3.8, .2] }], [640, { R: [-.35, .15, -1.25, 6.9, .2] }], [1000, {}]],
   flipL: [[0, {}], [200, { L: [-.45, .15, -1.25, .3, .2] }], [420, { L: [-.65, .15, -1.3, 3.8, .2] }], [640, { L: [-.45, .15, -1.25, 6.9, .2] }], [1000, {}]],
-  shoulder: [[0, {}], [600, { R: [.05, .05, -2.0, -.85, .1, .2] }], [3400, { R: [.05, .05, -2.0, -.85, .1, .2], S: [-.03, .12, 0], D: [0, .3, 0] }], [4100, {}]],
+  shoulder: [[0, {}], [600, { R: [.02, -.04, -1.85, -.7, 0, .42] }], [3400, { R: [.02, -.04, -1.85, -.7, 0, .42], S: [-.03, .12, 0], D: [0, .3, 0] }], [4100, {}]],
   tap: [[0, {}], [260, { R: [-.35, .14, -1.2, .06, .1] }], [420, { R: [-.12, .14, -.84, .06, .1] }], [700, { R: [-.35, .14, -1.2, .06, .1] }], [860, { R: [-.12, .14, -.84, .06, .1] }], [1300, {}]],
   string: [[0, {}], [500, { R: [-.75, .7, -1.2, null, .85], D: [.2, .25, 0] }], [900, { R: [-.55, .55, -1.5, null, .8], D: [.2, .25, 0] }], [1050, { R: [-.75, .7, -1.2, null, .85], D: [.2, .25, 0] }], [1700, {}]],
   check: [[0, {}], [500, { R: [-.1, .3, -1.6, -.5, .7], D: [.25, -.15, 0] }], [1700, { R: [-.1, .3, -1.6, -.5, .7, .4], D: [.25, -.15, 0] }], [2300, {}]],
@@ -54,10 +58,12 @@ function bodyAct(b, J, A, ms, c) { // one of BODY_ACTS at a moment of it; return
   for (const h of ['R', 'L']) if (P[h] || N[h]) { const x = P[h] || N[h], y = N[h] || P[h]; bodyArm(J, h, [0, 1, 2, 3, 4, 5].map(j => x[j] == null && j === 3 ? null : at(x[j] || 0, y[j] || 0)), c * at(P[h] ? 1 : 0, N[h] ? 1 : 0)); }
   for (const [h, r] of [['S', J.spine.rotation], ['D', J.head.rotation]]) if (P[h] || N[h]) { const x = P[h] || [0, 0, 0], y = N[h] || [0, 0, 0]; r.x += at(x[0], y[0]) * c; r.y += at(x[1], y[1]) * c; r.z += at(x[2], y[2]) * c; } return at(P.dip || 0, N.dip || 0) * c;
 }
+const bodyAwake = now => { if (GAME === 'play' && now - num(V25.drawAt) > 30 && !(V25A.on && V25A.level > 3) && !V25A.soft) V25.dirty = true; }; // drawn 30 times a second while somebody's idling, unless the machine is struggling
 function bodyStance(b, to, H, w, dt, look) {
   const J = b.bones, now = performance.now(), hips = J.hips, S = b.stand && b.standOf === look ? b.stand : (b.standOf = look, b.stand = bodyStanceOf(look || '')), P = BODY_STANCE[S]; hips.rotation.set(0, 0, 0); hips.position.x = hips.position.z = 0; J.legL.rotation.z = J.legR.rotation.z = 0;
   if (b.ready == null) b.ready = to; if (Math.abs(to - b.ready) > .004) { b.ready += (to - b.ready) * Math.min(1, dt * 7); V25.dirty = true; } else b.ready = to; const up = 1 - (b.low || 0), c = b.ready * up, still = 1 - w, calm = (1 - b.ready) * up * still, t = now / 1000 + b.seed;
-  if (GAME === 'play' && now - num(V25.drawAt) > 30 && !(V25A.on && V25A.level > 3) && !V25A.soft) V25.dirty = true; // drawn 30 times a second while somebody's idling, unless the machine is struggling
+  bodyAwake(now);
+  const down = 1 - b.ready, CP = BODY_CARRY[S]; if (down > .004 && H.R !== 'cane') for (const k of ['R', 'L']) if (CP[k] && H[k]) { const p = CP[k].slice(), lo = b.low || 0; p[0] += (k === 'R' ? -1 : 1) * Math.sin(b.step) * w * (S === 'heavy' || S === 'staff' ? .1 : .3) - .25 * lo; if (p[3] > 1.4) p[3] += (1.45 - p[3]) * lo; /* crouched, the point comes up off the floor */ bodyArm(J, k, p, down); }
   if (calm > .004) { // out of a fight: the weight goes from one leg to the other, the free knee loosens, the chest rises and falls
     const k = Math.tanh(2.6 * Math.sin(t * .42)), sh = .016 * k * calm, tip = -.035 * k * calm; hips.position.x = sh; hips.rotation.z = tip; J.legL.rotation.z = J.legR.rotation.z = -sh / .41 - tip; const f = k > 0 ? 'R' : 'L', q = Math.abs(k) * calm; J['leg' + f].rotation.x -= .13 * q; J['shin' + f].rotation.x += .24 * q;
     const br = Math.sin(t * 1.7); J.spine.rotation.z -= tip * 1.4; J.spine.rotation.x += .016 * br * calm; J.spine.rotation.y += .05 * Math.sin(t * .31) * calm; J.head.rotation.z = -.02 * k * calm; J.head.rotation.x -= .01 * br * calm; for (const [s, sg] of [['R', 1], ['L', -1]]) { J['arm' + s].rotation.x += .03 * Math.sin(t * .9 + sg) * calm; J['arm' + s].rotation.z -= sg * .018 * br * calm; }

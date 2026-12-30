@@ -101,7 +101,7 @@ diceClack = (orig => function (v) {
   if (!sndPlay('dice', { name: n, offset: off, dur: .11, vol: Math.min(1, .25 + num(v) / 30) })) return orig.apply(this, arguments);
 })(diceClack);
 // ===== A Mob or crawler dying: the token bursts into shards =====
-juiceDie = (orig => function (t) { const r = orig.apply(this, arguments); if (sndHere()) sndPlay('shatter'); return r; })(juiceDie);
+juiceDie = (orig => function (t) { const r = orig.apply(this, arguments); if (sndHere()) { if (GAME) { sndPlay('splat'); sndPlay('crunch', { at: .05 }); } /* v.0631: wet, not glass */ else sndPlay('shatter'); } return r; })(juiceDie);
 // ===== FIGHT!, rewards and other System notifications =====
 let sndCeleb = null;
 renderCelebrate = (orig => function () {

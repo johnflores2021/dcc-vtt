@@ -42,7 +42,8 @@ Shared by the table app and the game. This is what holds now; how it got here, a
 
 ## 5. Figures
 
-- **Mobs** use painted sheets in `assets/figures/NAME/`, listed in `assets/figures/manifest.json`. The folder is the Mob's type in lower case with dashes (`v25FigSlug`); `"h"` is its height as a share of a crawler's. Swarms keep their cloud. 3D enemies are next, so don't cut new sheets for the game.
+- **Mobs** use painted sheets in `assets/figures/NAME/`, listed in `assets/figures/manifest.json`. The folder is the Mob's type in lower case with dashes (`v25FigSlug`); `"h"` is its height as a share of a crawler's. Swarms keep their cloud.
+- **Mobs in 3D (v.0631, GM: "start adding real 3d models of the mobs"; he likes how these look), the game only:** Pack Rat and Gobblin' Gators so far (and what wears their figure: Old Snapper, Bone Rats). `tools/build_beasts3d.py` makes each from its painted side and top views (shape measured off them, both paintings laid on, outlines painted out) → `assets/beasts/`; `1626-game-beasts.js` moves them (`BEASTS`). Everybody not listed keeps the painted sheet, so add them one at a time. Aim for 4,000-6,000 triangles and one 1024 picture; look at every side and at bite, flinch and death before shipping.
 - If a sheet is needed: 8 views in a row (S, SE, E, NE, N, NW, W, SW) on flat magenta, no labels, no pink or purple, optional TOP-DOWN below. Cut with `tools/cut_figure.py SHEET NAME --8`, or in the browser with `tools/cut_figure_browser.js` (`band` when the views differ in height, `haze` for painted smoke).
 - Ask the GM what the book's art shows before designing a Mob. The book's text may guide a prompt in our own words; never copy it into this repo.
 - No Health tint on 3D figures (GM); the red flash on a hit stays.

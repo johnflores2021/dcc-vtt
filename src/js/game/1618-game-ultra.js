@@ -3,9 +3,9 @@
      • crawlers, Mobs and saferoom people throw shadows that move with them, and your torch glides with you instead of jumping a square at a time
      • six lights throw shadows instead of four, twice as sharp; in the lamp-lit quarters twelve lamps are live instead of eight
      • soft shading where things meet: corners, under props, round feet (worked out from the picture's depth)
-     • more contrast: less light from nowhere, more from the lamps you can see (or the others fill every shadow in), and damp ground that catches it
+     • more contrast: less light from nowhere, more from the lamps you can see (or the others fill every shadow in)
    Auto, SD and HD never run any of it. A light's shadows are only drawn again when something near it moved, which keeps this affordable. */
-const GAME_ULTRA = { casters: 6, live: 12, map: 1024, ao: .9, fill: .45, key: 1.7, torch: 1.5, rest: .7, sheen: { safe: .75, vibrant: .82, other: .48 } }; // fill: light from nowhere; key, torch, rest: lamps with shadows, your torch, lamps without; sheen: how rough the ground is (HD .95): damp streets and polished boards shine, a saferoom's flagstones a little, jungle dirt hardly
+const GAME_ULTRA = { casters: 6, live: 12, map: 1024, ao: .9, fill: .45, key: 1.7, torch: 1.5, rest: .7, sheen: { safe: .9, vibrant: .95, other: .9 } }; // fill: light from nowhere; key, torch, rest: lamps with shadows, your torch, lamps without; sheen: how rough the ground is (HD .95): v.0631 (GM: "the ground textures get kinda glossy looking it looks odd"; it was .48 on the streets): only a trace of shine
 const gameUltra = () => GAME === 'play' && !!GP.ultra && !V25L.on;
 function gameUltraSet(on) { // from Options, and once at the start
   if (GAME !== 'play' || !!GP.ultra === !!on) return; GP.ultra = !!on; GAS_LIVE = on ? GAME_ULTRA.live : 8; V25.extra = on ? gameShade : null; V25.lightKey = null; V25.dirty = V25.shadowsDirty = true;
@@ -26,7 +26,7 @@ const gamePoseKey = (o, m) => { const p = o.g ? o.g.position : m.position, b = o
 function gameUltraFrame() { // every 3D frame, once the figures are where they belong
   const S = GAME_ULTRA.sheen, rough = state.game && state.game.kind === 'safe' ? S.safe : S[v25Dir()] || S.other; if (V25.floor && V25.floor.material.roughness !== rough) { V25.floor.material.roughness = rough; V25.dirty = true; }
   const moved = [], n = V25.toks.size; let any = V25.shadowsDirty || GP.castN !== n; GP.castN = n; const all = any;
-  for (const o of V25.toks.values()) { gameCast(o.sp, true); const c = o.sp.material.color, top = Math.max(c.r, c.g, c.b); if (top > .95) c.multiplyScalar(.95 / top); /* the stronger lamps are for the ground: figures bleached */ const k = gamePoseKey(o, o.sp); if (o.castK !== k) { o.castK = k; moved.push(o.g.position); } }
+  for (const o of V25.toks.values()) { gameCast(o.sp, true); const c = o.sp.material.color, top = Math.max(c.r, c.g, c.b); if (top > .95) c.multiplyScalar(.95 / top); /* the stronger lamps are for the ground: figures bleached */ const k = gamePoseKey(o, o.sp); if (o.castK !== k) { const p = o.g.position, spot = p.x + ',' + p.y + ',' + p.z, b = o.body, act = !b || b.swing || b.bite || b.walk > .05 || o.castP !== spot, t = performance.now(); if (act || t - num(o.castT) > 110) { o.castK = k; o.castP = spot; o.castT = t; moved.push(p); } } } /* v.0631: somebody idling gets a new shadow nine times a second, not every frame */
   for (const q of GP.things.values()) if (q.body) gameCast(q.body.m, true);
   for (const e of V25.lights) {
     let go = all; if (e.src.carried) { if (e.on === undefined) { const t = gameCrew().find(t => Math.hypot(num(t.x) + num(t.size, 1) / 2 - num(e.src.x), num(t.y) + num(t.size, 1) / 2 - num(e.src.y)) < .6); e.on = t ? t.id : ''; } const o = V25.toks.get(e.on); if (o) { const p = o.g.position, l = e.l.position; if (Math.abs(l.x - p.x) + Math.abs(l.z - p.z) > .002) { l.set(p.x, p.y + .9, p.z); V25.dirty = go = true; } } }
