@@ -43,13 +43,13 @@ const AI_REST = 38000, AI_SAY = {
   potion: ['Tastes like cherries and regret.', 'Side effects include not dying.'],
   open: ['Something for everyone. Mostly for you.', 'No refunds.'],
   lair: ['The doors lock. It’s a feature.', 'Good luck. We mean that legally, not emotionally.'],
-  a7: ['Welcome, Crawler. Your lawyer said yes. You didn’t have a lawyer.', 'Welcome back. Your old body has been recycled.', 'Another run. The rats remember you.'],
-  a0: ['Gaslamp District. Lovely shops. All closed. All haunted by bad decisions.', 'Mind the open manholes. Nobody else did.'],
+  a7: ['Welcome, Diver. Your lawyer said yes. You didn’t have a lawyer.', 'Welcome back. Your old body has been recycled.', 'Another run. The rats remember you.'],
+  a0: ['Lantern Row. Lovely shops. All closed. All haunted by bad decisions.', 'Mind the open manholes. Nobody else did.'],
   'w2-fog': ['Mist on the water. Anything could be in it. Something is.', 'Lovely mist. The snappers love it too.'], 'w2-rain': ['Rain on a swamp. Now it’s wet in both directions.'], 'w2-storm': ['A storm over deep water, and you’re wearing metal. Bold.'], 'w4-spores': ['Those glowing specks are spores. Breathe normally. Or don’t.', 'The jungle is flirting with you. It does that with pollen.'], 'w4-rain': ['Jungle shower. The plants needed it. They’ve been so thirsty.'], 'w4-fog': ['It’s steamy in here. No, I won’t say more than that.'],
-  'w0-rain': ['It’s raining. We’re underground. Don’t think about it.', 'Rain in Gaslamp tonight. The gutters could use it. So could you.'], 'w0-storm': ['Storm warning. There’s no sky down here, which makes it more impressive.', 'Lightning tonight. Please hold your sword a little higher.'], 'w0-fog': ['Fog in the streets. Visibility is poor. So are your chances.', 'Fog tonight. It isn’t ours. We’re looking into it.'],
-  a2: ['Still Waters. Don’t drink it. Don’t touch it. Don’t ask.', 'Still Waters. Something in here has a shell and a grudge.'],
-  a4: ['Vibrant Walls. The walls are alive. They’ve seen your last run.', 'Vibrant Walls. The plants aren’t looking at you. Probably.'],
-  a6: ['Cypress Halls. Tonight only: live music. Yours is the dead part.', 'Cypress Halls. He takes requests. None of them are mercy.'],
+  'w0-rain': ['It’s raining. We’re underground. Don’t think about it.', 'Rain on Lantern Row tonight. The gutters could use it. So could you.'], 'w0-storm': ['Storm warning. There’s no sky down here, which makes it more impressive.', 'Lightning tonight. Please hold your sword a little higher.'], 'w0-fog': ['Fog in the streets. Visibility is poor. So are your chances.', 'Fog tonight. It isn’t ours. We’re looking into it.'],
+  a2: ['The Sunken Quarter. Don’t drink it. Don’t touch it. Don’t ask.', 'The Sunken Quarter. Something in here has a shell and a grudge.'],
+  a4: ['The Overgrowth. The walls are alive. They’ve seen your last run.', 'The Overgrowth. The plants aren’t looking at you. Probably.'],
+  a6: ['The Encore. Tonight only: live music. Yours is the dead part.', 'The Encore. He takes requests. None of them are mercy.'],
   safe: ['A saferoom. Sit. Drink. Reconsider everything.', 'Saferoom. The next one is farther away than you’d like.'],
   dead: ['Thank you for watching. Condolences to nobody in particular.', 'Your run has been archived under Comedy.', 'It wasn’t the worst run today. It was close.', 'We’ve kept your weapon. You weren’t using it well.', 'Ratings were good. Your decisions weren’t.'],
   quit: ['Walking away is a strategy. A sad one.', 'We’ll tell everyone you died heroically.', 'The Mobs held a small party.'] };
@@ -79,7 +79,7 @@ if (GAME === 'play') {
   const Q = [], seen = new Set(), born = Date.now(); let busy = 0;
   const next = () => {
     if (busy || !Q.length) return; const g = state.game; if (!gameLive() || !g || g.status !== 'play' || GP.view !== 'play' || gameCovered()) return; const o = Q.shift(), A = o.k === 'ach' && GAME_ACH[o.a]; if (o.k === 'ach' && !A) return next();
-    busy = 1; const el = document.createElement('div'); el.className = A ? 'ach' : 'say'; el.innerHTML = A ? `<i aria-hidden="true">${A[0]}</i><div><small>New achievement!</small><b>${esc(A[1])}</b><p>${esc(A[2])}</p><em>${gAchGet(A[3])}</em></div>` : `<i aria-hidden="true">🤖</i><div><p>${esc(o.x)}</p></div>`; $('#gameAI').replaceChildren(el);
+    busy = 1; const el = document.createElement('div'); el.className = A ? 'ach' : 'say'; el.innerHTML = A ? `<i aria-hidden="true">${A[0]}</i><div><small>Achievement!</small><b>${esc(A[1])}</b><p>${esc(A[2])}</p><em>${gAchGet(A[3])}</em></div>` : `<i aria-hidden="true">📢</i><div><p>${esc(o.x)}</p></div>`; $('#gameAI').replaceChildren(el);
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on'))); gamePlay(A ? [['clang', .5, 1.25], ['coins', .7, 0, .12]] : [['page', .5]]); /* v.0655: real things, no beeps (1637) */
     setTimeout(() => { el.classList.remove('on'); setTimeout(() => { el.remove(); busy = 0; next(); }, 320); }, A ? 6200 : 2600 + 55 * o.x.length);
   };

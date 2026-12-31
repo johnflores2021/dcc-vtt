@@ -178,7 +178,7 @@ const GAME_NODES = (() => {
     ['Rattled', 0, 3, '+5% damage to frightened Mobs', { rattle: 5 }, 'terror'],
     stat('con', 2),
     stat('cha', 1),
-    ['AI’s Pet', 0, 2, '+1 AI Favor', { favor: 1 }, 'robot-golem'],
+    ['Crowd Pleaser', 0, 2, '+1 Crowd Favor', { favor: 1 }, 'robot-golem'],
     stat('cha', 2),
     ['Call a Play', 2, 1, '+10% Accuracy and damage for the whole party, for 2 turns', {}, 'megaphone', { ab: 'play' }],
     stat('con', 2),
@@ -300,7 +300,7 @@ const gNodeText = (cls, k, l = 1, tree = {}) => { const N = GAME_NODES[k], s = N
 const GAME_TERMS = [ // [what it matches, what it means]
   ['off balance', 'Loses its next attack. A Boss hits half as hard instead.'], ['poison(?:ed)?', '5 damage a turn, for 3 turns.'], ['slow(?:ed)?', 'Moves half as far on its next turn.'], ['pinned', 'Can’t move or dodge, and shoots badly.'], ['frighten(?:ed)?', 'Hits 25% less hard.'], ['push back', 'As far as there is room.'],
   ['hiding|hide', 'Mobs can’t target you, and your next attack counts as from hiding.'], ['Sneak', 'Press C outside fights. Mobs may not notice you.'], ['Guard', '+10% Block with a shield, or Dodge without, until your next turn.'], ['Block', 'Chance that your shield stops part of a hit.'], ['Parry', 'Turns a melee hit aside.'], ['Dodge', 'Chance that a hit misses you.'],
-  ['(?:Magic|Holy|Summoning) Spell', 'You choose which one in the Spells tab.'], ['on fire|[Bb]urns', '4 damage a turn, for 3 turns.'], ['bleed(?:ing)?', '6 damage a turn, for 3 turns.'], ['AI Favor', 'Turns your next miss into a hit.'], ['crits?', 'A Critical Hit does double damage.'], ['minions?', 'Fights beside you until the fight ends. You can have 2.'], ['Accuracy', 'Your chance to hit. Every 1% past 100% is 0.5% crit.'], ['grade', 'Common, Bronze, Silver, Gold, Legendary.'], ['rest', 'Fills your Health in a saferoom. Once a floor.'], ['Restock', 'New items. The price doubles each time you use it in that shop.'],
+  ['(?:Magic|Holy|Summoning) Spell', 'You choose which one in the Spells tab.'], ['on fire|[Bb]urns', '4 damage a turn, for 3 turns.'], ['bleed(?:ing)?', '6 damage a turn, for 3 turns.'], ['Crowd Favor', 'Turns your next miss into a hit.'], ['crits?', 'A Critical Hit does double damage.'], ['minions?', 'Fights beside you until the fight ends. You can have 2.'], ['Accuracy', 'Your chance to hit. Every 1% past 100% is 0.5% crit.'], ['grade', 'Common, Bronze, Silver, Gold, Legendary.'], ['rest', 'Fills your Health in a saferoom. Once a floor.'], ['Restock', 'New items. The price doubles each time you use it in that shop.'],
   ['Favorites', 'What you buy talents with.'], ['viewers', 'More viewers, more Favorites.'], ['ready', 'How soon you can use it again.'], ['shields?', 'Soaks up damage before your Health does.'], ['free kick', 'An unarmed attack that costs nothing.'], ['skill damage', 'Attacks other than your plain weapon attack.'] ];
 const gTermSay = (cls, w) => { // what a marked word means ('' = nothing to say)
   const st = Object.keys(GAME_STATS).find(k => GAME_STATS[k][0] === w); if (st) return 'Each point: ' + GAME_STATS[st][1](1) + '.'; const a = Object.values(GAME_AB).find(q => q.name === w); if (a) return [a.use === 'atk' ? 'Attack.' : 'Spare Action.', a.spell ? a.mana ? `${a.mana} Mana.` : 'No Mana.' : '', a.cd && a.cd[0] ? `Every ${a.cd[0]} turns.` : '', a.say].filter(Boolean).join(' ');

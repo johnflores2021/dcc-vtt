@@ -103,6 +103,14 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
 - **Loot grades (v.0597, GM: "a very low chance of getting silvers early on and extremely rarely a gold"):** `GAME_TIER_ODDS` (1601) is the one table, by how deep you are, for boxes and the shop alike: the first area 3% Silver, 0.3% Gold, no Legendary; the second 12% and 2.6%. A Boss Box is still at least Silver.
 - **Chests stay and open (v.0609, GM: "instead of chests dispearing can they just open"):** the object gets `open`, the lid swings back (`v25ChestModel(open)`).
 
+## 6b. The world: Lowlight, and nothing from the books (v.0665)
+
+**GM: "its time to just depart from the book content"; "not to concerned with under the hood rules but like art and mob descriptions names of zones etc."** Everything a player reads or sees in the game has to be our own: names, places, Mobs, art, lines. The table app isn't part of this.
+- **Lowlight** is a city that sank underground one night and never stopped running: the lamps light themselves, the shops still open, something sells tickets. You're a **Diver**; **the Announcer** calls the show (in the code still "System AI"); **Crowd Favor** was AI Favor.
+- **Areas** (old name, still used in the code, the docs and the themes): Lantern Row (Gaslamp District), The Sunken Quarter (Still Waters), The Overgrowth (Vibrant Walls), The Encore (Cypress Halls), the Divers' Guild (Tutorial Guild).
+- **Mobs still from the book, to be replaced one area at a time as the GM's art comes in**, new idea and new look, not a new name on the old one (GM agreed): Lantern Row: Wickman, Cobbleback, mini boss The Lamplighter. Sewers: Pack Rat (new look), Drain Lurker. Sunken Quarter: Drowned Commuter, Mire Toad, The Ferryman (has the key). Overgrowth: Bloomhound, Spore Monk, Mother Thorn. The Encore: Usher, the Boss Madame Encore. Each starts from the numbers of the Mob it replaces. With the Boss go his door art, his music row and Otis's line about him (1644).
+- Still to go through: names of skills, Spells and talents.
+
 ## 7. Floor 1: quarters, saferooms, doors
 
 - **The Sewers (v.0626, GM: "a more dedicated tutorial style area"; "dirty and dingy", "a ressed section in the middle were the water flows through"; `genSewer` in 1564, `1624-sewer.js`):** the first area of a run. Always five rooms in a row (1 Pack Rat; 2 Pack Rats; 1 Gator; Gator and Rat, for every crawler: `steps`), one channel through all of them,

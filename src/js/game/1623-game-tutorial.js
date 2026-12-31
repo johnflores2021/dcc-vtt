@@ -13,7 +13,7 @@ const SEWER_TIPS = [ // by room, the first to the last
 const GAME_ASK = { // what Tobin can tell you
   move: ['Moving', ['Out of a fight, just click where you want to go. E uses whatever is next to you.', 'In a fight, right-click the floor. Green line: one move. Red line: two moves, and no attack.', 'Deep water costs double. Tables and crates can be climbed: from up there you hit 10% more often.']],
   fight: ['Fighting', ['Your turn is an attack and a move, or two moves.', 'An ability takes the place of the move. A potion is free.', 'The number over a Mob is your chance to hit it.']],
-  guard: ['Staying alive', ['You dodge and block by yourself.', 'Guard (Space) makes you harder to hurt for a turn.', 'Nothing heals between fights. You can rest once a floor, in a saferoom.', 'AI Favor turns your next miss into a hit.']],
+  guard: ['Staying alive', ['You dodge and block by yourself.', 'Guard (Space) makes you harder to hurt for a turn.', 'Nothing heals between fights. You can rest once a floor, in a saferoom.', 'Crowd Favor turns your next miss into a hit.']],
   sneak: ['Sneaking', ['A Mob that hasn’t seen you isn’t in the fight yet.', 'A Rogue always sneaks. Anybody else has to learn it.', 'The bigger the group, the harder it is to slip past.']],
   gear: ['Gear and boxes', ['Loot boxes only open in a saferoom. Look in your bag (B).', 'Light armor feeds magic. Medium helps you crit and dodge. Heavy stops damage but costs Dodge.', 'Better grades: Bronze, Silver, Gold, Legendary.']],
   skills: ['Skills', ['A Skill goes up by using it.', 'They start over every run.', 'Weapons and Spells are different. Use one on a Mob that dies and it’s a point toward leveling it, and you keep that for good.']],
