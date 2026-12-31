@@ -13,11 +13,13 @@ const SND = {
   plank: ['plank-1', 'plank-2', 'plank-3'], latch: ['latch-1'], woodHeavy: ['wood-heavy-1', 'wood-heavy-2', 'wood-heavy-3'],
   shatter: ['shatter-1', 'shatter-2', 'shatter-3'], dice: ['dice-1', 'dice-2', 'dice-3', 'dice-4'], click: ['click-1', 'click-2', 'click-3'],
   notify: ['notify-1'], fanCrit: ['fan-crit'], fanGreat: ['fan-great'], fanMajor: ['fan-major'], fanFail: ['fan-fail'],
-  sting: ['sting-fight'], fanReward: ['fan-reward']
+  sting: ['sting-fight'], fanReward: ['fan-reward'],
+  // v.0654: the rest of Kenney's RPG Audio, only fetched by the game (1637)
+  ...(GAME === 'play' ? { step: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => 'step-' + n), coins: ['coins-1', 'coins-2'], draw: ['draw-1', 'draw-2', 'draw-3'], creak: ['creak-1', 'creak-2', 'creak-3'], leather: ['leather-1', 'leather-2', 'leather-3'], page: ['page-1', 'page-2', 'page-3'], clang: ['clang-1', 'clang-2', 'clang-3'] } : {})
 };
 // loudness per sound after every clip is levelled to the same peak
 const SND_GAIN = { slash: .7, blunt: .75, crunch: .6, thunk: .6, splat: .55, swish: .45, knock: .7, doorOpen: .6, doorClose: .7, plank: .6, latch: .6,
-  woodHeavy: .8, shatter: .5, dice: .8, click: .22, notify: .35, fanCrit: .55, fanGreat: .5, fanMajor: .5, fanFail: .5, sting: .55, fanReward: .5 };
+  woodHeavy: .8, shatter: .5, dice: .8, click: .22, notify: .35, fanCrit: .55, fanGreat: .5, fanMajor: .5, fanFail: .5, sting: .55, fanReward: .5, step: .3, coins: .6, draw: .5, creak: .4, leather: .5, page: .5, clang: .4 };
 const sndBuf = {}, sndLevel = {}, sndHits = {}; let sndLoading = null, sndSeed = 987654321;
 const sndRand = () => (sndSeed = (sndSeed * 16807) % 2147483647) / 2147483647; // its own dice: a scenario's fixed rolls stay untouched
 // scenarios keep the built sounds: some built sounds draw random numbers, and a scenario's scripted rolls were tuned with them

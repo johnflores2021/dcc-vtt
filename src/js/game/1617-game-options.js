@@ -36,7 +36,7 @@ function gameOptDraw() {
 if (GAME === 'play') {
   { const d = document.createElement('div'); d.id = 'gameOpt'; d.hidden = true; $('#gameUI').appendChild(d); d.addEventListener('click', e => { if (e.target === d) gameOptions(false); }); }
   window.addEventListener('keydown', e => { // while it's open, keys are for the menu, not the game
-    if (!GP.opt || e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.key)) return; e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); gameOptions(false); return; } if (e.target.id === 'goVol' && e.key !== 'Tab') return; // v.0653: the slider has its own arrows
+    if (!GP.opt || e.ctrlKey || e.metaKey || e.altKey || /^F\d+$/.test(e.key)) return; e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); gameOptions(false); return; } if (e.target.type === 'range' && e.key !== 'Tab') return; // v.0653: the slider has its own arrows
     const L = [...document.querySelectorAll('#gameOpt button, #gameOpt input')], R = L.filter(b => b.getAttribute('role') === 'radio'), at = document.activeElement, d = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
     if (d) { e.preventDefault(); const b = R[(Math.max(0, R.indexOf(at)) + d + R.length) % R.length]; b.focus(); b.click(); } else if (e.key === 'Tab') { e.preventDefault(); L[(L.indexOf(at) + (e.shiftKey ? -1 : 1) + L.length) % L.length].focus(); }
   }, true);

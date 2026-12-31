@@ -52,3 +52,33 @@ fan-major.ogg <- music-jingles\Audio\Pizzicato jingles\jingles_PIZZI16.ogg
 fan-fail.ogg <- music-jingles\Audio\Steel jingles\jingles_STEEL00.ogg
 sting-fight.ogg <- music-jingles\Audio\Hit jingles\jingles_HIT04.ogg
 fan-reward.ogg <- music-jingles\Audio\8-Bit jingles\jingles_NES00.ogg
+
+step-1.ogg <- rpg-audio\Audio\footstep00.ogg
+step-2.ogg <- rpg-audio\Audio\footstep01.ogg
+step-3.ogg <- rpg-audio\Audio\footstep02.ogg
+step-4.ogg <- rpg-audio\Audio\footstep03.ogg
+step-5.ogg <- rpg-audio\Audio\footstep04.ogg
+step-6.ogg <- rpg-audio\Audio\footstep05.ogg
+step-7.ogg <- rpg-audio\Audio\footstep06.ogg
+step-8.ogg <- rpg-audio\Audio\footstep07.ogg
+step-9.ogg <- rpg-audio\Audio\footstep08.ogg
+step-10.ogg <- rpg-audio\Audio\footstep09.ogg
+coins-1.ogg <- rpg-audio\Audio\handleCoins.ogg
+coins-2.ogg <- rpg-audio\Audio\handleCoins2.ogg
+draw-1.ogg <- rpg-audio\Audio\drawKnife1.ogg
+draw-2.ogg <- rpg-audio\Audio\drawKnife2.ogg
+draw-3.ogg <- rpg-audio\Audio\drawKnife3.ogg
+creak-1.ogg <- rpg-audio\Audio\creak1.ogg
+creak-2.ogg <- rpg-audio\Audio\creak2.ogg
+creak-3.ogg <- rpg-audio\Audio\creak3.ogg
+leather-1.ogg <- rpg-audio\Audio\handleSmallLeather.ogg
+leather-2.ogg <- rpg-audio\Audio\handleSmallLeather2.ogg
+leather-3.ogg <- rpg-audio\Audio\beltHandle1.ogg
+page-1.ogg <- rpg-audio\Audio\bookFlip1.ogg
+page-2.ogg <- rpg-audio\Audio\bookFlip2.ogg
+page-3.ogg <- rpg-audio\Audio\bookFlip3.ogg
+clang-1.ogg <- rpg-audio\Audio\metalPot1.ogg
+clang-2.ogg <- rpg-audio\Audio\metalPot2.ogg
+clang-3.ogg <- rpg-audio\Audio\metalPot3.ogg
+
+ambient-dungeon.ogg is "Loopable Dungeon Ambience" by JaggedStone (opengameart.org/content/loopable-dungeon-ambience), CC0. Source file: dungeon_ambient_1.ogg
