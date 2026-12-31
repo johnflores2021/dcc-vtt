@@ -281,8 +281,11 @@ const gOpen = (tree, k, cls) => { const L = GAME_NODES[k].need; if (GAME_NODES[k
 /* v.0604: what the tree of v.0602 and v.0603 cost, so it can be paid back */
 const gOldPoints = tree => Object.keys(tree || {}).reduce((a, k) => a + num0(tree[k]) * (/^[a-z]+\.[np]$/.test(k) && !/^x\./.test(k) ? 3 : /^x\.|\.(c|j)$|^(cure|mage|shade)\.a$/.test(k) || k === 'cure.e' || k === 'shade.f' ? /^cure\.[cj]$/.test(k) ? 1 : 2 : 1), 0), num0 = v => Math.max(0, Number(v) || 0);
 const gPoints = tree => Object.keys(GAME_NODES).reduce((a, k) => a + gLv(tree, k) * GAME_NODES[k].cost, 0);
-/* v.0602 (GM: "id like to make leveling too slow then massage it upwards instead of to fast and trying to tone it back"): when in doubt, dearer. */
-const gPointPrice = n => n < 7 ? 50 * n + 50 : n < 15 ? 350 + 100 * (n - 6) : 1150 + 200 * (n - 14); // what the next point costs when n are owned: 50, 100 … 350, then +100 a time, then +200 (GM: "let the costs jump pretty decently")
+/* v.0640 (GM: "tone it way back for testing talents and then tune it up once the game is closer to completion"; "when we are done all progress will get wiped"): while GAME_CHEAP is on, every talent point costs the same 25, mastery a quarter, and the talent screen has a Max everything button (1633).
+   The old price rose forever and was made for a small tree: one branch would have taken over 200 cleared floors. The one after testing climbs gently and stops at 300; its numbers wait until the GM knows how long the game is. Turning it off comes with a wipe of what everybody has saved, since a reset pays back today's price. */
+/* v.0640 (GM: "players should only be able to cap 2 trees in total points"): the most points a class can have in its tree. The two biggest trees are 127 together, the three smallest 135, so any two can be finished and never three; a scenario checks it when trees change. Bridges and the Health in the middle count too */
+const GAME_TREE_CAP = 130, gCapped = (tree, k) => gPoints(tree) + GAME_NODES[k].cost > GAME_TREE_CAP;
+const GAME_CHEAP = true, gPointPrice = n => GAME_CHEAP ? 25 : Math.min(300, 50 + 5 * n); // what the next point costs when n are owned
 const gSpentAt = n => { let a = 0; for (let i = n; i > 0; i--) a += gPointPrice(i - 1); return a; }, gSpent = tree => gSpentAt(gPoints(tree));
 const gNodePrice = (tree, k) => { const n = gPoints(tree); return gSpentAt(n + GAME_NODES[k].cost) - gSpentAt(n); };
 /* v.0592 (GM: "when putting points into sword arm it should say 3% then 6% 9%"): what a talent gives in all with l points in it: its first number times l, or a line of its own here. A talent must read right at every one of its points.
