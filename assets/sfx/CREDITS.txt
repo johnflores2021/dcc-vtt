@@ -116,3 +116,19 @@ smite-1.ogg <- Healing Spell Impact 12.wav
 
 drain-1.ogg is "Ghost breath" by qubodup (opengameart.org), CC0, shortened. Source file: ghostbreath.flac
 grave-1.ogg is "Sand spell" by qubodup (opengameart.org/content/sand-spell), CC0. Source file: sand-spell.flac
+
+rumble-1.ogg is "Rumble/explosion" by Michel Baradari (opengameart.org/content/rumbleexplosion), CC-BY 3.0 (creativecommons.org/licenses/by/3.0), converted, volume changed. He must be credited in the game (src/js/game/1642-game-credits.js). Source file: rumble.flac
+
+mud-1.ogg <- mud_03.ogg from "25 CC0 mud sfx" (opengameart.org), CC0
+clod-1.ogg <- mud_05.ogg, clod-2.ogg <- mud_08.ogg, clod-3.ogg <- mud_18.ogg, clod-4.ogg <- mud_19.ogg, thump-1.ogg <- mud_11.ogg (the same pack)
+
+"Druid Spell Impacts" by lentikula (lentikula.itch.io/druid-spell-impacts), CC0, shortened:
+wind-1.ogg <- Wind Spell Impact 5.wav
+wind-2.ogg <- Wind Spell Impact 3.wav
+hush-1.ogg <- Wind Spell Impact 1.wav
+gust-1.ogg <- Wind Spell Impact 2.wav
+earth-1.ogg <- Earth Spell Impact 1.wav
+earth-2.ogg <- Earth Spell Impact 3.wav
+earth-3.ogg <- Earth Spell Impact 4.wav
+plant-1.ogg <- Plant Spell Impact 1.wav
+plant-2.ogg <- Plant Spell Impact 3.wav
