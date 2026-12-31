@@ -236,6 +236,7 @@ function v25RockCells() {
 }
 function v25TorchFaces() { // v.0548: the wall faces that have a torch on them (kept for v25WallKind); returns a key
   const F = V25.torchFaces = new Set(); for (const l of state.lights || []) { if (l.obj) continue; const x = num(l.x), y = num(l.y), fx = Math.floor(x), fy = Math.floor(y), D = [[x - fx, fx - 1, fy, 0], [fx + 1 - x, fx + 1, fy, 1], [y - fy, fx, fy - 1, 2], [fy + 1 - y, fx, fy + 1, 3]]; D.forEach(([d, rx, ry, k]) => { if (d < 0.45) F.add(rx + ',' + ry + ',' + k); }); }
+  if (GAME) for (const t of (state.game && state.game.things) || []) { const w = t.k === 'exit' && { n: [0, -1, 2], s: [0, 1, 3], w: [-1, 0, 0], e: [1, 0, 1] }[t.wall]; if (w) for (const k of [-1, 0, 1]) F.add((t.x + w[0] + (w[0] ? 0 : k)) + ',' + (t.y + w[1] + (w[1] ? 0 : k)) + ',' + w[2]); } // v.0639 (GM: "remove the rings that are clipping through the safe room doors"): plain wall behind a way out, and beside it
   return [...F].sort().join(';');
 }
 function v25Rock() {

@@ -13,7 +13,7 @@ function gProcs(t, S, f, q, h, X, shot) { // t's attack h landed on q; X: what's
   if (shot && live && gLuck(z('barb'))) { X.slow = Math.max(num(X.slow), 1); floatText(q, 'Slowed', '#a5ecff'); }
   if (shot && live && gDist(t, q) <= 5 && gLuck(z('pblank'))) { gPush(t, q, gDef(q).boss || gDef(q).mini ? 1 : 2); floatText(q, 'Pushed back', '#b4ec4a'); }
   if (shot && h.crit && gLuck(z('rico'))) { const o = gNear(q, 15).filter(o => losOK(q, o)).sort((a, b) => gDist(q, a) - gDist(q, b))[0]; if (o) { const n = Math.max(1, Math.round(h.n / 2)); pushVfx(q, o, { name: 'Bow', st: 'arrow' }); gHurt(o, n); floatText(o, `−${n} Ricochet`, '#fff3d8'); if (o.dead) { if (!o.add) gView(100); gKill(t, S, f, h, GAME_AB.strike); } } }
-  if (!live && h.hid && gLuck(z('keepers'))) { gameGivePotion(t, 'potion', 1); gSay('🧪 Finders Keepers: a Healing Potion.'); }
+  if (!live && h.hid && gLuck(z('keepers'))) { if (gameGivePotion(t, 'potion', 1)) gSay('🧪 Finders Keepers: a Healing Potion.'); }
   if (!live && shot && gLuck(z('qshot'))) gHide(t);
 }
 function gCloud(m, F) { const X = F.fx[m.id] || {}, c = X.pois > 0 || X.sick ? Math.max(0, ...gUp().map(t => gStatsOf(t).z('cloud'))) : 0; if (!c) return; let n = 0; for (const o of gNear(m)) if (gLuck(c)) { gPoison(o); n++; } if (n) { pushVfx(m, m, { type: 'burst', color: '#8fe05a' }); gSay('☠️ Plague Cloud!'); } }

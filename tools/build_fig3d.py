@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """v.0638 (GM: "jazz up the character models and hair and armor to look better i feel like the 3d mobs look cooler than the players"; "simply the starding wizard robe to just be a brown robe"): the game's own set of looks.
 Starts from the table app's armor and hair (build_armor3d.py, build_robe3d.py, build_mh_head3d.py), which stay as they are, and writes richer ones to assets/bodies/game/ :
-  armor   narrower shoulders, belts, a surcoat and thigh plates (plate), a cowl, a shoulder strap and pouches (leather), a rope and a hood (rough = the plain brown robe), and every picture worn in: rubbed edges, grime, scratches
+  armor   narrower shoulders, belts and a surcoat (plate; its thigh plates went in v.0639, GM: they came off the legs when walking), a cowl, a shoulder strap and pouches (leather), a rope and a hood (rough = the plain brown robe), and every picture worn in: rubbed edges, grime, scratches
   hair    locks that stand off the head, laid over the old shape on the same grid, so a style still fits every face
   clothes the same shapes with dirt on them
 Pictures are 1024 x 1280: the first 896 rows as before, 896-1023 left free (what's held goes there), then room for the new pieces, each slot its own (EXTRA; keep it the same as FIG_CELLS in 1632).
@@ -125,7 +125,7 @@ def dress(sex, ty):
     if ty in ('plate', 'leather', 'mail'): k = dict(plate=(.17, .30, .10), leather=(.20, .30, .02), mail=(.12, .2, 0))[ty]; T['capL'] = cap(T['capL'], *k); T['capR'] = BA.mirror(T['capL'])
     if ty == 'plate':
         def chest(p, n): f = np.maximum(p[:, 2], 0) / .1; k = np.exp(-((p[:, 1] - .655) / .055) ** 2) * np.clip(f, 0, 1); w = np.exp(-((p[:, 1] - .515) / .035) ** 2); q = p + n * (.007 * k - .008 * w)[:, None]; return q
-        T['top'] = shift(T['top'], chest); sk = Skin(T['top'], T['skirt']); T['belt'] = belt(sk, .447, .024, .004, C_BELT); T['front'] = panel(sk, 0, .436, .185, .050, .058, .012, C_PANEL); T['rear'] = panel(sk, np.pi, .436, .165, .055, .066, .016, C_PANEL); T['tasL'] = tasset(sk, 1, C_TAS); T['tasR'] = tasset(sk, -1, C_TAS); T['buck'] = box(at(sk, .447, 0, .007), X, Y, Z, .017, .017, .006, C_BUCK, sk, 1.)
+        T['top'] = shift(T['top'], chest); sk = Skin(T['top'], T['skirt']); T['belt'] = belt(sk, .447, .024, .004, C_BELT); T['front'] = panel(sk, 0, .436, .185, .050, .058, .012, C_PANEL); T['rear'] = panel(sk, np.pi, .436, .165, .055, .066, .016, C_PANEL); T['buck'] = box(at(sk, .447, 0, .007), X, Y, Z, .017, .017, .006, C_BUCK, sk, 1.)
     if ty == 'leather':
         T['cowl'] = cowl(sk, C_COWL); T['strap'] = strap(sk, [(.735, -.95), (.66, -.45), (.56, .35), (.47, 1.25), (.50, 2.2), (.60, 3.1), (.70, 4.0), (.735, 4.7)], .0125, .004, C_STRAP); T['belt'] = belt(sk, .438, .024, .005, C_ROPE2)
         for i, (th, a, b, d) in enumerate(((.95, .023, .026, .024), (-1.15, .019, .022, .020), (-2.1, .026, .028, .024))): T[f'pouch{i}'] = pouch(sk, .418, th, a, b, d, C_POUCH)
