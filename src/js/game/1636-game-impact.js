@@ -8,7 +8,7 @@ function impactPace(now) { // how fast time goes in this picture: 0 to 1
   const I = GP.hitFx; if (!I) return 1; const ms = now - I.t; if (ms < I.hold) return 0; if (I.slow && ms < I.hold + I.for) { const q = (ms - I.hold) / I.for; return q < .7 ? I.slow : I.slow + (1 - I.slow) * (q - .7) / .3; } if (ms > I.hold + num(I.for) + 450) GP.hitFx = null; return 1;
 }
 function impactShift(ms) { // everything that is under way waits this long
-  for (const o of V25.toks.values()) if (o.body) { if (o.body.swing) o.body.swing.t += ms; if (o.body.bite) o.body.bite.t += ms; } if (GP.hops) for (const h of GP.hops.values()) h.t += ms; for (const L of [GP.streaks, GP.falls]) if (L) for (const s of L) s.t += ms; for (const [id, t] of V25X.shakes) V25X.shakes.set(id, t + ms); if (GP.gore) { if (GP.gore.at) GP.gore.at += ms; for (const q of GP.gore.mist) q.t += ms; }
+  for (const o of V25.toks.values()) if (o.body) { if (o.body.swing) o.body.swing.t += ms; if (o.body.bite) o.body.bite.t += ms; } if (GP.hops) for (const h of GP.hops.values()) h.t += ms; for (const L of [GP.streaks, GP.falls, GP.bolts]) if (L) for (const s of L) s.t += ms; for (const [id, t] of V25X.shakes) V25X.shakes.set(id, t + ms); if (GP.gore) { if (GP.gore.at) GP.gore.at += ms; for (const q of GP.gore.mist) q.t += ms; }
 }
 if (GAME === 'play') {
   let last = 0;

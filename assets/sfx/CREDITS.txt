@@ -86,3 +86,30 @@ ambient-dungeon.ogg is "Loopable Dungeon Ambience" by JaggedStone (opengameart.o
 music-safe-space.ogg is "Safe Space" (loop version) by Tsorthan Grove (opengameart.org/content/safe-space-0), CC0. Source file: safe_space_loop.flac
 music-hard-boss.ogg is "Hard Boss Battle 1" by MintoDog (opengameart.org/content/hard-boss-battle-1), CC0. Source file: hard_boss_battle_1_bpm200.mp3
 music-boss-3.ogg is "Boss Battle #3" (V3) by nene (opengameart.org/content/boss-battle-3-8-bit-re-upload), CC0. Source file: Boss Battle #3 V3.wav
+
+"Basic Spell Impacts" by lentikula (lentikula.itch.io/freecc0-basic-spell-impacts-sfx), CC0, shortened:
+zap-1.ogg <- Lightning Spell Impact 1.wav
+zap-2.ogg <- Lightning Spell Impact 2.wav
+zap-3.ogg <- Lightning Spell Impact 3.wav
+zap-4.ogg <- Lightning Spell Impact 4.wav
+zap-5.ogg <- Lightning Spell Impact 5.wav
+burn-1.ogg <- Fire Spell Impact 1.wav
+burn-2.ogg <- Fire Spell Impact 2.wav
+burn-3.ogg <- Fire Spell Impact 3.wav
+burn-4.ogg <- Fire Spell Impact 4.wav
+burn-5.ogg <- Fire Spell Impact 5.wav
+ice-1.ogg <- Ice Spell Impact 1.wav
+ice-2.ogg <- Ice Spell Impact 2.wav
+ice-3.ogg <- Ice Spell Impact 3.wav
+ice-4.ogg <- Ice Spell Impact 4.wav
+ice-5.ogg <- Ice Spell Impact 5.wav
+water-1.ogg <- Water Spell Impact 1.wav
+water-2.ogg <- Water Spell Impact 2.wav
+water-3.ogg <- Water Spell Impact 3.wav
+water-4.ogg <- Water Spell Impact 4.wav
+water-5.ogg <- Water Spell Impact 5.wav
+
+"Healing Spell Impacts" by lentikula (lentikula.itch.io/healing-spell-impacts), CC0, shortened:
+heal-1.ogg <- Healing Spell Impact 5.wav
+heal-2.ogg <- Healing Spell Impact 6.wav
+smite-1.ogg <- Healing Spell Impact 12.wav
