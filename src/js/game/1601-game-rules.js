@@ -148,8 +148,8 @@ const gCd = (S, id) => { const A = GAME_AB[id]; return !A.cd ? 0 : Math.max(1, g
 const gSteady = S => S.cls === 'ranger' && S.far ? Math.round(gAt(Math.max(1, S.rk('Aiming')), [10, 13, 17, 20])) : 0;
 /* v.0631 (GM: "can we have an attack bonus on attacking from stealth like 10%", "increased chance to hit"): sneaking up on them or after Vanish, for every kind of attack */
 const GAME_HID_ACC = 10;
-/* v.0639 (GM: "we may need some bad luck protection with attacks seems like you can get like 8 misses in a row"): every attack that misses makes the next one this much likelier to hit, until one lands (`t.g.miss`, counted in gStrike, kept between fights). On top of the odds, never past 100%, so it can't turn into crit. At 60% that is 3 misses in a row at the very most */
-const GAME_LUCK = 15;
+/* v.0639 (GM: "we may need some bad luck protection with attacks seems like you can get like 8 misses in a row"): every attack that misses makes the next one this much likelier to hit, until one lands (`t.g.miss`, counted in gStrike, kept between fights). On top of the odds, never past 100%, so it can't turn into crit. v.0644 (GM: "15% seems high lets do like 5%"): 5, was 15. At 60% three misses in a row happen about 1 time in 24, five about 1 in 480 */
+const GAME_LUCK = 5;
 /* v.0639 (GM: "we should cap health potions at 3 carried at a time lets do that for all potions later"): how many of each you can carry; add `mpotion` here when the others follow. One that doesn't fit is sold on the spot if it came out of a box, and left behind if a Mob dropped it (Claude's call) */
 const GAME_CARRY = { potion: 3 }, GAME_SPARE_GOLD = 3; // what one that doesn't fit is worth: a quarter of the shop's price, like gear
 const gPotionRoom = (t, id) => Math.max(0, num(GAME_CARRY[id], 999) - num(((t.inventory || []).find(q => q.gk === id) || {}).qty, (t.inventory || []).some(q => q.gk === id) ? 1 : 0));
