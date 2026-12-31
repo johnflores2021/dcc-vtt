@@ -58,7 +58,7 @@ function gDeed(kind, d = {}) { // something happened; called inside a mutate
     const D = g.deed = g.deed || { kills: 0, clean: 0, of: {}, both: 0, at: 0, said: [] }, now = Date.now();
     if (kind === 'hit') { const D2 = gDef(d.q); if (d.q.dead) g.hit = { id: uid(), k: D2.boss ? 'boss' : D2.mini ? 'mini' : d.h.crit ? 'crit' : 'kill' }; else if (d.h.crit) g.hit = { id: uid(), k: 'crit' }; }
     if (kind === 'hurt' && d.n >= gStatsOf(d.t).hpMax * .22) g.hit = { id: uid(), k: 'ouch' };
-    if (kind === 'kill' || kind === 'pet') { const n = d.q.name.replace(/ \d+$/, ''); D.kills++; D.of[n] = num(D.of[n]) + 1; } if (kind === 'kill') { D.both = now - D.at < 60 ? D.both + 1 : 1; D.at = now; } if (kind === 'won') D.clean = d.hurt ? 0 : D.clean + 1;
+    if (kind === 'kill' || kind === 'pet') { d.q.deed = 1; const n = d.q.name.replace(/ \d+$/, ''); D.kills++; D.of[n] = num(D.of[n]) + 1; } if (kind === 'kill') { D.both = now - D.at < 60 ? D.both + 1 : 1; D.at = now; } if (kind === 'won') D.clean = d.hurt ? 0 : D.clean + 1;
     for (const f of gDeedOn) f(kind, d, g);
     const m = gameMeta(), got = []; for (const id in GAME_ACH) if (!(m.ach || {})[id] && GAME_ACH[id][4](kind, d, g)) got.push(id);
     for (const id of got) { const R = GAME_ACH[id][3], M = gameMeta(); (M.ach = M.ach || {})[id] = num(M.runs) + 1; gameSave(M); if (R.v) gView(R.v); if (R.box != null) for (const c of gUp()) gameBox(c, { name: 'Achievement Box', least: R.box }); gAiPush({ k: 'ach', a: id }); }
@@ -78,7 +78,7 @@ if (GAME === 'play') {
   const next = () => {
     if (busy || !Q.length) return; const g = state.game; if (!gameLive() || !g || g.status !== 'play' || GP.view !== 'play' || gameCovered()) return; const o = Q.shift(), A = o.k === 'ach' && GAME_ACH[o.a]; if (o.k === 'ach' && !A) return next();
     busy = 1; const el = document.createElement('div'); el.className = A ? 'ach' : 'say'; el.innerHTML = A ? `<i aria-hidden="true">${A[0]}</i><div><small>New achievement!</small><b>${esc(A[1])}</b><p>${esc(A[2])}</p><em>${gAchGet(A[3])}</em></div>` : `<i aria-hidden="true">🤖</i><div><p>${esc(o.x)}</p></div>`; $('#gameAI').replaceChildren(el);
-    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on'))); try { if (sndHere()) sndPlay(A ? 'fanReward' : 'notify', { vol: A ? .8 : .6 }); } catch (e) {}
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on'))); gamePlay(A ? [['clang', .5, 1.25], ['coins', .7, 0, .12]] : [['page', .5]]); /* v.0655: real things, no beeps (1637) */
     setTimeout(() => { el.classList.remove('on'); setTimeout(() => { el.remove(); busy = 0; next(); }, 320); }, A ? 6200 : 2600 + 55 * o.x.length);
   };
   gameHud = (orig => function () { orig.apply(this, arguments); const g = state.game; for (const o of (g && g.ai) || []) if (!seen.has(o.id)) { seen.add(o.id); if (o.at > born - 4000) { if (o.k === 'say') for (let i = Q.length - 1; i >= 0; i--) if (Q[i].k === 'say') Q.splice(i, 1); Q.push(o); } } next(); })(gameHud); // only the newest remark waits its turn; achievements all do
