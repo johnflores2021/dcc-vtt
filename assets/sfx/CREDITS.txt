@@ -82,3 +82,5 @@ clang-2.ogg <- rpg-audio\Audio\metalPot2.ogg
 clang-3.ogg <- rpg-audio\Audio\metalPot3.ogg
 
 ambient-dungeon.ogg is "Loopable Dungeon Ambience" by JaggedStone (opengameart.org/content/loopable-dungeon-ambience), CC0. Source file: dungeon_ambient_1.ogg
+
+music-safe-space.ogg is "Safe Space" (loop version) by Tsorthan Grove (opengameart.org/content/safe-space-0), CC0. Source file: safe_space_loop.flac
