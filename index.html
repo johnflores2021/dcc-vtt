@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0644</title>
+<title>DCC VTT — Combat Core v.0645</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -29209,6 +29209,10 @@ function v25SmokeToggle() {
   if (!IS_PLAYER) try { renderChrome(); } catch (e) {}
 }
 // ----- lights -----
+/* v.0645 (GM: "remove the torch from characters by default … bump up light sources on walls and the floor"): how a lamp is drawn, on the full board and on Light 3D alike. In the game, with no torch about, lamps are stronger (k), reach further (far)
+   and fade slower on the way (fade), and there's a little more light from nowhere (V25_DAY). Looks only: a light's own reach (L.r), which the rules use, stays. */
+const v25Bare = () => GAME === 'play' && gameNoGlow(), v25Lamp = L => { const b = L.obj && L.name !== 'Gas Lamp' ? 1.2 : 3.2; return v25Bare() && !L.carried ? { base: (L.name === 'Cage Lamp' ? 2.4 : b) * 1.45, far: 1.5, fade: 1.05 } : { base: b, far: 1, fade: 1.4 }; };
+const V25_DAY = { drains: .75, gaslamp: .35, stillwaters: .7, vibrant: .15, cypress: .5 };
 function v25Lights() {
   const T = V25.T, all = [...(state.lights || []), ...(typeof carriedLights === 'function' && !(GAME === 'play' && gameNoGlow()) /* v.0642 (1617) */ ? carriedLights() : [])];
   const key = all.map(L => [Math.round(num(L.x) * 4), Math.round(num(L.y) * 4), L.r, L.color].join(',')).join(';');
@@ -29216,17 +29220,17 @@ function v25Lights() {
   const base = 1 - dp / 100, gm = !IS_PLAYER; // the GM sees it lighter than the players, as on the 2D board
   // v.0497: less flat ambient and more sky-and-ground (hemisphere) light: tops catch more than wall faces, so shapes keep their
   // form in the dark now that nothing glows on its own; torches do the rest
-  const day = GAME && { drains: 1.25, stillwaters: 0.5, vibrant: 1.15, cypress: 0.62 }[v25Dir()] || 0; /* v.0615: some daylight gets into these quarters (looks only) */ V25.amb.intensity = 0.05 + base * 0.45 + (gm ? 0.2 : 0) + day * 0.5; V25.hemi.intensity = 0.22 + base * 0.8 + (gm ? 0.55 : 0) + day;
+  const day = !GAME ? 0 : num({ drains: 1.25, stillwaters: 0.5, vibrant: 1.15, cypress: 0.62 }[v25Dir()]) + (v25Bare() ? num(V25_DAY[v25Dir()]) : 0); /* v.0615: some daylight gets into these quarters (looks only) */ V25.amb.intensity = 0.05 + base * 0.45 + (gm ? 0.2 : 0) + day * 0.5; V25.hemi.intensity = 0.22 + base * 0.8 + (gm ? 0.55 : 0) + day;
   if (key === V25.lightKey) return; V25.lightKey = key;
   V25.lights.forEach(o => { V25.scene.remove(o.l); if (o.l.shadow && o.l.shadow.map) o.l.shadow.map.dispose(); }); V25.lights = [];
   // shadows cost the most, so the brightest few throw them
   const ranked = all.map((L, i) => ({ L, i })).sort((a, b) => num(b.L.r) - num(a.L.r));
   ranked.forEach(({ L }, n) => {
-    const l = new T.PointLight(L.color || '#ffb057', 0, Math.max(2, num(L.r, 4) * 2.4), 1.4);
+    const l = new T.PointLight(L.color || '#ffb057', 0, Math.max(2, num(L.r, 4) * 2.4 * v25Lamp(L).far), v25Lamp(L).fade);
     l.position.set(num(L.x), L.carried ? 0.9 : 0.85, num(L.y));
     if (n < 4 && !V25L.on) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.004; l.shadow.radius = 3; }
     if (!V25L.on) V25.scene.add(l); // v.0536: on Light 3D it only carries its place and flicker
-    V25.lights.push({ l, base: L.obj && L.name !== 'Gas Lamp' ? 1.2 : 3.2, fx: L.fx || (L.carried ? 'flicker' : ''), seed: Math.random() * 100, src: L, col: new T.Color(L.color || '#ffb057') }); // v.0497: src/col light the figures
+    V25.lights.push({ l, base: v25Lamp(L).base, fx: L.fx || (L.carried ? 'flicker' : ''), seed: Math.random() * 100, src: L, col: new T.Color(L.color || '#ffb057') }); // v.0497: src/col light the figures
   });
   V25.shadowsDirty = true;
   v25Flames();
@@ -30965,12 +30969,12 @@ function v25LightSync() { // before each frame's updates: is this screen on Ligh
   V25.lightKey = null; V25L.key = ''; V25.dirty = V25.shadowsDirty = true; // the lights are set up again for the new way
 }
 function v25LightPart(L, cols, rows, walls, rock) { // what one light adds, dot by dot (kept until it or the walls change)
-  const S = V25L_S, lx = num(L.x), ly = num(L.y), R = Math.max(2, num(L.r, 4) * 2.4), x0 = Math.max(0, Math.floor((lx - R) * S)), y0 = Math.max(0, Math.floor((ly - R) * S)), x1 = Math.min(cols * S, Math.ceil((lx + R) * S)), y1 = Math.min(rows * S, Math.ceil((ly + R) * S));
-  const w = Math.max(0, x1 - x0), h = Math.max(0, y1 - y0), v = new Float32Array(w * h), amp = (L.obj && L.name !== 'Gas Lamp' ? 1.2 : 3.2) / Math.PI;
+  const S = V25L_S, Q = v25Lamp(L), lx = num(L.x), ly = num(L.y), R = Math.max(2, num(L.r, 4) * 2.4 * Q.far), x0 = Math.max(0, Math.floor((lx - R) * S)), y0 = Math.max(0, Math.floor((ly - R) * S)), x1 = Math.min(cols * S, Math.ceil((lx + R) * S)), y1 = Math.min(rows * S, Math.ceil((ly + R) * S));
+  const w = Math.max(0, x1 - x0), h = Math.max(0, y1 - y0), v = new Float32Array(w * h), amp = Q.base / Math.PI;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const px = (x0 + i + 0.5) / S, py = (y0 + j + 0.5) / S, d = Math.hypot(px - lx, py - ly);
     if (d >= R || rock.has(Math.floor(py) * cols + Math.floor(px)) || !clearSight(lx, ly, px, py, walls)) continue;
-    const D = Math.hypot(d, 0.85), f = 1 - (D / R) ** 4; if (f > 0) v[j * w + i] = amp * D ** -1.4 * f * f * Math.max(0.42, 0.85 / D); // the full board's falloff; a little kinder far out, where relief and bounce helped it
+    const D = Math.hypot(d, 0.85), f = 1 - (D / R) ** 4; if (f > 0) v[j * w + i] = amp * D ** -Q.fade * f * f * Math.max(0.42, 0.85 / D); // the full board's falloff; a little kinder far out, where relief and bounce helped it
   }
   return { x0, y0, w, h, v };
 }
@@ -30981,7 +30985,7 @@ function v25LightMap() { // paint the picture again if any light, wall or door c
   const env = cols + 'x' + rows + '|' + v25WallsKey(false) + '|' + V25.rockKey, key = env + '|' + V25.lightKey; if (key === V25L.key) return; V25L.key = key;
   const rock = V25.rockSet || new Set(), W = cols * S, H = rows * S, sum = new Float32Array(W * H * 3), keep = new Map(); let walls = null;
   for (const e of V25.lights) {
-    const L = e.src, k = [env, num(L.x).toFixed(2), num(L.y).toFixed(2), L.r, L.obj ? 1 : 0].join('|'); let p = keep.get(k) || V25L.parts.get(k);
+    const L = e.src, k = [env, num(L.x).toFixed(2), num(L.y).toFixed(2), L.r, L.obj ? 1 : 0, v25Lamp(L).far].join('|'); let p = keep.get(k) || V25L.parts.get(k);
     if (!p) { walls = walls || sightWalls(); p = v25LightPart(L, cols, rows, walls, rock); } keep.set(k, p);
     for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) { const a = p.v[j * p.w + i]; if (!a) continue; const o = ((p.y0 + j) * W + p.x0 + i) * 3; sum[o] += a * e.col.r; sum[o + 1] += a * e.col.g; sum[o + 2] += a * e.col.b; }
   }
@@ -32181,7 +32185,7 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
   if (GM.busy) return; GM.busy = true; const g = state.game, A = g.test ? GAME_TEST : GAME_RUN[i];
   mutate(() => { g.status = 'loading'; g.area = i; g.name = A.name; g.sub = A.sub; g.kind = A.k; g.goal = A.goal; g.things = []; g.pot = []; g.fight = null; state.combat.active = false; state.roll = null; state.rollQueue = []; state.decls = []; state.pending = []; state.drops = []; state.shops = [];
     state.tokens = gameCrew(); gameCrew().forEach(t => { t.scene = 'combat'; delete t.sneak; delete t.walking; delete t.g.f; if (t.dead) { t.dead = false; t.hb = 1; } gFit(t); }); });
-  const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: '', mobs: 0, den: !!(A.mini || A.nest), ...A.gen };
+  const seed = genNewSeed(), o = { ...genUI, theme: 'stone', layout: 'dungeon', themes: [], stairs: A.k === 'dungeon', ambush: false, seed, dark: 100, mobZone: '', mobs: 0, den: !!(A.mini || A.nest), ...A.gen, ...(GAME_TRAPS ? {} : { traps: 0 }) };
   GM.L = await genApply(o); for (let k = 0; k < 200 && (state.map.gen || {}).seed !== seed; k++) await gameWait(50); await gameWait(60);
   mutate(() => {
     genSetDark(A.k === 'safe' ? 0 : 100); const L = GM.L, c = num(L.cols), r = num(L.rows), crew = gameCrew(); state.objects = state.objects.filter(x => x.name !== 'Stairwell down');
@@ -32211,7 +32215,7 @@ function gameClear() { // v.0570: props are solid now, so make sure everything t
 }
 const gamePotion = (id, qty) => normItem({ id: uid(), gk: id, name: id === 'potion' ? 'Healing Potion' : 'Mana Potion', slot: 'none', consumable: true, qty, notes: id === 'potion' ? 'Heals 50 Health.' : 'Fills your Mana.' });
 function gameGivePotion(t, id, qty = 1) { /* returns how many fitted (v.0639) */ qty = Math.min(qty, gPotionRoom(t, id)); if (qty <= 0) return 0; const i = t.inventory.find(q => q.gk === id); if (i) i.qty = num(i.qty, 1) + qty; else t.inventory.push(gamePotion(id, qty)); return qty; }
-/* ---------- v.0578 (GM: "just have light / medium / heavy"; "those base bonuses remain present and additional affixes are just added on top") ---------- Light: Mana and Spell damage. Medium (leather): a little crit and Stealth. Heavy (plate, or mail as a second look): a share off
+/* ---------- v.0578 (GM: "just have light / medium / heavy"; "those base bonuses remain present and additional affixes are just added on top") ---------- Light: Mana and Spell damage. Medium (leather): a little crit and Dodge (Stealth until v.0645). Heavy (plate, or mail as a second look): a share off
    every hit, for some Dodge. Anybody can wear anything. The numbers are in GAME_TIERS (1601); this gives a piece its look, name and place in the bag. */
 const GAME_LOOK = { light: ['robe'], medium: ['leather'], heavy: ['plate', 'mail'] };
 function gameGear(kind, slot, tier = 0, plain = false) { // kind: light / medium / heavy, 'shield', or a weapon's name
@@ -32257,7 +32261,7 @@ function gamePay(g) { const m = gameMeta(); m.runs++; m.best = Math.max(m.best, 
 /* ---------- v.0578 (GM: "no more picking your weapons or spells the classes each have a pre set kit"): gameCrawler() makes the crawler for both the creation screen and the run, so what's shown is what you get ---------- */
 function gameCrawler(w) { // { name, cls, figure }
   const cls = Object.hasOwn(GAME_CLASSES, String(w.cls)) ? w.cls : 'fighter', C = GAME_CLASSES[cls], t = normalize({ tokens: [{ id: uid(), kind: 'crawler', x: 0, y: 0, size: 1 }] }).tokens[0], tree = gameMeta().cls[cls].tree;
-  t.name = String(w.name || '').trim().slice(0, 24) || GAME_NAMES[Math.floor(Math.random() * GAME_NAMES.length)]; t.figure = w.figure && dollName(w.figure) ? { ...w.figure, wear: [] } : dollNew('male'); t.art = 'none'; t.scene = 'combat'; t.move = 30; t.cls = C.name; t.g = gHero(cls, tree, String(w.weapon || ''), gameMeta().cls[cls].sp, gameMeta().cls[cls].un || []); t.g.wm = JSON.parse(JSON.stringify(gameMeta().wm)); /* v.0633 */ t.skills = cls === 'rogue' ? [{ name: 'Detect Trap', rank: 6 }] : []; t.spells = []; t.inventory = []; t.attacks = [];
+  t.name = String(w.name || '').trim().slice(0, 24) || GAME_NAMES[Math.floor(Math.random() * GAME_NAMES.length)]; t.figure = w.figure && dollName(w.figure) ? { ...w.figure, wear: [] } : dollNew('male'); t.art = 'none'; t.scene = 'combat'; t.move = 30; t.cls = C.name; t.g = gHero(cls, tree, String(w.weapon || ''), gameMeta().cls[cls].sp, gameMeta().cls[cls].un || []); t.g.wm = JSON.parse(JSON.stringify(gameMeta().wm)); /* v.0633 */ t.skills = cls === 'rogue' ? [{ name: 'Detect Trap', rank: 6 }].filter(() => GAME_TRAPS) : []; t.spells = []; t.inventory = []; t.attacks = [];
   for (const [k, slot] of C.armor) t.inventory.push(gameGear(k, slot, 0, true)); t.inventory.push(gameGear(t.g.weapon, 'hand', 0, true)); const free = !GAME_WEAPONS[t.g.weapon].both; if (C.off && free) t.inventory.push(gameGear(C.off, 'hand', 0, true)); if (C.shield && free) t.inventory.push(gameGear('shield', 'hand', 0, true)); for (const i of [...t.inventory]) if (!i.off) equipItem(t, i.id); { const o = t.inventory.find(i => i.off); if (o) t.equip.handL = o.id; }
   const S = gStatsOf(t); t.gold = C.gold + S.z('gold0'); t.g.favor = 1 + S.z('favor'); t.g.mp = S.manaMax; gFit(t); t.hb = t.hbSlots; gameGivePotion(t, 'potion', 2 + S.z('potion')); return t;
 }
@@ -32410,13 +32414,13 @@ const GAME_MOB_DMG = 1.3;
 /* v.0606 (GM: "the dmg and difficulty jump should be even worse for testing"; "much slower and harder to start with. and we will tone it down"): how much more Health and damage everybody has each floor deeper, as a share of the first floor's (was .3 and .15). To ease the game up, lower these first. */
 const GAME_FLOOR_HP = .6, GAME_FLOOR_DMG = .35;
 const gMobDef = (name, lap = 0, crew = 1) => { const M = GAME_MOBS[name] || GAME_MOBS['Scat Thug'], h = 1 + GAME_FLOOR_HP * lap, d = (1 + GAME_FLOOR_DMG * lap) * (M.boss ? 1 : GAME_MOB_DMG); return { ...M, hp: Math.round(M.hp * h * (M.boss || M.mini ? .4 + .6 * crew : 1)), dodge: M.dodge && lap >= (M.from || 0) ? M.dodge : 0, acc: 100 + 5 * lap, ...Object.fromEntries(['atk', 'alt'].filter(k => M[k]).map(k => [k, M[k].map(a => [a[0], Math.round(a[1] * d), Math.round(a[2] * d), a[3]])])), ...(M.down ? { down: [M.down[0], Math.round(M.down[1] * d), Math.round(M.down[2] * d), M.down[3]] } : {}) }; };
-/* ----- armor and loot: Common, Bronze, Silver, Gold, Legendary. The base bonus always stays; random affixes come on top (GM). Any affix can be on anything. Each row: light [Mana, % Spell damage], medium [% crit, Stealth], heavy [% less damage, −Dodge], how many affixes, weapon % damage, shield % block */
-const GAME_TIERS = [ { n: 'Common', c: '#c9c2b4', light: [1, 2], medium: [1, 1], heavy: [8, 5], fx: [0, 0], w: 0, s: 2 /* v.0608 (GM: "base level shield is 2% block chance up to 10% bonus on legendary") */, p: 6, l: [5, 4] /* v.0637: a libram's healing and shield */, gold: 12 }, { n: 'Bronze', c: '#d08a4e', light: [1, 3], medium: [1, 2], heavy: [8, 5], fx: [1, 1], w: 5, s: 4, p: 7, l: [10, 6], gold: 30 },
-  { n: 'Silver', c: '#c4d4e4', light: [2, 3], medium: [2, 2], heavy: [9, 5], fx: [1, 2], w: 10, s: 6, p: 8, l: [15, 8], gold: 55 }, { n: 'Gold', c: '#ffd45e', light: [2, 4], medium: [2, 3], heavy: [9, 5], fx: [2, 3], w: 15, s: 8, p: 10, l: [20, 10], gold: 95 }, { n: 'Legendary', c: '#ff8a3d', light: [3, 5], medium: [3, 4], heavy: [10, 5], fx: [3, 3], w: 22, s: 10, p: 12, l: [25, 12], gold: 180 } ];
+/* ----- armor and loot: Common, Bronze, Silver, Gold, Legendary. The base bonus always stays; random affixes come on top (GM). Any affix can be on anything. Each row: light [Mana, % Spell damage], medium [% crit, % Dodge: v.0645 (GM: "swap + to stealth on leather armor for +1 % dodge … go up by .5% each quality level")], heavy [% less damage, −Dodge], how many affixes, weapon % damage, shield % block */
+const GAME_TIERS = [ { n: 'Common', c: '#c9c2b4', light: [1, 2], medium: [1, 1], heavy: [8, 5], fx: [0, 0], w: 0, s: 2 /* v.0608 (GM: "base level shield is 2% block chance up to 10% bonus on legendary") */, p: 6, l: [5, 4] /* v.0637: a libram's healing and shield */, gold: 12 }, { n: 'Bronze', c: '#d08a4e', light: [1, 3], medium: [1, 1.5], heavy: [8, 5], fx: [1, 1], w: 5, s: 4, p: 7, l: [10, 6], gold: 30 },
+  { n: 'Silver', c: '#c4d4e4', light: [2, 3], medium: [2, 2], heavy: [9, 5], fx: [1, 2], w: 10, s: 6, p: 8, l: [15, 8], gold: 55 }, { n: 'Gold', c: '#ffd45e', light: [2, 4], medium: [2, 2.5], heavy: [9, 5], fx: [2, 3], w: 15, s: 8, p: 10, l: [20, 10], gold: 95 }, { n: 'Legendary', c: '#ff8a3d', light: [3, 5], medium: [3, 3], heavy: [10, 5], fx: [3, 3], w: 22, s: 10, p: 12, l: [25, 12], gold: 180 } ];
 const GAME_FX = { hp: ['+# Health', 4, 15, 'Stout'], acc: ['+#% Accuracy', 1, 5, 'Steady'], dodge: ['+#% Dodge', 1, 4, 'Nimble'], dmg: ['+#% damage', 2, 10, 'Brutal'], crit: ['+#% crit', 1, 4, 'Keen'], mana: ['+# Mana', 1, 3, 'Humming'], gold: ['+#% gold', 5, 25, 'Greedy'], views: ['+#% Viewers', 3, 15, 'Flashy'], rank: ['+1 to every Skill Rank', 1, 1, 'Masterful'] };
 const GAME_UNIQUE = [['first', 'Your first attack in a fight always hits', 'Opener'], ['leech', 'Killing a Mob heals you for 10', 'Leech'], ['thorns', 'Mobs that hit you in melee take 5', 'Spite'], ['cheer', 'Every Critical Hit doubles its Viewers', 'Encore']];
 const gGearText = i => { const M = i.gm || {}, out = []; for (const k in M) { const v = M[k]; if (!v) continue; const u = GAME_UNIQUE.find(q => q[0] === k); out.push(u ? '★ ' + u[1] : k === 'red' ? v + '% less damage' : k === 'spell' ? `+${v}% Spell damage` : k === 'stealth' ? `+${v} Stealth` : k === 'block' ? `+${v}% Block` : k === 'parry' ? `+${v}% Parry` : k === 'healUp' ? `+${v}% healing` : k === 'book' ? `Shield: soaks up ${v}, back every 2 turns` : k === 'wdmg' ? `+${v}% weapon${i.skill === 'Quarterstaff' ? ' and Spell' : ''} damage` : k === 'dodge' && v < 0 ? `−${-v}% Dodge` : (GAME_FX[k] || ['+# ' + k])[0].replace('#', v)); } return out.join(' · '); };
-function gGearBase(kind, tier) { const T = GAME_TIERS[tier]; return kind === 'light' ? { mana: T.light[0], spell: T.light[1] } : kind === 'medium' ? { crit: T.medium[0], stealth: T.medium[1] } : kind === 'heavy' ? { red: T.heavy[0], dodge: -T.heavy[1] } : kind === 'shield' ? (T.s ? { block: T.s } : {}) : kind === 'offhand' ? { parry: T.p } : kind === 'libram' ? { healUp: T.l[0], book: T.l[1] } : T.w ? { wdmg: T.w } : {}; }
+function gGearBase(kind, tier) { const T = GAME_TIERS[tier]; return kind === 'light' ? { mana: T.light[0], spell: T.light[1] } : kind === 'medium' ? { crit: T.medium[0], dodge: T.medium[1] } : kind === 'heavy' ? { red: T.heavy[0], dodge: -T.heavy[1] } : kind === 'shield' ? (T.s ? { block: T.s } : {}) : kind === 'offhand' ? { parry: T.p } : kind === 'libram' ? { healUp: T.l[0], book: T.l[1] } : T.w ? { wdmg: T.w } : {}; }
 function gGearRoll(kind, tier, rnd = Math.random) { // the bonuses of one new piece
   const T = GAME_TIERS[tier], m = gGearBase(kind, tier), keys = Object.keys(GAME_FX).filter(k => k !== 'rank' || tier >= 3), n = T.fx[0] + Math.floor(rnd() * (T.fx[1] - T.fx[0] + 1)), names = [];
   for (let i = 0; i < n && keys.length; i++) { const k = keys.splice(Math.floor(rnd() * keys.length), 1)[0], [, lo, hi, word] = GAME_FX[k], q = Math.min(1, (tier - 1 + rnd() * 2) / 4), v = Math.round(lo + (hi - lo) * q); m[k] = (m[k] || 0) + v; names.push(word); }
@@ -32489,7 +32493,8 @@ function gDefend(S, dmg, x, rnd = Math.random) {
 const gXpNeed = r => 4 + 2 * r; // uses until the next Rank
 function gUse(c, skill, n = 1) { // a Skill was used: it climbs. Returns the new Rank if it went up
   const q = (c.sk || {})[skill]; if (!q || q.r >= 15) return 0; q.x = (q.x || 0) + n; let up = 0; while (q.r < 15 && q.x >= gXpNeed(q.r)) { q.x -= gXpNeed(q.r); q.r++; up = q.r; } return up; }
-const gHero = (cls, tree = {}, weapon = '', sp, un) => { const C = GAME_CLASSES[cls], w = gWeapons(cls, tree).includes(weapon) ? weapon : C.weapon, sk = {}; for (const k in C.skills) if (k !== C.weapon || k === w) sk[k] = { r: C.skills[k], x: 0 }; if (!sk[w]) sk[w] = { r: 1, x: 0 }; const S = gStats({ cls, tree, sk, weapon: w, sp, un }); S.abs.forEach(a => { const s = GAME_AB[a].skill; if (s && !sk[s]) sk[s] = { r: 1, x: 0 }; }); return { cls, tree: { ...tree }, sk, level: 1, weapon: w, sp: S.spells, ...(un ? { un } : {}) }; };
+const GAME_TRAPS = false; // v.0645 (GM: "remove traps for now … dont remove them from the files but remove them from maps"): how many each area had is still in GAME_RUN (1600), ready for the big pass on how they work; true brings them back, and the Rogue's Detect Trap with them
+const gHero = (cls, tree = {}, weapon = '', sp, un) => { const C = GAME_CLASSES[cls], w = gWeapons(cls, tree).includes(weapon) ? weapon : C.weapon, sk = {}; for (const k in C.skills) if ((k !== C.weapon || k === w) && (GAME_TRAPS || k !== 'Detect Trap')) sk[k] = { r: C.skills[k], x: 0 }; if (!sk[w]) sk[w] = { r: 1, x: 0 }; const S = gStats({ cls, tree, sk, weapon: w, sp, un }); S.abs.forEach(a => { const s = GAME_AB[a].skill; if (s && !sk[s]) sk[s] = { r: 1, x: 0 }; }); return { cls, tree: { ...tree }, sk, level: 1, weapon: w, sp: S.spells, ...(un ? { un } : {}) }; };
 /* ---------- v.0578 (GM: "do away with the entire commit step"; "make mobs instant as well"; "nice clean"): ⚔️ the game's own fights ----------
    Runs on the hidden game master (#engine). The table's combat steps (Declare, React, Resolve, Act, Commit), its dice and its Evade choices are switched off here; a fight is state.game.fight:
      { n: round, turn: 'mobs' | 'crew', ids: the Mobs in it, fx: { mob id: { stag, pin, fear, bleed } }, play: rounds left of Call a Play }
@@ -33644,7 +33649,7 @@ function gameThings(now) { // people and exits on the 3D board, and the name ove
 }
 /* ----- the pages: title, crawler maker, talking, death ----- */
 const GAME_TALK = {
-  guide: g => ({ say: gRests(g) < 1 ? 'The bed is one night a floor, and you have had yours. Buy a potion, or take the stairs and come back.' : 'Easy. Nothing in here can touch you. Sit down, eat something, and I will tell you how this place works.', tips: ['Mobs that have not seen you are not in the fight yet. A Rogue sneaks by nature; everybody else has to learn it.', 'A turn is an attack and a move, or two moves. Right-click a square inside the lines to move. An ability takes the place of a move; a potion is free. The number over a Mob is your chance to hit it.', 'You dodge and block by yourself. Guard (Space) makes you harder to hurt, and ends your turn when there is nobody left you can attack.', 'You can rest once on each floor, and there are three saferooms, the last one right before the Boss. Pick your moment.', 'Boxes only open in here. Look in your bag.', 'Climb a table or a crate: from up there you hit 10% more often.', 'Light armor feeds your magic, leather helps you strike true and stay unseen, and heavy armor stops blows but makes you slow to dodge.', 'Skills climb by being used and start over next time. What your viewers paid for stays, and so does what you learn about a weapon.'], opts: [gRests(g) < 1 ? null : ['rest', `⛺ Rest: full Health, Mana and AI Favor (${gRests(g)} left on this floor)`]] }),
+  guide: g => ({ say: gRests(g) < 1 ? 'The bed is one night a floor, and you have had yours. Buy a potion, or take the stairs and come back.' : 'Easy. Nothing in here can touch you. Sit down, eat something, and I will tell you how this place works.', tips: ['Mobs that have not seen you are not in the fight yet. A Rogue sneaks by nature; everybody else has to learn it.', 'A turn is an attack and a move, or two moves. Right-click a square inside the lines to move. An ability takes the place of a move; a potion is free. The number over a Mob is your chance to hit it.', 'You dodge and block by yourself. Guard (Space) makes you harder to hurt, and ends your turn when there is nobody left you can attack.', 'You can rest once on each floor, and there are three saferooms, the last one right before the Boss. Pick your moment.', 'Boxes only open in here. Look in your bag.', 'Climb a table or a crate: from up there you hit 10% more often.', 'Light armor feeds your magic, leather helps you strike true and dodge, and heavy armor stops blows but makes you slow to dodge.', 'Skills climb by being used and start over next time. What your viewers paid for stays, and so does what you learn about a weapon.'], opts: [gRests(g) < 1 ? null : ['rest', `⛺ Rest: full Health, Mana and AI Favor (${gRests(g)} left on this floor)`]] }),
   shop: () => ({ say: 'No refunds, no credit, and no questions about where I got it.', opts: [['shop', '🛒 See what is for sale']] }),
   quest: g => { const q = g.quest; return !q ? { say: 'Those raccoons with the spears took my cart. I want it settled. Bring me the good news and there is a box in it for you.', opts: [['quest', '📜 Take the job']] } : q.paid ? { say: 'I owe you one, and I do not owe many. Watch yourself on the stairs.', opts: [] } : q.done ? { say: 'All of them? Ha! Here, you earned this.', opts: [['claim', '🎁 Collect the reward']] } : { say: `Not done yet. ${q.have} of ${q.need} so far.`, opts: [] }; } };
 const gameMakeNew = () => { const sex = Math.random() < 0.5 ? 'male' : 'female'; return { name: '', cls: 'fighter', figure: dollNew(sex) }; };
@@ -34037,8 +34042,8 @@ function gameQuality(q) {
 }
 /* ---------- v.0642 (GM: "I want to test something can we remove the light from the player"): 🔦 Your light ----------
    A switch, so both can be compared in the same spot. Off, no crawler gives off light on this screen: only the lamps and torches of the place do. Looks only: how far you see, and who sees you, still counts the torch (gameTorch, 1600). */
-const gameNoGlow = () => localStorage.getItem('glow') === 'off';
-function gameGlow(on) { try { localStorage.setItem('glow', on ? 'on' : 'off'); } catch (e) { gameNote('This browser won’t save your choice.'); } V25.dirty = true; } // v25Lights (1578) sees the difference by itself
+const gameNoGlow = () => localStorage.getItem('torch') !== 'on'; // v.0645 (GM: "can we remove the torch from characters by default"): off unless switched on; a new name, so nobody's old choice keeps it lit
+function gameGlow(on) { try { localStorage.setItem('torch', on ? 'on' : 'off'); } catch (e) { gameNote('This browser won’t save your choice.'); } V25.dirty = true; } // v25Lights (1578) sees the difference by itself
 function gameOptions(open) {
   const was = !!GP.opt; GP.opt = !!open; if (was === GP.opt) return; if (GP.opt) { GP.optFrom = document.activeElement; GP.keys.clear(); } gameOptDraw();
   if (GP.opt) { const b = $('#gameOpt [aria-checked=true]'); if (b) b.focus(); } else if (GP.optFrom && GP.optFrom.isConnected) GP.optFrom.focus();
@@ -34063,7 +34068,7 @@ if (GAME === 'play') {
      • soft shading where things meet: corners, under props, round feet (worked out from the picture's depth)
      • more contrast: less light from nowhere, more from the lamps you can see (or the others fill every shadow in)
    Auto, SD and HD never run any of it. A light's shadows are only drawn again when something near it moved, which keeps this affordable. */
-const GAME_ULTRA = { casters: 6, live: 12, map: 1024, turns: 2, ao: .9, fill: .45, key: 1.7, torch: 1.5, rest: .7, sheen: { safe: .9, vibrant: .95, other: .9 } }; // turns: how many standing lamps get new shadows in one frame; fill: light from nowhere; key, torch, rest: lamps with shadows, your torch, lamps without; sheen: how rough the ground is (HD .95): v.0631 (GM: "the ground textures get kinda glossy looking it looks odd"; it was .48 on the streets): only a trace of shine
+const GAME_ULTRA = { casters: 6, live: 12, map: 1024, turns: 2, ao: .9, fill: .45, bare: .8, key: 1.7, torch: 1.5, rest: .7, sheen: { safe: .9, vibrant: .95, other: .9 } }; // turns: how many standing lamps get new shadows in one frame; fill: light from nowhere (bare: with no torch about, v.0645); key, torch, rest: lamps with shadows, your torch, lamps without; sheen: how rough the ground is (HD .95): v.0631 (GM: "the ground textures get kinda glossy looking it looks odd"; it was .48 on the streets): only a trace of shine
 const gameUltra = () => GAME === 'play' && !!GP.ultra && !V25L.on;
 function gameUltraSet(on) { // from Options, and once at the start
   if (GAME !== 'play' || !!GP.ultra === !!on) return; GP.ultra = !!on; GAS_LIVE = on ? GAME_ULTRA.live : 8; V25.extra = on ? gameShade : null; V25.lightKey = null; V25.dirty = V25.shadowsDirty = true;
@@ -34101,7 +34106,7 @@ if (GAME === 'play') {
   const lampKey = e => [e.l.position.x, e.l.position.y, e.l.position.z, e.l.distance].map(v => v.toFixed(2)).join();
   v25Lights = (orig => function () {
     const u = gameUltra(), was = V25.lightKey, dirty = V25.shadowsDirty, had = V25.lights.filter(e => e.l.shadow.map).map(e => ({ k: lampKey(e), s: e.l.shadow, m: e.l.shadow.map })); for (const h of had) h.s.map = null; // or the old lights would throw them away
-    const r = orig.apply(this, arguments); if (u) { V25.amb.intensity *= GAME_ULTRA.fill; V25.hemi.intensity *= GAME_ULTRA.fill; } if (V25.lightKey === was) { for (const h of had) h.s.map = h.m; return r; }
+    const r = orig.apply(this, arguments); if (u) { const f = v25Bare() ? GAME_ULTRA.bare : GAME_ULTRA.fill; V25.amb.intensity *= f; V25.hemi.intensity *= f; } if (V25.lightKey === was) { for (const h of had) h.s.map = h.m; return r; }
     if (u) { const me = dkMe() || { x: 0, y: 0 }, W = GAME_ULTRA.map, far = e => { const d = Math.hypot(e.src.x - me.x, e.src.y - me.y); return e.src.carried && d < 1 ? -1 : d; };
       V25.lights.filter(e => e.l.parent).sort((a, b) => far(a) - far(b)).forEach((e, i) => { const l = e.l, s = l.shadow; l.castShadow = i < GAME_ULTRA.casters; e.base *= e.src.carried ? GAME_ULTRA.torch : l.castShadow ? GAME_ULTRA.key : GAME_ULTRA.rest; if (l.castShadow) { s.mapSize.set(W, W); s.bias = -.003; s.radius = 2.5; } }); }
     const fresh = [], take = f => { const i = had.findIndex(f); return i < 0 ? null : had.splice(i, 1)[0]; };
@@ -34308,7 +34313,7 @@ const GAME_ASK = { // what Tobin can tell you
   fight: ['Fighting', ['Your turn is an attack and a move, or two moves.', 'An ability takes the place of the move. A potion is free.', 'The number over a Mob is your chance to hit it.']],
   guard: ['Staying alive', ['You dodge and block by yourself.', 'Guard (Space) makes you harder to hurt for a turn.', 'Nothing heals between fights. You can rest once a floor, in a saferoom.', 'AI Favor turns your next miss into a hit.']],
   sneak: ['Sneaking', ['A Mob that hasn’t seen you isn’t in the fight yet.', 'A Rogue always sneaks. Anybody else has to learn it.', 'The bigger the group, the harder it is to slip past.']],
-  gear: ['Gear and boxes', ['Loot boxes only open in a saferoom. Look in your bag (B).', 'Light armor feeds magic. Medium helps you crit and hide. Heavy stops damage but costs Dodge.', 'Better grades: Bronze, Silver, Gold, Legendary.']],
+  gear: ['Gear and boxes', ['Loot boxes only open in a saferoom. Look in your bag (B).', 'Light armor feeds magic. Medium helps you crit and dodge. Heavy stops damage but costs Dodge.', 'Better grades: Bronze, Silver, Gold, Legendary.']],
   skills: ['Skills', ['A Skill goes up by using it.', 'They start over every run.', 'Weapons and Spells are different. Use one on a Mob that dies and it’s a point toward leveling it, and you keep that for good.']],
   boss: ['Glowing doors', ['Something tough is behind them. They ask before you go in.', 'They only open again when everything in there is dead.', 'You can skip most of them. If one has the key to the way out, it will say so.']],
   death: ['Dying', ['When everybody is down, the run is over.', 'What you earned stays: Favorites, for the class you played.', 'Spend them on that class’s talents, and go again.']] };
@@ -34878,7 +34883,7 @@ function gameMaxOut(cls) {
   if (!m.wmKeep) { m.wmKeep = m.wm || {}; m.wm = {}; for (const w in GAME_MAST) { const q = gMastRow({ wm: m.wmKeep }, w); m.wm[w] = { pt: 0, l: GAME_MAST_MAX, p: Object.fromEntries(GAME_MAST_AT.map(n => [n, q.p[n] || 'a'])) }; } } gameSave(m); return true; // the first of each two talents, unless one was picked already; swapping is free
 }
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0644';
+const APP_VERSION = 'v.0645';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

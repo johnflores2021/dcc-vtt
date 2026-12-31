@@ -15,7 +15,7 @@ const GAME_ASK = { // what Tobin can tell you
   fight: ['Fighting', ['Your turn is an attack and a move, or two moves.', 'An ability takes the place of the move. A potion is free.', 'The number over a Mob is your chance to hit it.']],
   guard: ['Staying alive', ['You dodge and block by yourself.', 'Guard (Space) makes you harder to hurt for a turn.', 'Nothing heals between fights. You can rest once a floor, in a saferoom.', 'AI Favor turns your next miss into a hit.']],
   sneak: ['Sneaking', ['A Mob that hasn’t seen you isn’t in the fight yet.', 'A Rogue always sneaks. Anybody else has to learn it.', 'The bigger the group, the harder it is to slip past.']],
-  gear: ['Gear and boxes', ['Loot boxes only open in a saferoom. Look in your bag (B).', 'Light armor feeds magic. Medium helps you crit and hide. Heavy stops damage but costs Dodge.', 'Better grades: Bronze, Silver, Gold, Legendary.']],
+  gear: ['Gear and boxes', ['Loot boxes only open in a saferoom. Look in your bag (B).', 'Light armor feeds magic. Medium helps you crit and dodge. Heavy stops damage but costs Dodge.', 'Better grades: Bronze, Silver, Gold, Legendary.']],
   skills: ['Skills', ['A Skill goes up by using it.', 'They start over every run.', 'Weapons and Spells are different. Use one on a Mob that dies and it’s a point toward leveling it, and you keep that for good.']],
   boss: ['Glowing doors', ['Something tough is behind them. They ask before you go in.', 'They only open again when everything in there is dead.', 'You can skip most of them. If one has the key to the way out, it will say so.']],
   death: ['Dying', ['When everybody is down, the run is over.', 'What you earned stays: Favorites, for the class you played.', 'Spend them on that class’s talents, and go again.']] };

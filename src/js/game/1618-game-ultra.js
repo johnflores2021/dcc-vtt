@@ -5,7 +5,7 @@
      • soft shading where things meet: corners, under props, round feet (worked out from the picture's depth)
      • more contrast: less light from nowhere, more from the lamps you can see (or the others fill every shadow in)
    Auto, SD and HD never run any of it. A light's shadows are only drawn again when something near it moved, which keeps this affordable. */
-const GAME_ULTRA = { casters: 6, live: 12, map: 1024, turns: 2, ao: .9, fill: .45, key: 1.7, torch: 1.5, rest: .7, sheen: { safe: .9, vibrant: .95, other: .9 } }; // turns: how many standing lamps get new shadows in one frame; fill: light from nowhere; key, torch, rest: lamps with shadows, your torch, lamps without; sheen: how rough the ground is (HD .95): v.0631 (GM: "the ground textures get kinda glossy looking it looks odd"; it was .48 on the streets): only a trace of shine
+const GAME_ULTRA = { casters: 6, live: 12, map: 1024, turns: 2, ao: .9, fill: .45, bare: .8, key: 1.7, torch: 1.5, rest: .7, sheen: { safe: .9, vibrant: .95, other: .9 } }; // turns: how many standing lamps get new shadows in one frame; fill: light from nowhere (bare: with no torch about, v.0645); key, torch, rest: lamps with shadows, your torch, lamps without; sheen: how rough the ground is (HD .95): v.0631 (GM: "the ground textures get kinda glossy looking it looks odd"; it was .48 on the streets): only a trace of shine
 const gameUltra = () => GAME === 'play' && !!GP.ultra && !V25L.on;
 function gameUltraSet(on) { // from Options, and once at the start
   if (GAME !== 'play' || !!GP.ultra === !!on) return; GP.ultra = !!on; GAS_LIVE = on ? GAME_ULTRA.live : 8; V25.extra = on ? gameShade : null; V25.lightKey = null; V25.dirty = V25.shadowsDirty = true;
@@ -43,7 +43,7 @@ if (GAME === 'play') {
   const lampKey = e => [e.l.position.x, e.l.position.y, e.l.position.z, e.l.distance].map(v => v.toFixed(2)).join();
   v25Lights = (orig => function () {
     const u = gameUltra(), was = V25.lightKey, dirty = V25.shadowsDirty, had = V25.lights.filter(e => e.l.shadow.map).map(e => ({ k: lampKey(e), s: e.l.shadow, m: e.l.shadow.map })); for (const h of had) h.s.map = null; // or the old lights would throw them away
-    const r = orig.apply(this, arguments); if (u) { V25.amb.intensity *= GAME_ULTRA.fill; V25.hemi.intensity *= GAME_ULTRA.fill; } if (V25.lightKey === was) { for (const h of had) h.s.map = h.m; return r; }
+    const r = orig.apply(this, arguments); if (u) { const f = v25Bare() ? GAME_ULTRA.bare : GAME_ULTRA.fill; V25.amb.intensity *= f; V25.hemi.intensity *= f; } if (V25.lightKey === was) { for (const h of had) h.s.map = h.m; return r; }
     if (u) { const me = dkMe() || { x: 0, y: 0 }, W = GAME_ULTRA.map, far = e => { const d = Math.hypot(e.src.x - me.x, e.src.y - me.y); return e.src.carried && d < 1 ? -1 : d; };
       V25.lights.filter(e => e.l.parent).sort((a, b) => far(a) - far(b)).forEach((e, i) => { const l = e.l, s = l.shadow; l.castShadow = i < GAME_ULTRA.casters; e.base *= e.src.carried ? GAME_ULTRA.torch : l.castShadow ? GAME_ULTRA.key : GAME_ULTRA.rest; if (l.castShadow) { s.mapSize.set(W, W); s.bias = -.003; s.radius = 2.5; } }); }
     const fresh = [], take = f => { const i = had.findIndex(f); return i < 0 ? null : had.splice(i, 1)[0]; };

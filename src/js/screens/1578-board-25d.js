@@ -695,6 +695,10 @@ function v25SmokeToggle() {
   if (!IS_PLAYER) try { renderChrome(); } catch (e) {}
 }
 // ----- lights -----
+/* v.0645 (GM: "remove the torch from characters by default … bump up light sources on walls and the floor"): how a lamp is drawn, on the full board and on Light 3D alike. In the game, with no torch about, lamps are stronger (k), reach further (far)
+   and fade slower on the way (fade), and there's a little more light from nowhere (V25_DAY). Looks only: a light's own reach (L.r), which the rules use, stays. */
+const v25Bare = () => GAME === 'play' && gameNoGlow(), v25Lamp = L => { const b = L.obj && L.name !== 'Gas Lamp' ? 1.2 : 3.2; return v25Bare() && !L.carried ? { base: (L.name === 'Cage Lamp' ? 2.4 : b) * 1.45, far: 1.5, fade: 1.05 } : { base: b, far: 1, fade: 1.4 }; };
+const V25_DAY = { drains: .75, gaslamp: .35, stillwaters: .7, vibrant: .15, cypress: .5 };
 function v25Lights() {
   const T = V25.T, all = [...(state.lights || []), ...(typeof carriedLights === 'function' && !(GAME === 'play' && gameNoGlow()) /* v.0642 (1617) */ ? carriedLights() : [])];
   const key = all.map(L => [Math.round(num(L.x) * 4), Math.round(num(L.y) * 4), L.r, L.color].join(',')).join(';');
@@ -702,17 +706,17 @@ function v25Lights() {
   const base = 1 - dp / 100, gm = !IS_PLAYER; // the GM sees it lighter than the players, as on the 2D board
   // v.0497: less flat ambient and more sky-and-ground (hemisphere) light: tops catch more than wall faces, so shapes keep their
   // form in the dark now that nothing glows on its own; torches do the rest
-  const day = GAME && { drains: 1.25, stillwaters: 0.5, vibrant: 1.15, cypress: 0.62 }[v25Dir()] || 0; /* v.0615: some daylight gets into these quarters (looks only) */ V25.amb.intensity = 0.05 + base * 0.45 + (gm ? 0.2 : 0) + day * 0.5; V25.hemi.intensity = 0.22 + base * 0.8 + (gm ? 0.55 : 0) + day;
+  const day = !GAME ? 0 : num({ drains: 1.25, stillwaters: 0.5, vibrant: 1.15, cypress: 0.62 }[v25Dir()]) + (v25Bare() ? num(V25_DAY[v25Dir()]) : 0); /* v.0615: some daylight gets into these quarters (looks only) */ V25.amb.intensity = 0.05 + base * 0.45 + (gm ? 0.2 : 0) + day * 0.5; V25.hemi.intensity = 0.22 + base * 0.8 + (gm ? 0.55 : 0) + day;
   if (key === V25.lightKey) return; V25.lightKey = key;
   V25.lights.forEach(o => { V25.scene.remove(o.l); if (o.l.shadow && o.l.shadow.map) o.l.shadow.map.dispose(); }); V25.lights = [];
   // shadows cost the most, so the brightest few throw them
   const ranked = all.map((L, i) => ({ L, i })).sort((a, b) => num(b.L.r) - num(a.L.r));
   ranked.forEach(({ L }, n) => {
-    const l = new T.PointLight(L.color || '#ffb057', 0, Math.max(2, num(L.r, 4) * 2.4), 1.4);
+    const l = new T.PointLight(L.color || '#ffb057', 0, Math.max(2, num(L.r, 4) * 2.4 * v25Lamp(L).far), v25Lamp(L).fade);
     l.position.set(num(L.x), L.carried ? 0.9 : 0.85, num(L.y));
     if (n < 4 && !V25L.on) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.004; l.shadow.radius = 3; }
     if (!V25L.on) V25.scene.add(l); // v.0536: on Light 3D it only carries its place and flicker
-    V25.lights.push({ l, base: L.obj && L.name !== 'Gas Lamp' ? 1.2 : 3.2, fx: L.fx || (L.carried ? 'flicker' : ''), seed: Math.random() * 100, src: L, col: new T.Color(L.color || '#ffb057') }); // v.0497: src/col light the figures
+    V25.lights.push({ l, base: v25Lamp(L).base, fx: L.fx || (L.carried ? 'flicker' : ''), seed: Math.random() * 100, src: L, col: new T.Color(L.color || '#ffb057') }); // v.0497: src/col light the figures
   });
   V25.shadowsDirty = true;
   v25Flames();

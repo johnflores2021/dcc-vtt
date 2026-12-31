@@ -52,12 +52,12 @@ function v25LightSync() { // before each frame's updates: is this screen on Ligh
   V25.lightKey = null; V25L.key = ''; V25.dirty = V25.shadowsDirty = true; // the lights are set up again for the new way
 }
 function v25LightPart(L, cols, rows, walls, rock) { // what one light adds, dot by dot (kept until it or the walls change)
-  const S = V25L_S, lx = num(L.x), ly = num(L.y), R = Math.max(2, num(L.r, 4) * 2.4), x0 = Math.max(0, Math.floor((lx - R) * S)), y0 = Math.max(0, Math.floor((ly - R) * S)), x1 = Math.min(cols * S, Math.ceil((lx + R) * S)), y1 = Math.min(rows * S, Math.ceil((ly + R) * S));
-  const w = Math.max(0, x1 - x0), h = Math.max(0, y1 - y0), v = new Float32Array(w * h), amp = (L.obj && L.name !== 'Gas Lamp' ? 1.2 : 3.2) / Math.PI;
+  const S = V25L_S, Q = v25Lamp(L), lx = num(L.x), ly = num(L.y), R = Math.max(2, num(L.r, 4) * 2.4 * Q.far), x0 = Math.max(0, Math.floor((lx - R) * S)), y0 = Math.max(0, Math.floor((ly - R) * S)), x1 = Math.min(cols * S, Math.ceil((lx + R) * S)), y1 = Math.min(rows * S, Math.ceil((ly + R) * S));
+  const w = Math.max(0, x1 - x0), h = Math.max(0, y1 - y0), v = new Float32Array(w * h), amp = Q.base / Math.PI;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
     const px = (x0 + i + 0.5) / S, py = (y0 + j + 0.5) / S, d = Math.hypot(px - lx, py - ly);
     if (d >= R || rock.has(Math.floor(py) * cols + Math.floor(px)) || !clearSight(lx, ly, px, py, walls)) continue;
-    const D = Math.hypot(d, 0.85), f = 1 - (D / R) ** 4; if (f > 0) v[j * w + i] = amp * D ** -1.4 * f * f * Math.max(0.42, 0.85 / D); // the full board's falloff; a little kinder far out, where relief and bounce helped it
+    const D = Math.hypot(d, 0.85), f = 1 - (D / R) ** 4; if (f > 0) v[j * w + i] = amp * D ** -Q.fade * f * f * Math.max(0.42, 0.85 / D); // the full board's falloff; a little kinder far out, where relief and bounce helped it
   }
   return { x0, y0, w, h, v };
 }
@@ -68,7 +68,7 @@ function v25LightMap() { // paint the picture again if any light, wall or door c
   const env = cols + 'x' + rows + '|' + v25WallsKey(false) + '|' + V25.rockKey, key = env + '|' + V25.lightKey; if (key === V25L.key) return; V25L.key = key;
   const rock = V25.rockSet || new Set(), W = cols * S, H = rows * S, sum = new Float32Array(W * H * 3), keep = new Map(); let walls = null;
   for (const e of V25.lights) {
-    const L = e.src, k = [env, num(L.x).toFixed(2), num(L.y).toFixed(2), L.r, L.obj ? 1 : 0].join('|'); let p = keep.get(k) || V25L.parts.get(k);
+    const L = e.src, k = [env, num(L.x).toFixed(2), num(L.y).toFixed(2), L.r, L.obj ? 1 : 0, v25Lamp(L).far].join('|'); let p = keep.get(k) || V25L.parts.get(k);
     if (!p) { walls = walls || sightWalls(); p = v25LightPart(L, cols, rows, walls, rock); } keep.set(k, p);
     for (let j = 0; j < p.h; j++) for (let i = 0; i < p.w; i++) { const a = p.v[j * p.w + i]; if (!a) continue; const o = ((p.y0 + j) * W + p.x0 + i) * 3; sum[o] += a * e.col.r; sum[o + 1] += a * e.col.g; sum[o + 2] += a * e.col.b; }
   }

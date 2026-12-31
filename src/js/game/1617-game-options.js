@@ -14,8 +14,8 @@ function gameQuality(q) {
 }
 /* ---------- v.0642 (GM: "I want to test something can we remove the light from the player"): 🔦 Your light ----------
    A switch, so both can be compared in the same spot. Off, no crawler gives off light on this screen: only the lamps and torches of the place do. Looks only: how far you see, and who sees you, still counts the torch (gameTorch, 1600). */
-const gameNoGlow = () => localStorage.getItem('glow') === 'off';
-function gameGlow(on) { try { localStorage.setItem('glow', on ? 'on' : 'off'); } catch (e) { gameNote('This browser won’t save your choice.'); } V25.dirty = true; } // v25Lights (1578) sees the difference by itself
+const gameNoGlow = () => localStorage.getItem('torch') !== 'on'; // v.0645 (GM: "can we remove the torch from characters by default"): off unless switched on; a new name, so nobody's old choice keeps it lit
+function gameGlow(on) { try { localStorage.setItem('torch', on ? 'on' : 'off'); } catch (e) { gameNote('This browser won’t save your choice.'); } V25.dirty = true; } // v25Lights (1578) sees the difference by itself
 function gameOptions(open) {
   const was = !!GP.opt; GP.opt = !!open; if (was === GP.opt) return; if (GP.opt) { GP.optFrom = document.activeElement; GP.keys.clear(); } gameOptDraw();
   if (GP.opt) { const b = $('#gameOpt [aria-checked=true]'); if (b) b.focus(); } else if (GP.optFrom && GP.optFrom.isConnected) GP.optFrom.focus();
