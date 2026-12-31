@@ -37,7 +37,7 @@ async function gPetTurn(p, id) { // one minion's turn: walk up, bite
     if (b && (b.x !== p.x || b.y !== p.y)) { const from = { x: p.x, y: p.y }; mutate(() => { p.x = b.x; p.y = b.y; }); await gWait(80 + gWalkMs((findPath(p, from, b) || {}).path)); if (!gOn(id)) return; } }
   if (!hits(p) || m.dead) return; const X = gFx(m), ok = Math.random() * 100 < p.acc - (X.stag > 0 || X.pin > 0 ? 0 : gDef(m).dodge), n = Math.round(gRoll(p.lo, p.hi) * (1 + (X.mark > 0 ? num(X.markP) : 0) / 100));
   mutate(() => { gFight().blow = gFight().n; pushVfx(p, m, { name: 'Bite', range: p.far, miss: !ok }); }); await gWait(p.far > 10 ? 480 : 320); if (!gOn(id)) return;
-  mutate(() => { if (m.dead) return; if (!ok) { floatText(m, 'Miss', '#b9c0cc'); return; } gHurt(m, n); floatText(m, `−${n}`, '#7ff0dc'); log(`${p.name} hits ${m.name} for ${n}.`); if (m.dead && !m.add) gView(100); }); await gWait(160);
+  mutate(() => { if (m.dead) return; if (!ok) { floatText(m, 'Miss', '#b9c0cc'); return; } gHurt(m, n); floatText(m, `−${n}`, '#7ff0dc'); log(`${p.name} hits ${m.name} for ${n}.`); if (m.dead) { if (!m.add) gView(100); gDeed('pet', { t, q: m }); } }); await gWait(160);
 }
 async function gPetHit(m, p, a, k, X) { // a Mob goes for a minion: 1 blow in 10 misses
   const F = gFight(), ok = Math.random() < .9 && !(X.blind > 0 && Math.random() < .5), n = gRoll(a[1], a[2]) * k * (X.fear > 0 ? .75 : 1); mutate(() => { F.lost = 0; F.blow = F.n; pushVfx(m, p, { name: a[0], range: a[3], miss: !ok }); }); await gWait(a[3] > 10 ? 520 : 330); if (!gFight()) return;

@@ -25,7 +25,7 @@ async function gameLairIn(x, t) { // this one goes in: open, through, shut
   try {
     mutate(() => { if (F) { if (f.spare) f.spare = 0; else f.atk = 0; f.step = 0; f.moved = 1; } door('open'); }); await wait(600); if (!here() || t.dead) return;
     mutate(() => { const c = x.in.find(c => !state.tokens.some(o => !o.dead && o.x === c[0] && o.y === c[1])) || (s => [s.x, s.y])(gameSpot(...x.in[0])); t.x = c[0]; t.y = c[1]; delete t.walking; if (!gFight()) t.g.at0 = CK(t.x, t.y); }); await wait(800);
-  } finally { if (here()) mutate(() => { door('door'); if (gInLair(x, t)) gSay(`🔒 The doors shut behind ${t.name}.`); if (gFight() && t.g.f) gTurnOver(); }); GM.lair = 0; }
+  } finally { if (here()) mutate(() => { door('door'); if (gInLair(x, t)) { gSay(`🔒 The doors shut behind ${t.name}.`); gDeed('lair', { t }); } if (gFight() && t.g.f) gTurnOver(); }); GM.lair = 0; }
 }
 function gameLairWon(dead) { // called when a fight is won (gameLoot, 1600)
   for (const x of state.game.things) if (x.k === 'lair' && !x.open && dead.some(m => m.id === x.boss) && !state.tokens.some(m => m.grp === 'lair' && !m.dead)) { x.open = 1; gameLairDoor(x, 'open'); gSay(x.must ? '🗝️ He dropped the key. The way out is open.' : '🔓 The doors swing open.'); }
