@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0642</title>
+<title>DCC VTT — Combat Core v.0643</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -31682,10 +31682,10 @@ function dollLoad(n) { // fetches the pieces once, then puts the picture and the
     if (top || AR.torso) { const V = head.head.v; parts.head.mesh = some(parts.head.mesh, (I => t => !I.slice(t * 3, t * 3 + 3).every(i => Math.abs(V[i * 8]) > 0.062 && V[i * 8 + 1] < 0.805))(parts.head.mesh.i)); } /* v.0561: the head's piece reaches the tops of the shoulders, which poked through a man's T-shirt */
     for (const [k, q] of [['hair', hair], ['beard', beard]]) if (grown(q)) put(k, k === 'hair' && AR.head ? armorHair(dollGrow(q[0], head.grid, 1)) : dollGrow(q[0], head.grid)); if (AR.torso && parts.hair) { const v = parts.hair.mesh.v; for (let i = 0; i < v.length; i += 8) if (v[i + 2] < 0.03) { const k = dollMix(0, 0.013, (0.87 - v[i + 1]) / 0.06), r = Math.hypot(v[i], v[i + 2]) || 1; v[i] *= 1 + k / r; v[i + 2] *= 1 + k / r; } } /* long hair hangs outside a collar */
     const cane = wear.includes('cane'), long = AR.legs || bottom && C[bn].hem < 0.06; put('torso', some(body.torso, t => top || AR.torso ? body.torso.n[t] < 0.078 : !(bottom || AR.legs) || body.torso.q[t] > 0.435));
-    for (const s of ['L', 'R']) { const a = body['arm' + s], l = body['leg' + s]; put('arm' + s, AR.arms ? some(a, t => a.q[t] > 0.94) : top ? some(a, t => a.q[t] > C[tn].f * 0.97 - 0.03) : a); if (!(long && (shoes || AR.feet))) put('leg' + s, some(l, t => (!(bottom || AR.legs) || l.q[t] < (AR.legs ? 0.055 : C[bn].hem) + 0.02) && !(AR.feet && l.q[t] < 0.08))); if (!shoes && !AR.feet) put('foot' + s, body['foot' + s]); else if (shoes && !long) { const f = body['foot' + s]; put('foot' + s, { ...f, i: f.i.filter((_, n) => { const t = n - n % 3; return [0, 1, 2].every(q => f.v[f.i[t + q] * 8 + 1] > 0.05); }) }); } /* v.0566: the ankle goes on down into a shoe, or a low one showed a gap above its tongue */ put('hand' + s, s === 'R' && (cane || GR.R) ? body.fistR : s === 'L' && GR.L ? gearMirror(body.fistR) : body['hand' + s]); }
+    for (const s of ['L', 'R']) { const a = body['arm' + s], l = body['leg' + s]; put('arm' + s, AR.arms ? some(a, t => a.q[t] > 0.94) : top ? some(a, t => a.q[t] > C[tn].f * 0.97 - 0.03) : a); if (!(long && (shoes || AR.feet))) put('leg' + s, some(l, t => (!(bottom || AR.legs) || l.q[t] < (AR.legs ? 0.055 : C[bn].hem) + 0.02) && !(AR.feet && l.q[t] < 0.08))); if (!shoes && !AR.feet) put('foot' + s, body['foot' + s]); else if (shoes && !long) { const f = body['foot' + s]; put('foot' + s, { ...f, i: f.i.filter((_, n) => { const t = n - n % 3; return [0, 1, 2].every(q => f.v[f.i[t + q] * 8 + 1] > 0.05); }) }); } /* v.0566: the ankle goes on down into a shoe, or a low one showed a gap above its tongue */ put('hand' + s, s === 'R' && (cane || GR.R) ? body.fistR : s === 'L' && (GR.L || GAME && BODY_GRIP[GR.R] != null) /* v.0643 (1625) */ ? gearMirror(body.fistR) : body['hand' + s]); }
     if (top) for (const k in top[0]) if (!(k === 'top' ? AR.torso : AR.arms)) put(k, top[0][k]); if (bottom) for (const k in bottom[0]) put(k, bottom[0][k]); if (shoes) dollShoes(parts, body.foot, C[sn], long); if (armor) armorPut(g, put, parts, armor, AR, some); if (gear) gearPut(g, put, body, head, sex, gear, GR, { cape: wear.some(w => /cape/.test(w)), thick: AR.torso ? 0.011 : /hoodie|jacket/.test(tn) ? 0.007 : 0 });
     if (extra) { const own = V25.bodySpec.parts, add = (k, x, y, w, h, q = {}) => { const [a, b, cw, ch] = own[k].cell; g.drawImage(extra, a, b, cw, ch, x, y, w, h); parts[k] = { ...own[k], ...q, cell: [x, y, w, h] }; }; const cp = wear.find(w => /cape/.test(w)); if (cp) { add('cape', 640, 1344, 384, 256, AR.torso ? { rings: own.cape.rings.map(q => [q[0], q[1] + (q[1] > 0.7 ? 0.012 : 0), q[2] - 0.006, q[3] + 0.018, q[4] + 0.018, ...q.slice(5)]) } : {}); if (DOLL_CAPE[cp]) { const px = g.getImageData(640, 1344, 384, 256), d = px.data, q = DOLL_CAPE[cp]; for (let i = 0; i < d.length; i += 4) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3 / 72; for (let k = 0; k < 3; k++) d[i + k] = q[k + 1] * l; } g.putImageData(px, 640, 1344); } } if (cane) add('cane', 896, 1600, 64, 208, { off: body.grip }); }
-    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = v25Aniso(); D.tex = tex; D.size = 1024; D.high = c.height; D.wear = wear; D.hold = { R: cane ? 'cane' : GR.R && gear[0].held[GR.R].hold, L: GR.L && gear[0].held[GR.L].hold }; D.parts = parts; V25.dirty = true;
+    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; tex.anisotropy = v25Aniso(); D.tex = tex; D.size = 1024; D.high = c.height; D.wear = wear; D.grip = body.grip; D.both = GAME && !GR.L ? BODY_GRIP[GR.R] : null; D.hold = { R: cane ? 'cane' : GR.R && gear[0].held[GR.R].hold, L: GR.L && gear[0].held[GR.L].hold }; D.parts = parts; V25.dirty = true;
   }).catch(e => console.warn('3D figure', n, e)); return null;
 }
 // A ring: [x, y, z, half width, half depth, bone, bone, share of the 2nd, –, nose, how far down its picture]
@@ -31762,7 +31762,7 @@ function v25BodyPose(o, p, dt) { // facing, walking, breathing
   gearPose(J, H, s, w, br * i);
   J.spine.rotation.set(0.03 * w + br * 0.008 * i, s * 0.08 * w, Math.sin(t * 0.6) * 0.012 * i); J.head.rotation.set(-0.02 * w - br * 0.006 * i, Math.sin(t * 0.37) * 0.1 * i - s * 0.06 * w, 0);
   J.hips.position.y = J.hips.userData.y + Math.abs(Math.cos(b.step)) * 0.012 * w - 0.008 * w + br * 0.0015 * i;
-  bodyCrouch(b, o.low ? 1 : 0, s, w, dt); if (GAME) bodyStance(b, o.ready ? 1 : 0, H, w, dt, o.bodyName); /* v.0630 (1625) */ if (b.swing) bodySwing(b);
+  bodyCrouch(b, o.low ? 1 : 0, s, w, dt); if (GAME) bodyStance(b, o.ready ? 1 : 0, H, w, dt, o.bodyName); /* v.0630 (1625) */ if (b.swing) bodySwing(b); if (GAME) bodyGrip(b, o.bodyName);
   let kx = 0.25, ky = 0.9, kz = 0.45; for (const [e, f] of o.lit || []) { const q = f * e.l.intensity / 3.2 * 1.6, L = Math.hypot(num(e.src.x) - p.x, num(e.src.y) - p.z) || 1; kx += (num(e.src.x) - p.x) / L * q; kz += (num(e.src.y) - p.z) / L * q; ky += 0.35 * q; } b.uKey.value.set(kx, ky, kz);
 }
 
@@ -34472,6 +34472,23 @@ function bodyStance(b, to, H, w, dt, look) {
   if (!A && b.actAt == null) b.actAt = now + 800 + Math.random() * 5000; if (!A && now > b.actAt && !b.swing && on > .98 && Math.abs(b.ready - to) < .02 && !(bodyStance.calm || (bodyStance.calm = matchMedia('(prefers-reduced-motion: reduce)'))).matches) { const L = (fight ? P.acts : [...BODY_CALM[S], ...BODY_ANY]).filter(k => (k !== b.did || fight && P.acts.length < 2) && (fight || !BODY_ACTS[k].some(([, q]) => ['R', 'L'].some(h => H[h] && q[h] && q[h][3] == null))) /* nobody scratches their head with a dagger */), k = L[Math.floor(Math.random() * L.length)]; if (k) A = b.act = { k, t: now, fight }; b.did = k; }
   if (A) { const L = BODY_ACTS[A.k], ms = now - A.t, k = A.out ? 1 - (now - A.out) / 180 : 1; if (ms > L[L.length - 1][0] || k <= 0) { b.act = null; b.actAt = now + (fight ? 1800 : 2500) + Math.random() * (fight ? 3500 : 5000); } else { const dip = bodyAct(b, J, L, ms, k * up); V25.dirty = true; if (dip) for (const s of ['L', 'R']) { const a = Math.sqrt(dip * 2 / .37); J['leg' + s].rotation.x -= a; J['shin' + s].rotation.x += 2 * a; if (s === 'L') hips.position.y -= .37 * (1 - Math.cos(a)); } } }
 }
+/* ---------- v.0643 (GM: "when the wizard is in combat stance the top of the staff does not rest in there hand"): both hands on it ----------
+   The left hand only came near a staff, open, and swayed on its own. In a fight it now closes round the shaft itself and goes wherever that goes: the place on the shaft is worked out from the right hand, and the left arm bends to reach it.
+   It lets go for a swing or a Spell (those are the right arm's) and takes hold again after. BODY_GRIP: how far above the right hand it holds, for what takes two hands. */
+const BODY_GRIP = { staff: .19, spear: .19, greatsword: -.075 };
+function bodyGrip(b, name) {
+  const D = DOLL[name]; if (!D || D.both == null || !b.stand) return; let to = (b.ready || 0) * (1 - (b.low || 0)); if (b.swing) to = 0; const now = performance.now(), dt = Math.min(.1, (now - (b.gripT || now)) / 1000); b.gripT = now;
+  if (b.grip == null) b.grip = to; const far = to - b.grip; if (Math.abs(far) > .004) { b.grip += Math.sign(far) * Math.min(Math.abs(far), dt * 7); V25.dirty = true; } else b.grip = to; const k = b.grip * b.grip * (3 - 2 * b.grip); if (k < .004) return;
+  const T = V25.T, J = b.bones, V = (x, y, z) => new T.Vector3(x, y, z), Q = () => new T.Quaternion(), Z = V25.bodySpec.bones.handR[1], g = D.grip, off = V(g[0] - Z[0], g[1] - Z[1], g[2] - Z[2]), offL = V(-off.x, off.y, off.z);
+  const q1 = J.armR.quaternion.clone(), wrist = J.foreR.position.clone().applyQuaternion(q1).add(J.armR.position); q1.multiply(J.foreR.quaternion); wrist.add(J.handR.position.clone().applyQuaternion(q1)); q1.multiply(J.handR.quaternion);
+  const at = off.setY(off.y + D.both).applyQuaternion(q1).add(wrist), up = V(0, 1, 0).applyQuaternion(q1), S = J.armL.position, a = J.foreL.position, c = J.handL.position, A = a.length(), C = c.length(); // the place on the shaft, and which way the shaft runs
+  const armQ = J.armL.quaternion.clone(), out = a.clone().applyQuaternion(armQ), E = out.clone().add(S), H = Q().setFromUnitVectors(V(0, 1, 0), up), W = V(), flat = v => v.addScaledVector(up, -v.dot(up)).normalize(), tw = Q();
+  for (let i = 0; i < 4; i++) { // the fist turns round the shaft until it comes from the elbow's side; the elbow stays on the side it was
+    const h = flat(offL.clone().applyQuaternion(H)), e = flat(at.clone().sub(E)); H.premultiply(tw.setFromAxisAngle(up, Math.atan2(V().crossVectors(h, e).dot(up), h.dot(e)))); W.copy(offL).applyQuaternion(H).negate().add(at);
+    const d = W.clone().sub(S), l = Math.min(d.length(), (A + C) * .995); d.normalize(); const x = (A * A - C * C + l * l) / (2 * l), y = Math.sqrt(Math.max(0, A * A - x * x)), side = out.clone().addScaledVector(d, -out.dot(d)).normalize(); E.copy(S).addScaledVector(d, x).addScaledVector(side, y); }
+  const n = out.normalize(), qa = Q().setFromUnitVectors(n, E.clone().sub(S).normalize()).multiply(armQ), qf = qa.clone().multiply(J.foreL.quaternion), qg = Q().setFromUnitVectors(c.clone().applyQuaternion(qf).normalize(), W.sub(E).normalize()).multiply(qf);
+  J.armL.quaternion.slerp(qa, k); J.foreL.quaternion.slerp(qa.invert().multiply(qg), k); J.handL.quaternion.slerp(qg.invert().multiply(H), k);
+}
 /* ---------- v.0630 (GM: "id also like to add a rapier instead of reusing the long sword that has its own poke animation"): the thrust ----------
    The elbow draws back with the blade level, then the arm shoots straight out and the front foot goes with it (`lunge`); instead of a swoosh there's a thin silver line down the blade's path (`line`). */
 BODY_CUTS.thrust = { up: [.35, .1, -1.95, 3.17], hit: [-1.5, 0, -.06, 3.13], past: [-1.46, 0, -.12, 3.15] };
@@ -34861,7 +34878,7 @@ function gameMaxOut(cls) {
   if (!m.wmKeep) { m.wmKeep = m.wm || {}; m.wm = {}; for (const w in GAME_MAST) { const q = gMastRow({ wm: m.wmKeep }, w); m.wm[w] = { pt: 0, l: GAME_MAST_MAX, p: Object.fromEntries(GAME_MAST_AT.map(n => [n, q.p[n] || 'a'])) }; } } gameSave(m); return true; // the first of each two talents, unless one was picked already; swapping is free
 }
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0642';
+const APP_VERSION = 'v.0643';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
