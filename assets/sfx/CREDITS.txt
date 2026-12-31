@@ -113,3 +113,6 @@ water-5.ogg <- Water Spell Impact 5.wav
 heal-1.ogg <- Healing Spell Impact 5.wav
 heal-2.ogg <- Healing Spell Impact 6.wav
 smite-1.ogg <- Healing Spell Impact 12.wav
+
+drain-1.ogg is "Ghost breath" by qubodup (opengameart.org), CC0, shortened. Source file: ghostbreath.flac
+grave-1.ogg is "Sand spell" by qubodup (opengameart.org/content/sand-spell), CC0. Source file: sand-spell.flac

@@ -15,13 +15,13 @@ const SND = {
   notify: ['notify-1'], fanCrit: ['fan-crit'], fanGreat: ['fan-great'], fanMajor: ['fan-major'], fanFail: ['fan-fail'],
   sting: ['sting-fight'], fanReward: ['fan-reward'],
   // v.0654: the rest of Kenney's RPG Audio, only fetched by the game (1637)
-  ...(GAME === 'play' ? { step: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => 'step-' + n), coins: ['coins-1', 'coins-2'], draw: ['draw-1', 'draw-2', 'draw-3'], creak: ['creak-1', 'creak-2', 'creak-3'], leather: ['leather-1', 'leather-2', 'leather-3'], page: ['page-1', 'page-2', 'page-3'], clang: ['clang-1', 'clang-2', 'clang-3'], burn: ['burn-1', 'burn-2', 'burn-3', 'burn-4'], missile: ['burn-5'], smite: ['smite-1'], heal: ['heal-1', 'heal-2'], ...Object.fromEntries(['zap', 'ice', 'water'].map(k => [k, [1, 2, 3, 4, 5].map(n => k + '-' + n)])) } : {})
+  ...(GAME === 'play' ? { step: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => 'step-' + n), coins: ['coins-1', 'coins-2'], draw: ['draw-1', 'draw-2', 'draw-3'], creak: ['creak-1', 'creak-2', 'creak-3'], leather: ['leather-1', 'leather-2', 'leather-3'], page: ['page-1', 'page-2', 'page-3'], clang: ['clang-1', 'clang-2', 'clang-3'], burn: ['burn-1', 'burn-2', 'burn-3', 'burn-4'], missile: ['burn-5'], smite: ['smite-1'], drain: ['drain-1'], grave: ['grave-1'], heal: ['heal-1', 'heal-2'], ...Object.fromEntries(['zap', 'ice', 'water'].map(k => [k, [1, 2, 3, 4, 5].map(n => k + '-' + n)])) } : {})
 };
 // v.0655 (GM: "a few of the digital noises are still in and dont really line up with the vibe"): the jingles and interface beeps are the table app's only. The game doesn't have them at all, so asking for one is silence
 const SND_DIGITAL = ['fanCrit', 'fanGreat', 'fanMajor', 'fanFail', 'fanReward', 'sting', 'notify', 'click']; if (GAME) for (const k of SND_DIGITAL) delete SND[k];
 // loudness per sound after every clip is levelled to the same peak
 const SND_GAIN = { slash: .7, blunt: .75, crunch: .6, thunk: .6, splat: .55, swish: .45, knock: .7, doorOpen: .6, doorClose: .7, plank: .6, latch: .6,
-  woodHeavy: .8, shatter: .5, dice: .8, click: .22, notify: .35, fanCrit: .55, fanGreat: .5, fanMajor: .5, fanFail: .5, sting: .55, fanReward: .5, step: .3, coins: .6, draw: .5, creak: .4, leather: .5, page: .5, clang: .4, zap: .75, burn: .7, ice: .7, missile: .65, smite: .7, heal: .6, water: .55 };
+  woodHeavy: .8, shatter: .5, dice: .8, click: .22, notify: .35, fanCrit: .55, fanGreat: .5, fanMajor: .5, fanFail: .5, sting: .55, fanReward: .5, step: .3, coins: .6, draw: .5, creak: .4, leather: .5, page: .5, clang: .4, zap: .75, burn: .7, ice: .7, missile: .65, smite: .7, drain: .7, grave: .75, heal: .6, water: .55 };
 const sndBuf = {}, sndLevel = {}, sndHits = {}; let sndLoading = null, sndSeed = 987654321;
 const sndRand = () => (sndSeed = (sndSeed * 16807) % 2147483647) / 2147483647; // its own dice: a scenario's fixed rolls stay untouched
 // scenarios keep the built sounds: some built sounds draw random numbers, and a scenario's scripted rolls were tuned with them
