@@ -7,6 +7,10 @@ const PIC_SHAPE = { // 24 x 24
   helm: 'M12 2C7 2 4 6 4 11v8l4 3v-8h3v7h2v-7h3v8l4-3v-8c0-5-3-9-8-9zm-1 3h2v6h-2z', plate: 'M7 2 3 5v6l2 2-1 8h16l-1-8 2-2V5l-4-3-2 3h-6zm4 5h2v12h-2z', arms: 'M4 3h6l1 6-2 3 1 9H5l-1-9-1-3zm10 0h6l1 6-1 3-1 9h-5l1-9-2-3z', legs: 'M5 2h14l1 8-2 12h-4l-1-11h-2L10 22H6L4 10zM6 5v1h12V5z' };
 const GAME_PICS = { box: 'emo-loot-box', potion: 'potion-heal-m', mpotion: 'potion-mana-m', shield: 'shield', offhand: 'dagger', libram: 'emo-book', Mace: 'club', Longsword: 'longsword', Dagger: 'dagger', Bow: 'bow', Quarterstaff: 'quarterstaff', Greatsword: '#broadsword', 'Battle Axe': 'axe', Rapier: 'rapier', Knuckles: '#brass-knuckles', Wand: '#crystal-wand', Crossbow: 'crossbow',
   'head heavy': '!helm', 'torso heavy': '!plate', head: '#hood', torso: '#robe', 'torso medium': 'emo-jacket', arms: '!arms', gloves: '#mailed-fist', legs: '!legs', feet: '#leather-boot', bag: 'ui-backpack' };
+/* v.0657 (GM: "for all gear pieces id like to include what slot it fills"): wherever gear is named (Bag, shop, opened boxes, what you'd be replacing) its slot comes first */
+const GAME_SLOTS = { head: 'Head', torso: 'Chest', arms: 'Arms', gloves: 'Hands', legs: 'Legs', feet: 'Feet' };
+const gSlotName = i => !i || i.gbox || i.gk ? '' : GAME_SLOTS[i.slot] || (i.shield || i.off ? 'Off hand' : i.skill ? num(i.hands) > 1 || (GAME_WEAPONS[i.skill] || {}).both ? 'Weapon, both hands' : 'Weapon' : '');
+const gSlotHTML = i => { const n = typeof i === 'string' ? i : gSlotName(i); return n ? `<u class="gwSlotN">${n}</u>` : ''; };
 const gItemKey = i => i.gbox ? 'box' : i.gk || (GAME_LOOK[i.wt] ? `${i.slot} ${i.wt}` : i.wt || i.skill || 'bag');
 function gItemPic(key, tier = 0, cls = '') {
   const k = String(key || 'bag'), P = GAME_PICS[k] || GAME_PICS[k.split(' ')[0]] || GAME_PICS.bag, c = (GAME_TIERS[tier] || GAME_TIERS[0]).c;
