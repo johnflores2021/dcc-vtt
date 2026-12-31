@@ -45,6 +45,7 @@ const AI_REST = 38000, AI_SAY = {
   lair: ['The doors lock. It’s a feature.', 'Good luck. We mean that legally, not emotionally.'],
   a7: ['Welcome, Crawler. Your lawyer said yes. You didn’t have a lawyer.', 'Welcome back. Your old body has been recycled.', 'Another run. The rats remember you.'],
   a0: ['Gaslamp District. Lovely shops. All closed. All haunted by bad decisions.', 'Mind the open manholes. Nobody else did.'],
+  'w-rain': ['It’s raining. We’re underground. Don’t think about it.', 'Rain in Gaslamp tonight. The gutters could use it. So could you.'], 'w-storm': ['Storm warning. There’s no sky down here, which makes it more impressive.', 'Lightning tonight. Please hold your sword a little higher.'], 'w-fog': ['Fog in the streets. Visibility is poor. So are your chances.', 'Fog tonight. It isn’t ours. We’re looking into it.'],
   a2: ['Still Waters. Don’t drink it. Don’t touch it. Don’t ask.', 'Still Waters. Something in here has a shell and a grudge.'],
   a4: ['Vibrant Walls. The walls are alive. They’ve seen your last run.', 'Vibrant Walls. The plants aren’t looking at you. Probably.'],
   a6: ['Cypress Halls. Tonight only: live music. Yours is the dead part.', 'Cypress Halls. He takes requests. None of them are mercy.'],
@@ -64,7 +65,7 @@ function gDeed(kind, d = {}) { // something happened; called inside a mutate
     for (const id of got) { const R = GAME_ACH[id][3], M = gameMeta(); (M.ach = M.ach || {})[id] = num(M.runs) + 1; gameSave(M); if (R.v) gView(R.v); if (R.box != null) for (const c of gUp()) gameBox(c, { name: 'Achievement Box', least: R.box }); gAiPush({ k: 'ach', a: id }); }
     if (kind === 'dead' || kind === 'quit') { g.last = gorePick(AI_SAY[kind]); return; }
     if (kind === 'hit' && d.q.dead) gDeed('kill', d); if (got.length) return;
-    const say = kind === 'area' ? d.A.k === 'safe' ? 'safe' : 'a' + d.i : kind === 'swing' ? num(d.t.g.miss) >= 3 && 'miss' : kind === 'hurt' ? d.t.hb > 0 && d.t.hb <= gStatsOf(d.t).hpMax * .2 && 'low' : kind === 'kill' ? d.over >= 15 && 'over' : kind === 'hit' ? d.h.crit && !d.q.dead && 'crit' : AI_SAY[kind] && kind;
+    const say = kind === 'area' ? d.A.k === 'safe' ? 'safe' : Math.random() < .6 && AI_SAY['w-' + gameWeather(g)] ? 'w-' + gameWeather(g) /* v.0661 */ : 'a' + d.i : kind === 'swing' ? num(d.t.g.miss) >= 3 && 'miss' : kind === 'hurt' ? d.t.hb > 0 && d.t.hb <= gStatsOf(d.t).hpMax * .2 && 'low' : kind === 'kill' ? d.over >= 15 && 'over' : kind === 'hit' ? d.h.crit && !d.q.dead && 'crit' : AI_SAY[kind] && kind;
     if (say) gAiSay(say, kind === 'area' || kind === 'lair' ? 1 : .55);
   } catch (e) { console.warn('game system ai', e); }
 }

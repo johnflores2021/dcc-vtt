@@ -17,7 +17,7 @@ function gameBossMusic(g) { // null: not now
 const gameLoopVol = (k, d) => { const v = localStorage.getItem(k); return v == null ? d : Math.max(0, Math.min(100, num(v))) / 100; }, gameAirVol = () => gameLoopVol('air', .6), gameMusicVol = () => gameLoopVol('music', .5);
 const AIR = { buf: {}, on: null, key: '', rate: 24000 }, MUSIC = { buf: {}, on: null, key: '', rate: 32000 }; // the rate a clip is kept at: at full rate a minute and a half would take a lot of memory
 const gameHeard = () => { const g = state.game; return GAME === 'play' && gameLive() && g && g.status === 'play' && GP.view === 'play' && !document.hidden ? g : null; };
-const gameAirWant = () => { const g = gameHeard(); return g && gameAirVol() ? GAME_AIR[g.area] || null : null; };
+const gameAirWant = () => { const g = gameHeard(); return g && gameAirVol() ? GAME_WX_AIR[gameWeather(g)] || GAME_AIR[g.area] || null : null; }; // v.0661: the weather's sound comes before the place's (1643)
 const gameMusicWant = () => { const g = gameHeard(); return g && gameMusicVol() ? gameBossMusic(g) || GAME_MUSIC[g.area] || GAME_MUSIC[g.kind] || null : null; };
 function gameLoopLoad(C, n) { // decoded once
   if (C.buf[n]) return C.buf[n] === 1 ? null : C.buf[n]; const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!O) return null; C.buf[n] = 1;
@@ -27,7 +27,7 @@ function gameLoop(C, W, vol, from) { // is the right thing playing, as loud as i
   const buf = W && gameLoopLoad(C, W[0]), ac = typeof sfxCtx !== 'undefined' && sfxCtx, key = W ? W[0] + ',' + W[2] : '', low = (W && W[3]) || 20000; if (!ac || ac.state !== 'running') { if (W && navigator.userActivation && navigator.userActivation.hasBeenActive) sfxAudio(); return; }
   const t = ac.currentTime, to = (g, v, s) => { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(v, t + s); };
   if (C.on && C.key !== key) { const o = C.on; C.on = null; C.key = ''; const s = C === MUSIC && (state.game || {}).kind === 'boss' ? .12 : 1.6; /* the Boss's last blow cuts it off */ to(o.g.gain, 0, s); o.src.stop(t + s + .2); } if (!W || !buf) return; const v = W[1] * vol;
-  if (!C.on) { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf; src.loop = true; src.playbackRate.value = W[2]; g.gain.value = 0; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = low; src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t, from * buf.duration); C.on = { src, g, f, v, low }; C.key = key; to(g.gain, v, 2.5); }
+  if (!C.on) { const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = buf; src.loop = true; src.playbackRate.value = W[2]; g.gain.value = 0; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = low; src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t, from * buf.duration); C.on = { src, g, f, v, low, t, from: from * buf.duration, dur: buf.duration, rate: W[2] }; C.key = key; to(g.gain, v, 2.5); }
   else { if (C.on.v !== v) { C.on.v = v; to(C.on.g.gain, v, .35); } if (C.on.low !== low) { const q = C.on.f.frequency; C.on.low = low; q.cancelScheduledValues(t); q.setValueAtTime(q.value, t); q.exponentialRampToValueAtTime(low, t + .5); } } // through the doors: it opens up
 }
 function gameAir() { gameLoop(AIR, gameAirWant(), gameAirVol(), Math.random()); gameLoop(MUSIC, gameMusicWant(), gameMusicVol() * (GP.talk || GP.win ? .55 : 1), 0); }
