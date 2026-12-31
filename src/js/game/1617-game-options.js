@@ -12,6 +12,10 @@ function gameQuality(q) {
   try { localStorage.setItem('quality', q); set(V25A_KEY, auto); set(V25L_KEY, Q.light); set(V25_OPT.sharp[0], auto || Q.sharp); } catch (e) { gameNote('This browser won’t save your choice.'); }
   gameUltraSet(q === 'ultra'); Object.assign(V25A, { on: auto, hold: false, hist: [] }); v25AutoSet(0, performance.now()); V25.dirty = V25.shadowsDirty = true; // Auto judges the machine afresh; the board changes over by itself (v25LightSync)
 }
+/* ---------- v.0642 (GM: "I want to test something can we remove the light from the player"): 🔦 Your light ----------
+   A switch, so both can be compared in the same spot. Off, no crawler gives off light on this screen: only the lamps and torches of the place do. Looks only: how far you see, and who sees you, still counts the torch (gameTorch, 1600). */
+const gameNoGlow = () => localStorage.getItem('glow') === 'off';
+function gameGlow(on) { try { localStorage.setItem('glow', on ? 'on' : 'off'); } catch (e) { gameNote('This browser won’t save your choice.'); } V25.dirty = true; } // v25Lights (1578) sees the difference by itself
 function gameOptions(open) {
   const was = !!GP.opt; GP.opt = !!open; if (was === GP.opt) return; if (GP.opt) { GP.optFrom = document.activeElement; GP.keys.clear(); } gameOptDraw();
   if (GP.opt) { const b = $('#gameOpt [aria-checked=true]'); if (b) b.focus(); } else if (GP.optFrom && GP.optFrom.isConnected) GP.optFrom.focus();
@@ -19,7 +23,7 @@ function gameOptions(open) {
 function gameOptDraw() {
   const box = $('#gameOpt'), q = gameQ(), gpu = v25Gpu(); box.hidden = !GP.opt; if (!GP.opt) return;
   patchHTML(box, `<div class="goBox" role="dialog" aria-modal="true" aria-label="Options"><button class="goX" data-game="options" data-v="" aria-label="Close">✕</button><h2>Options</h2><h3 id="goQ">Graphics</h3><div class="goQ" role="radiogroup" aria-labelledby="goQ">${Object.entries(GAME_QUALITY).map(([k, Q]) =>
-    `<button class="${k === q ? 'pri' : ''}" data-game="quality" data-v="${k}" role="radio" aria-checked="${k === q}"><b>${Q.name}</b><span>${Q.say}</span><i aria-hidden="true">${k === q ? '✓' : ''}</i></button>`).join('')}</div>${V25A.soft ? '<p class="warn">This browser isn’t using your graphics card. Turn on graphics acceleration in its settings.</p>' : gpu ? `<p>Graphics: ${esc(gpu)}</p>` : ''}</div>`);
+    `<button class="${k === q ? 'pri' : ''}" data-game="quality" data-v="${k}" role="radio" aria-checked="${k === q}"><b>${Q.name}</b><span>${Q.say}</span><i aria-hidden="true">${k === q ? '✓' : ''}</i></button>`).join('')}</div><h3>Light</h3><div class="goQ"><button data-game="glow" data-v="${gameNoGlow() ? 'on' : ''}" role="switch" aria-checked="${!gameNoGlow()}"><b>${gameNoGlow() ? 'Off' : 'On'}</b><span>The glow around your crawler.</span><i aria-hidden="true">${gameNoGlow() ? '' : '✓'}</i></button></div>${V25A.soft ? '<p class="warn">This browser isn’t using your graphics card. Turn on graphics acceleration in its settings.</p>' : gpu ? `<p>Graphics: ${esc(gpu)}</p>` : ''}</div>`);
 }
 if (GAME === 'play') {
   { const d = document.createElement('div'); d.id = 'gameOpt'; d.hidden = true; $('#gameUI').appendChild(d); d.addEventListener('click', e => { if (e.target === d) gameOptions(false); }); }

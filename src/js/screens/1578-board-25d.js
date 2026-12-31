@@ -696,7 +696,7 @@ function v25SmokeToggle() {
 }
 // ----- lights -----
 function v25Lights() {
-  const T = V25.T, all = [...(state.lights || []), ...(typeof carriedLights === 'function' ? carriedLights() : [])];
+  const T = V25.T, all = [...(state.lights || []), ...(typeof carriedLights === 'function' && !(GAME === 'play' && gameNoGlow()) /* v.0642 (1617) */ ? carriedLights() : [])];
   const key = all.map(L => [Math.round(num(L.x) * 4), Math.round(num(L.y) * 4), L.r, L.color].join(',')).join(';');
   const dp = state.fog ? num(state.fog.darkPct, state.fog.ambient === 'dark' ? 100 : state.fog.ambient === 'dim' ? 50 : 0) : 0;
   const base = 1 - dp / 100, gm = !IS_PLAYER; // the GM sees it lighter than the players, as on the 2D board

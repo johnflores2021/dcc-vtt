@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0641</title>
+<title>DCC VTT — Combat Core v.0642</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -29210,7 +29210,7 @@ function v25SmokeToggle() {
 }
 // ----- lights -----
 function v25Lights() {
-  const T = V25.T, all = [...(state.lights || []), ...(typeof carriedLights === 'function' ? carriedLights() : [])];
+  const T = V25.T, all = [...(state.lights || []), ...(typeof carriedLights === 'function' && !(GAME === 'play' && gameNoGlow()) /* v.0642 (1617) */ ? carriedLights() : [])];
   const key = all.map(L => [Math.round(num(L.x) * 4), Math.round(num(L.y) * 4), L.r, L.color].join(',')).join(';');
   const dp = state.fog ? num(state.fog.darkPct, state.fog.ambient === 'dark' ? 100 : state.fog.ambient === 'dim' ? 50 : 0) : 0;
   const base = 1 - dp / 100, gm = !IS_PLAYER; // the GM sees it lighter than the players, as on the 2D board
@@ -33777,7 +33777,7 @@ function gameKey(k, e) { // the keyboard while playing; true if it was one of th
 }
 function gameHudAct(k, v, req) { // buttons of this file; true if it was one of them
   if (k === 'lair') gameLairAct(v); else if (k === 'move') gameMoveMode(); else if (k === 'ab') { GP.moving = false; gamePress(v); } else if (k === 'sneak') dkSend('gameDo', { a: 'sneak' }); else if (k === 'win') GP.win = GP.win === v ? '' : v; else if (k === 'bag') { const [a, id] = v.split('|'); dkSend('gameBag', { a, id }); }
-  else if (k === 'options') gameOptions(!!v); else if (k === 'quality') { gameQuality(v); gameOptDraw(); } // v.0619 (1617)
+  else if (k === 'options') gameOptions(!!v); else if (k === 'quality') { gameQuality(v); gameOptDraw(); } else if (k === 'glow') { gameGlow(!!v); gameOptDraw(); } // v.0619 (1617)
   else if (k === 'bugcopy') gameBugCopy(); else if (k === 'shown') GP.shown = (state.game.opened || {}).id; else if (k === 'tree') { GP.treeCls = Object.hasOwn(GAME_CLASSES, v || '') ? v : GP.treeCls || 'fighter'; GP.view = 'tree'; GP.node = GP.node || 'health'; } else if (k === 'node') GP.node = v; else if (k === 'talzoom') talZoom(+v); else if (k === 'buy') req('gameNode', { cls: GP.treeCls, k: GP.node }); else if (k === 'maxout') req('gameMax', { cls: GP.treeCls }); else if (k === 'unspend') req('gameReset', { cls: GP.treeCls }); else return false; return true;
 }
 /* ----- the bar ----- */
@@ -34035,6 +34035,10 @@ function gameQuality(q) {
   try { localStorage.setItem('quality', q); set(V25A_KEY, auto); set(V25L_KEY, Q.light); set(V25_OPT.sharp[0], auto || Q.sharp); } catch (e) { gameNote('This browser won’t save your choice.'); }
   gameUltraSet(q === 'ultra'); Object.assign(V25A, { on: auto, hold: false, hist: [] }); v25AutoSet(0, performance.now()); V25.dirty = V25.shadowsDirty = true; // Auto judges the machine afresh; the board changes over by itself (v25LightSync)
 }
+/* ---------- v.0642 (GM: "I want to test something can we remove the light from the player"): 🔦 Your light ----------
+   A switch, so both can be compared in the same spot. Off, no crawler gives off light on this screen: only the lamps and torches of the place do. Looks only: how far you see, and who sees you, still counts the torch (gameTorch, 1600). */
+const gameNoGlow = () => localStorage.getItem('glow') === 'off';
+function gameGlow(on) { try { localStorage.setItem('glow', on ? 'on' : 'off'); } catch (e) { gameNote('This browser won’t save your choice.'); } V25.dirty = true; } // v25Lights (1578) sees the difference by itself
 function gameOptions(open) {
   const was = !!GP.opt; GP.opt = !!open; if (was === GP.opt) return; if (GP.opt) { GP.optFrom = document.activeElement; GP.keys.clear(); } gameOptDraw();
   if (GP.opt) { const b = $('#gameOpt [aria-checked=true]'); if (b) b.focus(); } else if (GP.optFrom && GP.optFrom.isConnected) GP.optFrom.focus();
@@ -34042,7 +34046,7 @@ function gameOptions(open) {
 function gameOptDraw() {
   const box = $('#gameOpt'), q = gameQ(), gpu = v25Gpu(); box.hidden = !GP.opt; if (!GP.opt) return;
   patchHTML(box, `<div class="goBox" role="dialog" aria-modal="true" aria-label="Options"><button class="goX" data-game="options" data-v="" aria-label="Close">✕</button><h2>Options</h2><h3 id="goQ">Graphics</h3><div class="goQ" role="radiogroup" aria-labelledby="goQ">${Object.entries(GAME_QUALITY).map(([k, Q]) =>
-    `<button class="${k === q ? 'pri' : ''}" data-game="quality" data-v="${k}" role="radio" aria-checked="${k === q}"><b>${Q.name}</b><span>${Q.say}</span><i aria-hidden="true">${k === q ? '✓' : ''}</i></button>`).join('')}</div>${V25A.soft ? '<p class="warn">This browser isn’t using your graphics card. Turn on graphics acceleration in its settings.</p>' : gpu ? `<p>Graphics: ${esc(gpu)}</p>` : ''}</div>`);
+    `<button class="${k === q ? 'pri' : ''}" data-game="quality" data-v="${k}" role="radio" aria-checked="${k === q}"><b>${Q.name}</b><span>${Q.say}</span><i aria-hidden="true">${k === q ? '✓' : ''}</i></button>`).join('')}</div><h3>Light</h3><div class="goQ"><button data-game="glow" data-v="${gameNoGlow() ? 'on' : ''}" role="switch" aria-checked="${!gameNoGlow()}"><b>${gameNoGlow() ? 'Off' : 'On'}</b><span>The glow around your crawler.</span><i aria-hidden="true">${gameNoGlow() ? '' : '✓'}</i></button></div>${V25A.soft ? '<p class="warn">This browser isn’t using your graphics card. Turn on graphics acceleration in its settings.</p>' : gpu ? `<p>Graphics: ${esc(gpu)}</p>` : ''}</div>`);
 }
 if (GAME === 'play') {
   { const d = document.createElement('div'); d.id = 'gameOpt'; d.hidden = true; $('#gameUI').appendChild(d); d.addEventListener('click', e => { if (e.target === d) gameOptions(false); }); }
@@ -34857,7 +34861,7 @@ function gameMaxOut(cls) {
   if (!m.wmKeep) { m.wmKeep = m.wm || {}; m.wm = {}; for (const w in GAME_MAST) { const q = gMastRow({ wm: m.wmKeep }, w); m.wm[w] = { pt: 0, l: GAME_MAST_MAX, p: Object.fromEntries(GAME_MAST_AT.map(n => [n, q.p[n] || 'a'])) }; } } gameSave(m); return true; // the first of each two talents, unless one was picked already; swapping is free
 }
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0641';
+const APP_VERSION = 'v.0642';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
