@@ -6,7 +6,8 @@
    The door is a thing of the area: { k: 'lair', name, boss: his token, door: [x0, y0, x1, y1], in: squares just inside, room: [x, y, w, h], wall, open, must }. Which picture a door wears is in doorInfo (art), since the thing itself is only sent once somebody has seen it. */
 const GAME_BOSS_ART = { 'Captain Splatter': 'captain-splatter', 'Old Snapper': 'old-snapper', 'Count Coati': 'count-coati', 'Hide-Hitter Crib Daddy': 'crib-daddy' }; // tools/cut_boss_doors.py; a boss without a picture gets the plain doors, still glowing
 const GAME_NESTS = { 'Gator Nest': { mobs: ['Gobblin’ Gators', 'Gobblin’ Gators'], more: 'Gobblin’ Gators', say: 'Two Gators at once. They bite hard, but they’re slow', got: 'A chest, Bronze or better.' } };
-const gInLair = (x, t) => !!x && !!x.room && t.x >= x.room[0] && t.x < x.room[0] + x.room[2] && t.y >= x.room[1] && t.y < x.room[1] + x.room[3];
+const gInLair = (x, t) => !!x && !!x.room && (t.x >= x.room[0] && t.x < x.room[0] + x.room[2] && t.y >= x.room[1] && t.y < x.room[1] + x.room[3] || (x.way || []).some(c => c[0] === t.x && c[1] === t.y)); // v.0651: the strip in the doorway is inside too
+const gBehind = (L, x, y) => { const r = L && L.den && (L.rooms || []).find(q => q.den); return !!r && (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h || L.den.way.some(c => c[0] === x && c[1] === y)); }; // is this square behind the boss's doors?
 const gLairOf = w => (state.game && state.game.things || []).find(t => t.k === 'lair' && w && doorKey(t.door) === doorKey(w));
 /* ----- the hidden game master ----- */
 function gameLairMake(A, L) { // called while an area is filled (gamePeople, 1600): the boss, and his doors
@@ -15,7 +16,7 @@ function gameLairMake(A, L) { // called while an area is filled (gamePeople, 160
   const [dx, dy] = { n: [0, -1], w: [-1, 0], e: [1, 0] }[D.wall], at = [r.x + (r.w - 1) / 2 + dx * r.w * .22, r.y + (r.h - 1) / 2 + dy * r.h * .22], N = GAME_NESTS[A.nest], name = A.mini || A.nest, list = N ? [...N.mobs, ...gameCrew().slice(1).map(() => N.more)] : [A.mini], b = list.map(n => gameMob(n, ...at, 'lair'))[0]; if (!b) return null;
   if (N) { const k = r.h * r.w && [dx > 0 ? r.x + r.w - 1 : dx < 0 ? r.x : r.x + (r.w >> 1), dy ? r.y : r.y + (r.h >> 1)], t = OBJECT_TEMPLATES.find(q => q.name === 'Treasure Chest'); state.objects = state.objects.filter(o => o.flat || !objCells(o).some(c => c[0] === k[0] && c[1] === k[1])); const o = placeObject(t, k[0], k[1]); o.turn = { n: 0, w: 1, e: 3 }[D.wall]; /* its back to the wall. v.0635 (GM: "the chests are facing the wrong way so they are opening into the room"): east and west were swapped */ const c = { id: uid(), k: 'chest', x: k[0], y: k[1], name: 'Treasure Chest', obj: o.id, deep: 1 }; g.things.push(c); } // the nest's chest, against the far wall
   const w = state.walls.find(q => doorKey(q) === doorKey(D.door)); if (w) Object.assign(dInfo(w), { kind: 'iron', art: GAME_BOSS_ART[name] || 'plain', swing: D.wall === 'w' ? 1 : -1 }); // they swing inward
-  const [x, y] = D.front[0]; g.things.push({ id: uid(), k: 'lair', name, x, y, room: [r.x, r.y, r.w, r.h], ...(N ? { nest: 1 } : {}), wall: D.wall, boss: b.id, door: D.door, in: D.in, ...(A.must ? { must: 1 } : {}) }); return b;
+  const [x, y] = D.front[0]; g.things.push({ id: uid(), k: 'lair', name, x, y, room: [r.x, r.y, r.w, r.h], ...(N ? { nest: 1 } : {}), wall: D.wall, boss: b.id, door: D.door, in: D.in, way: D.way, ...(A.must ? { must: 1 } : {}) }); return b;
 }
 const gameLairDoor = (x, kind) => { const w = state.walls.find(q => doorKey(q) === doorKey(x.door)); if (w) w[4] = kind; };
 async function gameLairIn(x, t) { // this one goes in: open, through, shut

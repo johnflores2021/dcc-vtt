@@ -83,9 +83,12 @@ function gameMob(name, x, y, grp) { // one Mob from the bestiary (its look), wit
   Object.assign(t, { x: p.x, y: p.y, scene: 'combat', genMob: true, unaware: true, grp, hbSlots: D.hp, hb: D.hp, swarm: 1 }); if (as !== name) Object.assign(t, { name, rnum: false }); return t;
 }
 const gameWait = ms => new Promise(r => setTimeout(r, ms));
+/* v.0651 (GM: "the area right inside a boss door might sometimes be considered the previous room cause mobs will spawn there"): the nearest square as the crow flies could be through a wall. What's behind a boss's doors, the strip in the doorway
+   too (gBehind, 1621), is only for what was meant to be there, and everything else stays in the room it was put in as long as that has a free square. */
 function gameSpot(x, y) { // the nearest open floor to a place: no wall, prop, person or Mob on it
   const L = GM.L, bad = new Set(); (state.objects || []).forEach(o => { if (!o.flat) objCells(o).forEach(c => bad.add(c.join())); }); state.tokens.forEach(t => { if (!t.dead) for (let j = 0; j < num(t.size, 1); j++) for (let i = 0; i < num(t.size, 1); i++) bad.add((t.x + i) + ',' + (t.y + j)); }); state.game.things.forEach(t => bad.add(t.x + ',' + t.y));
-  let best = null; for (let j = 0; j < L.rows; j++) for (let i = 0; i < L.cols; i++) { if (L.cell[j * L.cols + i] !== 1 || bad.has(i + ',' + j) || (state.fog.water || {})[CK(i, j)]) continue; const d = (i - x) ** 2 + (j - y) ** 2; if (!best || d < best.d) best = { x: i, y: j, d }; }
+  const px = Math.round(x), py = Math.round(y), den = gBehind(L, px, py), inR = (r, i, j) => i >= r.x && i < r.x + r.w && j >= r.y && j < r.y + r.h, home = (L.rooms || []).find(r => inR(r, px, py));
+  let best = null; for (let j = 0; j < L.rows; j++) for (let i = 0; i < L.cols; i++) { if (L.cell[j * L.cols + i] !== 1 || bad.has(i + ',' + j) || (state.fog.water || {})[CK(i, j)] || gBehind(L, i, j) !== den) continue; const d = (i - x) ** 2 + (j - y) ** 2 + (home && !inR(home, i, j) ? 1e4 : 0); if (!best || d < best.d) best = { x: i, y: j, d }; }
   return best || { x: Math.round(x), y: Math.round(y) };
 }
 /* v.0586 (GM: "you have the safe room door floating in the rooms instead of in a wall … can you put that portal on a wall"): every exit stands in a flat stretch of wall, three squares wide, as near as it can to where it was wanted.

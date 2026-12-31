@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0650</title>
+<title>DCC VTT — Combat Core v.0651</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -32168,9 +32168,12 @@ function gameMob(name, x, y, grp) { // one Mob from the bestiary (its look), wit
   Object.assign(t, { x: p.x, y: p.y, scene: 'combat', genMob: true, unaware: true, grp, hbSlots: D.hp, hb: D.hp, swarm: 1 }); if (as !== name) Object.assign(t, { name, rnum: false }); return t;
 }
 const gameWait = ms => new Promise(r => setTimeout(r, ms));
+/* v.0651 (GM: "the area right inside a boss door might sometimes be considered the previous room cause mobs will spawn there"): the nearest square as the crow flies could be through a wall. What's behind a boss's doors, the strip in the doorway
+   too (gBehind, 1621), is only for what was meant to be there, and everything else stays in the room it was put in as long as that has a free square. */
 function gameSpot(x, y) { // the nearest open floor to a place: no wall, prop, person or Mob on it
   const L = GM.L, bad = new Set(); (state.objects || []).forEach(o => { if (!o.flat) objCells(o).forEach(c => bad.add(c.join())); }); state.tokens.forEach(t => { if (!t.dead) for (let j = 0; j < num(t.size, 1); j++) for (let i = 0; i < num(t.size, 1); i++) bad.add((t.x + i) + ',' + (t.y + j)); }); state.game.things.forEach(t => bad.add(t.x + ',' + t.y));
-  let best = null; for (let j = 0; j < L.rows; j++) for (let i = 0; i < L.cols; i++) { if (L.cell[j * L.cols + i] !== 1 || bad.has(i + ',' + j) || (state.fog.water || {})[CK(i, j)]) continue; const d = (i - x) ** 2 + (j - y) ** 2; if (!best || d < best.d) best = { x: i, y: j, d }; }
+  const px = Math.round(x), py = Math.round(y), den = gBehind(L, px, py), inR = (r, i, j) => i >= r.x && i < r.x + r.w && j >= r.y && j < r.y + r.h, home = (L.rooms || []).find(r => inR(r, px, py));
+  let best = null; for (let j = 0; j < L.rows; j++) for (let i = 0; i < L.cols; i++) { if (L.cell[j * L.cols + i] !== 1 || bad.has(i + ',' + j) || (state.fog.water || {})[CK(i, j)] || gBehind(L, i, j) !== den) continue; const d = (i - x) ** 2 + (j - y) ** 2 + (home && !inR(home, i, j) ? 1e4 : 0); if (!best || d < best.d) best = { x: i, y: j, d }; }
   return best || { x: Math.round(x), y: Math.round(y) };
 }
 /* v.0586 (GM: "you have the safe room door floating in the rooms instead of in a wall … can you put that portal on a wall"): every exit stands in a flat stretch of wall, three squares wide, as near as it can to where it was wanted.
@@ -34244,7 +34247,8 @@ async function gPetHit(m, p, a, k, X) { // a Mob goes for a minion: 1 blow in 10
    The door is a thing of the area: { k: 'lair', name, boss: his token, door: [x0, y0, x1, y1], in: squares just inside, room: [x, y, w, h], wall, open, must }. Which picture a door wears is in doorInfo (art), since the thing itself is only sent once somebody has seen it. */
 const GAME_BOSS_ART = { 'Captain Splatter': 'captain-splatter', 'Old Snapper': 'old-snapper', 'Count Coati': 'count-coati', 'Hide-Hitter Crib Daddy': 'crib-daddy' }; // tools/cut_boss_doors.py; a boss without a picture gets the plain doors, still glowing
 const GAME_NESTS = { 'Gator Nest': { mobs: ['Gobblin’ Gators', 'Gobblin’ Gators'], more: 'Gobblin’ Gators', say: 'Two Gators at once. They bite hard, but they’re slow', got: 'A chest, Bronze or better.' } };
-const gInLair = (x, t) => !!x && !!x.room && t.x >= x.room[0] && t.x < x.room[0] + x.room[2] && t.y >= x.room[1] && t.y < x.room[1] + x.room[3];
+const gInLair = (x, t) => !!x && !!x.room && (t.x >= x.room[0] && t.x < x.room[0] + x.room[2] && t.y >= x.room[1] && t.y < x.room[1] + x.room[3] || (x.way || []).some(c => c[0] === t.x && c[1] === t.y)); // v.0651: the strip in the doorway is inside too
+const gBehind = (L, x, y) => { const r = L && L.den && (L.rooms || []).find(q => q.den); return !!r && (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h || L.den.way.some(c => c[0] === x && c[1] === y)); }; // is this square behind the boss's doors?
 const gLairOf = w => (state.game && state.game.things || []).find(t => t.k === 'lair' && w && doorKey(t.door) === doorKey(w));
 /* ----- the hidden game master ----- */
 function gameLairMake(A, L) { // called while an area is filled (gamePeople, 1600): the boss, and his doors
@@ -34253,7 +34257,7 @@ function gameLairMake(A, L) { // called while an area is filled (gamePeople, 160
   const [dx, dy] = { n: [0, -1], w: [-1, 0], e: [1, 0] }[D.wall], at = [r.x + (r.w - 1) / 2 + dx * r.w * .22, r.y + (r.h - 1) / 2 + dy * r.h * .22], N = GAME_NESTS[A.nest], name = A.mini || A.nest, list = N ? [...N.mobs, ...gameCrew().slice(1).map(() => N.more)] : [A.mini], b = list.map(n => gameMob(n, ...at, 'lair'))[0]; if (!b) return null;
   if (N) { const k = r.h * r.w && [dx > 0 ? r.x + r.w - 1 : dx < 0 ? r.x : r.x + (r.w >> 1), dy ? r.y : r.y + (r.h >> 1)], t = OBJECT_TEMPLATES.find(q => q.name === 'Treasure Chest'); state.objects = state.objects.filter(o => o.flat || !objCells(o).some(c => c[0] === k[0] && c[1] === k[1])); const o = placeObject(t, k[0], k[1]); o.turn = { n: 0, w: 1, e: 3 }[D.wall]; /* its back to the wall. v.0635 (GM: "the chests are facing the wrong way so they are opening into the room"): east and west were swapped */ const c = { id: uid(), k: 'chest', x: k[0], y: k[1], name: 'Treasure Chest', obj: o.id, deep: 1 }; g.things.push(c); } // the nest's chest, against the far wall
   const w = state.walls.find(q => doorKey(q) === doorKey(D.door)); if (w) Object.assign(dInfo(w), { kind: 'iron', art: GAME_BOSS_ART[name] || 'plain', swing: D.wall === 'w' ? 1 : -1 }); // they swing inward
-  const [x, y] = D.front[0]; g.things.push({ id: uid(), k: 'lair', name, x, y, room: [r.x, r.y, r.w, r.h], ...(N ? { nest: 1 } : {}), wall: D.wall, boss: b.id, door: D.door, in: D.in, ...(A.must ? { must: 1 } : {}) }); return b;
+  const [x, y] = D.front[0]; g.things.push({ id: uid(), k: 'lair', name, x, y, room: [r.x, r.y, r.w, r.h], ...(N ? { nest: 1 } : {}), wall: D.wall, boss: b.id, door: D.door, in: D.in, way: D.way, ...(A.must ? { must: 1 } : {}) }); return b;
 }
 const gameLairDoor = (x, kind) => { const w = state.walls.find(q => doorKey(q) === doorKey(x.door)); if (w) w[4] = kind; };
 async function gameLairIn(x, t) { // this one goes in: open, through, shut
@@ -34944,7 +34948,7 @@ function bodyMove(b, w, turned, dt) { // laid over the walk, the crouch and the 
   const a = Math.sqrt(Math.abs(L) * .05 / .37); for (const q of ['L', 'R']) { J['leg' + q].rotation.x -= a; J['shin' + q].rotation.x += 2 * a; } hp.position.y -= .37 * (1 - Math.cos(a)); // the knees take it
 }
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0650';
+const APP_VERSION = 'v.0651';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {
