@@ -1,10 +1,10 @@
 /* ---------- v.0654 (GM: "music or ancient noise it's very quiet"; he picked the clip): 🌫️ the sound of a place ----------
    A recording that goes round and round under everything while a run is on, the player's screen only. GAME_AIR says per area which clip, how loud, how deep (pitch) and how much of the top is taken off (Hz), so one clip can be more than one place.
-   An area that isn't listed is still: the saferooms, which have music, and Cypress Halls, which is waiting for its music. It fades over when you go from one to the next, and out on the title, in death and while the tab is hidden.
+   An area that isn't listed is still: the guild, which has music, and Cypress Halls, which is waiting for its music. It fades over when you go from one to the next, and out on the title, in death and while the tab is hidden.
    v.0656 (GM: "i would like to add some safe room music something light and relaxing"; he picked "Safe Space"): 🎵 music works the same way, on a channel of its own: every saferoom, and softer while you talk to somebody or have a window open.
    A new piece is a row in GAME_MUSIC, by the area's number or its kind.
    Each has its own volume in Options (localStorage `air` and `music`, 0 to 100). New clips: CC0 and in assets/sfx/CREDITS.txt. */
-const GAME_AIR = { 7: ['ambient-dungeon', 1.5, 1, 9000], 0: ['ambient-dungeon', .55, 1.12, 1400], 2: ['ambient-dungeon', 1.1, .82, 5000], 4: ['ambient-dungeon', .6, .7, 1100] }; // The Sewers, Gaslamp District, Still Waters, Vibrant Walls
+const GAME_AIR = { 7: ['ambient-dungeon', 1.5, 1, 9000], 0: ['ambient-dungeon', .55, 1.12, 1400], 2: ['ambient-swamp', 1, 1, 12000], 4: ['ambient-forest', .95, 1, 12000], 1: ['ambient-bar', .3, 1, 2600], 3: ['ambient-bar', .26, .97, 2600], 5: ['ambient-bar', .2, .94, 1500] }; // The Sewers, Gaslamp District; v.0663 (GM's picks): Still Waters, Vibrant Walls and the saferooms' guests, low under the music
 /* v.0657 (GM's pick; "mini bosses maybe dont need it cause they are so short"): 🥁 the Boss's music. By the stage door of the last saferoom only the bass comes through; it's held back while you walk into his hall, and all there once the fight starts; it stops dead with his last blow.
    One row per Boss in GAME_BOSS_MUSIC. music-boss-3 (at about 1.15) is saved for another fight (GM). */
 const GAME_MUSIC = { safe: ['music-safe-space', 1.1, 1, 0] }, GAME_BOSS_MUSIC = { 'Hide-Hitter Crib Daddy': ['music-hard-boss', .7] };

@@ -84,6 +84,10 @@ clang-3.ogg <- rpg-audio\Audio\metalPot3.ogg
 ambient-dungeon.ogg is "Loopable Dungeon Ambience" by JaggedStone (opengameart.org/content/loopable-dungeon-ambience), CC0. Source file: dungeon_ambient_1.ogg
 
 ambient-rain.ogg is "rain and thunders" (Dark Rainy Night) by kindland (opengameart.org/content/darkrainynight-ambience), CC0. Source file: Dark_Rainy_Night(ambience).ogg, 0:40 to 2:36, made to loop
+ambient-swamp.ogg is "Swamp Environment Audio" by LokiF (opengameart.org/content/swamp-environment-audio), CC0. Source file: swamp.ogg, the first two minutes, made to loop
+ambient-forest.ogg is "Forest Ambience" by TinyWorlds (opengameart.org/content/forest-ambience), CC0. Source file: Forest_Ambience.mp3
+ambient-bar.ogg is "Crowded Bar Ambient Loop" by Gagehurley (freesound.org, by way of creazilla.com), CC0. Source file: crowded-bar-ambient-loop-sound.flac
+drip-1.ogg to drip-10.ogg are single drips cut from "Dripping water loop" by Independent.nu, submitted by qubodup (opengameart.org/content/dripping-water-loop), CC0. Source file: atmosbasement.mp3_.flac
 music-safe-space.ogg is "Safe Space" (loop version) by Tsorthan Grove (opengameart.org/content/safe-space-0), CC0. Source file: safe_space_loop.flac
 music-hard-boss.ogg is "Hard Boss Battle 1" by MintoDog (opengameart.org/content/hard-boss-battle-1), CC0. Source file: hard_boss_battle_1_bpm200.mp3
 music-boss-3.ogg is "Boss Battle #3" (V3) by nene (opengameart.org/content/boss-battle-3-8-bit-re-upload), CC0. Source file: Boss Battle #3 V3.wav

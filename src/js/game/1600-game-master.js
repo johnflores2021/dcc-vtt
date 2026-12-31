@@ -24,8 +24,8 @@ const GAME_START = 7, GAME_GUILD = 8, gNextArea = (g = state.game) => { const n 
 /* v.0599 (GM picked "one test room, so you can try it on your laptop before it spreads"): a street in the Gaslamp District on its own (gameAct('gaslamp') in the console; its button on the title went in v.0601, when the district became the first area). Nothing about it counts: no Favorites, and the saved run is left as it was. Its exit leads to another one. */
 const GAME_TEST = { k: 'dungeon', name: 'Gaslamp District', sub: 'Test street', goal: 'Look around. The exit makes a new street', exit: ['Alley door', 'Try another street'], gen: { theme: 'gaslamp', w: 44, h: 32, rooms: 3, roomMin: 8, roomMax: 12, hallLen: 3, water: 0, boxes: 1, traps: 0 } };
 const GAME_PEOPLE = [ // who is in the saferoom: a look for the figure, and where in the room (share of its width and height)
-  { npc: 'guide', name: 'Marlo', at: [0.27, 0.32], figure: { sex: 'male', head: 4, skin: 2, hair: 0, beard: 5, hc: 7, top: 4, tc: 0, bottom: 3, bc: 0, shoes: 2 } },
-  { npc: 'shop', name: 'Pinch', at: [0.62, 0.16], figure: { sex: 'female', head: 3, skin: 3, hair: 4, beard: 0, hc: 0, top: 3, tc: 0, bottom: 2, bc: 0, shoes: 3 } },
+  { npc: 'guide', name: 'Marlo', at: [0.62, 0.2], figure: { sex: 'male', head: 4, skin: 2, hair: 0, beard: 5, hc: 7, top: 4, tc: 0, bottom: 3, bc: 0, shoes: 2 } },
+  { npc: 'shop', name: 'Pinch', at: [0.85, 0.4], figure: { sex: 'female', head: 3, skin: 3, hair: 4, beard: 0, hc: 0, top: 3, tc: 0, bottom: 2, bc: 0, shoes: 3 } },
   { npc: 'quest', name: 'Old Greta', at: [0.7, 0.68], figure: { sex: 'female', head: 4, skin: 1, hair: 3, beard: 0, hc: 6, top: 2, tc: 8, bottom: 1, bc: 0, shoes: 1 } } ];
 /* v.0578 (GM: "change Fame to Favorites … more viewers equal more favs which gets you more perma unlocks"; "roguelite mechanics for each class … own list of upgrades"): what stays between runs, in this browser.
    Every class has its own Favorites, tree and records. A run pays Favorites to the class that earned them (how many: gFavs, 1601). Fame from before (with what its old upgrades cost paid back) is `pool`: any class can spend it. */
@@ -115,7 +115,7 @@ async function gameArea(i) { // lay out area i of the run and put everybody in i
     if (A.k === 'dungeon') { const s = L.stairsAt || [c - 3, r - 3]; gameExit(s[0], s[1], { name: A.exit[0], label: A.exit[1] }); gamePeople(L, g, crew, A); }
     if (A.k === 'safe') {
       state.safe = []; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) if (L.cell[y * c + x] === 1) state.safe.push(CK(x, y));
-      for (const p of A.people === 'guild' ? GUILD_PEOPLE : GAME_PEOPLE) gameThing('npc', c * p.at[0], r * p.at[1], { npc: p.npc, name: p.name, figure: p.figure }); gameExit(c * 0.93, r * 0.5, { name: A.exit[0], label: A.exit[1], ...(A.lead ? { boss2: A.lead } : {}) });
+      for (const p of A.people === 'guild' ? GUILD_PEOPLE : GAME_PEOPLE) gameThing('npc', c * p.at[0], r * p.at[1], { npc: p.npc, name: p.name, figure: p.figure }); gameExit(c * 0.93, r * 0.5, { name: A.exit[0], label: A.exit[1], ...(A.lead ? { boss2: A.lead } : {}) }); if (A.people !== 'guild') gameRegulars(i); /* v.0663 (1644) */
       if (A.lead) { const x = g.things.find(t => t.k === 'exit'), k = x.wall === 'n' || x.wall === 's' ? [1, 0] : [0, 1], S = new Set([-1, 0, 1].map(q => (x.x + k[0] * q) + ',' + (x.y + k[1] * q))); state.objects = state.objects.filter(o => o.flat || !objCells(o).some(c => S.has(c.join()))); } // v.0623: nothing in front of the Boss's doors
       crew.forEach((t, n) => { const p = gameSpot(c * 0.12, r * 0.5 + n); t.x = p.x; t.y = p.y; }); gameShop();
     }
