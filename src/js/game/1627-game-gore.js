@@ -5,7 +5,7 @@
    • what has no blood in it (a Bone Rat, anything Risen) breaks into bones and dust
    Blood stays on the floor until you leave the area; past the limits below, the oldest goes first. Everything of a kind is drawn in one go, so a slaughter costs no more than a scratch. Look only: nothing here is in the saved game. */
 const GORE = { drops: 260, bits: 90, spots: 45 /* of each of the four shapes */, red: ['#7a0c10', '#8f1216', '#5e090d'], meat: ['#8c1f22', '#6d1417', '#a8433f'], bone: ['#d8cfb4', '#c4b999'], dust: ['#a79f88', '#8d8570'] };
-const goreDry = t => t.kind === 'pet' || /^(Bone|Risen)\b/.test(t.name || '');
+const goreDry = t => t.kind === 'pet' || /^(Bone|Risen)\b/.test(t.name || '') || !!(t.kind === 'mob' && gDef(t).dry); // v.0666: or the Mob's row says so
 function goreKit() { // made once, when the first blood is spilled
   if (GP.gore) return GP.gore; const T = V25.T, K = { drops: [], bits: [], spots: [[], [], [], []], mist: [], place: '' }, inst = (g, m, n, o) => { const q = new T.InstancedMesh(g, m, n); q.instanceColor = new T.InstancedBufferAttribute(new Float32Array(n * 3).fill(1), 3); q.count = 0; q.frustumCulled = false; q.raycast = () => {}; q.renderOrder = o; V25.scene.add(q); return q; };
   K.mDrop = inst(new T.IcosahedronGeometry(1, 0), v25Vis(new T.MeshStandardMaterial({ roughness: .5 })), GORE.drops, 0);

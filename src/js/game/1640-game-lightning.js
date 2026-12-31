@@ -25,7 +25,7 @@ function boltGlow() { // light on the ground under whoever is hit
   return new T.Mesh(GP.boltG, new T.MeshBasicMaterial({ map: GP.boltT, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: 0, toneMapped: false }));
 }
 /* The first bolt would have made the picture wait while the graphics card got its programs ready. An unseen one stands in the scene from the load card on, so they are prepared with all the others (1619) and kept. */
-function boltReady() { const sc = V25.scene; if (!V25.T || !sc || (GP.boltW && GP.boltW.parent === sc)) return; if (!GP.boltW) { GP.boltW = new V25.T.Group(); GP.boltW.visible = false; const m = boltMesh(); m.geometry.setDrawRange(0, 0); GP.boltW.add(m, boltGlow()); } sc.add(GP.boltW); }
+function boltReady() { const sc = V25.scene; if (!V25.T || !sc || (GP.boltW && GP.boltW.parent === sc)) return; if (!GP.boltW) { GP.boltW = new V25.T.Group(); GP.boltW.visible = false; const m = boltMesh(); m.geometry.setDrawRange(0, 0); GP.boltW.add(m, boltGlow(), beastLampMake('#ffffff')) /* and a Mob's lamp (1626), for the first one you meet */; } sc.add(GP.boltW); }
 function gameBolt(ev, A, B, still) { // A: the hand, B: where it goes
   const T = V25.T, K = GAME_BOLT[ev.st], S = GAME_STREAK[ev.st], m = boltMesh(), hit = S[2] + S[3] - 15 + K.wait; if (ev.miss) B.y = .05; V25.scene.add(m);
   const f = boltGlow(); f.renderOrder = 2; f.raycast = () => {}; f.position.set(B.x, .06 + (ev.miss ? 0 : Math.max(0, num((V25.toks.get(ev.to) || { g: { position: {} } }).g.position.y))), B.z); f.scale.setScalar(ev.st === 'arc' ? 1.8 : 2.6); V25.scene.add(f);

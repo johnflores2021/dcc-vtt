@@ -79,7 +79,7 @@ function gamePeople(L, g, crew, A = {}) {
     for (const n of names) gameMob(n, at[0], at[1], grp); }
 }
 function gameMob(name, x, y, grp) { // one Mob from the bestiary (its look), with the game's own numbers
-  const as = (GAME_MOBS[name] || {}).as || name, e = BESTIARY.find(q => q.name === as && (q.zone === GAME_ZONE || as === 'Pack Rat')) || BESTIARY.find(q => q.name === as); if (!e) return null; const n = state.tokens.length; spawnFromBestiary(e, 1); const t = state.tokens[n]; if (!t) return null; const p = gameSpot(x, y), D = gMobDef(name, num(state.game.lap), gameCrew().length);
+  const as = (GAME_MOBS[name] || {}).as || name, own = (GAME_MOBS[as] || {}).own, e = own ? { name: as, tier: 'Mob', type: own, level: 1, source: 'Lowlight', page: 1, sizeClass: 4, zone: GAME_ZONE } /* v.0666 */ : BESTIARY.find(q => q.name === as && (q.zone === GAME_ZONE || as === 'Pack Rat')) || BESTIARY.find(q => q.name === as); if (!e) return null; const n = state.tokens.length; spawnFromBestiary(e, 1); const t = state.tokens[n]; if (!t) return null; const p = gameSpot(x, y), D = gMobDef(name, num(state.game.lap), gameCrew().length);
   Object.assign(t, { x: p.x, y: p.y, scene: 'combat', genMob: true, unaware: true, grp, hbSlots: D.hp, hb: D.hp, swarm: 1 }); if (as !== name) Object.assign(t, { name, rnum: false }); return t;
 }
 const gameWait = ms => new Promise(r => setTimeout(r, ms));

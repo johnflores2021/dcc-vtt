@@ -109,6 +109,7 @@ before the mid-January 2027 session. This replaces the older "GM-less play" and 
 - **Lowlight** is a city that sank underground one night and never stopped running: the lamps light themselves, the shops still open, something sells tickets. You're a **Diver**; **the Announcer** calls the show (in the code still "System AI"); **Crowd Favor** was AI Favor.
 - **Areas** (old name, still used in the code, the docs and the themes): Lantern Row (Gaslamp District), The Sunken Quarter (Still Waters), The Overgrowth (Vibrant Walls), The Encore (Cypress Halls), the Divers' Guild (Tutorial Guild).
 - **Mobs still from the book, to be replaced one area at a time as the GM's art comes in**, new idea and new look, not a new name on the old one (GM agreed): Lantern Row: Wickman, Cobbleback, mini boss The Lamplighter. Sewers: Pack Rat (new look), Drain Lurker. Sunken Quarter: Drowned Commuter, Mire Toad, The Ferryman (has the key). Overgrowth: Bloomhound, Spore Monk, Mother Thorn. The Encore: Usher, the Boss Madame Encore. Each starts from the numbers of the Mob it replaces. With the Boss go his door art, his music row and Otis's line about him (1644).
+- **How a new Mob is made:** the GM paints a sheet (front, side facing left, back or top, what it carries at the right); `tools/build_lowlight3d.py` cuts it up and builds the 3D shape; a row in `GAME_MOBS` with `own`, one in `BEASTS` (1626), and it goes into its area's `GAME_GROUPS`. Done: Wickman (v.0666).
 - Still to go through: names of skills, Spells and talents.
 
 ## 7. Floor 1: quarters, saferooms, doors
