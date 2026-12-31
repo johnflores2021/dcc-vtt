@@ -1199,7 +1199,7 @@ function v25Tokens(dt) {
       // v.0522: figH = the figure's height share (manifest "h"), so damage numbers and spell effects find a low animal's head
       o = { g, sp, feet, look, figs, body, bodyName: bod, face: o0face(t), figH: fig && !bod ? Math.min(1, Math.max(0.2, num(V25.figs[fig].h, 1))) : body && body.beast ? BEASTS[body.beast].high : 1 }; if (GAME && t.kind === 'mob') { o.big = num((GAME_MOBS[t.name] || {}).big, 1); o.figH *= o.big; } V25.toks.set(t.id, o); V25.dirty = true;
     }
-    const op = t.hidden ? 0.45 : t.kind === 'pet' ? 0.86 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
+    const op = t.hidden ? 0.45 : t.kind === 'pet' ? 0.86 : 1; if (o.sp.material.opacity !== op) { o.sp.material.opacity = op; if (o.body) o.sp.material.forceSinglePass = op === 1; V25.dirty = true; } // hidden from players: the GM sees a ghost (players never get it)
     // v.0570: a longer move walks its route in 3D too (as v.0468 on the 2D board); it used to glide in a straight line through walls, and now props
     if (o.at !== t.x + ',' + t.y) { const was = o.at && o.at.split(',').map(Number); o.at = t.x + ',' + t.y; if (o.way) o.way.push({ x: num(t.x), y: num(t.y) }); else if (was && Math.max(Math.abs(was[0] - t.x), Math.abs(was[1] - t.y)) > 1) { let r = null; try { r = findPath(t, { x: was[0], y: was[1] }, { x: t.x, y: t.y }); } catch (e) {} if (r && r.path && r.path.length > 2 && r.path.length <= 30) { o.way = r.path.slice(1); o.pace = GAME ? 1000 / GAME_SQ_MS : Math.max(9, o.way.length / 1.3); } } }
     while (o.way && Math.hypot(o.way[0].x + sz / 2 - o.g.position.x, o.way[0].y + sz / 2 - o.g.position.z) < (GAME ? 0.2 : 0.12)) { o.way.shift(); if (!o.way.length) o.way = null; }
@@ -1248,7 +1248,7 @@ function v25Frame(now) {
   if (flames.length) { V25F.uTime.value = now / 1000; for (const f of flames) f.mat.uniforms.uFlick.value = 0.55 + 0.45 * f.e.l.intensity / (f.e.base * 0.82); }
   if (!V25.dirty && !V25.shadowsDirty && now - (V25.drawAt || 0) < (V25.smokeLive || flames.length ? (V25L.on ? (V25A.level > 3 ? 66 : 50) : 33) : 66)) return; // v.0534: calmer when idle on slow machines
   V25.dirty = false; V25.drawAt = now; v25CutHaze(); // v.0501
-  if (V25.shadowsDirty) { V25.r.shadowMap.needsUpdate = true; V25.shadowsDirty = false; }
+  if (V25.shadowsDirty) { V25.r.shadowMap.needsUpdate = true; for (const e of V25.lights) e.l.shadow.needsUpdate = true; /* v.0641: in the game a lamp only draws its shadows when asked (1618) */ V25.shadowsDirty = false; }
   v25Draw();
 }
 async function v25Set(on) {

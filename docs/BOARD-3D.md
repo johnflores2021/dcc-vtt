@@ -15,7 +15,7 @@ Shared by the table app and the game. This is what holds now; how it got here, a
 
 ## 2. Speed
 
-- Shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`). Tokens never cast shadows (except in the game's Ultra).
+- Shadows are worked out only when walls, doors, rock or lights change (`shadowsDirty`). Tokens never cast shadows (except in the game's Ultra). In the game each lamp keeps its shadow picture while you walk and draws it again only when asked (`shadow.needsUpdate`, 1618); on Ultra your torch renews every frame, standing lamps two at a time.
 - The view draws every frame only while something moves (`V25.dirty`), about 15 times a second otherwise.
 - Props that don't move are joined into one shape per picture (`v25JoinProps`, 1593). Aim for one texture and one draw call per object.
 - **Light 3D (`1584`)**: torchlight painted once into a small light map; no live lights, shadow maps, relief, haze or glow. About 4x cheaper. Auto quality turns it on from step 2.

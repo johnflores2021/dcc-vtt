@@ -5,7 +5,7 @@
      • soft shading where things meet: corners, under props, round feet (worked out from the picture's depth)
      • more contrast: less light from nowhere, more from the lamps you can see (or the others fill every shadow in)
    Auto, SD and HD never run any of it. A light's shadows are only drawn again when something near it moved, which keeps this affordable. */
-const GAME_ULTRA = { casters: 6, live: 12, map: 1024, ao: .9, fill: .45, key: 1.7, torch: 1.5, rest: .7, sheen: { safe: .9, vibrant: .95, other: .9 } }; // fill: light from nowhere; key, torch, rest: lamps with shadows, your torch, lamps without; sheen: how rough the ground is (HD .95): v.0631 (GM: "the ground textures get kinda glossy looking it looks odd"; it was .48 on the streets): only a trace of shine
+const GAME_ULTRA = { casters: 6, live: 12, map: 1024, turns: 2, ao: .9, fill: .45, key: 1.7, torch: 1.5, rest: .7, sheen: { safe: .9, vibrant: .95, other: .9 } }; // turns: how many standing lamps get new shadows in one frame; fill: light from nowhere; key, torch, rest: lamps with shadows, your torch, lamps without; sheen: how rough the ground is (HD .95): v.0631 (GM: "the ground textures get kinda glossy looking it looks odd"; it was .48 on the streets): only a trace of shine
 const gameUltra = () => GAME === 'play' && !!GP.ultra && !V25L.on;
 function gameUltraSet(on) { // from Options, and once at the start
   if (GAME !== 'play' || !!GP.ultra === !!on) return; GP.ultra = !!on; GAS_LIVE = on ? GAME_ULTRA.live : 8; V25.extra = on ? gameShade : null; V25.lightKey = null; V25.dirty = V25.shadowsDirty = true;
@@ -21,7 +21,7 @@ function gameCastMat(card) {
       vec4 w = vec4(o.xyz + vec3(-to.y, 0.0, to.x) * position.x * length(modelMatrix[0].xyz) + vec3(0.0, position.y * length(modelMatrix[1].xyz), 0.0), 1.0); vWorldPosition = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`);
   }; return m;
 }
-function gameCast(m, on) { if (!m || m.castShadow === on) return; m.castShadow = on; if (on && !m.customDistanceMaterial) { const d = m.customDistanceMaterial = gameCastMat(!m.isSkinnedMesh); m.material.addEventListener('dispose', () => d.dispose()); } }
+function gameCast(m, on) { if (!m || m.castShadow === on) return; m.castShadow = on; if (m.isSkinnedMesh) { m.frustumCulled = on; m.boundingSphere = on ? new V25.T.Sphere(new V25.T.Vector3(0, .5, 0), 1.6) : null; } /* v.0641: only drawn for the sides of a lamp it can be seen from; roomy enough for a weapon at arm's length */ if (on && !m.customDistanceMaterial) { const d = m.customDistanceMaterial = gameCastMat(!m.isSkinnedMesh); m.material.addEventListener('dispose', () => d.dispose()); } }
 const gamePoseKey = (o, m) => { const p = o.g ? o.g.position : m.position, b = o.body; let k = Math.round(p.x * 200) * 7 + Math.round(p.z * 200) * 13 + Math.round(p.y * 200); if (b) for (const n in b.bones) { const r = b.bones[n].rotation; k += Math.round(r.x * 40) * 3 + Math.round(r.z * 40) * 5 + Math.round(r.y * 40); } return k + '|' + (b ? Math.round((b.turn || 0) * 50) : ''); };
 function gameUltraFrame() { // every 3D frame, once the figures are where they belong
   const S = GAME_ULTRA.sheen, rough = state.game && state.game.kind === 'safe' ? S.safe : S[v25Dir()] || S.other; if (V25.floor && V25.floor.material.roughness !== rough) { V25.floor.material.roughness = rough; V25.dirty = true; }
@@ -30,17 +30,26 @@ function gameUltraFrame() { // every 3D frame, once the figures are where they b
   for (const q of GP.things.values()) if (q.body) gameCast(q.body.m, true);
   for (const e of V25.lights) {
     let go = all; if (e.src.carried) { if (e.on === undefined) { const t = gameCrew().find(t => Math.hypot(num(t.x) + num(t.size, 1) / 2 - num(e.src.x), num(t.y) + num(t.size, 1) / 2 - num(e.src.y)) < .6); e.on = t ? t.id : ''; } const o = V25.toks.get(e.on); if (o) { const p = o.g.position, l = e.l.position; if (Math.abs(l.x - p.x) + Math.abs(l.z - p.z) > .002) { l.set(p.x, p.y + .9, p.z); V25.dirty = go = true; } } }
-    if (!e.l.castShadow) continue; const L = e.l.position, R = e.l.distance + .5; e.l.shadow.autoUpdate = false; if (go || moved.some(p => Math.hypot(p.x - L.x, p.z - L.z) < R)) any = e.l.shadow.needsUpdate = true;
+    if (!e.l.castShadow) continue; const L = e.l.position, R = e.l.distance + .5, s = e.l.shadow; if (go) { any = s.needsUpdate = true; s.owe = 0; } else if (!s.owe && moved.some(p => Math.hypot(p.x - L.x, p.z - L.z) < R)) s.owe = performance.now();
   }
+  const owe = V25.lights.filter(e => e.l.castShadow && e.l.shadow.owe).sort((a, b) => a.l.shadow.owe - b.l.shadow.owe); owe.slice(0, GAME_ULTRA.turns).forEach(e => { any = e.l.shadow.needsUpdate = true; e.l.shadow.owe = 0; }); if (owe.length > GAME_ULTRA.turns) V25.dirty = true; // v.0641: standing lamps take turns
   if (any) V25.r.shadowMap.needsUpdate = true;
 }
 if (GAME === 'play') {
   v25PlayFrame = (orig => function () { orig.apply(this, arguments); if (gameUltra()) try { gameUltraFrame(); } catch (e) { console.warn('ultra', e); } })(v25PlayFrame);
-  v25Lights = (orig => function () { // the lights are made anew with every square you walk; their big shadow pictures are handed on instead of being made again
-    const had = V25.lights.map(e => [e.l.shadow, e.l.shadow.map]).filter(q => q[1]); if (!gameUltra()) return orig.apply(this, arguments); for (const [s] of had) s.map = null;
-    const was = V25.lightKey, r = orig.apply(this, arguments); V25.amb.intensity *= GAME_ULTRA.fill; V25.hemi.intensity *= GAME_ULTRA.fill; if (V25.lightKey === was) { for (const [s, m] of had) s.map = m; return r; }
-    const me = dkMe() || { x: 0, y: 0 }, W = GAME_ULTRA.map, far = e => e.src.carried && Math.hypot(e.src.x - me.x, e.src.y - me.y) < 1 ? -1 : Math.hypot(e.src.x - me.x, e.src.y - me.y), pool = had.map(q => q[1]).filter(m => m.width === W * 4 || (m.dispose(), false));
-    V25.lights.filter(e => e.l.parent).sort((a, b) => far(a) - far(b)).forEach((e, i) => { const l = e.l, s = l.shadow; l.castShadow = i < GAME_ULTRA.casters; e.base *= e.src.carried ? GAME_ULTRA.torch : l.castShadow ? GAME_ULTRA.key : GAME_ULTRA.rest; if (!l.castShadow) return; s.mapSize.set(W, W); s.bias = -.003; s.radius = 2.5; s.map = pool.pop() || null; }); pool.forEach(m => m.dispose()); return r;
+  /* ---------- v.0641 (GM: "the frame rate dips hard while the character is moving then jumps back to 60"): a lamp keeps its shadows ----------
+     The lights are made anew with every square you walk, and each time every lamp's shadows were drawn again, on HD too: most of the work of a walk, for lamps where nothing had changed. Now a lamp that stands where it stood keeps
+     its shadow picture, and only a new one, or your torch, is drawn. Walls, doors and props still renew them all (shadowsDirty, 1578). */
+  const lampKey = e => [e.l.position.x, e.l.position.y, e.l.position.z, e.l.distance].map(v => v.toFixed(2)).join();
+  v25Lights = (orig => function () {
+    const u = gameUltra(), was = V25.lightKey, dirty = V25.shadowsDirty, had = V25.lights.filter(e => e.l.shadow.map).map(e => ({ k: lampKey(e), s: e.l.shadow, m: e.l.shadow.map })); for (const h of had) h.s.map = null; // or the old lights would throw them away
+    const r = orig.apply(this, arguments); if (u) { V25.amb.intensity *= GAME_ULTRA.fill; V25.hemi.intensity *= GAME_ULTRA.fill; } if (V25.lightKey === was) { for (const h of had) h.s.map = h.m; return r; }
+    if (u) { const me = dkMe() || { x: 0, y: 0 }, W = GAME_ULTRA.map, far = e => { const d = Math.hypot(e.src.x - me.x, e.src.y - me.y); return e.src.carried && d < 1 ? -1 : d; };
+      V25.lights.filter(e => e.l.parent).sort((a, b) => far(a) - far(b)).forEach((e, i) => { const l = e.l, s = l.shadow; l.castShadow = i < GAME_ULTRA.casters; e.base *= e.src.carried ? GAME_ULTRA.torch : l.castShadow ? GAME_ULTRA.key : GAME_ULTRA.rest; if (l.castShadow) { s.mapSize.set(W, W); s.bias = -.003; s.radius = 2.5; } }); }
+    const fresh = [], take = f => { const i = had.findIndex(f); return i < 0 ? null : had.splice(i, 1)[0]; };
+    for (const e of V25.lights) if (e.l.castShadow) { const k = lampKey(e), W = e.l.shadow.mapSize.x, h = take(q => q.k === k && q.s.mapSize.x === W); if (h) { h.s.map = h.m; e.l.shadow = h.s; } else { e.l.shadow.autoUpdate = false; e.l.shadow.needsUpdate = true; fresh.push(e.l.shadow); } }
+    for (const s of fresh) { const h = take(q => q.s.mapSize.x === s.mapSize.x); if (h) s.map = h.m; } for (const h of had) h.m.dispose();
+    if (!dirty) { V25.shadowsDirty = false; V25.dirty = true; if (fresh.length) V25.r.shadowMap.needsUpdate = true; } return r;
   })(v25Lights);
 }
 /* The soft shading: for each pixel, how much of what's round it stands higher, within half a square. At half size, smoothed without bleeding over edges, laid over the board before the glow (v25Draw, 1578). */

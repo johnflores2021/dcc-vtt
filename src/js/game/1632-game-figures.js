@@ -17,7 +17,7 @@ function figShade(g, W) {
   g.setAttribute('figAO', new T.BufferAttribute(ao, 1)); g.setAttribute('figMat', new T.BufferAttribute(mat, 3));
 }
 function figMat(tex, alpha, uKey, D) {
-  const T = V25.T, mat = new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide, alphaTest: alpha }), px = new T.Vector2(1 / D.size, 1 / D.high); mat.customProgramCacheKey = () => 'figMat';
+  const T = V25.T, mat = new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide, alphaTest: alpha, forceSinglePass: true }), px = new T.Vector2(1 / D.size, 1 / D.high); mat.customProgramCacheKey = () => 'figMat';
   mat.onBeforeCompile = sh => { sh.uniforms.uKey = uKey; sh.uniforms.uPx = { value: px };
     sh.vertexShader = 'attribute float figAO; attribute vec3 figMat; varying float vAO; varying vec3 vStuff, vBN, vBP;\n' + sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  vBN = mat3(modelMatrix) * objectNormal; vBP = (modelMatrix * vec4(transformed, 1.)).xyz; vAO = figAO; vStuff = figMat;');
     sh.fragmentShader = 'varying float vAO; varying vec3 vStuff, vBN, vBP; uniform vec3 uKey; uniform vec2 uPx;\n' + sh.fragmentShader.replace('#include <map_pars_fragment>', '#include <map_pars_fragment>\nfloat figLum(vec2 p){ return dot(texture2D(map, p).rgb, vec3(.35, .5, .15)); }').replace('#include <map_fragment>', `#include <map_fragment>

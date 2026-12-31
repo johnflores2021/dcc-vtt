@@ -119,7 +119,7 @@ function v25BodyGeo(name) { // the body and what it wears as one shape, shared b
 }
 function v25BodyMat(tex, alpha, uKey) { // a figure's skin: its picture, shaded by whichever way its light comes from (v.0631: the game's 3D Mobs wear it too, 1626)
   const T = V25.T;
-  const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide, alphaTest: alpha });
+  const mat = new T.MeshBasicMaterial({ map: tex, transparent: true, side: T.DoubleSide, alphaTest: alpha, forceSinglePass: true /* v.0641: a solid figure is drawn once, not its back and then its front; one you can see through still is (v25Tokens) */ });
   mat.customProgramCacheKey = () => 'v25body'; mat.onBeforeCompile = sh => { sh.uniforms.uKey = uKey;
     sh.vertexShader = 'varying vec3 vBN;\n' + sh.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\n  vBN = mat3(modelMatrix) * objectNormal;');
     sh.fragmentShader = 'varying vec3 vBN;\nuniform vec3 uKey;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
