@@ -140,7 +140,7 @@ const gPush = (a, m, n) => { const dx = Math.sign(m.x - a.x), dy = Math.sign(m.y
 async function gStrike(t, id, m, o = {}) { // the attack itself: shown first, felt when it lands
   const S = gStatsOf(t), A = GAME_AB[id], F = gFight(), f = t.g.f, sk = gSkillOf(S, id), z = S.z, arm = gArm(S, id), fist = gFist(S, id), main = A.use === 'atk', hit = []; if (F) F.blow = F.n; GM.striking = num(GM.striking) + 1;
   try {
-    if (A.rush) { const to = gRush(t, m); if (to) { mutate(() => { t.x = to.x; t.y = to.y; f.moved = 1; GM.walkT = Date.now() + 260; }); await gWait(260); } }
+    if (A.rush) { const to = gRush(t, m); if (to) { mutate(() => { t.x = to.x; t.y = to.y; t.g.dash = num(t.g.dash) + 1; /* v.0648: a Charge is a dash, not a walk */ f.moved = 1; GM.walkT = Date.now() + 260; }); await gWait(260); } }
     mutate(() => {
       if (!o.free && f) { f[main ? 'atk' : 'spare'] = 0; if (A.cd) f.cd[id] = gCd(S, id); } if (A.spell && f) { const c = gCost(S, id, f); if (!c && A.mana) gSay('🔁 That Spell was free.'); t.g.mp -= c; if (A.mana) f.ec = num(f.ec) + 1; /* v.0625: a Spell that is free anyway doesn't use up Overload's free one */ }
       const stab = gOdds(S, id, gCtx(t, m, id)).stab; let L = [m]; const many = A.around ? 99 : A.many ? gStep(S.rk(A.skill), A.many) : 1, was = f && f.lastT;

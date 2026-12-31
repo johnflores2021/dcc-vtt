@@ -137,8 +137,8 @@ function v25BodyMake(name, sz) {
 function v25BodyPose(o, p, dt) { // facing, walking, breathing
   if (o.body.beast) return beastPose(o, p, dt); // v.0631: a 3D Mob (1626)
   const b = o.body, J = b.bones, now = performance.now() / 1000, want = Math.PI / 2 - (o.face == null ? Math.PI / 2 : o.face);
-  if (b.turn == null) b.turn = want; const d = Math.atan2(Math.sin(want - b.turn), Math.cos(want - b.turn)); if (Math.abs(d) > 0.004) { b.turn += d * Math.min(1, dt * 12); V25.dirty = true; } b.m.rotation.y = b.turn;
-  const went = b.x == null ? 0 : Math.hypot(p.x - b.x, p.z - b.z); b.x = p.x; b.z = p.z; b.step += Math.min(went, 0.3) * 5.2; const on = went > 0.0005 ? 1 : 0; if (Math.abs(on - b.walk) > 0.01) { b.walk += (on - b.walk) * Math.min(1, dt * 9); V25.dirty = true; } else b.walk = on;
+  if (b.turn == null) b.turn = want; const d = Math.atan2(Math.sin(want - b.turn), Math.cos(want - b.turn)); const turned = Math.abs(d) > 0.004 ? d * Math.min(1, dt * (GAME ? 9 : 12)) : 0; if (turned) { b.turn += turned; V25.dirty = true; } b.m.rotation.y = b.turn;
+  const went = b.x == null ? 0 : Math.hypot(p.x - b.x, p.z - b.z); b.x = p.x; b.z = p.z; b.step += Math.min(went, 0.3) * 5.2; const on = went > 0.0005 ? 1 : 0; if (GAME) bodyGait(b, went, dt); /* v.0648 (1634) */ else if (Math.abs(on - b.walk) > 0.01) { b.walk += (on - b.walk) * Math.min(1, dt * 9); V25.dirty = true; } else b.walk = on;
   const w = b.walk, s = Math.sin(b.step), t = now + b.seed, br = Math.sin(t * 1.7), i = 1 - w, H = v25BodyDef(o.bodyName).hold || {}, holds = H.R === 'cane';
   J.legL.rotation.x = -s * 0.55 * w; J.legR.rotation.x = s * 0.55 * w; J.shinL.rotation.x = Math.max(0, Math.sin(b.step + 2.2)) * 0.8 * w; J.shinR.rotation.x = Math.max(0, Math.sin(b.step + 2.2 + Math.PI)) * 0.8 * w;
   J.armL.rotation.set(s * 0.5 * w - 0.05, 0, -0.17 + br * 0.012 * i); J.foreL.rotation.set(-0.22 - 0.25 * w, 0, -0.1);
@@ -147,7 +147,7 @@ function v25BodyPose(o, p, dt) { // facing, walking, breathing
   gearPose(J, H, s, w, br * i);
   J.spine.rotation.set(0.03 * w + br * 0.008 * i, s * 0.08 * w, Math.sin(t * 0.6) * 0.012 * i); J.head.rotation.set(-0.02 * w - br * 0.006 * i, Math.sin(t * 0.37) * 0.1 * i - s * 0.06 * w, 0);
   J.hips.position.y = J.hips.userData.y + Math.abs(Math.cos(b.step)) * 0.012 * w - 0.008 * w + br * 0.0015 * i;
-  bodyCrouch(b, o.low ? 1 : 0, s, w, dt); if (GAME) bodyStance(b, o.ready ? 1 : 0, H, w, dt, o.bodyName); /* v.0630 (1625) */ if (b.swing) bodySwing(b); if (GAME) bodyGrip(b, o.bodyName);
+  bodyCrouch(b, o.low ? 1 : 0, s, w, dt); if (GAME) bodyStance(b, o.ready ? 1 : 0, H, w, dt, o.bodyName); /* v.0630 (1625) */ if (GAME) bodyMove(b, w, turned, dt); if (b.swing) bodySwing(b); if (GAME) bodyGrip(b, o.bodyName);
   let kx = 0.25, ky = 0.9, kz = 0.45; for (const [e, f] of o.lit || []) { const q = f * e.l.intensity / 3.2 * 1.6, L = Math.hypot(num(e.src.x) - p.x, num(e.src.y) - p.z) || 1; kx += (num(e.src.x) - p.x) / L * q; kz += (num(e.src.y) - p.z) / L * q; ky += 0.35 * q; } b.uKey.value.set(kx, ky, kz);
 }
 
