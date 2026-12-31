@@ -16,14 +16,22 @@ function gameQuality(q) {
    A switch, so both can be compared in the same spot. Off, no crawler gives off light on this screen: only the lamps and torches of the place do. Looks only: how far you see, and who sees you, still counts the torch (gameTorch, 1600). */
 const gameNoGlow = () => localStorage.getItem('torch') !== 'on'; // v.0645 (GM: "can we remove the torch from characters by default"): off unless switched on; a new name, so nobody's old choice keeps it lit
 function gameGlow(on) { try { localStorage.setItem('torch', on ? 'on' : 'off'); } catch (e) { gameNote('This browser won’t save your choice.'); } V25.dirty = true; } // v25Lights (1578) sees the difference by itself
+/* ---------- v.0649 (GM: "can we add the escape menu give the option to abandon the run"): 🏳️ Abandon run ----------
+   Under everything else in this menu, only while a run is on. It asks once more, saying what you keep. It ends like a death (gameOver, 1600): Favorites and mastery are yours, what you carry is gone, and it can't be continued. */
+const gameCanQuit = () => gameLive() && GP.view === 'play' && state.game.status === 'play' && !!dkMe() && !dkMe().dead;
+function gameQuitHTML() {
+  if (!gameCanQuit()) { GP.quitAsk = 0; return ''; } const g = state.game, n = gameFavs(g); if (!GP.quitAsk) return '<div class="goEnd"><button data-game="quit" data-v="ask">Abandon run</button></div>';
+  return `<div class="goEnd ask" role="group" aria-label="Abandon run"><b>Abandon this run?</b><p>${g.test ? 'It’s only a test street.' : `You keep ${n ? `your ${n.toLocaleString()} Favorites` : 'your Favorites'} and mastery points. Your gear and gold are gone.`}${gameCrew().length > 1 ? ' It ends for the whole party.' : ''}</p><div><button data-game="quit" data-v="no">Keep playing</button><button class="quit" data-game="quit" data-v="yes">Abandon run</button></div></div>`;
+}
+function gameQuitAct(v) { if (v === 'yes') { if (gameCanQuit()) dkSend('gameQuit', {}); GP.quitAsk = 0; gameOptions(false); return; } GP.quitAsk = v === 'ask' ? 1 : 0; gameOptDraw(); const b = $(`#gameOpt [data-game=quit]`); if (b) { b.focus(); b.scrollIntoView({ block: 'nearest' }); } } // the safe button has the focus
 function gameOptions(open) {
-  const was = !!GP.opt; GP.opt = !!open; if (was === GP.opt) return; if (GP.opt) { GP.optFrom = document.activeElement; GP.keys.clear(); } gameOptDraw();
+  const was = !!GP.opt; GP.opt = !!open; if (was === GP.opt) return; GP.quitAsk = 0; if (GP.opt) { GP.optFrom = document.activeElement; GP.keys.clear(); } gameOptDraw();
   if (GP.opt) { const b = $('#gameOpt [aria-checked=true]'); if (b) b.focus(); } else if (GP.optFrom && GP.optFrom.isConnected) GP.optFrom.focus();
 }
 function gameOptDraw() {
   const box = $('#gameOpt'), q = gameQ(), gpu = v25Gpu(); box.hidden = !GP.opt; if (!GP.opt) return;
   patchHTML(box, `<div class="goBox" role="dialog" aria-modal="true" aria-label="Options"><button class="goX" data-game="options" data-v="" aria-label="Close">✕</button><h2>Options</h2><h3 id="goQ">Graphics</h3><div class="goQ" role="radiogroup" aria-labelledby="goQ">${Object.entries(GAME_QUALITY).map(([k, Q]) =>
-    `<button class="${k === q ? 'pri' : ''}" data-game="quality" data-v="${k}" role="radio" aria-checked="${k === q}"><b>${Q.name}</b><span>${Q.say}</span><i aria-hidden="true">${k === q ? '✓' : ''}</i></button>`).join('')}</div><h3>Light</h3><div class="goQ"><button data-game="glow" data-v="${gameNoGlow() ? 'on' : ''}" role="switch" aria-checked="${!gameNoGlow()}"><b>${gameNoGlow() ? 'Off' : 'On'}</b><span>The glow around your crawler.</span><i aria-hidden="true">${gameNoGlow() ? '' : '✓'}</i></button></div>${V25A.soft ? '<p class="warn">This browser isn’t using your graphics card. Turn on graphics acceleration in its settings.</p>' : gpu ? `<p>Graphics: ${esc(gpu)}</p>` : ''}</div>`);
+    `<button class="${k === q ? 'pri' : ''}" data-game="quality" data-v="${k}" role="radio" aria-checked="${k === q}"><b>${Q.name}</b><span>${Q.say}</span><i aria-hidden="true">${k === q ? '✓' : ''}</i></button>`).join('')}</div><h3>Light</h3><div class="goQ"><button data-game="glow" data-v="${gameNoGlow() ? 'on' : ''}" role="switch" aria-checked="${!gameNoGlow()}"><b>${gameNoGlow() ? 'Off' : 'On'}</b><span>The glow around your crawler.</span><i aria-hidden="true">${gameNoGlow() ? '' : '✓'}</i></button></div>${V25A.soft ? '<p class="warn">This browser isn’t using your graphics card. Turn on graphics acceleration in its settings.</p>' : gpu ? `<p>Graphics: ${esc(gpu)}</p>` : ''}${gameQuitHTML()}</div>`);
 }
 if (GAME === 'play') {
   { const d = document.createElement('div'); d.id = 'gameOpt'; d.hidden = true; $('#gameUI').appendChild(d); d.addEventListener('click', e => { if (e.target === d) gameOptions(false); }); }
