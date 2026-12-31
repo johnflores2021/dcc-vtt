@@ -33,7 +33,7 @@ const GAME_AB = {
   /* v.0635: new, so Healing and Summoning have something to choose from. blast: every Mob within so many ft of the target too; drain: share of the damage that heals you; regen: Health a turn, for 3 turns; pet: a minion (1620) */
   ball: { use: 'atk', name: 'Fireball', icon: '☄️', skill: 'Fireball', spell: 1, mana: 6, far: 60, blast: 5, k: [1.2, 1.2, 1.2, 1.2], cd: [4, 4, 4, 4], say: 'Hits a Mob and every Mob beside it.' },
   leech: { use: 'atk', name: 'Life Drain', icon: '🩸', skill: 'Life Drain', spell: 1, mana: 4, far: 30, drain: 50, k: [1, 1, 1, 1], cd: [3, 3, 3, 3], say: 'Heals you for half the damage it does.' },
-  renew: { use: 'spare', name: 'Renew', icon: '🌿', skill: 'Renew', spell: 1, self: 1, mana: 3, regen: 9, cd: [4, 4, 4, 4], say: 'Heals you for 9 at the start of your next 3 turns.' },
+  renew: { use: 'spare', name: 'Renew', icon: '🌿', skill: 'Renew', spell: 1, self: 1, mana: 3, regen: 9, cd: [4, 4, 4, 4], say: 'Heals you for 9 at the start of your next 3 turns. Outside a fight, every 5 seconds.' },
   cleanse: { use: 'spare', name: 'Purify', icon: '🫧', skill: 'Purify', spell: 1, self: 1, mana: 2, heals: 12, cd: [2, 2, 2, 2], say: 'Heals you for 12 and cures Sepsis and everything else that’s wrong with you.' },
   gator: { use: 'spare', name: 'Bone Gator', icon: '🐊', skill: 'Bone Gator', spell: 1, self: 1, pet: 1, mana: 5, cd: [5, 5, 5, 5], say: 'A tough minion with a hard bite. Slow: it only walks 10 ft.' },
   ray: { use: 'spare', name: 'Ghost Ray', icon: '👻', skill: 'Ghost Ray', spell: 1, self: 1, pet: 1, mana: 4, cd: [4, 4, 4, 4], say: 'A frail minion that shoots from up to 60 ft away.' },

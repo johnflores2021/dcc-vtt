@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DCC VTT — Combat Core v.0645</title>
+<title>DCC VTT — Combat Core v.0646</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
   :root{
@@ -32253,7 +32253,7 @@ function gameShop() { // four pieces of gear and potions; better the deeper you 
 const gRestockCost = t => { const l = gStatsOf(t).z('restock'); return l ? (l > 1 ? 10 : 20) * 2 ** num(state.game.restocks) : 0; };
 const gameCost = (t, n) => Math.max(1, Math.round(n * (1 - gStatsOf(t).z('haggle') / 100))), gameWorth = i => i.gm ? Math.max(2, Math.round(GAME_TIERS[num(i.tier)].gold / 4)) : 0;
 function gameTick() { // is anybody left?
-  const g = state.game; if (!g || GM.busy || GM.striking || g.status !== 'play') return; const crew = gameCrew(); if (g.learn && g.area === GAME_START && GM.L && GM.L.last) { const n = Math.max(num(g.step), ...gUp().map(t => GM.L.rooms.findIndex(r => !r.den && t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h))); if (n > num(g.step)) mutate(() => { g.step = n; }); } /* v.0626: how far along the tips are */ if (!crew.length || !crew.every(t => t.dead)) { GM.downAt = 0; return; }
+  const g = state.game; if (!g || GM.busy || GM.striking || g.status !== 'play') return; gHotTick(); /* v.0646 (1602) */ const crew = gameCrew(); if (g.learn && g.area === GAME_START && GM.L && GM.L.last) { const n = Math.max(num(g.step), ...gUp().map(t => GM.L.rooms.findIndex(r => !r.den && t.x >= r.x && t.x < r.x + r.w && t.y >= r.y && t.y < r.y + r.h))); if (n > num(g.step)) mutate(() => { g.step = n; }); } /* v.0626: how far along the tips are */ if (!crew.length || !crew.every(t => t.dead)) { GM.downAt = 0; return; }
   if (!GM.downAt) { GM.downAt = Date.now(); return; } if (Date.now() - GM.downAt < (GM.fast ? 0 : 1600)) return; GM.downAt = 0; mutate(() => { g.status = 'dead'; g.fight = null; g.favs = g.test ? 0 : gameFavs(g); }); if (g.test) { sendAll(); return; } gamePay(g);
   try { localStorage.removeItem('checkpoint'); } catch (e) {} GM.cp = null; sendAll();
 }
@@ -32351,7 +32351,7 @@ const GAME_AB = {
   /* v.0635: new, so Healing and Summoning have something to choose from. blast: every Mob within so many ft of the target too; drain: share of the damage that heals you; regen: Health a turn, for 3 turns; pet: a minion (1620) */
   ball: { use: 'atk', name: 'Fireball', icon: '☄️', skill: 'Fireball', spell: 1, mana: 6, far: 60, blast: 5, k: [1.2, 1.2, 1.2, 1.2], cd: [4, 4, 4, 4], say: 'Hits a Mob and every Mob beside it.' },
   leech: { use: 'atk', name: 'Life Drain', icon: '🩸', skill: 'Life Drain', spell: 1, mana: 4, far: 30, drain: 50, k: [1, 1, 1, 1], cd: [3, 3, 3, 3], say: 'Heals you for half the damage it does.' },
-  renew: { use: 'spare', name: 'Renew', icon: '🌿', skill: 'Renew', spell: 1, self: 1, mana: 3, regen: 9, cd: [4, 4, 4, 4], say: 'Heals you for 9 at the start of your next 3 turns.' },
+  renew: { use: 'spare', name: 'Renew', icon: '🌿', skill: 'Renew', spell: 1, self: 1, mana: 3, regen: 9, cd: [4, 4, 4, 4], say: 'Heals you for 9 at the start of your next 3 turns. Outside a fight, every 5 seconds.' },
   cleanse: { use: 'spare', name: 'Purify', icon: '🫧', skill: 'Purify', spell: 1, self: 1, mana: 2, heals: 12, cd: [2, 2, 2, 2], say: 'Heals you for 12 and cures Sepsis and everything else that’s wrong with you.' },
   gator: { use: 'spare', name: 'Bone Gator', icon: '🐊', skill: 'Bone Gator', spell: 1, self: 1, pet: 1, mana: 5, cd: [5, 5, 5, 5], say: 'A tough minion with a hard bite. Slow: it only walks 10 ft.' },
   ray: { use: 'spare', name: 'Ghost Ray', icon: '👻', skill: 'Ghost Ray', spell: 1, self: 1, pet: 1, mana: 4, cd: [4, 4, 4, 4], say: 'A frail minion that shoots from up to 60 ft away.' },
@@ -32509,7 +32509,7 @@ const gOff = t => { const e = t.equip || {}; return !!(e.handL && e.handL !== '2
 const gStatsOf = t => { const S = gStats(t.g, gGear(t), gShieldUp(t)), e = t.equip || {}; S.bareFeet = !e.feet; if (!e.legs && S.z('nopants')) S.less = Math.min(60, S.less + S.z('nopants')); return S; };
 /* v.0602: how far one move goes in a fight (the talents Footwork, Barefoot and Fast Shoes make it longer); gWalkFt = what n moves come to, gWalkActs = how many moves a walk of that length takes */
 const gMoveFt = (t, S = gStatsOf(t)) => GAME_MOVE + S.z('step') + (S.bareFeet ? S.z('bare') : 0), gWalkFt = (t, n, S = gStatsOf(t)) => n < 1 ? 0 : n * gMoveFt(t, S) + ((t.g.f || {}).shoed ? 0 : S.z('shoes')), gWalkActs = (t, cost) => { const S = gStatsOf(t), left = cost - num((t.g.f || {}).step); let n = 0; while (n < 9 && gWalkFt(t, n, S) < left) n++; return n; };
-const gCost = (S, id, f) => { const A = GAME_AB[id]; return A.spell && num(A.mana) && S.z('echo') && num(f.ec) % 4 === 3 ? 0 : Math.max(0, num(A.mana) - (gIsSpell(id) ? num(gSp(S, id).cost) : 0) - ((id === 'heal' || id === 'mend') && !f.healed ? S.z('triage') : 0)); }; // Mana for this Spell right now
+const gCost = (S, id, f) => { const A = GAME_AB[id]; if (!gFight()) return Math.max(0, num(A.mana) - (gIsSpell(id) ? num(gSp(S, id).cost) : 0)); /* v.0646: outside a fight the price asked is the price paid, without what counts per fight */ return A.spell && num(A.mana) && S.z('echo') && num(f.ec) % 4 === 3 ? 0 : Math.max(0, num(A.mana) - (gIsSpell(id) ? num(gSp(S, id).cost) : 0) - ((id === 'heal' || id === 'mend') && !f.healed ? S.z('triage') : 0)); }; // Mana for this Spell right now
 const gDist = (a, b) => 5 * Math.max(0, a.x - (b.x + num(b.size, 1) - 1), b.x - (a.x + num(a.size, 1) - 1), a.y - (b.y + num(b.size, 1) - 1), b.y - (a.y + num(a.size, 1) - 1));
 const gLap = () => num((state.game || {}).lap), gDef = m => gMobDef(m.name, gLap(), gameCrew().length), gUp = () => gameCrew().filter(t => !t.dead), gFoes = () => { const F = gFight(); return F ? F.ids.map(tok).filter(m => m && !m.dead) : []; };
 function gCtx(t, m, id = 'strike', F = gFight()) { // everything about this moment that changes the odds (the player's screen asks the same)
@@ -32521,7 +32521,7 @@ function gRush(t, m) { // Charge: the nearest square beside that Mob within reac
 const gBlinkTo = (t, S = gStatsOf(t)) => { const out = new Map(), far = 20 + S.z('reach') + num(gSp(S, 'blink').range); for (const k of findPath(t, t, null, 999).keys()) { const [x, y] = k.split(',').map(Number), at = { ...t, x, y }; if ((x === t.x && y === t.y) || gDist(t, at) > far || !losOK(t, at) || state.tokens.some(o => o !== t && !o.dead && o.x != null && gDist(at, o) < 5)) continue; out.set(k, 5); } return out; }; // squares Blink can reach
 function gWhy(t, id, m) { // why this can't be used right now ('' = it can)
   const A = GAME_AB[id], F = gFight(), S = gStatsOf(t), f = t.g.f || {}; if (!A || (!['potion', 'mpotion', 'guard'].includes(id) && !S.abs.includes(id))) return 'You don’t know that.'; if (t.dead) return 'You are down.';
-  if (F && F.turn !== 'crew') return 'Wait for your turn.'; if (F && id === 'guard') return f.done ? 'Wait for your turn.' : ''; if (!F && A.use !== 'atk' && !['heal', 'mend', 'potion', 'mpotion'].includes(id)) return 'Only in a fight.'; if (F && A.use === 'free' && f.done) return 'Wait for your turn.'; if (F && A.use !== 'free' && !num(f[A.use === 'atk' ? 'atk' : 'spare'])) return A.use === 'atk' ? 'You have attacked this turn.' : 'You have used your spare Action.';
+  if (F && F.turn !== 'crew') return 'Wait for your turn.'; if (F && id === 'guard') return f.done ? 'Wait for your turn.' : ''; if (!F && A.use !== 'atk' && !['heal', 'mend', 'renew', 'potion', 'mpotion'].includes(id)) return 'Only in a fight.'; if (!F && id === 'renew' && (t.g.hot || {}).regen) return 'It’s still healing you.'; if (F && A.use === 'free' && f.done) return 'Wait for your turn.'; if (F && A.use !== 'free' && !num(f[A.use === 'atk' ? 'atk' : 'spare'])) return A.use === 'atk' ? 'You have attacked this turn.' : 'You have used your spare Action.';
   if (num((f.cd || {})[id])) return `Ready in ${f.cd[id]} turn${f.cd[id] > 1 ? 's' : ''}.`; if (gCost(S, id, f) > num(t.g.mp)) return `Needs ${gCost(S, id, f)} Mana.`; if (A.rush && f.stuckN) return 'You’re stuck this turn.'; if ((A.rush || A.spot) && f.chan > 0) return 'You can’t move while you channel.'; if (/potion$/.test(id) && !gPotion(t, id)) return 'You have none left.';
   if (id === 'bash' && !S.shield) return 'You need a shield.'; { const no = gPetWhy(t, id, S); if (no) return no; } if (A.ally && m && m.id !== t.id) return m.dead || !['crawler', 'pet'].includes(m.kind) ? 'Pick yourself or somebody on your side.' : gDist(t, m) > gFar(S, id) ? 'Out of reach.' : losOK(t, m) ? '' : 'You can’t see them from here.'; if (id === 'nova' && !gFoes().some(q => gDist(t, q) <= 10 + num(gSp(S, id).rad))) return `No Mob is within ${10 + num(gSp(S, id).rad)} ft.`; if (A.self) return ''; if (!m) return 'Pick a Mob.'; if (m.dead || m.kind !== 'mob') return 'Pick a Mob.'; if (gDist(t, m) > gFar(S, id)) return 'Out of reach.'; return !losOK(t, m) ? 'You can’t see it from here.' : A.rush && gRush(t, m) === null ? 'There is no way to run there.' : '';
 }
@@ -32555,7 +32555,18 @@ function gHurt(t, n) { // Health lost by anybody
   if (t.g.cls === 'fighter' && t.g.wind !== gLap() && t.hb <= S.hpMax * .3) { t.g.wind = gLap(); /* v.0586 (GM: "only work once per floor not per fight"): back after the stairs down */ gHeal(t, 30); gSay('💪 Second Wind.'); } if (S.z('dose') && !f.dose && t.hb <= S.hpMax * .25) { f.dose = 1; gDrink(t); gSay('🧪 Emergency Dose.'); }
   if (S.z('smoke') && !f.smoke && t.hb <= S.hpMax * .4) { f.smoke = 1; f.hid = 2; gSay('💨 Smoke Trick: they lost you.'); }
 }
-const gDrink = t => { const S = gStatsOf(t), f = t.g.f || {}, low = t.hb < S.hpMax / 2; gHeal(t, 50 * (1 + (low ? S.z('backup') : 0) / 100)); if (S.z('sip') && gFight()) f.sip = 2; }; // a Healing Potion goes down
+const gDrink = t => { const S = gStatsOf(t), f = t.g.f || {}, low = t.hb < S.hpMax / 2; gHeal(t, 50 * (1 + (low ? S.z('backup') : 0) / 100)); if (S.z('sip')) { if (gFight()) f.sip = 2; else gHotSet(t, { sip: 2 }); } }; // a Healing Potion goes down
+/* ---------- v.0646 (GM: "spells like renew or positive overtime effects they should tick every 5 seconds when not in combat … and be castable outside of combat"): 🌿 healing over time outside a fight ----------
+   In a fight it's `f.regen` and `f.sip`, once a turn (gCrewTurn). Outside one there are no turns, so what's left of them is kept in t.g.hot and the game master's clock heals every GAME_HOT ms (gameTick, 1600). A fight that starts or ends in
+   the middle takes the rest over. A new effect of this kind is one more name in gHotKeep. */
+const GAME_HOT = 5000;
+const gHotKeep = f => { const o = {}; for (const k of ['regen', 'sip']) if (f && f[k]) o[k] = f[k]; return Object.keys(o).length ? o : null; };
+const gHotSet = (t, o) => { if (o) t.g.hot = { ...(t.g.hot || {}), ...o, at: Math.min(num((t.g.hot || {}).at, Infinity), Date.now() + GAME_HOT) }; }; // casting again doesn't push the next heal back
+const gHotTake = t => { const h = gHotKeep(t.g.hot); delete t.g.hot; return h || {}; };
+function gHotTick(now = Date.now()) {
+  if (gFight()) return; const L = gUp().filter(t => t.g.hot && (now >= t.g.hot.at || t.g.hot.at - now > GAME_HOT)); if (!L.length) return;
+  mutate(() => { for (const t of L) { const h = t.g.hot, S = gStatsOf(t); h.at = now + GAME_HOT; if (h.regen) { gHeal(t, h.regen.n); if (!--h.regen.t) delete h.regen; } if (h.sip) { gHeal(t, S.z('sip')); if (!--h.sip) delete h.sip; } if (!gHotKeep(h)) delete t.g.hot; } });
+}
 function gHeal(t, n) { const S = gStatsOf(t), f = t.g.f || (t.g.f = {}); n = Math.round(n * (1 + (S.z('healUp') + (t.hb < S.hpMax / 2 ? S.z('care') : 0)) / 100)); if (gFight()) { if (S.z('surg')) f.surg = 1; if (S.z('bedside')) { f.bed = S.z('bedside'); f.bedN = 2; } } const was = t.hb; t.hb = Math.min(S.hpMax, t.hb + n); if (S.z('petHeal') && gFight()) for (const p of gPetsOf(t)) { const k = Math.min(p.hbSlots - p.hb, Math.round(n * S.z('petHeal') / 100)); if (k > 0) { p.hb += k; floatText(p, `+${k}`, '#6fe08a'); } } if (S.z('over') && gFight()) f.soak = Math.max(num(f.soak), Math.round(n * S.z('over') / 100) + S.z('soak')); if (t.hb > was) floatText(t, `+${t.hb - was}`, '#6fe08a'); }
 /* ----- v.0637: the Cleric ----- */
 function gBook(S, f) { // the libram's shield: used up or cracked, it's whole again on your second turn after
@@ -32572,7 +32583,7 @@ function gFit(t) { // maximums follow the gear, the tree and the level
 function gJoin(mobs, why, who) { // these Mobs (and the rest of their groups) are in it now; starts the fight if there was none
   const g = state.game; let F = g.fight; const L = new Set(); for (const m of mobs) if (m && !m.dead) { L.add(m); for (const o of state.tokens) if (o.kind === 'mob' && !o.dead && o.grp && o.grp === m.grp) L.add(o); }
   const add = [...L].filter(m => !F || !F.ids.includes(m.id)); if (!add.length) return F; const fresh = !F;
-  if (fresh) { F = g.fight = { id: uid(), n: 0, turn: 'mobs', ids: [], fx: {}, play: 0, lost: 0 }; for (const t of gUp()) { t.g.f = { atk: 0, spare: 0, step: 0, cd: {}, first: 1, blood: 1, book: gStatsOf(t).z('book') }; t.g.runs = num(t.g.runs) + 1; } if (why) log(why); }
+  if (fresh) { F = g.fight = { id: uid(), n: 0, turn: 'mobs', ids: [], fx: {}, play: 0, lost: 0 }; for (const t of gUp()) { t.g.f = { atk: 0, spare: 0, step: 0, cd: {}, first: 1, blood: 1, book: gStatsOf(t).z('book'), ...gHotTake(t) }; t.g.runs = num(t.g.runs) + 1; } if (why) log(why); }
   for (const m of add) { delete m.unaware; F.ids.push(m.id); F.fx[m.id] = {}; if (gUp().some(t => Math.random() * 100 < gStatsOf(t).z('entrance'))) { F.fx[m.id].lose = 1; } }
   if (fresh) { const id = F.id; setTimeout(() => gLoop(id).catch(e => console.warn('fight', e)), 0); } return F;
 }
@@ -32611,7 +32622,7 @@ function gEnd() { // over? (every Mob down; or they've lost you for three rounds
   const F = gFight(); if (!F) return true; if (GM.striking || !gUp().length) return false; { const L = gFoes(), b = state.game.boss && F.ids.includes(state.game.boss) && tok(state.game.boss); if (L.length && L.every(m => m.add) && (!b || b.dead)) mutate(() => { state.tokens = state.tokens.filter(m => !m.add); gSay('The rest of them run for it.'); }); } const live = gFoes(); if (live.length && F.lost < 3 && F.n - num(F.blow) < 6) return false;
   mutate(() => { const g = state.game, won = !live.length; if (won) gSpellWon(); /* v.0635 */ const hurt = gUp().some(t => t.g.f.hurt); g.fight = null; state.tokens = state.tokens.filter(p => p.kind !== 'pet'); for (const m of live) { m.unaware = true; }
     if (won) { if (!hurt) { gView(100); gSay('👁️ Untouched. The viewers love it.'); } if (gUp().some(t => t.hb <= t.hbSlots * .2)) { gView(200); gSay('👁️ That close to dying? The viewers go wild.'); } }
-    for (const t of gameCrew()) { const S = gStatsOf(t); if (t.dead && gUp().length) { t.dead = false; t.hb = Math.ceil(S.hpMax * .2); } else if (!t.dead && won) gBreath(t, S); delete t.g.f; gSneak(t); }
+    for (const t of gameCrew()) { const S = gStatsOf(t); if (t.dead && gUp().length) { t.dead = false; t.hb = Math.ceil(S.hpMax * .2); } else if (!t.dead && won) gBreath(t, S); const hot = !t.dead && gHotKeep(t.g.f); delete t.g.f; gHotSet(t, hot); gSneak(t); }
     if (won) gameLoot(); else { g.pot = []; gSay('They have lost track of you.'); } }); return true;
 }
 /* ----- crawlers: what a request asks for, checked here ----- */
@@ -32667,7 +32678,7 @@ function gScare(t, q) { mutate(() => { gFace(t, q); const S = gStatsOf(t), f = t
 const gScareOdds = (S, D) => Math.max(5, Math.min(100, 98 + 2 * S.rk('Intimidate') + S.z('scare') - D.nerve));
 function gSelf(t, id, to) { mutate(() => {
   if (id === 'guard' && gFight()) { const f = t.g.f, ends = gGuardEnds(t); if (f.spare || f.atk) { f.guard = 10 + gStatsOf(t).z('guard'); floatText(t, 'Guard', '#8fd0ff'); if (gStatsOf(t).z('gheal')) gHeal(t, gStatsOf(t).z('gheal')); } f.spare = 0; if (ends) { f.atk = 0; f.done = 1; } return; }
-  const S = gStatsOf(t), A = GAME_AB[id], f = t.g.f || {}, F = gFight(), sk = A.skill, r = Math.max(1, S.rk(sk)); if (F) { if (A.use !== 'free') f.spare = 0; if (A.cd) f.cd[id] = gCd(S, id); } if (A.spell) { const c = F ? gCost(S, id, f) : num(A.mana); if (!c) gSay('🔁 That Spell was free.'); t.g.mp -= c; if (A.mana) f.ec = num(f.ec) + 1; if (F) { f.lastSp = id; f.after = 1; if (id === 'heal' || id === 'mend') f.healed = 1; } }
+  const S = gStatsOf(t), A = GAME_AB[id], f = t.g.f || {}, F = gFight(), sk = A.skill, r = Math.max(1, S.rk(sk)); if (F) { if (A.use !== 'free') f.spare = 0; if (A.cd) f.cd[id] = gCd(S, id); } if (A.spell) { const c = gCost(S, id, f); if (!c) gSay('🔁 That Spell was free.'); t.g.mp -= c; if (A.mana) f.ec = num(f.ec) + 1; if (F) { f.lastSp = id; f.after = 1; if (id === 'heal' || id === 'mend') f.healed = 1; } }
   if (id === 'potion' || id === 'mpotion') { const i = gPotion(t, id); i.qty = num(i.qty, 1) - 1; if (i.qty <= 0) t.inventory = t.inventory.filter(q => q !== i); if (id === 'potion') { gDrink(t); pushVfx(t, t, { type: 'heal' }); } else { t.g.mp = S.manaMax; pushVfx(t, t, { type: 'aura', color: '#5aa8ff' }); } }
   if (id === 'mend') gMend(t, S, to || t);
   if (id === 'heal') { gHeal(t, Math.round(gAt(r, A.heal) * gEff(S, id) * (1 + S.z('int') / 100))); pushVfx(t, t, { type: 'heal' }); } if (id === 'ward') { f.soak = Math.max(num(f.soak), Math.round(gAt(r, A.soak) * gEff(S, id)) + S.z('soak')); pushVfx(t, t, { type: 'shield', color: '#5aa8ff' }); }
@@ -34807,7 +34818,7 @@ function gSpellCast(t, S, id) { // what a Spell's own talents add when it's cast
 }
 const gCure = t => { const f = t.g.f; if (f) for (const k of ['sepsis', 'smell', 'woozy', 'woozyN', 'tired', 'tiredN', 'stuckN', 'held']) f[k] = 0; };
 function gSpellSelf(t, S, id, F) { // the new ones that need no target (from gSelf)
-  const A = GAME_AB[id], e = gEff(S, id) * (1 + S.z('int') / 100); if (id === 'renew') { t.g.f.regen = { n: Math.round(A.regen * e), t: 3 + num(gSp(S, id).turns) }; floatText(t, 'Renew', '#8fe0a8'); pushVfx(t, t, { type: 'heal' }); } if (id === 'cleanse') { gHeal(t, Math.round(A.heals * e)); gCure(t); pushVfx(t, t, { type: 'heal' }); }
+  const A = GAME_AB[id], e = gEff(S, id) * (1 + S.z('int') / 100); if (id === 'renew') { const h = { n: Math.round(A.regen * e), t: 3 + num(gSp(S, id).turns) }; if (F) t.g.f.regen = h; else gHotSet(t, { regen: h }); floatText(t, 'Renew', '#8fe0a8'); pushVfx(t, t, { type: 'heal' }); } if (id === 'cleanse') { gHeal(t, Math.round(A.heals * e)); gCure(t); pushVfx(t, t, { type: 'heal' }); }
 }
 const gSpellWon = () => { for (const t of gUp()) for (const id in (t.g.f || {}).cast || {}) if (GAME_AB[id].self) gMastPoint(id, GAME_SPELL_WIN); }; // a fight was won: a point or two for what has no target
 /* ----- choosing them ----- */
@@ -34883,7 +34894,7 @@ function gameMaxOut(cls) {
   if (!m.wmKeep) { m.wmKeep = m.wm || {}; m.wm = {}; for (const w in GAME_MAST) { const q = gMastRow({ wm: m.wmKeep }, w); m.wm[w] = { pt: 0, l: GAME_MAST_MAX, p: Object.fromEntries(GAME_MAST_AT.map(n => [n, q.p[n] || 'a'])) }; } } gameSave(m); return true; // the first of each two talents, unless one was picked already; swapping is free
 }
 /* ---------- Boot ---------- */
-const APP_VERSION = 'v.0645';
+const APP_VERSION = 'v.0646';
 load();
 if (IS_DECK) { document.body.classList.add('deck'); document.title = 'DCC VTT — Player Deck'; document.addEventListener('click', deckClick); document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'deckMsg') deckClick({ target: $('[data-deck="say"]') }); }); renderDeck(); }
 if (IS_PLAYER) {

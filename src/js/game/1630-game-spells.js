@@ -61,7 +61,7 @@ function gSpellCast(t, S, id) { // what a Spell's own talents add when it's cast
 }
 const gCure = t => { const f = t.g.f; if (f) for (const k of ['sepsis', 'smell', 'woozy', 'woozyN', 'tired', 'tiredN', 'stuckN', 'held']) f[k] = 0; };
 function gSpellSelf(t, S, id, F) { // the new ones that need no target (from gSelf)
-  const A = GAME_AB[id], e = gEff(S, id) * (1 + S.z('int') / 100); if (id === 'renew') { t.g.f.regen = { n: Math.round(A.regen * e), t: 3 + num(gSp(S, id).turns) }; floatText(t, 'Renew', '#8fe0a8'); pushVfx(t, t, { type: 'heal' }); } if (id === 'cleanse') { gHeal(t, Math.round(A.heals * e)); gCure(t); pushVfx(t, t, { type: 'heal' }); }
+  const A = GAME_AB[id], e = gEff(S, id) * (1 + S.z('int') / 100); if (id === 'renew') { const h = { n: Math.round(A.regen * e), t: 3 + num(gSp(S, id).turns) }; if (F) t.g.f.regen = h; else gHotSet(t, { regen: h }); floatText(t, 'Renew', '#8fe0a8'); pushVfx(t, t, { type: 'heal' }); } if (id === 'cleanse') { gHeal(t, Math.round(A.heals * e)); gCure(t); pushVfx(t, t, { type: 'heal' }); }
 }
 const gSpellWon = () => { for (const t of gUp()) for (const id in (t.g.f || {}).cast || {}) if (GAME_AB[id].self) gMastPoint(id, GAME_SPELL_WIN); }; // a fight was won: a point or two for what has no target
 /* ----- choosing them ----- */
