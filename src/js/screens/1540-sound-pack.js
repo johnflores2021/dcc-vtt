@@ -22,7 +22,7 @@ const sndBuf = {}, sndLevel = {}, sndHits = {}; let sndLoading = null, sndSeed =
 const sndRand = () => (sndSeed = (sndSeed * 16807) % 2147483647) / 2147483647; // its own dice: a scenario's fixed rolls stay untouched
 // scenarios keep the built sounds: some built sounds draw random numbers, and a scenario's scripted rolls were tuned with them
 const sndOn = () => !(state && state.sndPackOff) && !(typeof SCN !== 'undefined' && SCN.running);
-const sndHere = () => IS_PLAYER ? !IS_DECK && sfxMode() === 'tv' : sfxMode() === 'gm';
+const sndHere = () => GAME ? GAME === 'play' /* v.0653 (1637) */ : IS_PLAYER ? !IS_DECK && sfxMode() === 'tv' : sfxMode() === 'gm';
 function sndLoad() { // decoded off to the side, so loading doesn't need the page's sound to be switched on yet
   if (sndLoading) return sndLoading;
   const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!O) return (sndLoading = Promise.resolve());
@@ -41,13 +41,13 @@ function sndLoad() { // decoded off to the side, so loading doesn't need the pag
 }
 setTimeout(sndLoad, 1500);
 function sndPlay(kind, { at = 0, vol = 1, rate = 0, offset = 0, dur = 0, name = '' } = {}) {
-  if (!sndOn()) return false;
+  if (!sndOn()) return false; if (GAME && (GAME !== 'play' || !gameVol())) return true; // v.0653: the game has its own volume, and its hidden game master is silent
   const list = SND[kind]; if (!list) return false;
   const ready = name ? [name].filter(n => sndBuf[n]) : list.filter(n => sndBuf[n]); if (!ready.length) { sndLoad(); return false; }
   const ac = sfxAudio(); if (!ac) return false;
   const n = ready[Math.floor(sndRand() * ready.length)], src = ac.createBufferSource(), g = ac.createGain();
   src.buffer = sndBuf[n]; src.playbackRate.value = rate || (.94 + sndRand() * .12);
-  g.gain.value = (SND_GAIN[kind] == null ? .6 : SND_GAIN[kind]) * sndLevel[n] * vol * .6;
+  g.gain.value = (SND_GAIN[kind] == null ? .6 : SND_GAIN[kind]) * sndLevel[n] * vol * (GAME ? gameVol() : .6);
   src.connect(g); g.connect(ac.destination);
   const t = ac.currentTime + .02 + at;
   if (dur) { g.gain.setValueAtTime(g.gain.value, t + dur * .7); g.gain.linearRampToValueAtTime(0, t + dur); src.start(t, offset, dur); } else src.start(t, offset);
