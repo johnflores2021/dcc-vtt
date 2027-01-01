@@ -60,7 +60,7 @@ function gameSpellFly(ev, A, B, still) {
   const st = ev.st === 'mob' ? 'missile' : ev.st, K = GAME_STREAK[ev.st], a = V25.toks.get(ev.by), b = V25.toks.get(ev.to); fxKit(); FX.still = still; if (ev.miss) B.y = Math.max(.1, B.y - .35);
   FX.L.push({ t: performance.now(), S: FX_FLY[st], go: K[2], land: K[2] + K[3], A, B, miss: !!ev.miss, by: ev.by, floor: b ? b.g.position.y : 0, floorA: a ? a.g.position.y : 0, c: ev.st === 'mob' ? ['#ff8a5a', '#ffd0a0', '#ff5a3c'] : null });
 }
-const fxMagicMob = ev => { const a = ev.st === 'mob' && tok(ev.by); return !!a && a.kind !== 'crawler' && (gDef(a).atk || []).some(q => q[3] > 10 && /Magic Missile/.test(q[0])); };
+const fxMagicMob = ev => { const a = ev.st === 'mob' && tok(ev.by); return !!a && a.kind !== 'crawler' && (gDef(a).atk || []).some(q => q[3] > 10 && GAME_SHINE.test(q[0])); };
 /* ----- to yourself, a friend, a minion ----- */
 const fxRise = (o, n, cols, kind, o2 = {}) => { n = Math.ceil(n * fxMuch()); for (let i = 0; i < n; i++) { const a = i / n * 6.283 * 2 + fxR(.3), r = .3 + .16 * Math.random(); fxP(o.x + Math.cos(a) * r, o.y + .05 + Math.random() * .5, o.z + Math.sin(a) * r, -Math.sin(a) * .9, .7 + Math.random() * .9, Math.cos(a) * .9, .7 + Math.random() * .6, o2.s || .11, .02, fxPick(cols), kind, { drag: .6, a: o2.a }); } };
 const FX_SELF = {

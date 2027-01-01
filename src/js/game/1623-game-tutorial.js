@@ -8,8 +8,8 @@ const SEWER_TIPS = [ // by room, the first to the last
   ['Click the floor to walk. Drag to turn the view, scroll to zoom.', 'Pick a Mob, then an attack. Right-click the floor to move.'],
   ['One rat. A good one to start on.', 'Click the rat to attack it. The number over it is your chance to hit.'],
   ['Two this time. Try your other buttons, 1 to 6.', 'A turn is an attack and a move, or two moves. Guard (Space) ends it.'],
-  ['Gators bite hard, but they’re slow.', 'Hit it, then back off. The water slows you down: stay on the walkway.'],
-  ['The way up is in this room.', 'The rat is quick, the Gator hits hard. Your pick which goes first.'] ];
+  ['Drain Lurkers bite hard, but they’re slow.', 'Hit it, then back off. The water slows you down: stay on the walkway.'],
+  ['The way up is in this room.', 'The rat is quick, the Lurker hits hard. Your pick which goes first.'] ];
 const GAME_ASK = { // what Tobin can tell you
   move: ['Moving', ['Out of a fight, just click where you want to go. E uses whatever is next to you.', 'In a fight, right-click the floor. Green line: one move. Red line: two moves, and no attack.', 'Deep water costs double. Tables and crates can be climbed: from up there you hit 10% more often.']],
   fight: ['Fighting', ['Your turn is an attack and a move, or two moves.', 'An ability takes the place of the move. A potion is free.', 'The number over a Mob is your chance to hit it.']],

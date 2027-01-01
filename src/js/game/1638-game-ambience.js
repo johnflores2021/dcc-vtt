@@ -7,8 +7,8 @@
 const GAME_AIR = { 7: ['ambient-dungeon', 1.5, 1, 9000], 0: ['ambient-dungeon', .55, 1.12, 1400], 2: ['ambient-swamp', 1, 1, 12000], 4: ['ambient-forest', .95, 1, 12000], 1: ['ambient-bar', .3, 1, 2600], 3: ['ambient-bar', .26, .97, 2600], 5: ['ambient-bar', .2, .94, 1500] }; // The Sewers, Gaslamp District; v.0663 (GM's picks): Still Waters, Vibrant Walls and the saferooms' guests, low under the music
 /* v.0657 (GM's pick; "mini bosses maybe dont need it cause they are so short"): 🥁 the Boss's music. By the stage door of the last saferoom only the bass comes through; it's held back while you walk into his hall, and all there once the fight starts; it stops dead with his last blow.
    One row per Boss in GAME_BOSS_MUSIC. music-boss-3 (at about 1.15) is saved for another fight (GM). */
-const GAME_MUSIC = { safe: ['music-safe-space', 1.1, 1, 0] }, GAME_BOSS_MUSIC = { 'Hide-Hitter Crib Daddy': ['music-hard-boss', .7] };
-const GAME_RUN_BOSS = 'Hide-Hitter Crib Daddy'; // who waits behind the stage door
+const GAME_MUSIC = { safe: ['music-safe-space', 1.1, 1, 0] }, GAME_BOSS_MUSIC = { 'Madame Encore': ['music-hard-boss', .7], 'Hide-Hitter Crib Daddy': ['music-hard-boss', .7] };
+const GAME_RUN_BOSS = 'Madame Encore'; // who waits behind the stage door
 function gameBossMusic(g) { // null: not now
   const me = dkMe(); if (!me) return null; const b = g.boss && tok(g.boss), M = GAME_BOSS_MUSIC[g.kind === 'boss' && b ? b.name : GAME_RUN_BOSS]; if (!M) return null; const [n, v] = M;
   if (g.kind === 'boss') return !b || b.dead ? null : gFight() ? [n, v, 1, 0] : [n, v * .55, 1, 700];
