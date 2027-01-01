@@ -71,5 +71,5 @@ This file is what every change needs. **Before changing anything, read the file 
 - **The GM screen holds the real state.** Players only receive `playerState()`. Player actions arrive as requests and are
   checked on the GM side in `handleRequest` (`deckClaimOK` for deck requests). Never trust the deck to enforce a rule.
 - **Every rule applies to every screen:** GM screen, TV (`#player`), decks (`#deck`) and online rooms.
-- **This repo is public.** No licensed map art, no rulebook text dumps, no tokens, passwords or keys.
+- **This repo is public.** No licensed map art, no rulebook text dumps, no tokens, passwords or keys. The game (`play/`) uses nothing from the books: no names, art, Mobs or text (GM, Jan 2027; `docs/GAME.md`, 6b).
 - **Secrets are filtered in `playerState()`** (`src/js/net/0170-sync.js`, one function: add a step there, never a layer), not just hidden on screen. Never show the damage or outcome of an attack or trap before its animation has played out. The full information rules are in `docs/VTT.md`, section 1.

@@ -1,5 +1,5 @@
 /* ---------- v.0599 (GM: "why dont you take a look at the book and really get a feel for what it looks like. we can instead use the different areas within bog brix to judge the look"; "keep a mind on performance") ----------
-   The Gaslamp District: the first themed quarter, in the game only (GEN_THEMES.gaslamp). The GM's own brick, slate, cobble and sidewalk pictures; walls, tops and curbs follow v25Dir() (1578).
+   Lantern Row: the first themed quarter, in the game only (GEN_THEMES.gaslamp). The GM's own brick, slate, cobble and sidewalk pictures; walls, tops and curbs follow v25Dir() (1578).
      street     cobbles, with a sidewalk one square deep along the walls of every room at least 5 squares each way. The curb is 0.07 of a square high. It rides on the 3D board's own heights, so feet, clicks and move
                 outlines sit on it, but the rules never hear of it (state.fog.elev is untouched): looks only
      props      real shapes (1598) that all wear one picture, so v25JoinProps (1593) makes a room of them one drawing job

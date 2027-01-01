@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """v.0666 (GM: "lets get started feel free to send over prompts"): the Mobs of Lowlight in 3D, from the GM's own sheets: front, side (facing left) and back in a row, what it carries at the far right.
-cut() takes a sheet apart (the grey behind it goes, the side is turned to face right) and keeps the pieces in assets/figures/NAME/. The shapes use the tools of build_bogbricks3d.py.
+cut() takes a sheet apart (the grey behind it goes, the side is turned to face right) and keeps the pieces in assets/figures/NAME/. The shapes use the tools of build_lib3d.py.
 In a shape: x = its left (from the middle), y = down, z = ahead, all in the sheet's pixels at 1800 wide. Run from the repo folder: python tools/build_lowlight3d.py NAME [SHEET.jpeg]"""
 import os, sys
-src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build_bogbricks3d.py')).read(); exec(src[:src.index("RAC = ")].replace("os.path.dirname(os.path.abspath(__file__))", repr(os.path.dirname(os.path.abspath(__file__)))))
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build_lib3d.py')).read())
 Paint.__init__ = _P0  # these have a clean grey background, not a purple one
 def cut(name, sheet, V):  # V: piece: (x0, x1) in pixels at 1800 wide
     im = cv2.imread(sheet); im = cv2.resize(im, (1800, round(im.shape[0] * 1800 / im.shape[1])), interpolation=cv2.INTER_AREA); h, w = im.shape[:2]; f = im.copy(); m = np.zeros((h + 2, w + 2), np.uint8)
@@ -471,7 +471,28 @@ def hound():
         for x in np.linspace(1130, 745, 22): a = ph + sg * (1130 - x) / 62; i = int(np.argmin([abs(x - q) for q in X])); aa, bb, ww = [float(np.interp(-x, [-q for q in X], [m[j] for m in c])) for j in range(3)]; P.append((np.sin(a) * ww * rr, (aa + bb) / 2 - np.cos(a) * (bb - aa) / 2 * rr, Z(x), 7.5))
         B.limb(P, vc, plain((106, 124, 54), .34, 4), wb, 6)
     B.done()
-MAKE = {'wickman': wickman, 'lamplighter': lamplighter, 'cobbleback': cobbleback, 'pack-rat': packrat, 'drain-lurker': lurker, 'drowned-commuter': commuter, 'ferryman': ferryman, 'mire-toad': toad, 'usher': usher, 'spore-monk': monk, 'mother-thorn': thorn, 'madame-encore': encore, 'bloomhound': hound}
+def lantern():  # v.0669: a minion, no sheet: an iron grave lantern that floats, with a small ghost for a flame, a rag over its roof and a chain hanging under it
+    bn = {'hips': [None, (0, 560, 0)], 'head': ['hips', (0, 590, 0)], 'rag': ['hips', (0, 395, -60)], 'chain1': ['hips', (0, 712, 0)], 'chain2': ['chain1', (0, 780, 0)], 'chain3': ['chain2', (0, 848, 0)]}
+    B = Walker('grave-lantern', bn, 1 / 640, 960, 0); th = np.linspace(-np.pi, np.pi, 7) + np.pi / 6; th2 = np.linspace(-np.pi, np.pi, 19); H = one('hips')
+    iron = lambda p, n, u, v: (rgb(74, 78, 82) * (.55 + .4 * noise(*u.shape, 6, 2) + .55 * np.clip(-n[..., 1], 0, 1))[..., None]) + rgb(84, 50, 26) * (np.clip(noise(*u.shape, 9, 5) - .58, 0, 1) * 1.6)[..., None]
+    hexa = lambda R, y: [(np.sin(h) * R, y, np.cos(h) * R) for h in th]
+    ci, cr, cb, cc, cf, ce, cg = B.cell(256, 160), B.cell(256, 96), B.cell(48, 160), B.cell(64, 64), B.cell(256, 224), B.cell(32, 32), B.cell(160, 160)
+    B.sheet([hexa(r, y) for y, r in ((392, 30), (404, 62), (428, 104), (446, 126), (456, 128), (460, 112), (460, .5))], ci, iron, H)  # the roof
+    B.sheet([hexa(r, y) for y, r in ((672, .5), (672, 104), (676, 118), (692, 118), (700, 92), (716, 40), (722, .5))], cr, iron, H)  # the foot
+    for h in th[:-1]: x, z = np.sin(h) * 100, np.cos(h) * 100; B.limb([(x, 456, z, 8), (x * 1.05, 565, z * 1.05, 6.5), (x, 676, z, 8)], cb, iron, H, 6)
+    for k in range(6): B.limb([(np.sin(h) * 103, 634, np.cos(h) * 103, 4.5) for h in np.linspace(th[k], th[k + 1], 3)], cc, iron, H, 5)
+    B.stack([(358, 0, 0, .5, .5), (364, 0, 0, 13, 13), (376, 0, 0, 17, 17), (386, 0, 0, 12, 12), (396, 0, 0, 30, 30)], cc, iron, H, 10)
+    B.sheet([[(np.sin(a) * (27 + 5 * np.cos(t)), 332 - np.cos(a) * (27 + 5 * np.cos(t)), 5 * np.sin(t)) for t in np.linspace(-np.pi, np.pi, 6)] for a in np.linspace(-np.pi, np.pi, 15)], cc, iron, H)  # the ring it was carried by
+    g = lambda p, n, u, v: (rgb(206, 255, 240) * (1 - sm(.45, 1, v))[..., None] + rgb(64, 190, 176) * sm(.45, 1, v)[..., None]) * (.9 + .14 * np.sin(u * 19 + v * 8))[..., None]
+    wob = lambda y, h: 1 + .07 * np.sin(h * 3 + y * .05); B.sheet([[(np.sin(h) * r * wob(y, h) + dx, y + (12 * abs(np.sin(h * 2.5)) if y > 655 else 0), np.cos(h) * r * wob(y, h) + dz) for h in th2] for y, r, dx, dz in ((470, .5, 16, -12), (484, 9, 13, -9), (504, 22, 7, -5), (526, 40, 2, -1), (552, 54, 0, 0), (580, 59, 0, 0), (610, 56, 0, 0), (636, 60, 0, 0), (658, 66, 0, 0))], cf, g, one('head'))  # the ghost
+    for x, y, r in ((-20, 562, (9, 14, 5)), (20, 562, (9, 14, 5)), (0, 600, (8, 12, 5))): B.ball((x, y, 52 - (4 if x else 0)), r, ce, lambda p, n, u, v: np.broadcast_to(rgb(10, 40, 44), p.shape), one('head'), 9, 6)
+    cloth = lambda p, n, u, v: rgb(104, 108, 104) * (.5 + .34 * noise(*u.shape, 8, 7) + .2 * np.abs(np.sin(u * 21)) - .18 * v)[..., None]
+    for fl in (False, True): B.sheet([[(np.sin(h) * r * (1 + .05 * np.sin(h * 7)), y + (46 * abs(np.sin(h * 4.3)) + 26 * np.sin(h * 2.1) if k == 4 else 0) + (1.5 if fl else 0), np.cos(h) * r * (1 + .05 * np.sin(h * 7))) for h in np.linspace(1.75, 2 * np.pi - 1.75, 23)] for k, (y, r) in enumerate(((392, 33), (424, 106), (450, 134), (530, 148), (600, 160)))], cg, cloth, lambda p: ('hips', 'rag', 1 - float(sm(440, 590, p[1]))), fl)
+    for k in range(6):  # the chain, link by link, and the hook it hung from
+        y, w = 722 + k * 32, 'chain' + str(1 + k // 2); d = (1, 0) if k % 2 else (0, 1); B.sheet([[((np.sin(a) * (12 + 3.6 * np.cos(t))) * d[0] + 3.6 * np.sin(t) * d[1], y + 20 - np.cos(a) * (22 + 3.6 * np.cos(t)), (np.sin(a) * (12 + 3.6 * np.cos(t))) * d[1] + 3.6 * np.sin(t) * d[0]) for t in np.linspace(-np.pi, np.pi, 6)] for a in np.linspace(-np.pi, np.pi, 11)], cc, iron, one(w), d == (0, 1))
+    B.limb([(0, 922, 0, 5), (0, 936, 0, 6), (14, 950, 0, 6), (28, 940, 0, 5), (30, 926, 0, 1)], cc, iron, one('chain3'), 6); B.done()
+
+MAKE = {'wickman': wickman, 'lamplighter': lamplighter, 'cobbleback': cobbleback, 'pack-rat': packrat, 'drain-lurker': lurker, 'drowned-commuter': commuter, 'ferryman': ferryman, 'mire-toad': toad, 'usher': usher, 'spore-monk': monk, 'mother-thorn': thorn, 'madame-encore': encore, 'bloomhound': hound, 'grave-lantern': lantern}
 CUTS = {'wickman': {'front': (140, 600), 'side': (700, 1040), 'back': (1130, 1580)}, 'lamplighter': {'front': (120, 640), 'side': (700, 1000), 'back': (1040, 1555)}, 'cobbleback': {'front': (60, 610), 'side': (640, 1150), 'top': (1195, 1745)}, 'pack-rat': {'front': (60, 600), 'side': (600, 1310), 'back': (1230, 1720)}, 'drain-lurker': {'side': (520, 1335), 'top': (1355, 1730)}, 'drowned-commuter': {'front': (140, 590), 'side': (715, 970), 'back': (1070, 1505), 'case': (1500, 1740)}, 'ferryman': {'front': (165, 655), 'side': (700, 1000), 'back': (1070, 1555), 'oar': (1590, 1700)}, 'mire-toad': {'front': (50, 610), 'side': (630, 1185), 'top': (1205, 1755)}, 'usher': {'front': (235, 625), 'side': (790, 960), 'back': (1135, 1515)}, 'spore-monk': {'front': (65, 595), 'side': (605, 1060), 'back': (1080, 1605)}, 'mother-thorn': {'front': (95, 610), 'side': (660, 1115), 'back': (1125, 1640)}, 'madame-encore': {'front': (85, 570), 'side': (625, 1080), 'back': (1110, 1590)}, 'bloomhound': {'side': (480, 1345), 'top': (1390, 1635)}}
 DIRS = {'pack-rat': 'pack-rat-2'}  # where the cut-outs go, when the name is taken
 if __name__ == '__main__':

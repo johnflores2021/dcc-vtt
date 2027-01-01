@@ -20,7 +20,6 @@ const GAME_ASK = { // what Tobin can tell you
   boss: ['Glowing doors', ['Something tough is behind them. They ask before you go in.', 'They only open again when everything in there is dead.', 'You can skip most of them. If one has the key to the way out, it will say so.']],
   death: ['Dying', ['When everybody is down, the run is over.', 'What you earned stays: Favorites, for the class you played.', 'Spend them on that class’s talents, and go again.']] };
 GAME_TALK.master = g => { const a = GAME_ASK[GP.ask], me = dkMe(), S = me && gStatsOf(me), hurt = me && (me.hb < S.hpMax || num((me.g || {}).mp) < S.manaMax); return { say: a ? a[0] + '. Right.' : 'You made it out of the pipes. Sit. I’ll patch you up, and you can ask me anything.', ask: Object.entries(GAME_ASK).map(([k, v]) => [k, v[0]]), tips: a ? a[1] : null, opts: [hurt ? ['mend', '🩹 Patch me up (free)'] : null] }; };
-GAME_BOSS_ART['Gator Nest'] = 'gator-nest';
 /* the guild hall: a classroom more than a tavern. Books along the back, a map table in the middle, Tobin's desk, benches facing it */
 DRESS.guild = { biome: 'saferoom', name: 'Guild hall', fits: r => r.w > 6, odds: 1, extra: 0, fill: { wall: ['shelf:scholar', 'Potted Fern', 'Cabinet'] }, lay(rm, R) {
   const X = i => rm.x0 + i, Y = j => rm.y0 + j, w = rm.w, h = rm.h, N = dressTurn(0), S = dressTurn(2), shelf = (x, look) => { const o = rm.put('Bookshelf', x, Y(0), N); if (o) o.look = look; };

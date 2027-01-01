@@ -1,5 +1,5 @@
 /* ---------- v.0617 (GM: "lets work on the other bog bricks districts to add some more variety love"; "your jungle one is pretty cool looking") ----------
-   Vibrant Walls, the third quarter of the Bogbricks, in the game only (GEN_THEMES.vibrant): a living jungle on the GM's own art, no brick anywhere. Daylight through the leaves, small clear pools to walk round (1607's 'Deep Pool' and its water sheet), giant flowers and mushrooms that give light.
+   The Overgrowth, the third quarter, in the game only (GEN_THEMES.vibrant): a living jungle on the GM's own art, no brick anywhere. Daylight through the leaves, small clear pools to walk round (1607's 'Deep Pool' and its water sheet), giant flowers and mushrooms that give light.
    Shapes go into 1598's kit and wear the same one picture, like the other quarters'. */
 const WILD_ROOF = { stone: 70, bars: 12, rings: 14, vault: 3, breach: 1 };
 Object.assign(GAS_PROPS, {

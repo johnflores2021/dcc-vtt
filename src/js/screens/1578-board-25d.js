@@ -1085,8 +1085,6 @@ const V25_FIG_H = 1.05; // figure height in squares (a crawler's base is about 0
 const v25FigSlug = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 function v25FigOf(t) {
   if (!V25.figs) return null;
-  if (GAME && t.kind === 'mob' && (GAME_MOBS[t.name] || {}).as) return v25FigOf({ kind: 'mob', name: GAME_MOBS[t.name].as }); // v.0613: a mini boss is a bigger one of its kind
-  if (GAME && t.kind === 'pet') return v25FigOf({ kind: 'mob', name: t.fig }); // v.0622: a minion wears the figure of what it was
   if (t.kind === 'mob') { if (num(t.swarm, 1) > 1) return null; const a = v25FigSlug(typeof mobTypeOf === 'function' ? mobTypeOf(t) : t.name), b = v25FigSlug(t.name); return V25.figs[a] ? a : V25.figs[b] ? b : null; }
   if (t.kind !== 'crawler') return null; const n = String(t.name || '').toLowerCase();
   return V25.figs[n] ? n : V25.figs[n.split(/\s+/)[0]] ? n.split(/\s+/)[0] : null;

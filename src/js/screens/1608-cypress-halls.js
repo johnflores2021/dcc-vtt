@@ -1,6 +1,5 @@
 /* ---------- v.0616 (GM: "can we make the final boss bigger as well he also has a drum kit in his room if wecould add that"; "he has trash princess guards that help him out") ----------
-   Cypress Halls, the last quarter of the Bogbricks, in the game only (GEN_THEMES.cypress): one big jazz hall on the GM's own blue brick, panelling and herringbone floor. The book sets the scene (Toolkit p. 27): a huge stage at the far end, the Crib Daddy at the back of it
-   behind his drums, Trash Princesses round him, tables in front. How he fights is in 1602.
+   The Encore, the last quarter, in the game only (GEN_THEMES.cypress): one big jazz hall on the GM's own blue brick, panelling and herringbone floor. A big stage at the far end, Madame Encore at the front of the stage, Ushers round her, tables in front. How she fights is in 1602.
      stage     raised like the Gaslamp's sidewalk: looks only (the 'Stage' prop says which squares)
      props     shapes for 1598's kit, wearing the same one picture; the lamps on the walls are the Gaslamp's */
 const JAZZ_RISE = 0.24;

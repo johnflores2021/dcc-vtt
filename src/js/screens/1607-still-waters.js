@@ -1,5 +1,5 @@
 /* ---------- v.0615 (GM: "lets work on the other bog bricks districts to add some more variety love to basicaly lock in the first floor") ----------
-   Still Waters, the second quarter of the Bogbricks, in the game only (GEN_THEMES.stillwaters): the GM's own overgrown brick, slate tops and mossy paving, all under standing water.
+   The Sunken Quarter, the second, in the game only (GEN_THEMES.stillwaters): the GM's own overgrown brick, slate tops and mossy paving, all under standing water.
      water      one flat sheet over the whole map with ragged dry banks, painted once per map (v25Water). Shallow water is looks only (GM: "im fine with shallow water not slowing you down")
      deep       'Deep Pool' and 'Deep Pond' are props you can't see: they block their squares like any solid prop, and the sheet is painted dark where they lie. So there's always a way round, for Mobs too
      daylight   'Sunbeam': a patch of pale light from a crack above, instead of torches
